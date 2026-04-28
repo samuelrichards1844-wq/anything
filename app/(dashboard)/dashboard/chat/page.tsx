@@ -1,0 +1,1305 @@
+"use client";
+
+import { useEffect, useState, useRef } from "react";
+import { createClient } from "@/lib/supabase/client";
+import Link from "next/link";
+
+// ─── TYPES ───────────────────────────────────────────────────────
+type UserProfile = {
+  id: string;
+  full_name: string;
+  username?: string;
+  role: string;
+  tier: string;
+  cely_balance: number;
+  wallet_balance: number;
+  account_health_score: number;
+  engagement_score: number;
+  is_verified: boolean;
+  bio?: string;
+  date_of_birth?: string;
+  phone?: string;
+  followers_count?: number;
+  following_count?: number;
+  instagram_handle?: string;
+  twitter_handle?: string;
+  tiktok_handle?: string;
+  snapchat_handle?: string;
+  privacy_cely?: string;
+  privacy_scores?: string;
+  privacy_socials?: string;
+};
+
+type DM = {
+  id: string;
+  sender_id: string;
+  receiver_id: string;
+  content: string;
+  type: string;
+  gift_amount: number;
+  gift_label?: string;
+  gift_cely: number;
+  is_read: boolean;
+  created_at: string;
+};
+
+type Convo = {
+  user: UserProfile;
+  lastMessage?: DM;
+  unreadCount: number;
+};
+
+type SocialLink = {
+  platform: string;
+  handle: string;
+  icon: string;
+  color: string;
+  prefix: string;
+};
+
+type GiftTier = {
+  label: string;
+  range: string;
+  color: string;
+  cely: number;
+};
+
+// ─── CONSTANTS ───────────────────────────────────────────────────
+const ROLE_COLORS: Record<string, string> = {
+  newcomer: "#888888", contributor: "#1A8FBF",
+  reliable: "#22C55E", champion: "#D4A820", legend: "#8B5CF6",
+};
+const ROLE_ICONS: Record<string, string> = {
+  newcomer: "🏷️", contributor: "⚡",
+  reliable: "🛡️",  champion: "🏆", legend: "👑",
+};
+const ROLE_MULT: Record<string, string> = {
+  newcomer: "×1.00", contributor: "×1.05",
+  reliable: "×1.10", champion: "×1.20", legend: "×1.40",
+};
+const TIER_COLORS: Record<string, string> = {
+  starter: "#1A8FBF", standard: "#D4A820", premium: "#8B5CF6", elite: "#EF4444",
+};
+const TIER_EMOJIS: Record<string, string> = {
+  starter: "🌱", standard: "⭐", premium: "💎", elite: "👑",
+};
+const GIFT_TIERS: GiftTier[] = [
+  { label: "Low",        range: "₦500–₦999",      color: "#888888", cely: 50  },
+  { label: "Fair",       range: "₦1,000–₦2,499",  color: "#1A8FBF", cely: 100 },
+  { label: "Good",       range: "₦2,500–₦4,999",  color: "#22C55E", cely: 150 },
+  { label: "Impressive", range: "₦5,000–₦9,999",  color: "#D4A820", cely: 250 },
+  { label: "High",       range: "₦10,000–₦24,999",color: "#F97316", cely: 400 },
+  { label: "Expensive",  range: "₦25,000+",        color: "#8B5CF6", cely: 600 },
+];
+
+// Demo users (shown when no real users in DB)
+const DEMO_USERS: UserProfile[] = [
+  {
+    id: "demo-1", full_name: "Kingsley Eze",    username: "kingsley_e",
+    role: "champion", tier: "elite", cely_balance: 42800, wallet_balance: 95000,
+    account_health_score: 94, engagement_score: 87, is_verified: true,
+    bio: "Crypto investor and community builder. Web3 since 2019. 👑",
+    date_of_birth: "1993-11-14", followers_count: 312, following_count: 89,
+    instagram_handle: "kingsley.eze", twitter_handle: "kingsley_eze",
+    tiktok_handle: "kingsley_eze",   snapchat_handle: "kingsley_e",
+    privacy_cely: "public", privacy_scores: "public", privacy_socials: "public",
+  },
+  {
+    id: "demo-2", full_name: "Emeka Nwosu",     username: "emeka_n",
+    role: "reliable", tier: "premium", cely_balance: 28400, wallet_balance: 62000,
+    account_health_score: 88, engagement_score: 72, is_verified: true,
+    bio: "Software engineer at a Lagos fintech. Dad. Lover of fried plantain 🌍",
+    date_of_birth: "1990-06-22", followers_count: 204, following_count: 61,
+    instagram_handle: "emeka.nwosu", twitter_handle: "emeka_nwosu",
+    tiktok_handle: "emeka_nwosu",   snapchat_handle: "emeka_n",
+    privacy_cely: "public", privacy_scores: "public", privacy_socials: "public",
+  },
+  {
+    id: "demo-3", full_name: "Adaeze Okonkwo",  username: "adaeze_o",
+    role: "contributor", tier: "standard", cely_balance: 15600, wallet_balance: 28000,
+    account_health_score: 81, engagement_score: 55, is_verified: true,
+    bio: "HR professional. Abuja. Told my whole office about Celeray 😂",
+    date_of_birth: "1996-03-08", followers_count: 176, following_count: 143,
+    instagram_handle: "adaeze.okonkwo", twitter_handle: "adaeze_okonkwo",
+    tiktok_handle: "adaeze_ok",         snapchat_handle: "adaeze_ok",
+    privacy_cely: "public", privacy_scores: "public", privacy_socials: "public",
+  },
+  {
+    id: "demo-4", full_name: "Fatima Bello",    username: "fatima_b",
+    role: "newcomer", tier: "starter", cely_balance: 5200, wallet_balance: 8000,
+    account_health_score: 72, engagement_score: 22, is_verified: false,
+    bio: "Student at UniAbuja. Starting small but building up 🌱",
+    date_of_birth: "2001-09-30", followers_count: 43, following_count: 112,
+    privacy_cely: "followers", privacy_scores: "public", privacy_socials: "public",
+  },
+  {
+    id: "demo-5", full_name: "Tolu Adeyemi",    username: "tolu_a",
+    role: "newcomer", tier: "standard", cely_balance: 7100, wallet_balance: 19000,
+    account_health_score: 78, engagement_score: 35, is_verified: true,
+    bio: "Full-stack dev. Lagos. I audit tokenomics for fun 🚀",
+    date_of_birth: "1995-07-04", followers_count: 98, following_count: 77,
+    instagram_handle: "tolu.adeyemi", twitter_handle: "tolu_adeyemi",
+    tiktok_handle: "tolu_dev",        snapchat_handle: "tolu_a",
+    privacy_cely: "public", privacy_scores: "public", privacy_socials: "public",
+  },
+];
+
+// Demo DMs
+const DEMO_DMS: Record<string, DM[]> = {
+  "demo-1": [
+    { id: "dm1", sender_id: "demo-1", receiver_id: "me", content: "Welcome to Celeray! I've been here since closed beta — ask me anything.", type: "text", gift_amount: 0, gift_cely: 0, is_read: true, created_at: new Date(Date.now() - 3600000 * 26).toISOString() },
+    { id: "dm2", sender_id: "me",     receiver_id: "demo-1", content: "Thanks Kingsley! Really loving the concept. How's the Premium tier working out?", type: "text", gift_amount: 0, gift_cely: 0, is_read: true, created_at: new Date(Date.now() - 3600000 * 25).toISOString() },
+    { id: "dm3", sender_id: "demo-1", receiver_id: "me", content: "Elite tier is incredible honestly. The payout multiplier at Champion level means I get significantly more than I put in across the year. The math works.", type: "text", gift_amount: 0, gift_cely: 0, is_read: true, created_at: new Date(Date.now() - 3600000 * 24).toISOString() },
+    { id: "dm4", sender_id: "demo-1", receiver_id: "me", content: "🎁 Sent a High gift", type: "gift", gift_amount: 0, gift_label: "High", gift_cely: 400, is_read: false, created_at: new Date(Date.now() - 3600000 * 2).toISOString() },
+  ],
+  "demo-2": [
+    { id: "dm5", sender_id: "demo-2", receiver_id: "me", content: "Your comment about the reserve fund was spot on. You clearly read the docs 😂", type: "text", gift_amount: 0, gift_cely: 0, is_read: true, created_at: new Date(Date.now() - 86400000).toISOString() },
+    { id: "dm6", sender_id: "me",     receiver_id: "demo-2", content: "Haha I read everything twice. The tokenomics are surprisingly clean for an early stage project.", type: "text", gift_amount: 0, gift_cely: 0, is_read: true, created_at: new Date(Date.now() - 86400000 + 600000).toISOString() },
+  ],
+  "demo-3": [
+    { id: "dm7", sender_id: "demo-3", receiver_id: "me", content: "Thank you for your message in #introductions! Really made me feel welcome 🙏", type: "text", gift_amount: 0, gift_cely: 0, is_read: false, created_at: new Date(Date.now() - 3600000 * 4).toISOString() },
+  ],
+};
+
+// ─── HELPERS ─────────────────────────────────────────────────────
+function timeAgo(d: string): string {
+  const diff  = Date.now() - new Date(d).getTime();
+  const mins  = Math.floor(diff / 60000);
+  const hours = Math.floor(diff / 3600000);
+  const days  = Math.floor(diff / 86400000);
+  if (mins < 1)   return "now";
+  if (mins < 60)  return `${mins}m`;
+  if (hours < 24) return `${hours}h`;
+  return `${days}d`;
+}
+
+function fullTime(d: string): string {
+  return new Date(d).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" });
+}
+
+function daysUntil(dob?: string): number | null {
+  if (!dob) return null;
+  const today = new Date();
+  const b     = new Date(dob);
+  const next  = new Date(today.getFullYear(), b.getMonth(), b.getDate());
+  if (next <= today) next.setFullYear(today.getFullYear() + 1);
+  return Math.ceil((next.getTime() - today.getTime()) / 86400000);
+}
+
+// ─── AVATAR COMPONENT ────────────────────────────────────────────
+function Avatar({
+  user, size = 40, onClick, showOnline = false,
+}: {
+  user: UserProfile;
+  size?: number;
+  onClick?: () => void;
+  showOnline?: boolean;
+}) {
+  const roleColor = ROLE_COLORS[user.role] || "#888";
+
+  return (
+    <div
+      onClick={onClick}
+      style={{
+        position: "relative",
+        flexShrink: 0,
+        cursor: onClick ? "pointer" : "default",
+        width: size,
+        height: size,
+      }}
+    >
+      <div
+        style={{
+          width: size, height: size, borderRadius: "50%",
+          background: `linear-gradient(135deg, ${roleColor}, ${roleColor}66)`,
+          display: "flex", alignItems: "center", justifyContent: "center",
+          fontFamily: "Syne, sans-serif", fontWeight: 800,
+          fontSize: size * 0.38, color: "white",
+          border: `2px solid ${roleColor}44`,
+          transition: onClick ? "transform 0.15s" : undefined,
+        }}
+        onMouseOver={e => { if (onClick) e.currentTarget.style.transform = "scale(1.05)"; }}
+        onMouseOut={e => { if (onClick) e.currentTarget.style.transform = "scale(1)"; }}
+      >
+        {user.full_name?.[0]?.toUpperCase() || "?"}
+      </div>
+
+      {showOnline && (
+        <div style={{
+          position: "absolute", bottom: 1, right: 1,
+          width: size * 0.28, height: size * 0.28,
+          borderRadius: "50%", background: "#22C55E",
+          border: "2px solid #07101E",
+        }} />
+      )}
+
+      {user.is_verified && (
+        <div style={{
+          position: "absolute", top: -2, right: -2,
+          width: size * 0.32, height: size * 0.32, borderRadius: "50%",
+          background: "#D4A820", border: "1.5px solid #07101E",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          fontSize: size * 0.14, color: "#050D18", fontWeight: 800,
+        }}>✓</div>
+      )}
+    </div>
+  );
+}
+
+// ─── PROFILE MODAL ───────────────────────────────────────────────
+function ProfileModal({
+  user, onClose, onMessage, currentUserId,
+}: {
+  user: UserProfile;
+  onClose: () => void;
+  onMessage: () => void;
+  currentUserId: string;
+}) {
+  const supabase  = createClient();
+  const [following, setFollowing] = useState(false);
+  const [fLoading,  setFLoading]  = useState(false);
+  const days = daysUntil(user.date_of_birth);
+
+  useEffect(() => {
+    if (!currentUserId || currentUserId.startsWith("demo")) return;
+    supabase
+      .from("follows")
+      .select("id")
+      .eq("follower_id", currentUserId)
+      .eq("following_id", user.id)
+      .maybeSingle()
+      .then(({ data }) => setFollowing(!!data));
+  }, [user.id, currentUserId]);
+
+  async function toggleFollow() {
+    if (!currentUserId || currentUserId.startsWith("demo") || user.id.startsWith("demo")) {
+      setFollowing(f => !f);
+      return;
+    }
+    setFLoading(true);
+    if (following) {
+      await supabase.from("follows").delete().eq("follower_id", currentUserId).eq("following_id", user.id);
+    } else {
+      await supabase.from("follows").insert({ follower_id: currentUserId, following_id: user.id });
+    }
+    setFollowing(f => !f);
+    setFLoading(false);
+  }
+
+  const roleColor = ROLE_COLORS[user.role] || "#888";
+  const tierColor = TIER_COLORS[user.tier] || "#D4A820";
+
+  // Build social links array with proper typing
+  const socialLinks: SocialLink[] = [];
+  if (user.instagram_handle) {
+    socialLinks.push({ platform: "Instagram", handle: user.instagram_handle, icon: "📸", color: "#E1306C", prefix: "instagram.com/" });
+  }
+  if (user.twitter_handle) {
+    socialLinks.push({ platform: "Twitter / X", handle: user.twitter_handle, icon: "✕", color: "#1DA1F2", prefix: "x.com/" });
+  }
+  if (user.tiktok_handle) {
+    socialLinks.push({ platform: "TikTok", handle: user.tiktok_handle, icon: "🎵", color: "#EE1D52", prefix: "tiktok.com/@" });
+  }
+  if (user.snapchat_handle) {
+    socialLinks.push({ platform: "Snapchat", handle: user.snapchat_handle, icon: "👻", color: "#FFFC00", prefix: "snapchat.com/add/" });
+  }
+
+  const showSocials  = user.privacy_socials !== "private" && socialLinks.length > 0;
+  const showCely     = user.privacy_cely    !== "private";
+  const showScores   = user.privacy_scores  !== "private";
+
+  return (
+    <div
+      style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center" }}
+      onClick={onClose}
+    >
+      <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.78)", backdropFilter: "blur(8px)" }} />
+
+      <div
+        style={{
+          position: "relative", zIndex: 1, width: "100%", maxWidth: 480,
+          maxHeight: "92vh", overflowY: "auto",
+          background: "#0A1628", border: "1px solid rgba(255,255,255,0.1)",
+          borderRadius: 20, boxShadow: "0 32px 80px rgba(0,0,0,0.6)",
+        }}
+        onClick={e => e.stopPropagation()}
+      >
+        {/* Banner */}
+        <div style={{
+          height: 100, position: "relative", borderRadius: "20px 20px 0 0",
+          background: `linear-gradient(135deg, ${roleColor}33, ${tierColor}22)`,
+        }}>
+          <button
+            onClick={onClose}
+            style={{
+              position: "absolute", top: 12, right: 12,
+              background: "rgba(0,0,0,0.4)", border: "none",
+              color: "white", width: 28, height: 28, borderRadius: "50%",
+              cursor: "pointer", fontSize: 16, display: "flex",
+              alignItems: "center", justifyContent: "center",
+            }}
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* Avatar row */}
+        <div style={{ padding: "0 24px", marginTop: -42, marginBottom: 16, display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
+          <div style={{ position: "relative" }}>
+            <div style={{
+              width: 84, height: 84, borderRadius: "50%",
+              background: `linear-gradient(135deg, ${roleColor}, ${roleColor}66)`,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 34, color: "white",
+              border: "4px solid #0A1628",
+              boxShadow: `0 0 28px ${roleColor}44`,
+            }}>
+              {user.full_name?.[0]?.toUpperCase()}
+            </div>
+            {user.is_verified && (
+              <div style={{
+                position: "absolute", bottom: 3, right: 3,
+                width: 22, height: 22, borderRadius: "50%",
+                background: "#D4A820", border: "2px solid #0A1628",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 11, color: "#050D18", fontWeight: 800,
+              }}>✓</div>
+            )}
+          </div>
+
+          <div style={{ display: "flex", gap: 8, paddingBottom: 4 }}>
+            <button
+              onClick={toggleFollow}
+              disabled={fLoading}
+              style={{
+                padding: "8px 18px", borderRadius: 10, border: "none", cursor: "pointer",
+                fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 13,
+                background: following ? "rgba(255,255,255,0.07)" : "linear-gradient(135deg,#D4A820,#F0C93A)",
+                color: following ? "rgba(255,255,255,0.7)" : "#050D18",
+                outline: following ? "1px solid rgba(255,255,255,0.12)" : "none",
+                transition: "all 0.2s",
+              }}
+            >
+              {fLoading ? "…" : following ? "Following" : "Follow"}
+            </button>
+            <button
+              onClick={() => { onMessage(); onClose(); }}
+              style={{
+                padding: "8px 18px", borderRadius: 10, border: "none", cursor: "pointer",
+                background: "rgba(255,255,255,0.07)", color: "white",
+                outline: "1px solid rgba(255,255,255,0.12)",
+                fontFamily: "DM Sans, sans-serif", fontWeight: 600, fontSize: 13,
+              }}
+            >
+              Message
+            </button>
+          </div>
+        </div>
+
+        <div style={{ padding: "0 24px 28px" }}>
+
+          {/* Name */}
+          <h2 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "white", margin: "0 0 3px" }}>
+            {user.full_name}
+          </h2>
+          {user.username && (
+            <div style={{ fontSize: 14, color: "rgba(255,255,255,0.4)", marginBottom: 10 }}>@{user.username}</div>
+          )}
+
+          {/* Badges */}
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+            <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 99, background: `${roleColor}18`, color: roleColor, border: `1px solid ${roleColor}44`, textTransform: "capitalize" }}>
+              {ROLE_ICONS[user.role]} {user.role}
+            </span>
+            <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 99, background: `${tierColor}18`, color: tierColor, border: `1px solid ${tierColor}44`, textTransform: "capitalize" }}>
+              {TIER_EMOJIS[user.tier]} {user.tier}
+            </span>
+            {user.is_verified && (
+              <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 99, background: "rgba(212,168,32,0.12)", color: "#F0C93A", border: "1px solid rgba(212,168,32,0.25)" }}>
+                ⭐ Early Adopter · 1.5×
+              </span>
+            )}
+          </div>
+
+          {/* Bio */}
+          {user.bio && (
+            <p style={{ fontSize: 14, color: "rgba(255,255,255,0.6)", lineHeight: 1.7, marginBottom: 14 }}>
+              {user.bio}
+            </p>
+          )}
+
+          {/* Followers */}
+          <div style={{ display: "flex", gap: 20, marginBottom: 16 }}>
+            <div>
+              <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 17, color: "white" }}>
+                {(user.followers_count || 0).toLocaleString()}
+              </span>
+              <span style={{ fontSize: 12, color: "rgba(255,255,255,0.35)", marginLeft: 5 }}>Followers</span>
+            </div>
+            <div>
+              <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 17, color: "white" }}>
+                {(user.following_count || 0).toLocaleString()}
+              </span>
+              <span style={{ fontSize: 12, color: "rgba(255,255,255,0.35)", marginLeft: 5 }}>Following</span>
+            </div>
+          </div>
+
+          <div style={{ height: 1, background: "rgba(255,255,255,0.06)", marginBottom: 14 }} />
+
+          {/* Birthday countdown */}
+          {days !== null && (
+            <div style={{
+              display: "flex", alignItems: "center", gap: 12, marginBottom: 14,
+              padding: "12px 14px",
+              background: days <= 30 ? "rgba(212,168,32,0.08)" : "rgba(255,255,255,0.03)",
+              border: `1px solid ${days <= 30 ? "rgba(212,168,32,0.2)" : "rgba(255,255,255,0.06)"}`,
+              borderRadius: 12,
+            }}>
+              <span style={{ fontSize: 22 }}>🎂</span>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: days <= 30 ? "#F0C93A" : "white" }}>
+                  {days === 0 ? "Birthday is TODAY! 🎉" : `Birthday in ${days} days`}
+                </div>
+                {user.date_of_birth && (
+                  <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)" }}>
+                    {new Date(user.date_of_birth).toLocaleDateString("en-NG", { day: "numeric", month: "long" })}
+                  </div>
+                )}
+              </div>
+              <button style={{
+                padding: "5px 11px", borderRadius: 8, border: "none", cursor: "pointer",
+                background: "linear-gradient(135deg,#D4A820,#F0C93A)",
+                color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 11,
+              }}>
+                Save 📅
+              </button>
+            </div>
+          )}
+
+          {/* Stats grid */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 14 }}>
+            <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: ROLE_COLORS[user.role], marginBottom: 2 }}>
+                {ROLE_MULT[user.role] || "×1.00"}
+              </div>
+              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Payout Multiplier</div>
+            </div>
+
+            {showCely && (
+              <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "#F0C93A", marginBottom: 2 }}>
+                  {(user.cely_balance || 0).toLocaleString()}
+                </div>
+                <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>$CELY Balance</div>
+              </div>
+            )}
+
+            {showScores && (
+              <>
+                <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
+                  <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "#22C55E", marginBottom: 2 }}>
+                    {user.account_health_score || 0}/100
+                  </div>
+                  <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Account Health</div>
+                </div>
+                <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
+                  <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "#1A8FBF", marginBottom: 2 }}>
+                    {user.engagement_score || 0}/100
+                  </div>
+                  <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Engagement</div>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Social links */}
+          {showSocials && (
+            <>
+              <div style={{ height: 1, background: "rgba(255,255,255,0.06)", marginBottom: 14 }} />
+              <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>
+                Social Links
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {/* {socialLinks.map((s: SocialLink) => (
+                  
+                    key={s.platform}
+                    href={`https://${s.prefix}${s.handle}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: "flex", alignItems: "center", gap: 10,
+                      padding: "9px 12px",
+                      background: "rgba(255,255,255,0.03)",
+                      border: "1px solid rgba(255,255,255,0.06)",
+                      borderRadius: 10, textDecoration: "none",
+                      transition: "all 0.2s",
+                    }}
+                    onMouseOver={e => {
+                      e.currentTarget.style.borderColor = s.color + "44";
+                      e.currentTarget.style.background  = s.color + "0A";
+                    }}
+                    onMouseOut={e => {
+                      e.currentTarget.style.borderColor = "rgba(255,255,255,0.06)";
+                      e.currentTarget.style.background  = "rgba(255,255,255,0.03)";
+                    }}
+                  >
+                    <span style={{ fontSize: 16, flexShrink: 0 }}>{s.icon}</span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 11, color: "rgba(255,255,255,0.3)", marginBottom: 1 }}>{s.platform}</div>
+                      <div style={{ fontSize: 13, color: s.color, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        @{s.handle}
+                      </div>
+                    </div>
+                    <span style={{ color: "rgba(255,255,255,0.2)", fontSize: 12 }}>↗</span>
+                  </a>
+                ))} */}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── GIFT MODAL ──────────────────────────────────────────────────
+function GiftModal({
+  recipient, onClose, onSend,
+}: {
+  recipient: UserProfile;
+  onClose: () => void;
+  onSend: (label: string, cely: number) => void;
+}) {
+  const [selected, setSelected] = useState<GiftTier | null>(null);
+
+  return (
+    <div
+      style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center" }}
+      onClick={onClose}
+    >
+      <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.72)", backdropFilter: "blur(8px)" }} />
+      <div
+        style={{
+          position: "relative", zIndex: 1, width: "100%", maxWidth: 420,
+          background: "#0A1628", border: "1px solid rgba(255,255,255,0.1)",
+          borderRadius: 20, padding: "28px", boxShadow: "0 32px 80px rgba(0,0,0,0.6)",
+        }}
+        onClick={e => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+          <div style={{ fontSize: 28 }}>🎁</div>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "white" }}>
+              Send a Gift
+            </div>
+            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)" }}>
+              to {recipient.full_name}
+            </div>
+          </div>
+          <button onClick={onClose} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.4)", fontSize: 20, cursor: "pointer" }}>✕</button>
+        </div>
+
+        {/* Gift tier selector */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 20 }}>
+          {GIFT_TIERS.map((g: GiftTier) => (
+            <button
+              key={g.label}
+              onClick={() => setSelected(g)}
+              style={{
+                display: "flex", alignItems: "center", justifyContent: "space-between",
+                padding: "12px 14px", borderRadius: 12, border: "none", cursor: "pointer",
+                textAlign: "left", transition: "all 0.2s",
+                background: selected?.label === g.label ? `${g.color}18` : "rgba(255,255,255,0.03)",
+                outline: `2px solid ${selected?.label === g.label ? g.color : "rgba(255,255,255,0.06)"}`,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <div style={{ width: 10, height: 10, borderRadius: "50%", background: g.color, flexShrink: 0 }} />
+                <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 14, color: selected?.label === g.label ? g.color : "white" }}>
+                  {g.label}
+                </span>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <div style={{ fontSize: 12, color: "rgba(255,255,255,0.5)" }}>{g.range}</div>
+                <div style={{ fontSize: 11, color: "#F0C93A" }}>+{g.cely} $CELY earned</div>
+              </div>
+            </button>
+          ))}
+        </div>
+
+        <button
+          onClick={() => { if (selected) onSend(selected.label, selected.cely); }}
+          disabled={!selected}
+          style={{
+            width: "100%", padding: "13px", borderRadius: 12, border: "none",
+            background: selected ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.06)",
+            color: selected ? "#050D18" : "rgba(255,255,255,0.3)",
+            fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15,
+            cursor: selected ? "pointer" : "not-allowed", transition: "all 0.2s",
+          }}
+        >
+          {selected ? `Send ${selected.label} Gift → +${selected.cely} $CELY` : "Select a gift level"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── CONVERSATION ITEM ───────────────────────────────────────────
+function ConvoItem({
+  convo, isActive, onClick, onAvatarClick,
+}: {
+  convo: Convo;
+  isActive: boolean;
+  onClick: () => void;
+  onAvatarClick: () => void;
+}) {
+  const [hovered, setHovered] = useState(false);
+  const { user, lastMessage, unreadCount } = convo;
+
+  return (
+    <div
+      onClick={onClick}
+      onMouseOver={() => setHovered(true)}
+      onMouseOut={() => setHovered(false)}
+      style={{
+        display: "flex", alignItems: "center", gap: 10,
+        padding: "10px 14px", cursor: "pointer", transition: "background 0.15s",
+        background: isActive ? "rgba(212,168,32,0.08)" : hovered ? "rgba(255,255,255,0.04)" : "transparent",
+        borderLeft: `3px solid ${isActive ? "#D4A820" : "transparent"}`,
+      }}
+    >
+      <div onClick={e => { e.stopPropagation(); onAvatarClick(); }}>
+        <Avatar user={user} size={42} showOnline />
+      </div>
+
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 2 }}>
+          <span style={{ fontSize: 14, fontWeight: 700, color: isActive ? "#F0C93A" : "white", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {user.full_name}
+          </span>
+          {lastMessage && (
+            <span style={{ fontSize: 10, color: "rgba(255,255,255,0.25)", flexShrink: 0, marginLeft: 6 }}>
+              {timeAgo(lastMessage.created_at)}
+            </span>
+          )}
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ fontSize: 12, color: "rgba(255,255,255,0.35)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
+            {lastMessage
+              ? lastMessage.type === "gift" ? "🎁 Sent a gift" : lastMessage.content
+              : user.bio?.slice(0, 38) + "…" || `${TIER_EMOJIS[user.tier]} ${user.tier}`}
+          </div>
+          {unreadCount > 0 && (
+            <div style={{ width: 18, height: 18, borderRadius: "50%", background: "#D4A820", fontSize: 10, fontWeight: 800, color: "#050D18", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginLeft: 6 }}>
+              {unreadCount}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── MAIN PAGE ───────────────────────────────────────────────────
+export default function ChatPage() {
+  const supabase = createClient();
+
+  const [me,           setMe]           = useState<UserProfile | null>(null);
+  const [convos,       setConvos]       = useState<Convo[]>([]);
+  const [activeUser,   setActiveUser]   = useState<UserProfile | null>(null);
+  const [messages,     setMessages]     = useState<DM[]>([]);
+  const [input,        setInput]        = useState("");
+  const [sending,      setSending]      = useState(false);
+  const [search,       setSearch]       = useState("");
+  const [allUsers,     setAllUsers]     = useState<UserProfile[]>([]);
+  const [showProfile,  setShowProfile]  = useState(false);
+  const [profileUser,  setProfileUser]  = useState<UserProfile | null>(null);
+  const [showGift,     setShowGift]     = useState(false);
+
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const inputRef  = useRef<HTMLTextAreaElement>(null);
+  const days      = activeUser ? daysUntil(activeUser.date_of_birth) : null;
+
+  // Load data
+  useEffect(() => {
+    async function load() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data: prof } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+      if (prof) setMe(prof as UserProfile);
+
+      const { data: others } = await supabase.from("profiles").select("*").neq("id", user.id);
+      const realUsers = (others || []) as UserProfile[];
+      const realIds   = new Set(realUsers.map(u => u.id));
+      const demoFill  = DEMO_USERS.filter(d => !realIds.has(d.id));
+      const allU      = [...realUsers, ...demoFill];
+      setAllUsers(allU);
+
+      // Load real DMs
+      const { data: dms } = await supabase
+        .from("direct_messages")
+        .select("*")
+        .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
+        .order("created_at", { ascending: false });
+
+      const dmList = (dms || []) as DM[];
+
+      // Build convo map
+      const convMap = new Map<string, { last: DM; unread: number }>();
+      for (const dm of dmList) {
+        const otherId = dm.sender_id === user.id ? dm.receiver_id : dm.sender_id;
+        if (!convMap.has(otherId)) {
+          convMap.set(otherId, { last: dm, unread: !dm.is_read && dm.receiver_id === user.id ? 1 : 0 });
+        } else {
+          const cur = convMap.get(otherId)!;
+          if (!dm.is_read && dm.receiver_id === user.id) cur.unread++;
+        }
+      }
+
+      const builtConvos: Convo[] = [];
+
+      // Real convos
+      for (const [uid, { last, unread }] of convMap.entries()) {
+        const u = allU.find(x => x.id === uid);
+        if (u) builtConvos.push({ user: u, lastMessage: last, unreadCount: unread });
+      }
+
+      // Demo convos for demo users not yet in real map
+      for (const demo of DEMO_USERS) {
+        if (!convMap.has(demo.id)) {
+          const lastDemo = DEMO_DMS[demo.id]?.[DEMO_DMS[demo.id].length - 1];
+          const unread   = DEMO_DMS[demo.id]?.filter(d => d.receiver_id === "me" && !d.is_read).length || 0;
+          builtConvos.push({ user: demo, lastMessage: lastDemo, unreadCount: unread });
+        }
+      }
+
+      setConvos(builtConvos);
+    }
+    load();
+  }, []);
+
+  // Load messages when active user changes
+  useEffect(() => {
+    if (!activeUser || !me) return;
+    if (activeUser.id.startsWith("demo")) {
+      setMessages(DEMO_DMS[activeUser.id] || []);
+      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 80);
+      return;
+    }
+    supabase
+      .from("direct_messages")
+      .select("*")
+      .or(
+        `and(sender_id.eq.${me.id},receiver_id.eq.${activeUser.id}),` +
+        `and(sender_id.eq.${activeUser.id},receiver_id.eq.${me.id})`
+      )
+      .order("created_at", { ascending: true })
+      .then(({ data }) => {
+        if (data) setMessages(data as DM[]);
+        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 80);
+      });
+  }, [activeUser]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  function openProfile(u: UserProfile) {
+    setProfileUser(u);
+    setShowProfile(true);
+  }
+
+  async function sendMessage(content: string, type = "text", giftLabel?: string, giftCely = 0) {
+    if (!me || !activeUser || sending || !content.trim()) return;
+    setSending(true);
+
+    const newMsg: DM = {
+      id: `local_${Date.now()}`,
+      sender_id: me.id, receiver_id: activeUser.id,
+      content, type, gift_amount: 0,
+      gift_label: giftLabel, gift_cely: giftCely,
+      is_read: false, created_at: new Date().toISOString(),
+    };
+
+    // For demo users, just append locally
+    if (activeUser.id.startsWith("demo")) {
+      setMessages(prev => [...prev, newMsg]);
+      setConvos(prev => prev.map(c => c.user.id === activeUser.id ? { ...c, lastMessage: newMsg } : c));
+      setSending(false);
+      setInput("");
+      return;
+    }
+
+    const { data } = await supabase.from("direct_messages").insert({
+      sender_id: me.id, receiver_id: activeUser.id,
+      content, type, gift_amount: 0,
+      gift_label: giftLabel, gift_cely: giftCely,
+    }).select().single();
+
+    if (data) {
+      setMessages(prev => [...prev, data as DM]);
+      setConvos(prev => {
+        const exists = prev.find(c => c.user.id === activeUser.id);
+        if (exists) return prev.map(c => c.user.id === activeUser.id ? { ...c, lastMessage: data as DM } : c);
+        return [{ user: activeUser, lastMessage: data as DM, unreadCount: 0 }, ...prev];
+      });
+
+      if (type === "gift" && giftCely > 0 && me) {
+        await supabase.from("profiles").update({ cely_balance: (me.cely_balance || 0) + giftCely }).eq("id", me.id);
+        setMe(p => p ? { ...p, cely_balance: (p.cely_balance || 0) + giftCely } : p);
+      }
+    }
+
+    setSending(false);
+    setInput("");
+    inputRef.current?.focus();
+  }
+
+  function handleSend() {
+    if (input.trim()) sendMessage(input.trim());
+  }
+
+  function handleGift(label: string, cely: number) {
+    setShowGift(false);
+    sendMessage(`🎁 Sent a ${label} gift`, "gift", label, cely);
+  }
+
+  // Filtered users for search
+  const searchResults = search
+    ? allUsers.filter(u =>
+        u.full_name.toLowerCase().includes(search.toLowerCase()) ||
+        (u.username || "").toLowerCase().includes(search.toLowerCase())
+      )
+    : [];
+
+  const bg = { background: "#080F1C" };
+  const sidebarBg = { background: "#060E1A" };
+
+  return (
+    <div style={{
+      height: "calc(100vh - 88px)", display: "flex", overflow: "hidden",
+      margin: "-28px -24px", color: "white", fontFamily: "DM Sans, sans-serif",
+    }}>
+      <style>{`
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
+        textarea { outline: none; }
+      `}</style>
+
+      {/* ── LEFT SIDEBAR ── */}
+      <div style={{ width: 300, flexShrink: 0, ...sidebarBg, borderRight: "1px solid rgba(255,255,255,0.06)", display: "flex", flexDirection: "column" }}>
+
+        {/* Header */}
+        <div style={{ padding: "16px 14px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "white", marginBottom: 12 }}>
+            Messages
+          </div>
+          <div style={{ position: "relative" }}>
+            <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 13, color: "rgba(255,255,255,0.3)", pointerEvents: "none" }}>🔍</span>
+            <input
+              style={{
+                width: "100%", padding: "9px 12px 9px 34px",
+                background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)",
+                borderRadius: 10, color: "white", fontSize: 13, outline: "none",
+                fontFamily: "DM Sans, sans-serif",
+              }}
+              placeholder="Search users…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {/* List */}
+        <div style={{ flex: 1, overflowY: "auto" }}>
+          {search ? (
+            <div>
+              <div style={{ padding: "10px 14px 4px", fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.25)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                Search results
+              </div>
+              {searchResults.length === 0 ? (
+                <div style={{ padding: "20px 14px", fontSize: 13, color: "rgba(255,255,255,0.3)", textAlign: "center" }}>No users found</div>
+              ) : searchResults.map(u => (
+                <ConvoItem
+                  key={u.id}
+                  convo={{ user: u, unreadCount: 0 }}
+                  isActive={activeUser?.id === u.id}
+                  onClick={() => { setActiveUser(u); setSearch(""); }}
+                  onAvatarClick={() => openProfile(u)}
+                />
+              ))}
+            </div>
+          ) : (
+            <div>
+              <div style={{ padding: "10px 14px 4px", fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.25)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                Direct Messages
+              </div>
+              {convos.map(c => (
+                <ConvoItem
+                  key={c.user.id}
+                  convo={c}
+                  isActive={activeUser?.id === c.user.id}
+                  onClick={() => setActiveUser(c.user)}
+                  onAvatarClick={() => openProfile(c.user)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* My strip */}
+        {me && (
+          <div style={{ padding: "10px 12px", background: "#040B16", borderTop: "1px solid rgba(255,255,255,0.06)", display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ position: "relative", flexShrink: 0 }}>
+              <Avatar user={me} size={32} />
+              <div style={{ position: "absolute", bottom: 0, right: 0, width: 10, height: 10, borderRadius: "50%", background: "#22C55E", border: "2px solid #040B16" }} />
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "white", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {me.full_name?.split(" ")[0]}
+              </div>
+              <div style={{ fontSize: 11, color: ROLE_COLORS[me.role], fontWeight: 600, textTransform: "capitalize" }}>
+                {me.role}
+              </div>
+            </div>
+            <div style={{ fontSize: 11, color: "#F0C93A", fontWeight: 700 }}>
+              {(me.cely_balance || 0).toLocaleString()} $CELY
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ── MAIN CHAT ── */}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, ...bg }}>
+        {!activeUser ? (
+          <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 16 }}>
+            <div style={{ fontSize: 56 }}>💬</div>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "white" }}>Your Messages</div>
+            <div style={{ fontSize: 14, color: "rgba(255,255,255,0.4)", textAlign: "center", maxWidth: 320, lineHeight: 1.7 }}>
+              Select a conversation or search for a community member to start chatting.
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Chat header */}
+            <div style={{
+              height: 56, padding: "0 16px", flexShrink: 0,
+              display: "flex", alignItems: "center", justifyContent: "space-between",
+              borderBottom: "1px solid rgba(255,255,255,0.06)",
+            }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <Avatar user={activeUser} size={36} onClick={() => openProfile(activeUser)} showOnline />
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <span
+                      style={{ fontWeight: 700, fontSize: 15, color: "white", cursor: "pointer" }}
+                      onClick={() => openProfile(activeUser)}
+                    >
+                      {activeUser.full_name}
+                    </span>
+                    {activeUser.is_verified && <span style={{ fontSize: 11, color: "#F0C93A" }}>✓</span>}
+                    <span style={{ fontSize: 10, padding: "1px 7px", borderRadius: 99, background: `${ROLE_COLORS[activeUser.role]}18`, color: ROLE_COLORS[activeUser.role], fontWeight: 700, textTransform: "capitalize" }}>
+                      {ROLE_ICONS[activeUser.role]} {activeUser.role}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 11, color: "#22C55E" }}>● Online</div>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  onClick={() => setShowGift(true)}
+                  style={{
+                    padding: "6px 14px", borderRadius: 8, border: "none", cursor: "pointer",
+                    background: "rgba(212,168,32,0.1)", outline: "1px solid rgba(212,168,32,0.2)",
+                    color: "#F0C93A", fontSize: 12, fontWeight: 700,
+                  }}
+                >
+                  🎁 Gift
+                </button>
+                <button
+                  onClick={() => openProfile(activeUser)}
+                  style={{
+                    padding: "6px 14px", borderRadius: 8, border: "none", cursor: "pointer",
+                    background: "rgba(255,255,255,0.05)", outline: "1px solid rgba(255,255,255,0.08)",
+                    color: "rgba(255,255,255,0.6)", fontSize: 12, fontWeight: 600,
+                  }}
+                >
+                  Profile
+                </button>
+              </div>
+            </div>
+
+            {/* Messages */}
+            <div style={{ flex: 1, overflowY: "auto", padding: "16px" }}>
+              {messages.length === 0 && (
+                <div style={{ textAlign: "center", padding: "40px 0" }}>
+                  <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
+                    <Avatar user={activeUser} size={60} />
+                  </div>
+                  <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "white", marginBottom: 4 }}>
+                    {activeUser.full_name}
+                  </div>
+                  <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginBottom: 12 }}>
+                    This is the beginning of your conversation.
+                  </div>
+                  {days !== null && (
+                    <div style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 14px", background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.15)", borderRadius: 99 }}>
+                      <span>🎂</span>
+                      <span style={{ fontSize: 12, color: "#F0C93A" }}>
+                        Birthday in {days} days — send them a gift!
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {messages.map((msg, i) => {
+                const isMe  = msg.sender_id === me?.id || msg.sender_id === "me";
+                const isGift = msg.type === "gift";
+                const prevMsg = messages[i - 1];
+                const showAv  = !isMe && (!prevMsg || prevMsg.sender_id !== msg.sender_id ||
+                  new Date(msg.created_at).getTime() - new Date(prevMsg.created_at).getTime() > 300000);
+                const showTime = i === messages.length - 1 || messages[i + 1]?.sender_id !== msg.sender_id;
+
+                return (
+                  <div
+                    key={msg.id}
+                    style={{ display: "flex", flexDirection: isMe ? "row-reverse" : "row", alignItems: "flex-end", gap: 8, marginBottom: 2 }}
+                  >
+                    {!isMe && (
+                      <div style={{ width: 32, flexShrink: 0 }}>
+                        {showAv && (
+                          <Avatar user={activeUser} size={32} onClick={() => openProfile(activeUser)} />
+                        )}
+                      </div>
+                    )}
+
+                    <div style={{ maxWidth: "65%", display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start" }}>
+                      {!isMe && showAv && (
+                        <div style={{ fontSize: 11, fontWeight: 700, color: ROLE_COLORS[activeUser.role], marginBottom: 3, paddingLeft: 4 }}>
+                          {activeUser.full_name?.split(" ")[0]}
+                        </div>
+                      )}
+
+                      {isGift ? (
+                        <div style={{
+                          padding: "12px 16px",
+                          background: isMe ? "rgba(212,168,32,0.12)" : "rgba(212,168,32,0.08)",
+                          border: "1px solid rgba(212,168,32,0.25)",
+                          borderRadius: isMe ? "16px 4px 16px 16px" : "4px 16px 16px 16px",
+                        }}>
+                          <div style={{ fontSize: 20, marginBottom: 4 }}>🎁</div>
+                          <div style={{ fontSize: 13, fontWeight: 700, color: "#F0C93A" }}>{msg.content}</div>
+                          {msg.gift_cely > 0 && (
+                            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", marginTop: 2 }}>
+                              +{msg.gift_cely} $CELY earned
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div style={{
+                          padding: "9px 13px",
+                          background: isMe ? "rgba(212,168,32,0.15)" : "rgba(255,255,255,0.07)",
+                          border: `1px solid ${isMe ? "rgba(212,168,32,0.2)" : "rgba(255,255,255,0.06)"}`,
+                          borderRadius: isMe ? "16px 4px 16px 16px" : "4px 16px 16px 16px",
+                        }}>
+                          <div style={{ fontSize: 14, color: isMe ? "#FDE68A" : "rgba(255,255,255,0.85)", lineHeight: 1.6, wordBreak: "break-word" }}>
+                            {msg.content}
+                          </div>
+                        </div>
+                      )}
+
+                      {showTime && (
+                        <div style={{ fontSize: 10, color: "rgba(255,255,255,0.2)", marginTop: 3, paddingLeft: 4, paddingRight: 4 }}>
+                          {fullTime(msg.created_at)}{isMe && " · Sent"}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+              <div ref={bottomRef} />
+            </div>
+
+            {/* Input */}
+            <div style={{ padding: "12px 16px 16px", flexShrink: 0 }}>
+              <div style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 14, overflow: "hidden" }}>
+                <textarea
+                  ref={inputRef}
+                  value={input}
+                  onChange={e => setInput(e.target.value)}
+                  onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
+                  placeholder={`Message ${activeUser.full_name?.split(" ")[0]}…`}
+                  rows={1}
+                  style={{
+                    width: "100%", padding: "12px 14px", background: "transparent", border: "none",
+                    color: "white", fontSize: 14, resize: "none", fontFamily: "DM Sans, sans-serif",
+                    lineHeight: 1.6, maxHeight: 120, overflowY: "auto",
+                  }}
+                  onInput={e => {
+                    const el = e.currentTarget;
+                    el.style.height = "auto";
+                    el.style.height = Math.min(el.scrollHeight, 120) + "px";
+                  }}
+                />
+                <div style={{ padding: "6px 12px 10px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button style={{ background: "none", border: "none", cursor: "pointer", fontSize: 18, opacity: 0.35 }}>😊</button>
+                    <button style={{ background: "none", border: "none", cursor: "pointer", fontSize: 18, opacity: 0.35 }}>📎</button>
+                    <button
+                      onClick={() => setShowGift(true)}
+                      style={{ background: "rgba(212,168,32,0.1)", border: "1px solid rgba(212,168,32,0.2)", borderRadius: 8, padding: "3px 10px", cursor: "pointer", fontSize: 12, color: "#F0C93A", fontWeight: 700 }}
+                    >
+                      🎁 Gift
+                    </button>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <span style={{ fontSize: 10, color: "rgba(255,255,255,0.18)" }}>Enter · Shift+Enter for new line</span>
+                    <button
+                      onClick={handleSend}
+                      disabled={!input.trim() || sending}
+                      style={{
+                        width: 32, height: 32, borderRadius: 8, border: "none",
+                        background: input.trim() ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.06)",
+                        color: input.trim() ? "#050D18" : "rgba(255,255,255,0.2)",
+                        cursor: input.trim() ? "pointer" : "not-allowed",
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        fontSize: 16, transition: "all 0.2s",
+                      }}
+                    >
+                      ➤
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* ── RIGHT PANEL ── */}
+      {activeUser && (
+        <div style={{ width: 250, flexShrink: 0, ...sidebarBg, borderLeft: "1px solid rgba(255,255,255,0.06)", overflowY: "auto", padding: "20px 14px" }}>
+
+          <div style={{ textAlign: "center", marginBottom: 16 }}>
+            <div style={{ display: "flex", justifyContent: "center", marginBottom: 10, cursor: "pointer" }} onClick={() => openProfile(activeUser)}>
+              <Avatar user={activeUser} size={64} showOnline />
+            </div>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "white", cursor: "pointer", marginBottom: 2 }} onClick={() => openProfile(activeUser)}>
+              {activeUser.full_name}
+            </div>
+            {activeUser.username && (
+              <div style={{ fontSize: 12, color: "rgba(255,255,255,0.35)", marginBottom: 8 }}>@{activeUser.username}</div>
+            )}
+            <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap" }}>
+              <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: `${ROLE_COLORS[activeUser.role]}18`, color: ROLE_COLORS[activeUser.role], border: `1px solid ${ROLE_COLORS[activeUser.role]}44`, textTransform: "capitalize" }}>
+                {ROLE_ICONS[activeUser.role]} {activeUser.role}
+              </span>
+              <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: `${TIER_COLORS[activeUser.tier]}18`, color: TIER_COLORS[activeUser.tier], border: `1px solid ${TIER_COLORS[activeUser.tier]}44`, textTransform: "capitalize" }}>
+                {TIER_EMOJIS[activeUser.tier]} {activeUser.tier}
+              </span>
+            </div>
+          </div>
+
+          {/* Birthday */}
+          {days !== null && (
+            <div style={{ padding: "12px", marginBottom: 12, background: days <= 30 ? "rgba(212,168,32,0.08)" : "rgba(255,255,255,0.03)", border: `1px solid ${days <= 30 ? "rgba(212,168,32,0.2)" : "rgba(255,255,255,0.06)"}`, borderRadius: 12, textAlign: "center" }}>
+              <div style={{ fontSize: 20, marginBottom: 4 }}>🎂</div>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: days <= 30 ? "#F0C93A" : "white" }}>
+                {days === 0 ? "Today!" : `${days} days`}
+              </div>
+              <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginBottom: 8 }}>until their birthday</div>
+              <button style={{ width: "100%", padding: "7px", borderRadius: 8, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 11, cursor: "pointer" }}>
+                Save Birthday 📅
+              </button>
+            </div>
+          )}
+
+          {/* Actions */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 14 }}>
+            <button onClick={() => setShowGift(true)} style={{ width: "100%", padding: "9px", borderRadius: 10, border: "none", background: "rgba(212,168,32,0.1)", outline: "1px solid rgba(212,168,32,0.2)", color: "#F0C93A", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+              🎁 Send Gift
+            </button>
+            <button onClick={() => openProfile(activeUser)} style={{ width: "100%", padding: "9px", borderRadius: 10, border: "none", background: "rgba(255,255,255,0.04)", outline: "1px solid rgba(255,255,255,0.08)", color: "rgba(255,255,255,0.6)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+              👤 View Full Profile
+            </button>
+          </div>
+
+          <div style={{ height: 1, background: "rgba(255,255,255,0.06)", marginBottom: 12 }} />
+
+          {/* Stats */}
+          <div style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.25)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>
+            Stats
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+            {[
+              { label: "Followers",  val: (activeUser.followers_count || 0).toLocaleString(), color: "white",   show: true },
+              { label: "$CELY",      val: (activeUser.cely_balance || 0).toLocaleString(),    color: "#F0C93A", show: activeUser.privacy_cely !== "private" },
+              { label: "Health",     val: `${activeUser.account_health_score || 0}/100`,      color: "#22C55E", show: activeUser.privacy_scores !== "private" },
+              { label: "Engagement", val: `${activeUser.engagement_score || 0}/100`,          color: "#1A8FBF", show: activeUser.privacy_scores !== "private" },
+            ].filter(s => s.show).map(s => (
+              <div key={s.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 10px", background: "rgba(255,255,255,0.02)", borderRadius: 8 }}>
+                <span style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>{s.label}</span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: s.color }}>{s.val}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Socials in right panel */}
+          {activeUser.privacy_socials !== "private" && (
+            activeUser.instagram_handle || activeUser.twitter_handle || activeUser.tiktok_handle || activeUser.snapchat_handle
+          ) && (
+            <>
+              <div style={{ height: 1, background: "rgba(255,255,255,0.06)", margin: "12px 0 10px" }} />
+              <div style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.25)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>
+                Socials
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                {([
+                  { handle: activeUser.instagram_handle, icon: "📸", color: "#E1306C", label: "Instagram" },
+                  { handle: activeUser.twitter_handle,   icon: "✕",  color: "#1DA1F2", label: "Twitter"   },
+                  { handle: activeUser.tiktok_handle,    icon: "🎵", color: "#EE1D52", label: "TikTok"    },
+                  { handle: activeUser.snapchat_handle,  icon: "👻", color: "#FFFC00", label: "Snapchat"  },
+                ] as { handle?: string; icon: string; color: string; label: string }[])
+                  .filter(s => !!s.handle)
+                  .map(s => (
+                    <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 8px", background: "rgba(255,255,255,0.02)", borderRadius: 8 }}>
+                      <span style={{ fontSize: 14, flexShrink: 0 }}>{s.icon}</span>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)" }}>{s.label}</div>
+                        <div style={{ fontSize: 12, color: s.color, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          @{s.handle}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* ── MODALS ── */}
+      {showProfile && profileUser && (
+        <ProfileModal
+          user={profileUser}
+          currentUserId={me?.id || ""}
+          onClose={() => setShowProfile(false)}
+          onMessage={() => setActiveUser(profileUser)}
+        />
+      )}
+
+      {showGift && activeUser && (
+        <GiftModal
+          recipient={activeUser}
+          onClose={() => setShowGift(false)}
+          onSend={handleGift}
+        />
+      )}
+    </div>
+  );
+}

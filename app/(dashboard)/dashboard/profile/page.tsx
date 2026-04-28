@@ -1,0 +1,887 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+type Profile = {
+  id: string;
+  full_name: string;
+  username: string;
+  email?: string;
+  phone: string;
+  date_of_birth: string;
+  tier: string;
+  role: string;
+  cely_balance: number;
+  wallet_balance: number;
+  account_health_score: number;
+  engagement_score: number;
+  is_verified: boolean;
+  bio: string;
+  avatar_url: string;
+  created_at: string;
+};
+
+const ROLE_COLORS: Record<string, string> = {
+  newcomer: "#888888", contributor: "#1A8FBF",
+  reliable: "#22C55E", champion: "#D4A820", legend: "#8B5CF6",
+};
+const ROLE_ICONS: Record<string, string> = {
+  newcomer: "🏷️", contributor: "⚡",
+  reliable: "🛡️", champion: "🏆", legend: "👑",
+};
+const ROLE_MULT: Record<string, string> = {
+  newcomer: "×1.00", contributor: "×1.05",
+  reliable: "×1.10", champion: "×1.20", legend: "×1.40",
+};
+const TIER_COLORS: Record<string, string> = {
+  starter: "#1A8FBF", standard: "#D4A820", premium: "#8B5CF6", elite: "#EF4444",
+};
+const TIER_EMOJIS: Record<string, string> = {
+  starter: "🌱", standard: "⭐", premium: "💎", elite: "👑",
+};
+
+const TIERS = [
+  { id: "starter",  name: "Starter",  emoji: "🌱", range: "₦1,000–₦4,999",   color: "#1A8FBF" },
+  { id: "standard", name: "Standard", emoji: "⭐", range: "₦5,000–₦9,999",   color: "#D4A820" },
+  { id: "premium",  name: "Premium",  emoji: "💎", range: "₦10,000–₦24,999", color: "#8B5CF6" },
+  { id: "elite",    name: "Elite",    emoji: "👑", range: "₦25,000+",         color: "#EF4444" },
+];
+
+const TABS = ["Overview", "Edit Profile", "Verification", "Security", "Notifications"] as const;
+type Tab = typeof TABS[number];
+
+function daysUntilBirthday(dob: string): number {
+  if (!dob) return 365;
+  const today = new Date();
+  const birth = new Date(dob);
+  const next  = new Date(today.getFullYear(), birth.getMonth(), birth.getDate());
+  if (next <= today) next.setFullYear(today.getFullYear() + 1);
+  return Math.ceil((next.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+function fmt(d: string) {
+  if (!d) return "—";
+  return new Date(d).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" });
+}
+
+export default function ProfilePage() {
+  const supabase = createClient();
+
+  const [profile, setProfile]     = useState<Profile | null>(null);
+  const [email, setEmail]         = useState("");
+  const [loading, setLoading]     = useState(true);
+  const [activeTab, setActiveTab] = useState<Tab>("Overview");
+  const [saving, setSaving]       = useState(false);
+  const [saved, setSaved]         = useState(false);
+  const [error, setError]         = useState("");
+
+  // Edit form state
+  const [editName, setEditName]         = useState("");
+  const [editUsername, setEditUsername] = useState("");
+  const [editPhone, setEditPhone]       = useState("");
+  const [editBio, setEditBio]           = useState("");
+  const [editTier, setEditTier]         = useState("");
+
+  // Security
+  const [currentPass, setCurrentPass] = useState("");
+  const [newPass, setNewPass]         = useState("");
+  const [confirmPass, setConfirmPass] = useState("");
+  const [passLoading, setPassLoading] = useState(false);
+  const [passMsg, setPassMsg]         = useState("");
+
+  // Verification
+  const [verifyStep, setVerifyStep] = useState<"idle"|"submitted"|"done">("idle");
+
+  useEffect(() => {
+    async function load() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      setEmail(user.email || "");
+
+      const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+      if (data) {
+        const p = data as Profile;
+        setProfile(p);
+        setEditName(p.full_name || "");
+        setEditUsername(p.username || "");
+        setEditPhone(p.phone || "");
+        setEditBio(p.bio || "");
+        setEditTier(p.tier || "standard");
+      }
+      setLoading(false);
+    }
+    load();
+  }, []);
+
+  async function saveProfile() {
+    if (!profile) return;
+    setSaving(true);
+    setError("");
+    const { error: err } = await supabase.from("profiles").update({
+      full_name: editName,
+      username:  editUsername || null,
+      phone:     editPhone,
+      bio:       editBio,
+      tier:      editTier,
+    }).eq("id", profile.id);
+
+    if (err) { setError(err.message); setSaving(false); return; }
+
+    setProfile((p) => p ? { ...p, full_name: editName, username: editUsername, phone: editPhone, bio: editBio, tier: editTier } : p);
+    setSaving(false);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 3000);
+  }
+
+  async function changePassword() {
+    if (!newPass || newPass !== confirmPass) { setPassMsg("Passwords do not match."); return; }
+    if (newPass.length < 8) { setPassMsg("Password must be at least 8 characters."); return; }
+    setPassLoading(true);
+    setPassMsg("");
+    const { error: err } = await supabase.auth.updateUser({ password: newPass });
+    if (err) { setPassMsg(err.message); } else {
+      setPassMsg("Password updated successfully!");
+      setCurrentPass(""); setNewPass(""); setConfirmPass("");
+    }
+    setPassLoading(false);
+  }
+
+  async function submitVerification() {
+    if (!profile) return;
+    setVerifyStep("submitted");
+    // Simulate verification — in production this hits a KYC provider
+    setTimeout(async () => {
+      await supabase.from("profiles").update({
+        is_verified: true,
+        cely_balance: (profile.cely_balance || 0) + 800,
+        account_health_score: Math.min((profile.account_health_score || 0) + 20, 100),
+      }).eq("id", profile.id);
+
+      await supabase.from("notifications").insert({
+        user_id: profile.id,
+        title: "Identity Verified! 🎉",
+        message: "Your identity has been verified. You earned 800 $CELY and your Early Adopter badge is now confirmed.",
+        type: "success",
+      });
+
+      setProfile((p) => p ? { ...p, is_verified: true, cely_balance: (p.cely_balance || 0) + 800 } : p);
+      setVerifyStep("done");
+    }, 2500);
+  }
+
+  if (loading) {
+    return (
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 16 }}>
+        <div style={{ fontSize: 32 }}>👤</div>
+        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>Loading profile…</div>
+      </div>
+    );
+  }
+  if (!profile) return null;
+
+  const daysLeft    = daysUntilBirthday(profile.date_of_birth);
+  const role        = profile.role || "newcomer";
+  const tier        = profile.tier || "standard";
+  const ahs         = profile.account_health_score || 0;
+  const es          = profile.engagement_score || 0;
+  const memberSince = fmt(profile.created_at);
+
+  const goldText = {
+    background: "linear-gradient(135deg,#D4A820,#F0C93A)",
+    WebkitBackgroundClip: "text" as const,
+    WebkitTextFillColor: "transparent" as const,
+    backgroundClip: "text" as const,
+  };
+
+  const INPUT: React.CSSProperties = {
+    width: "100%", padding: "13px 16px",
+    background: "rgba(255,255,255,0.05)",
+    border: "1px solid rgba(255,255,255,0.1)",
+    borderRadius: 12, fontSize: 15, color: "white", outline: "none",
+    fontFamily: "DM Sans, sans-serif", transition: "border-color 0.2s",
+  };
+  const LABEL: React.CSSProperties = {
+    fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.45)",
+    display: "block", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.08em",
+  };
+
+  return (
+    <div style={{ color: "white" }}>
+
+      {/* ── PROFILE HERO ── */}
+      <div style={{
+        background: "linear-gradient(135deg,#0A1628,#0F2040)",
+        border: "1px solid rgba(255,255,255,0.07)",
+        borderRadius: 20, padding: "28px", marginBottom: 24,
+        position: "relative", overflow: "hidden",
+      }}>
+        {/* Background glow */}
+        <div style={{ position: "absolute", top: -80, right: -80, width: 300, height: 300, borderRadius: "50%",
+          background: `${ROLE_COLORS[role]}12`, filter: "blur(60px)", pointerEvents: "none" }} />
+
+        <div style={{ position: "relative", zIndex: 1, display: "flex", alignItems: "flex-start", gap: 24, flexWrap: "wrap" }}>
+
+          {/* Avatar */}
+          <div style={{ position: "relative", flexShrink: 0 }}>
+            <div style={{
+              width: 88, height: 88, borderRadius: "50%",
+              background: `linear-gradient(135deg, ${ROLE_COLORS[role]}, ${ROLE_COLORS[role]}66)`,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 36, color: "white",
+              border: `3px solid ${ROLE_COLORS[role]}66`,
+              boxShadow: `0 0 32px ${ROLE_COLORS[role]}33`,
+            }}>
+              {profile.full_name?.[0]?.toUpperCase() || "?"}
+            </div>
+            {/* Online dot */}
+            <div style={{
+              position: "absolute", bottom: 4, right: 4,
+              width: 16, height: 16, borderRadius: "50%",
+              background: "#22C55E", border: "3px solid #0A1628",
+            }} />
+            {/* Verified badge */}
+            {profile.is_verified && (
+              <div style={{
+                position: "absolute", top: -4, right: -4,
+                width: 24, height: 24, borderRadius: "50%",
+                background: "#D4A820", display: "flex", alignItems: "center",
+                justifyContent: "center", fontSize: 12, border: "2px solid #0A1628",
+              }}>
+                ✓
+              </div>
+            )}
+          </div>
+
+          {/* Info */}
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
+              <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(20px,3vw,28px)", color: "white", margin: 0 }}>
+                {profile.full_name}
+              </h1>
+              {profile.is_verified && (
+                <span style={{ fontSize: 11, fontWeight: 700, padding: "2px 10px", borderRadius: 99,
+                  background: "rgba(212,168,32,0.15)", color: "#F0C93A", border: "1px solid rgba(212,168,32,0.3)" }}>
+                  ✓ Verified
+                </span>
+              )}
+            </div>
+
+            {profile.username && (
+              <div style={{ fontSize: 14, color: "rgba(255,255,255,0.45)", marginBottom: 8 }}>@{profile.username}</div>
+            )}
+
+            {profile.bio && (
+              <div style={{ fontSize: 14, color: "rgba(255,255,255,0.6)", marginBottom: 12, lineHeight: 1.6, maxWidth: 500 }}>
+                {profile.bio}
+              </div>
+            )}
+
+            {/* Badges row */}
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {/* Role */}
+              <span style={{
+                fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 99,
+                background: `${ROLE_COLORS[role]}18`, color: ROLE_COLORS[role],
+                border: `1px solid ${ROLE_COLORS[role]}44`, textTransform: "capitalize",
+              }}>
+                {ROLE_ICONS[role]} {role}
+              </span>
+              {/* Tier */}
+              <span style={{
+                fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 99,
+                background: `${TIER_COLORS[tier]}18`, color: TIER_COLORS[tier],
+                border: `1px solid ${TIER_COLORS[tier]}44`, textTransform: "capitalize",
+              }}>
+                {TIER_EMOJIS[tier]} {tier} Tier
+              </span>
+              {/* Early adopter */}
+              {!profile.is_verified && (
+                <span style={{
+                  fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 99,
+                  background: "rgba(249,115,22,0.12)", color: "#FB923C",
+                  border: "1px solid rgba(249,115,22,0.25)",
+                }}>
+                  ⭐ Early Adopter Pending
+                </span>
+              )}
+              {profile.is_verified && (
+                <span style={{
+                  fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 99,
+                  background: "rgba(212,168,32,0.12)", color: "#F0C93A",
+                  border: "1px solid rgba(212,168,32,0.25)",
+                }}>
+                  ⭐ Early Adopter · 1.5×
+                </span>
+              )}
+              {/* Member since */}
+              <span style={{
+                fontSize: 12, fontWeight: 600, padding: "4px 12px", borderRadius: 99,
+                background: "rgba(255,255,255,0.05)", color: "rgba(255,255,255,0.4)",
+                border: "1px solid rgba(255,255,255,0.08)",
+              }}>
+                📅 Since {memberSince}
+              </span>
+            </div>
+          </div>
+
+          {/* Right stats */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, flexShrink: 0 }}>
+            {[
+              { label: "Payout Multiplier", val: ROLE_MULT[role], color: ROLE_COLORS[role] },
+              { label: "$CELY Balance",      val: (profile.cely_balance || 0).toLocaleString(), color: "#F0C93A" },
+              { label: "Birthday In",        val: daysLeft === 0 ? "TODAY!" : `${daysLeft} days`, color: daysLeft <= 30 ? "#D4A820" : "white" },
+              { label: "Wallet Balance",     val: `₦${(profile.wallet_balance || 0).toLocaleString()}`, color: "#22C55E" },
+            ].map((s) => (
+              <div key={s.label} style={{
+                padding: "12px 14px", background: "rgba(255,255,255,0.04)",
+                border: "1px solid rgba(255,255,255,0.06)", borderRadius: 12, textAlign: "center",
+              }}>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: s.color, marginBottom: 3 }}>
+                  {s.val}
+                </div>
+                <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                  {s.label}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ── TABS ── */}
+      <div style={{ display: "flex", gap: 2, marginBottom: 24, background: "rgba(255,255,255,0.02)", padding: 4, borderRadius: 14, width: "fit-content", flexWrap: "wrap" }}>
+        {TABS.map((tab) => (
+          <button
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            style={{
+              padding: "9px 18px", borderRadius: 10, border: "none", cursor: "pointer",
+              fontFamily: "DM Sans, sans-serif", fontSize: 13, fontWeight: 600, transition: "all 0.2s",
+              background: activeTab === tab ? "rgba(212,168,32,0.12)" : "transparent",
+              color: activeTab === tab ? "#F0C93A" : "rgba(255,255,255,0.4)",
+              outline: activeTab === tab ? "1px solid rgba(212,168,32,0.2)" : "1px solid transparent",
+            }}
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
+
+      {/* ══ TAB: OVERVIEW ══ */}
+      {activeTab === "Overview" && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
+
+          {/* Scores */}
+          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "22px" }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
+              Reputation Scores
+            </div>
+
+            {/* AHS */}
+            <div style={{ marginBottom: 20 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "white" }}>Account Health Score</div>
+                  <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>Payment consistency, wallet, identity, tenure</div>
+                </div>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 24, color: "#22C55E" }}>{ahs}</div>
+              </div>
+              <div style={{ height: 8, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden" }}>
+                <div style={{ height: "100%", width: `${ahs}%`, background: "linear-gradient(90deg,#22C55E88,#22C55E)", borderRadius: 99, transition: "width 1s" }} />
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 10 }}>
+                {[
+                  { label: "Payment consistency", pts: 40, earned: profile.is_verified ? 40 : 20 },
+                  { label: "Wallet adequacy",     pts: 25, earned: profile.wallet_balance > 0 ? 15 : 0 },
+                  { label: "Identity complete",   pts: 20, earned: profile.is_verified ? 20 : 0 },
+                  { label: "Account tenure",      pts: 15, earned: 5 },
+                ].map((s) => (
+                  <div key={s.label} style={{ padding: "7px 10px", background: "rgba(255,255,255,0.02)", borderRadius: 8 }}>
+                    <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", marginBottom: 3 }}>{s.label}</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: "#22C55E" }}>{s.earned}<span style={{ color: "rgba(255,255,255,0.25)", fontWeight: 400 }}>/{s.pts}</span></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* ES */}
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "white" }}>Engagement Score</div>
+                  <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>Chat, tasks, gifts, birthday activity</div>
+                </div>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 24, color: "#1A8FBF" }}>{es}</div>
+              </div>
+              <div style={{ height: 8, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden" }}>
+                <div style={{ height: "100%", width: `${es}%`, background: "linear-gradient(90deg,#1A8FBF88,#1A8FBF)", borderRadius: 99, transition: "width 1s" }} />
+              </div>
+            </div>
+          </div>
+
+          {/* Role progress */}
+          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "22px" }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
+              Role Ladder
+            </div>
+            {[
+              { role: "newcomer",    label: "Newcomer",    mult: "×1.00", req: "Day 1",             color: "#888888" },
+              { role: "contributor", label: "Contributor", mult: "×1.05", req: "3 months + profile", color: "#1A8FBF" },
+              { role: "reliable",    label: "Reliable",    mult: "×1.10", req: "6 months + 5 tasks", color: "#22C55E" },
+              { role: "champion",    label: "Champion",    mult: "×1.20", req: "12 months + 10 tasks",color: "#D4A820" },
+              { role: "legend",      label: "Legend",      mult: "×1.40", req: "24 months + 20 tasks",color: "#8B5CF6" },
+            ].map((r) => {
+              const roles = ["newcomer","contributor","reliable","champion","legend"];
+              const current = roles.indexOf(profile.role);
+              const thisIdx = roles.indexOf(r.role);
+              const isDone    = thisIdx < current;
+              const isCurrent = thisIdx === current;
+              return (
+                <div key={r.role} style={{
+                  display: "flex", alignItems: "center", gap: 12,
+                  padding: "10px 12px", borderRadius: 10, marginBottom: 6,
+                  background: isCurrent ? `${r.color}12` : "transparent",
+                  border: `1px solid ${isCurrent ? r.color + "33" : "transparent"}`,
+                }}>
+                  <div style={{
+                    width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
+                    background: isDone ? r.color : isCurrent ? `${r.color}33` : "rgba(255,255,255,0.05)",
+                    display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12,
+                    border: `2px solid ${isDone || isCurrent ? r.color : "rgba(255,255,255,0.1)"}`,
+                  }}>
+                    {isDone ? "✓" : isCurrent ? ROLE_ICONS[r.role] : "○"}
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: isCurrent || isDone ? r.color : "rgba(255,255,255,0.3)" }}>
+                        {r.label}
+                      </span>
+                      {isCurrent && (
+                        <span style={{ fontSize: 10, padding: "1px 7px", borderRadius: 99, background: `${r.color}22`, color: r.color, fontWeight: 700 }}>
+                          CURRENT
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: 11, color: "rgba(255,255,255,0.3)" }}>{r.req}</div>
+                  </div>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: isDone || isCurrent ? r.color : "rgba(255,255,255,0.2)", fontFamily: "Syne, sans-serif" }}>
+                    {r.mult}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Account details */}
+          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "22px" }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
+              Account Details
+            </div>
+            {[
+              { label: "Full name",    val: profile.full_name },
+              { label: "Username",     val: profile.username ? `@${profile.username}` : "Not set" },
+              { label: "Email",        val: email },
+              { label: "Phone",        val: profile.phone || "Not set" },
+              { label: "Date of birth",val: fmt(profile.date_of_birth) },
+              { label: "Birthday in",  val: daysLeft === 0 ? "Today! 🎉" : `${daysLeft} days` },
+              { label: "Member since", val: memberSince },
+              { label: "Verified",     val: profile.is_verified ? "✓ Identity verified" : "⚠ Pending verification" },
+            ].map((r) => (
+              <div key={r.label} style={{
+                display: "flex", justifyContent: "space-between", alignItems: "center",
+                padding: "10px 0", borderBottom: "1px solid rgba(255,255,255,0.05)", fontSize: 13,
+              }}>
+                <span style={{ color: "rgba(255,255,255,0.4)" }}>{r.label}</span>
+                <span style={{ color: "white", fontWeight: 600, textAlign: "right", maxWidth: "60%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {r.val}
+                </span>
+              </div>
+            ))}
+            <button
+              onClick={() => setActiveTab("Edit Profile")}
+              style={{
+                marginTop: 16, width: "100%", padding: "10px", borderRadius: 10,
+                background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.2)",
+                color: "#F0C93A", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "DM Sans, sans-serif",
+              }}
+            >
+              Edit profile →
+            </button>
+          </div>
+
+          {/* $CELY summary */}
+          <div style={{ background: "rgba(212,168,32,0.05)", border: "1px solid rgba(212,168,32,0.15)", borderRadius: 16, padding: "22px" }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
+              🪙 $CELY Summary
+            </div>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 40, color: "#F0C93A", marginBottom: 4 }}>
+              {(profile.cely_balance || 0).toLocaleString()}
+            </div>
+            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginBottom: 20 }}>Total $CELY earned (testnet)</div>
+
+            {[
+              { label: "Signup bonus",         val: "500 $CELY",   done: true },
+              { label: "Identity verification", val: "800 $CELY",   done: profile.is_verified },
+              { label: "Early Adopter bonus",   val: "×1.5 mult",   done: profile.is_verified },
+              { label: "First contribution",    val: "100 $CELY",   done: false },
+              { label: "First task",            val: "500 $CELY",   done: false },
+              { label: "First referral",        val: "1,000 $CELY", done: false },
+            ].map((s) => (
+              <div key={s.label} style={{
+                display: "flex", justifyContent: "space-between", alignItems: "center",
+                padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,0.05)", fontSize: 13,
+              }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ fontSize: 14 }}>{s.done ? "✅" : "⭕"}</span>
+                  <span style={{ color: s.done ? "rgba(255,255,255,0.7)" : "rgba(255,255,255,0.3)" }}>{s.label}</span>
+                </div>
+                <span style={{ color: s.done ? "#F0C93A" : "rgba(255,255,255,0.2)", fontWeight: 700 }}>{s.val}</span>
+              </div>
+            ))}
+
+            <div style={{ marginTop: 16, padding: "12px 14px", background: "rgba(255,255,255,0.03)", borderRadius: 10, fontSize: 12, color: "rgba(255,255,255,0.35)", lineHeight: 1.7 }}>
+              $CELY converts to real tokens at TGE (Q2 2026) at 1:1 ratio with 12-month linear vesting. Early Adopter ×1.5 multiplier applied retroactively.
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ══ TAB: EDIT PROFILE ══ */}
+      {activeTab === "Edit Profile" && (
+        <div style={{ maxWidth: 600 }}>
+          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "28px" }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "white", marginBottom: 24 }}>Edit your profile</div>
+
+            {saved && (
+              <div style={{ marginBottom: 20, padding: "13px 16px", background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.25)", borderRadius: 10, fontSize: 13, color: "#86EFAC", display: "flex", gap: 8, alignItems: "center" }}>
+                ✅ Profile saved successfully!
+              </div>
+            )}
+            {error && (
+              <div style={{ marginBottom: 20, padding: "13px 16px", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", borderRadius: 10, fontSize: 13, color: "#FCA5A5" }}>
+                {error}
+              </div>
+            )}
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+              <div>
+                <label style={LABEL}>Full legal name</label>
+                <input style={INPUT} type="text" value={editName} onChange={(e) => setEditName(e.target.value)} />
+              </div>
+
+              <div>
+                <label style={LABEL}>Username</label>
+                <div style={{ position: "relative" }}>
+                  <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "rgba(255,255,255,0.3)", fontSize: 15, pointerEvents: "none" }}>@</span>
+                  <input style={{ ...INPUT, paddingLeft: 30 }} type="text" value={editUsername}
+                    onChange={(e) => setEditUsername(e.target.value.toLowerCase().replace(/\s/g, "_"))}
+                    placeholder="your_handle" />
+                </div>
+              </div>
+
+              <div>
+                <label style={LABEL}>Phone number</label>
+                <input style={INPUT} type="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} placeholder="+234 800 000 0000" />
+              </div>
+
+              <div>
+                <label style={LABEL}>Bio</label>
+                <textarea
+                  style={{ ...INPUT, minHeight: 90, resize: "vertical" } as React.CSSProperties}
+                  value={editBio}
+                  onChange={(e) => setEditBio(e.target.value)}
+                  placeholder="Tell your community about yourself…"
+                  maxLength={200}
+                />
+                <div style={{ fontSize: 11, color: "rgba(255,255,255,0.25)", marginTop: 4, textAlign: "right" }}>
+                  {editBio.length}/200
+                </div>
+              </div>
+
+              {/* Tier change */}
+              <div>
+                <label style={LABEL}>Contribution tier</label>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2,1fr)", gap: 10 }}>
+                  {TIERS.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setEditTier(t.id)}
+                      style={{
+                        padding: "12px 14px", borderRadius: 12, cursor: "pointer",
+                        textAlign: "left", transition: "all 0.2s",
+                        background: editTier === t.id ? `${t.color}14` : "rgba(255,255,255,0.03)",
+                        border: `2px solid ${editTier === t.id ? t.color : "rgba(255,255,255,0.08)"}`,
+                      }}
+                    >
+                      <div style={{ fontSize: 18, marginBottom: 4 }}>{t.emoji}</div>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: editTier === t.id ? t.color : "white" }}>{t.name}</div>
+                      <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)" }}>{t.range}</div>
+                    </button>
+                  ))}
+                </div>
+                <div style={{ marginTop: 8, fontSize: 11, color: "rgba(255,255,255,0.25)", lineHeight: 1.6 }}>
+                  Tier changes take effect at the start of your next quarter.
+                </div>
+              </div>
+
+              <button
+                onClick={saveProfile}
+                disabled={saving}
+                style={{
+                  width: "100%", padding: "14px", borderRadius: 12, border: "none",
+                  background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18",
+                  fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15,
+                  cursor: saving ? "not-allowed" : "pointer", opacity: saving ? 0.7 : 1, transition: "all 0.2s",
+                }}
+              >
+                {saving ? "Saving…" : "Save Changes →"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ══ TAB: VERIFICATION ══ */}
+      {activeTab === "Verification" && (
+        <div style={{ maxWidth: 600 }}>
+          {profile.is_verified ? (
+            <div style={{ background: "rgba(34,197,94,0.06)", border: "1px solid rgba(34,197,94,0.2)", borderRadius: 16, padding: "32px", textAlign: "center" }}>
+              <div style={{ fontSize: 56, marginBottom: 16 }}>✅</div>
+              <h2 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 24, color: "white", marginBottom: 8 }}>
+                Identity Verified
+              </h2>
+              <p style={{ color: "rgba(255,255,255,0.5)", fontSize: 14, lineHeight: 1.7, marginBottom: 20 }}>
+                Your identity has been verified. Your Early Adopter badge is active and you are earning $CELY at the 1.5× multiplier.
+              </p>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+                {[
+                  { label: "BVN", val: "Verified ✓" },
+                  { label: "DOB", val: "Matched ✓" },
+                  { label: "Early Adopter", val: "Active ✓" },
+                ].map((s) => (
+                  <div key={s.label} style={{ padding: "12px", background: "rgba(34,197,94,0.08)", borderRadius: 10, textAlign: "center" }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: "#22C55E" }}>{s.val}</div>
+                    <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>{s.label}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "28px" }}>
+              <div style={{ fontSize: 15, fontWeight: 700, color: "white", marginBottom: 6 }}>Verify your identity</div>
+              <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 13, lineHeight: 1.7, marginBottom: 24 }}>
+                Verifying your identity unlocks your Early Adopter badge, confirms your birthday payout date, and earns you 800 $CELY immediately.
+              </p>
+
+              {/* What you get */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 24 }}>
+                {[
+                  { icon: "🪙", title: "+800 $CELY",        desc: "Instant reward on verification" },
+                  { icon: "⭐", title: "1.5× Multiplier",   desc: "All future $CELY earnings boosted" },
+                  { icon: "🎂", title: "Birthday confirmed", desc: "Your payout date is locked in" },
+                  { icon: "✅", title: "Trusted member",    desc: "Green verified dot on your profile" },
+                ].map((b) => (
+                  <div key={b.title} style={{ padding: "14px", background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.12)", borderRadius: 12 }}>
+                    <div style={{ fontSize: 20, marginBottom: 6 }}>{b.icon}</div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: "#F0C93A", marginBottom: 3 }}>{b.title}</div>
+                    <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", lineHeight: 1.5 }}>{b.desc}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Steps */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 24 }}>
+                {[
+                  { n: "01", title: "BVN Verification",        desc: "We verify your BVN against your registered name and date of birth via a licensed identity provider." },
+                  { n: "02", title: "Government ID Upload",     desc: "Upload a clear photo of your NIN slip, international passport, or driver's licence." },
+                  { n: "03", title: "DOB Cross-reference",      desc: "Your date of birth is matched across both documents. This becomes your locked birthday payout trigger date." },
+                ].map((s) => (
+                  <div key={s.n} style={{ display: "flex", gap: 14, padding: "14px 16px", background: "rgba(255,255,255,0.02)", borderRadius: 12 }}>
+                    <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "rgba(212,168,32,0.4)", flexShrink: 0, lineHeight: 1 }}>{s.n}</div>
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: "white", marginBottom: 4 }}>{s.title}</div>
+                      <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", lineHeight: 1.6 }}>{s.desc}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {verifyStep === "idle" && (
+                <button
+                  onClick={submitVerification}
+                  style={{
+                    width: "100%", padding: "14px", borderRadius: 12, border: "none",
+                    background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18",
+                    fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, cursor: "pointer",
+                  }}
+                >
+                  Start Verification → Earn 800 $CELY
+                </button>
+              )}
+
+              {verifyStep === "submitted" && (
+                <div style={{ padding: "20px", background: "rgba(26,143,191,0.08)", border: "1px solid rgba(26,143,191,0.2)", borderRadius: 12, textAlign: "center" }}>
+                  <div style={{ fontSize: 28, marginBottom: 8 }}>⏳</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "#60C4E8", marginBottom: 4 }}>Verifying your identity…</div>
+                  <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)" }}>This takes a few seconds on the testnet. Real verification takes 2–10 minutes.</div>
+                </div>
+              )}
+
+              {verifyStep === "done" && (
+                <div style={{ padding: "20px", background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)", borderRadius: 12, textAlign: "center" }}>
+                  <div style={{ fontSize: 28, marginBottom: 8 }}>✅</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "#22C55E", marginBottom: 4 }}>Verified! +800 $CELY added</div>
+                  <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)" }}>Your Early Adopter badge is now active. Reload the page to see your updated profile.</div>
+                </div>
+              )}
+
+              <p style={{ marginTop: 14, fontSize: 11, color: "rgba(255,255,255,0.25)", lineHeight: 1.7, textAlign: "center" }}>
+                Verification is simulated on testnet. Real KYC uses Youverify or Smile Identity on mainnet. Your data is protected under NDPR.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ══ TAB: SECURITY ══ */}
+      {activeTab === "Security" && (
+        <div style={{ maxWidth: 520 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+
+            {/* Change password */}
+            <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "24px" }}>
+              <div style={{ fontSize: 15, fontWeight: 700, color: "white", marginBottom: 20 }}>Change Password</div>
+
+              {passMsg && (
+                <div style={{
+                  marginBottom: 16, padding: "12px 14px", borderRadius: 10, fontSize: 13,
+                  background: passMsg.includes("success") ? "rgba(34,197,94,0.1)" : "rgba(239,68,68,0.1)",
+                  border: `1px solid ${passMsg.includes("success") ? "rgba(34,197,94,0.25)" : "rgba(239,68,68,0.25)"}`,
+                  color: passMsg.includes("success") ? "#86EFAC" : "#FCA5A5",
+                }}>
+                  {passMsg}
+                </div>
+              )}
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                <div>
+                  <label style={LABEL}>New password</label>
+                  <input style={INPUT} type="password" value={newPass} onChange={(e) => setNewPass(e.target.value)} placeholder="At least 8 characters" />
+                </div>
+                <div>
+                  <label style={LABEL}>Confirm new password</label>
+                  <input style={INPUT} type="password" value={confirmPass} onChange={(e) => setConfirmPass(e.target.value)} placeholder="Repeat new password" />
+                  {confirmPass && newPass !== confirmPass && (
+                    <p style={{ fontSize: 12, color: "#EF4444", marginTop: 4 }}>Passwords do not match</p>
+                  )}
+                </div>
+                <button
+                  onClick={changePassword}
+                  disabled={passLoading || !newPass || !confirmPass}
+                  style={{
+                    padding: "12px", borderRadius: 10, border: "none",
+                    background: "rgba(212,168,32,0.1)", color: "#F0C93A",
+                    outline: "1px solid rgba(212,168,32,0.2)",
+                    fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 14,
+                    cursor: passLoading || !newPass || !confirmPass ? "not-allowed" : "pointer",
+                    opacity: passLoading || !newPass || !confirmPass ? 0.5 : 1,
+                  }}
+                >
+                  {passLoading ? "Updating…" : "Update Password"}
+                </button>
+              </div>
+            </div>
+
+            {/* Security info */}
+            <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "24px" }}>
+              <div style={{ fontSize: 15, fontWeight: 700, color: "white", marginBottom: 16 }}>Account Security</div>
+              {[
+                { icon: "🔐", label: "BVN Linked",          val: profile.is_verified ? "Yes" : "Not yet", ok: profile.is_verified },
+                { icon: "📧", label: "Email",               val: email, ok: true },
+                { icon: "📱", label: "Phone",               val: profile.phone || "Not set", ok: !!profile.phone },
+                { icon: "🛡️", label: "Identity verified",   val: profile.is_verified ? "Verified" : "Pending", ok: profile.is_verified },
+                { icon: "🔒", label: "Two-factor auth",     val: "Coming soon", ok: false },
+              ].map((s) => (
+                <div key={s.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 0", borderBottom: "1px solid rgba(255,255,255,0.05)", fontSize: 13 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <span style={{ fontSize: 16 }}>{s.icon}</span>
+                    <span style={{ color: "rgba(255,255,255,0.55)" }}>{s.label}</span>
+                  </div>
+                  <span style={{ color: s.ok ? "#22C55E" : "rgba(255,255,255,0.3)", fontWeight: 600 }}>{s.val}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Danger zone */}
+            <div style={{ background: "rgba(239,68,68,0.04)", border: "1px solid rgba(239,68,68,0.15)", borderRadius: 16, padding: "24px" }}>
+              <div style={{ fontSize: 15, fontWeight: 700, color: "#FCA5A5", marginBottom: 6 }}>⚠️ Danger Zone</div>
+              <p style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", lineHeight: 1.7, marginBottom: 16 }}>
+                Account closure requires a 30-day notice period. All pending contributions will be honoured and any upcoming birthday payout will be paid before closure. Outstanding defaults must be settled first.
+              </p>
+              <button style={{
+                padding: "10px 18px", borderRadius: 10, border: "none", cursor: "pointer",
+                background: "rgba(239,68,68,0.1)", color: "#FCA5A5",
+                outline: "1px solid rgba(239,68,68,0.2)",
+                fontSize: 13, fontWeight: 600, fontFamily: "DM Sans, sans-serif",
+              }}>
+                Request account closure
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ══ TAB: NOTIFICATIONS ══ */}
+      {activeTab === "Notifications" && (
+        <div style={{ maxWidth: 560 }}>
+          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "24px" }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "white", marginBottom: 20 }}>Notification Preferences</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {[
+                { icon: "🎂", title: "Birthday contribution reminders",  desc: "48h and 24h before a contribution is due",        on: true,  color: "#D4A820" },
+                { icon: "🔔", title: "Low wallet balance alert",         desc: "When your balance drops below your threshold",     on: true,  color: "#F97316" },
+                { icon: "📅", title: "Monthly spend projection",         desc: "Sent on the 1st of every month",                  on: true,  color: "#1A8FBF" },
+                { icon: "🎁", title: "Gift received",                    desc: "When someone sends you a birthday gift",          on: true,  color: "#22C55E" },
+                { icon: "🪙", title: "$CELY earned",                     desc: "When you earn $CELY from any action",             on: false, color: "#F0C93A" },
+                { icon: "🏆", title: "Role upgrade",                     desc: "When you level up to a new role",                on: true,  color: "#8B5CF6" },
+                { icon: "✅", title: "Task completed",                   desc: "When a task is marked as complete",               on: false, color: "#22C55E" },
+                { icon: "💬", title: "Community mentions",               desc: "When someone mentions you in chat",               on: true,  color: "#1A8FBF" },
+                { icon: "📣", title: "Platform announcements",           desc: "Celeray product and roadmap updates",             on: true,  color: "#8B5CF6" },
+              ].map((n) => (
+                <div key={n.title} style={{
+                  display: "flex", alignItems: "center", gap: 14, padding: "14px 16px",
+                  background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)",
+                  borderRadius: 12,
+                }}>
+                  <span style={{ fontSize: 20, flexShrink: 0 }}>{n.icon}</span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: "white", marginBottom: 2 }}>{n.title}</div>
+                    <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", lineHeight: 1.5 }}>{n.desc}</div>
+                  </div>
+                  <div style={{
+                    width: 40, height: 22, borderRadius: 99, flexShrink: 0,
+                    background: n.on ? `linear-gradient(90deg,${n.color}88,${n.color})` : "rgba(255,255,255,0.08)",
+                    position: "relative", cursor: "pointer", transition: "all 0.3s",
+                  }}>
+                    <div style={{
+                      position: "absolute", top: 3, width: 16, height: 16,
+                      borderRadius: "50%", background: "white",
+                      left: n.on ? 21 : 3, transition: "left 0.3s",
+                      boxShadow: "0 1px 4px rgba(0,0,0,0.3)",
+                    }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p style={{ marginTop: 16, fontSize: 12, color: "rgba(255,255,255,0.25)", lineHeight: 1.7, textAlign: "center" }}>
+              Full notification customisation with push, SMS, and email channel selection comes in the next update.
+            </p>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}

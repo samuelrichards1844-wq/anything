@@ -1,0 +1,686 @@
+"use client";
+
+import { useEffect, useState, useRef } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+type Profile = {
+  id: string;
+  full_name: string;
+  username?: string;
+  role: string;
+  tier: string;
+  cely_balance: number;
+  engagement_score: number;
+  is_verified: boolean;
+};
+
+type Message = {
+  id: string;
+  channel: string;
+  user_id: string;
+  author_name: string;
+  author_role: string;
+  author_tier: string;
+  content: string;
+  cely_earned: number;
+  created_at: string;
+};
+
+type Member = {
+  id: string;
+  full_name: string;
+  username?: string;
+  role: string;
+  tier: string;
+  is_verified: boolean;
+  engagement_score: number;
+};
+
+const ROLE_COLORS: Record<string, string> = {
+  newcomer: "#888888", contributor: "#1A8FBF",
+  reliable: "#22C55E", champion: "#D4A820", legend: "#8B5CF6",
+};
+const ROLE_ICONS: Record<string, string> = {
+  newcomer: "🏷️", contributor: "⚡",
+  reliable: "🛡️", champion: "🏆", legend: "👑",
+};
+const TIER_COLORS: Record<string, string> = {
+  starter: "#1A8FBF", standard: "#D4A820", premium: "#8B5CF6", elite: "#EF4444",
+};
+const TIER_EMOJIS: Record<string, string> = {
+  starter: "🌱", standard: "⭐", premium: "💎", elite: "👑",
+};
+
+const CHANNELS = [
+  {
+    category: "INFORMATION",
+    items: [
+      { id: "announcements", label: "announcements", icon: "📣", desc: "Official Celeray updates", readonly: true },
+      { id: "rules",         label: "rules",         icon: "📋", desc: "Community guidelines",    readonly: true },
+      { id: "roadmap",       label: "roadmap",       icon: "🗺️", desc: "Product roadmap updates", readonly: true },
+    ],
+  },
+  {
+    category: "COMMUNITY",
+    items: [
+      { id: "general",          label: "general",           icon: "💬", desc: "General conversation",        readonly: false },
+      { id: "birthday-shoutouts", label: "birthday-shoutouts", icon: "🎂", desc: "Celebrate community birthdays", readonly: false },
+      { id: "introductions",    label: "introductions",     icon: "👋", desc: "Introduce yourself",           readonly: false },
+    ],
+  },
+  {
+    category: "TIERS",
+    items: [
+      { id: "tier-starter",  label: "starter-lounge",  icon: "🌱", desc: "Starter tier members",  readonly: false },
+      { id: "tier-standard", label: "standard-room",   icon: "⭐", desc: "Standard tier members", readonly: false },
+      { id: "tier-premium",  label: "premium-suite",   icon: "💎", desc: "Premium tier members",  readonly: false },
+      { id: "tier-elite",    label: "elite-chamber",   icon: "👑", desc: "Elite tier members",    readonly: false },
+    ],
+  },
+  {
+    category: "SUPPORT",
+    items: [
+      { id: "help-desk",    label: "help-desk",    icon: "🎧", desc: "Get help from mods",       readonly: false },
+      { id: "wallet-issues",label: "wallet-issues",icon: "💳", desc: "Wallet & payment support", readonly: false },
+      { id: "disputes",     label: "disputes",     icon: "⚖️", desc: "Formal dispute escalation",readonly: false },
+    ],
+  },
+];
+
+// Seeded demo messages per channel
+const SEED_MESSAGES: Record<string, Message[]> = {
+  announcements: [
+    { id: "a1", channel: "announcements", user_id: "system", author_name: "Celeray Team", author_role: "legend", author_tier: "elite", content: "🎉 Welcome to the Celeray testnet! You are among the first 500 founding members. Your Early Adopter badge is pending identity verification. Complete your profile to unlock the 1.5× $CELY multiplier.", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 48).toISOString() },
+    { id: "a2", channel: "announcements", user_id: "system", author_name: "Celeray Team", author_role: "legend", author_tier: "elite", content: "📅 Testnet Phase A is now live. Simulated birthday cycles begin this week. Every on-time contribution earns you 100 $CELY. Check the #roadmap channel for the full timeline to TGE.", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 24).toISOString() },
+    { id: "a3", channel: "announcements", user_id: "system", author_name: "Celeray Team", author_role: "legend", author_tier: "elite", content: "🔒 Smart contract development is underway. Security audit by Halborn is scheduled before TGE. Full audit report will be published publicly. $CELY minting on Solana mainnet targets Q2 2026.", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 2).toISOString() },
+  ],
+  rules: [
+    { id: "r1", channel: "rules", user_id: "system", author_name: "Celeray Team", author_role: "legend", author_tier: "elite", content: "📋 COMMUNITY RULES\n\n1. No payment solicitation outside the platform\n2. No harassment, hate speech, or discrimination\n3. No spam — max 10 messages per hour in #general\n4. No promotion of external investment schemes\n5. Respect all community members regardless of tier\n6. Quality messages only — mods flag relevant contributions for Engagement Score\n7. Disputes must be raised in #disputes — not in public channels\n8. Moderators (Legend role) have final say on all conduct matters", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 72).toISOString() },
+  ],
+  roadmap: [
+    { id: "rm1", channel: "roadmap", user_id: "system", author_name: "Celeray Team", author_role: "legend", author_tier: "elite", content: "🗺️ CELERAY ROADMAP\n\nQ2 2025 — Legal & Seed: Entity incorporation, SAFT round ($1M target), CBN advisory\nQ3 2025 — Foundation: Wallet, tier system, admin dashboard, payment rails\nQ4 2025 — Testnet A: 500 founding members, $CELY ledger, simulated birthday cycles ← YOU ARE HERE\nQ1-Q2 2026 — Testnet B: Public testnet (5,000 Early Adopter cap), leaderboard live\nQ2 2026 — TGE: $CELY minted on Solana, Raydium listing, Yellow Card / Luno\nQ3 2026 — Mainnet: First real birthday payouts (July 2026) 🎂", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 36).toISOString() },
+  ],
+  general: [
+    { id: "g1", channel: "general", user_id: "u1", author_name: "Adaeze Okonkwo", author_role: "contributor", author_tier: "standard", content: "Just joined yesterday and already loving the concept. The birthday payout formula makes so much sense — been doing manual ajo collections for years and this is exactly what was missing 🙌", cely_earned: 25, created_at: new Date(Date.now() - 3600000 * 5).toISOString() },
+    { id: "g2", channel: "general", user_id: "u2", author_name: "Emeka Nwosu", author_role: "reliable", author_tier: "premium", content: "The Standard tier quarterly estimate looks very manageable honestly. Spread across the month it barely feels like anything but that birthday payout is going to be meaningful. Smart design.", cely_earned: 25, created_at: new Date(Date.now() - 3600000 * 4).toISOString() },
+    { id: "g3", channel: "general", user_id: "u3", author_name: "Fatima Bello", author_role: "newcomer", author_tier: "starter", content: "Quick question — does the 4% reserve fund get returned if nobody defaults in my sub-community?", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 3).toISOString() },
+    { id: "g4", channel: "general", user_id: "u2", author_name: "Emeka Nwosu", author_role: "reliable", author_tier: "premium", content: "@Fatima — yes! Unused reserve at the end of a quarter rolls forward and boosts the final birthday payout of that quarter. It's a nice surprise for whoever has the last birthday.", cely_earned: 25, created_at: new Date(Date.now() - 3600000 * 2.5).toISOString() },
+    { id: "g5", channel: "general", user_id: "u4", author_name: "Kingsley Eze", author_role: "champion", author_tier: "elite", content: "The $CELY tokenomics look solid. 30% to community is unusually generous for a crypto project — most do 10-15%. Holding is definitely worth it for the governance vote weight at Legend tier.", cely_earned: 25, created_at: new Date(Date.now() - 3600000 * 1).toISOString() },
+  ],
+  "birthday-shoutouts": [
+    { id: "b1", channel: "birthday-shoutouts", user_id: "u1", author_name: "Adaeze Okonkwo", author_role: "contributor", author_tier: "standard", content: "🎂 Happy birthday to @ChukwudiAmaka who just received her first testnet birthday simulation payout! The community contributed across all gift tiers — she hit Impressive level from 4 members alone! This is what Celeray is about 🔥", cely_earned: 25, created_at: new Date(Date.now() - 3600000 * 6).toISOString() },
+    { id: "b2", channel: "birthday-shoutouts", user_id: "u4", author_name: "Kingsley Eze", author_role: "champion", author_tier: "elite", content: "Big birthday energy in the Elite chamber today 👑 Watching the escrow gifts unlock in real time is actually very satisfying. The 'Gifters Wall' feature is going to be huge when mainnet launches.", cely_earned: 25, created_at: new Date(Date.now() - 3600000 * 2).toISOString() },
+  ],
+  introductions: [
+    { id: "i1", channel: "introductions", user_id: "u3", author_name: "Fatima Bello", author_role: "newcomer", author_tier: "starter", content: "Hi everyone! I'm Fatima from Abuja. Heard about Celeray through a friend and the concept immediately made sense to me — I've been in 3 different ajo groups and the accountability problem is real. Starting on Starter tier to get a feel for it but planning to move to Standard after Q1. Looking forward to building here 🌱", cely_earned: 25, created_at: new Date(Date.now() - 3600000 * 8).toISOString() },
+    { id: "i2", channel: "introductions", user_id: "u5", author_name: "Tolu Adeyemi", author_role: "newcomer", author_tier: "standard", content: "Lagos checking in! Software engineer, been in the crypto space since 2019. What got me excited here is that the token has actual utility built into the product — not just a fundraising wrapper. Joined Standard tier. Let's build this thing 🚀", cely_earned: 25, created_at: new Date(Date.now() - 3600000 * 4).toISOString() },
+  ],
+  "help-desk": [
+    { id: "h1", channel: "help-desk", user_id: "system", author_name: "Celeray Team", author_role: "legend", author_tier: "elite", content: "👋 Welcome to the Help Desk. Mods and the core team monitor this channel actively. For wallet issues use #wallet-issues. For formal disputes use #disputes. For everything else — ask here and we'll respond within 2 hours during business hours (WAT).", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 24).toISOString() },
+  ],
+};
+
+function timeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins  = Math.floor(diff / 60000);
+  const hours = Math.floor(diff / 3600000);
+  const days  = Math.floor(diff / 86400000);
+  if (mins < 1)   return "just now";
+  if (mins < 60)  return `${mins}m ago`;
+  if (hours < 24) return `${hours}h ago`;
+  return `${days}d ago`;
+}
+
+function Avatar({ name, role, size = 36 }: { name: string; role: string; size?: number }) {
+  return (
+    <div style={{
+      width: size, height: size, borderRadius: "50%", flexShrink: 0,
+      background: `linear-gradient(135deg, ${ROLE_COLORS[role] || "#888"}, ${ROLE_COLORS[role] || "#888"}66)`,
+      display: "flex", alignItems: "center", justifyContent: "center",
+      fontFamily: "Syne, sans-serif", fontWeight: 800,
+      fontSize: size * 0.38, color: "white",
+      border: `2px solid ${ROLE_COLORS[role] || "#888"}44`,
+    }}>
+      {name?.[0]?.toUpperCase() || "?"}
+    </div>
+  );
+}
+
+export default function CommunityPage() {
+  const supabase = createClient();
+
+  const [profile, setProfile]           = useState<Profile | null>(null);
+  const [members, setMembers]           = useState<Member[]>([]);
+  const [activeChannel, setActiveChannel] = useState("general");
+  const [messages, setMessages]         = useState<Message[]>([]);
+  const [input, setInput]               = useState("");
+  const [sending, setSending]           = useState(false);
+  const [showMembers, setShowMembers]   = useState(true);
+  const [userProfile, setUserProfile]   = useState<Record<string, string | number> | null>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const inputRef  = useRef<HTMLTextAreaElement>(null);
+
+  const activeChannelObj = CHANNELS.flatMap(c => c.items).find(c => c.id === activeChannel);
+  const isReadonly = activeChannelObj?.readonly ?? false;
+
+  // Determine if user can post (must be at least Contributor for most channels)
+  const canPost = !isReadonly && (
+    profile?.role !== "newcomer" || ["introductions","help-desk"].includes(activeChannel)
+  );
+
+  useEffect(() => {
+    async function load() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data: prof } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+      if (prof) {
+        setProfile(prof as Profile);
+        setUserProfile(prof);
+      }
+
+      // Load community members (all profiles)
+      const { data: mems } = await supabase
+        .from("profiles").select("id,full_name,username,role,tier,is_verified,engagement_score")
+        .order("engagement_score", { ascending: false }).limit(40);
+      if (mems) setMembers(mems as Member[]);
+    }
+    load();
+  }, []);
+
+  // Load messages when channel changes
+  useEffect(() => {
+    const seed = SEED_MESSAGES[activeChannel] || [];
+    setMessages(seed);
+    setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
+  }, [activeChannel]);
+
+  // Scroll to bottom when new message arrives
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  async function sendMessage() {
+    if (!input.trim() || !profile || sending || !canPost) return;
+    setSending(true);
+
+    const newMsg: Message = {
+      id: `local_${Date.now()}`,
+      channel: activeChannel,
+      user_id: profile.id,
+      author_name: profile.full_name || "You",
+      author_role: profile.role || "newcomer",
+      author_tier: profile.tier || "standard",
+      content: input.trim(),
+      cely_earned: 25,
+      created_at: new Date().toISOString(),
+    };
+
+    setMessages((prev) => [...prev, newMsg]);
+    setInput("");
+
+    // Award $CELY for sending a message
+    await supabase.from("profiles").update({
+      cely_balance: (profile.cely_balance || 0) + 25,
+      engagement_score: Math.min((profile.engagement_score || 0) + 2, 100),
+    }).eq("id", profile.id);
+
+    setProfile((p) => p ? {
+      ...p,
+      cely_balance: (p.cely_balance || 0) + 25,
+      engagement_score: Math.min((p.engagement_score || 0) + 2, 100),
+    } : p);
+
+    setSending(false);
+    inputRef.current?.focus();
+  }
+
+  // Group members by role
+  const legends      = members.filter(m => m.role === "legend");
+  const champions    = members.filter(m => m.role === "champion");
+  const reliables    = members.filter(m => m.role === "reliable");
+  const contributors = members.filter(m => m.role === "contributor");
+  const newcomers    = members.filter(m => m.role === "newcomer");
+
+  const memberGroups = [
+    { label: `LEGENDS — ${legends.length}`,          members: legends },
+    { label: `CHAMPIONS — ${champions.length}`,      members: champions },
+    { label: `RELIABLE — ${reliables.length}`,       members: reliables },
+    { label: `CONTRIBUTORS — ${contributors.length}`,members: contributors },
+    { label: `NEWCOMERS — ${newcomers.length}`,      members: newcomers },
+  ].filter(g => g.members.length > 0);
+
+  // Also add yourself if not in the list
+  const selfInList = members.some(m => m.id === profile?.id);
+  if (profile && !selfInList) {
+    const selfMember: Member = {
+      id: profile.id,
+      full_name: profile.full_name,
+      username: profile.username,
+      role: profile.role,
+      tier: profile.tier,
+      is_verified: profile.is_verified,
+      engagement_score: profile.engagement_score,
+    };
+    members.push(selfMember);
+  }
+
+  return (
+    <div style={{ color: "white", height: "calc(100vh - 88px)", display: "flex", overflow: "hidden", margin: "-28px -24px", borderRadius: 0 }}>
+      <style>{`
+        .msg-hover:hover { background: rgba(255,255,255,0.02) !important; }
+        .channel-item:hover { background: rgba(255,255,255,0.05) !important; color: rgba(255,255,255,0.8) !important; }
+        .member-item:hover { background: rgba(255,255,255,0.05) !important; }
+        textarea:focus { outline: none; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
+        .msg-content { white-space: pre-wrap; word-break: break-word; }
+      `}</style>
+
+      {/* ── CHANNEL SIDEBAR ── */}
+      <div style={{
+        width: 240, flexShrink: 0,
+        background: "#060E1A",
+        borderRight: "1px solid rgba(255,255,255,0.06)",
+        display: "flex", flexDirection: "column", overflow: "hidden",
+      }}>
+
+        {/* Server header */}
+        <div style={{
+          padding: "0 16px", height: 48,
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          borderBottom: "1px solid rgba(255,255,255,0.08)",
+          background: "#060E1A",
+          cursor: "pointer",
+        }}>
+          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "white" }}>
+            Celeray Community
+          </div>
+          <span style={{ color: "rgba(255,255,255,0.3)", fontSize: 16 }}>⌄</span>
+        </div>
+
+        {/* Channels list */}
+        <div style={{ flex: 1, overflowY: "auto", padding: "8px 0" }}>
+          {CHANNELS.map((cat) => (
+            <div key={cat.category} style={{ marginBottom: 4 }}>
+              <div style={{ padding: "16px 16px 4px", fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.25)", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+                {cat.category}
+              </div>
+              {cat.items.map((ch) => {
+                const active = activeChannel === ch.id;
+                return (
+                  <button
+                    key={ch.id}
+                    className="channel-item"
+                    onClick={() => setActiveChannel(ch.id)}
+                    style={{
+                      textAlign: "left", border: "none", cursor: "pointer",
+                      display: "flex", alignItems: "center", gap: 8,
+                      padding: "5px 8px 5px 12px", margin: "1px 8px", width: "calc(100% - 16px)",
+                      borderRadius: 6,
+                      background: active ? "rgba(212,168,32,0.1)" : "transparent",
+                      color: active ? "white" : "rgba(255,255,255,0.4)",
+                      transition: "all 0.15s",
+                    }}
+                  >
+                    <span style={{ fontSize: 14, flexShrink: 0, opacity: active ? 1 : 0.6 }}>{ch.icon}</span>
+                    <span style={{ fontSize: 14, fontWeight: active ? 600 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      #{ch.label}
+                    </span>
+                    {ch.readonly && (
+                      <span style={{ marginLeft: "auto", fontSize: 10, color: "rgba(255,255,255,0.2)", flexShrink: 0 }}>🔒</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+
+        {/* Self user strip */}
+        {profile && (
+          <div style={{
+            padding: "8px 12px", background: "#040B16",
+            borderTop: "1px solid rgba(255,255,255,0.06)",
+            display: "flex", alignItems: "center", gap: 8,
+          }}>
+            <div style={{ position: "relative", flexShrink: 0 }}>
+              <Avatar name={profile.full_name} role={profile.role} size={32} />
+              <div style={{ position: "absolute", bottom: -1, right: -1, width: 10, height: 10, borderRadius: "50%", background: "#22C55E", border: "2px solid #040B16" }} />
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "white", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {profile.full_name?.split(" ")[0]}
+              </div>
+              <div style={{ fontSize: 11, color: ROLE_COLORS[profile.role], fontWeight: 600, textTransform: "capitalize" }}>
+                {profile.role} · {(profile.cely_balance || 0).toLocaleString()} $CELY
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 4 }}>
+              {["🎙️","🔇"].map((ic, i) => (
+                <button key={i} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 14, opacity: 0.4, padding: 2 }}>{ic}</button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ── MAIN CHAT AREA ── */}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, background: "#080F1C" }}>
+
+        {/* Channel header */}
+        <div style={{
+          height: 48, flexShrink: 0,
+          padding: "0 16px",
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          borderBottom: "1px solid rgba(255,255,255,0.06)",
+          background: "#080F1C",
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span style={{ fontSize: 18 }}>{activeChannelObj?.icon}</span>
+            <span style={{ fontWeight: 700, fontSize: 15, color: "white" }}>#{activeChannelObj?.label}</span>
+            <div style={{ width: 1, height: 18, background: "rgba(255,255,255,0.1)", margin: "0 4px" }} />
+            <span style={{ fontSize: 12, color: "rgba(255,255,255,0.35)" }}>{activeChannelObj?.desc}</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            {isReadonly && (
+              <span style={{ fontSize: 11, color: "#F97316", fontWeight: 700, background: "rgba(249,115,22,0.1)", padding: "2px 10px", borderRadius: 99 }}>
+                READ ONLY
+              </span>
+            )}
+            <button
+              onClick={() => setShowMembers(!showMembers)}
+              style={{
+                background: showMembers ? "rgba(212,168,32,0.1)" : "rgba(255,255,255,0.04)",
+                border: `1px solid ${showMembers ? "rgba(212,168,32,0.2)" : "rgba(255,255,255,0.06)"}`,
+                borderRadius: 6, padding: "4px 10px", cursor: "pointer",
+                color: showMembers ? "#F0C93A" : "rgba(255,255,255,0.4)", fontSize: 12, fontWeight: 600,
+              }}
+            >
+              👥 {members.length + (selfInList ? 0 : 1)}
+            </button>
+          </div>
+        </div>
+
+        {/* Messages area */}
+        <div style={{ flex: 1, overflowY: "auto", padding: "16px 0" }}>
+
+          {/* Channel intro */}
+          <div style={{ padding: "0 16px 24px", borderBottom: "1px solid rgba(255,255,255,0.05)", marginBottom: 16 }}>
+            <div style={{ fontSize: 48, marginBottom: 8 }}>{activeChannelObj?.icon}</div>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "white", marginBottom: 6 }}>
+              Welcome to #{activeChannelObj?.label}
+            </div>
+            <div style={{ fontSize: 14, color: "rgba(255,255,255,0.4)" }}>{activeChannelObj?.desc}</div>
+            {isReadonly && (
+              <div style={{ marginTop: 10, fontSize: 12, color: "#F97316", display: "flex", alignItems: "center", gap: 6 }}>
+                🔒 Only Celeray Team can post in this channel
+              </div>
+            )}
+          </div>
+
+          {/* Messages */}
+          {messages.map((msg, i) => {
+            const isFirst = i === 0 || messages[i - 1].user_id !== msg.user_id ||
+              new Date(msg.created_at).getTime() - new Date(messages[i - 1].created_at).getTime() > 300000;
+
+            return (
+              <div
+                key={msg.id}
+                className="msg-hover"
+                style={{
+                  padding: isFirst ? "12px 16px 4px" : "2px 16px 2px 72px",
+                  display: "flex", gap: 16, alignItems: "flex-start",
+                  transition: "background 0.1s",
+                }}
+              >
+                {isFirst ? (
+                  <Avatar name={msg.author_name} role={msg.author_role} size={40} />
+                ) : (
+                  <div style={{ width: 40, flexShrink: 0 }} />
+                )}
+
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  {isFirst && (
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4, flexWrap: "wrap" }}>
+                      <span style={{ fontWeight: 700, fontSize: 15, color: ROLE_COLORS[msg.author_role] || "white" }}>
+                        {msg.author_name}
+                      </span>
+                      {/* Role badge */}
+                      <span style={{
+                        fontSize: 10, fontWeight: 700, padding: "1px 8px", borderRadius: 99,
+                        background: `${ROLE_COLORS[msg.author_role]}22`,
+                        color: ROLE_COLORS[msg.author_role],
+                        border: `1px solid ${ROLE_COLORS[msg.author_role]}44`,
+                        textTransform: "capitalize",
+                      }}>
+                        {ROLE_ICONS[msg.author_role]} {msg.author_role}
+                      </span>
+                      {/* Tier badge */}
+                      <span style={{
+                        fontSize: 10, fontWeight: 700, padding: "1px 8px", borderRadius: 99,
+                        background: `${TIER_COLORS[msg.author_tier]}18`,
+                        color: TIER_COLORS[msg.author_tier],
+                        border: `1px solid ${TIER_COLORS[msg.author_tier]}33`,
+                        textTransform: "capitalize",
+                      }}>
+                        {TIER_EMOJIS[msg.author_tier]} {msg.author_tier}
+                      </span>
+                      {msg.user_id === "system" && (
+                        <span style={{ fontSize: 10, fontWeight: 700, padding: "1px 8px", borderRadius: 99, background: "rgba(139,92,246,0.15)", color: "#A78BFA", border: "1px solid rgba(139,92,246,0.3)" }}>
+                          ✓ TEAM
+                        </span>
+                      )}
+                      <span style={{ fontSize: 11, color: "rgba(255,255,255,0.25)", marginLeft: 2 }}>
+                        {timeAgo(msg.created_at)}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="msg-content" style={{ fontSize: 14, color: "rgba(255,255,255,0.85)", lineHeight: 1.6 }}>
+                    {msg.content}
+                  </div>
+
+                  {msg.cely_earned > 0 && isFirst && (
+                    <div style={{ marginTop: 6, display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: "#F0C93A", background: "rgba(212,168,32,0.08)", padding: "2px 8px", borderRadius: 99 }}>
+                      🪙 +{msg.cely_earned} $CELY earned
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+          <div ref={bottomRef} />
+        </div>
+
+        {/* Input area */}
+        <div style={{ padding: "0 16px 16px", flexShrink: 0 }}>
+          {!canPost && !isReadonly && profile?.role === "newcomer" && (
+            <div style={{
+              padding: "10px 14px", marginBottom: 8,
+              background: "rgba(249,115,22,0.08)", border: "1px solid rgba(249,115,22,0.2)",
+              borderRadius: 10, fontSize: 12, color: "#FDBA74",
+              display: "flex", alignItems: "center", gap: 8,
+            }}>
+              <span>🔒</span>
+              <span>You need <strong>Contributor</strong> role to post here. Maintain a clean record for 3 months or use <strong>#introductions</strong> and <strong>#help-desk</strong> as a Newcomer.</span>
+            </div>
+          )}
+
+          {isReadonly ? (
+            <div style={{
+              padding: "14px 16px",
+              background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)",
+              borderRadius: 12, fontSize: 13, color: "rgba(255,255,255,0.3)",
+              display: "flex", alignItems: "center", gap: 8,
+            }}>
+              🔒 This channel is read-only
+            </div>
+          ) : (
+            <div style={{
+              background: "rgba(255,255,255,0.06)",
+              border: "1px solid rgba(255,255,255,0.1)",
+              borderRadius: 12, overflow: "hidden",
+              opacity: !canPost ? 0.5 : 1,
+            }}>
+              {/* Toolbar */}
+              <div style={{ padding: "8px 12px 0", display: "flex", gap: 6 }}>
+                {["B","I","U","~~","</>"].map((f) => (
+                  <button key={f} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.3)", fontSize: 12, fontWeight: 700, padding: "2px 6px", borderRadius: 4, fontFamily: "monospace" }}>{f}</button>
+                ))}
+              </div>
+
+              <textarea
+                ref={inputRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                disabled={!canPost}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+                }}
+                placeholder={canPost ? `Message #${activeChannelObj?.label} — Quality messages earn +25 $CELY` : "You cannot post in this channel"}
+                rows={1}
+                style={{
+                  width: "100%", padding: "10px 14px",
+                  background: "transparent", border: "none",
+                  color: "white", fontSize: 14, resize: "none",
+                  fontFamily: "DM Sans, sans-serif", lineHeight: 1.6,
+                  maxHeight: 120, overflowY: "auto",
+                }}
+                onInput={(e) => {
+                  const el = e.currentTarget;
+                  el.style.height = "auto";
+                  el.style.height = Math.min(el.scrollHeight, 120) + "px";
+                }}
+              />
+
+              {/* Bottom toolbar */}
+              <div style={{ padding: "6px 12px 8px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <div style={{ display: "flex", gap: 10 }}>
+                  {["😊","📎","🎁"].map((emoji) => (
+                    <button key={emoji} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 16, opacity: 0.4, padding: 2 }}>{emoji}</button>
+                  ))}
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span style={{ fontSize: 11, color: "rgba(255,255,255,0.2)" }}>
+                    {input.length > 0 && `${input.length} · `}Enter to send · Shift+Enter for new line
+                  </span>
+                  <button
+                    onClick={sendMessage}
+                    disabled={!input.trim() || sending || !canPost}
+                    style={{
+                      background: input.trim() && canPost ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.06)",
+                      border: "none", borderRadius: 8,
+                      width: 32, height: 32, cursor: input.trim() && canPost ? "pointer" : "not-allowed",
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      fontSize: 16, transition: "all 0.2s",
+                      color: input.trim() && canPost ? "#050D18" : "rgba(255,255,255,0.2)",
+                    }}
+                  >
+                    ➤
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ── MEMBERS SIDEBAR ── */}
+      {showMembers && (
+        <div style={{
+          width: 220, flexShrink: 0,
+          background: "#060E1A",
+          borderLeft: "1px solid rgba(255,255,255,0.06)",
+          overflowY: "auto", padding: "16px 0",
+        }}>
+          {memberGroups.length === 0 ? (
+            // Show self only
+            profile && (
+              <div style={{ padding: "0 10px" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.25)", letterSpacing: "0.08em", textTransform: "uppercase", padding: "0 6px 8px" }}>
+                  {`${profile.role.toUpperCase()} — 1`}
+                </div>
+                <MemberItem member={{
+                  id: profile.id, full_name: profile.full_name, username: profile.username,
+                  role: profile.role, tier: profile.tier, is_verified: profile.is_verified,
+                  engagement_score: profile.engagement_score,
+                }} isYou />
+              </div>
+            )
+          ) : (
+            memberGroups.map((group) => (
+              <div key={group.label} style={{ marginBottom: 16, padding: "0 10px" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.25)", letterSpacing: "0.08em", textTransform: "uppercase", padding: "0 6px 8px" }}>
+                  {group.label}
+                </div>
+                {group.members.map((m) => (
+                  <MemberItem key={m.id} member={m} isYou={m.id === profile?.id} />
+                ))}
+              </div>
+            ))
+          )}
+
+          {/* Demo members if DB is empty */}
+          {memberGroups.length === 0 && (
+            <div style={{ padding: "0 10px" }}>
+              {[
+                { id: "d1", full_name: "Kingsley Eze",    role: "champion",    tier: "elite",    is_verified: true,  engagement_score: 87, username: "kingsley_e" },
+                { id: "d2", full_name: "Emeka Nwosu",     role: "reliable",    tier: "premium",  is_verified: true,  engagement_score: 72, username: "emeka_n" },
+                { id: "d3", full_name: "Adaeze Okonkwo",  role: "contributor", tier: "standard", is_verified: true,  engagement_score: 55, username: "adaeze_o" },
+                { id: "d4", full_name: "Tolu Adeyemi",    role: "newcomer",    tier: "standard", is_verified: false, engagement_score: 20, username: "tolu_a" },
+                { id: "d5", full_name: "Fatima Bello",    role: "newcomer",    tier: "starter",  is_verified: false, engagement_score: 10, username: "fatima_b" },
+              ].map((m) => (
+                <MemberItem key={m.id} member={m as Member} isYou={false} />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MemberItem({ member, isYou }: { member: Member; isYou: boolean }) {
+  const [hover, setHover] = useState(false);
+
+  return (
+    <div
+      className="member-item"
+      onMouseOver={() => setHover(true)}
+      onMouseOut={() => setHover(false)}
+      style={{
+        display: "flex", alignItems: "center", gap: 8,
+        padding: "5px 6px", borderRadius: 6, cursor: "pointer",
+        background: hover ? "rgba(255,255,255,0.05)" : "transparent",
+        transition: "background 0.15s", marginBottom: 1,
+        opacity: member.is_verified ? 1 : 0.6,
+      }}
+    >
+      <div style={{ position: "relative", flexShrink: 0 }}>
+        <Avatar name={member.full_name} role={member.role} size={32} />
+        <div style={{
+          position: "absolute", bottom: -1, right: -1, width: 10, height: 10,
+          borderRadius: "50%", border: "2px solid #060E1A",
+          background: member.is_verified ? "#22C55E" : "#888",
+        }} />
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <span style={{ fontSize: 12, fontWeight: 600, color: ROLE_COLORS[member.role] || "white", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {member.full_name?.split(" ")[0]}
+            {isYou && <span style={{ color: "rgba(255,255,255,0.3)", fontWeight: 400 }}> (you)</span>}
+          </span>
+          <span style={{ fontSize: 10 }}>{TIER_EMOJIS[member.tier] || "⭐"}</span>
+        </div>
+        {hover && (
+          <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            ES: {member.engagement_score || 0} · {member.tier}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
