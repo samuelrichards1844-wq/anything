@@ -110,48 +110,46 @@ export default function SignupPage() {
 
   /* ── FINAL SUBMIT ── */
   async function handleSubmit() {
-    setLoading(true);
-    setError("");
-    try {
-      const { data, error: signUpError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            full_name: fullName,
-            date_of_birth: dob,
-            tier,
-          },
+  setLoading(true);
+  setError("");
+
+  try {
+    const { data, error: signUpError } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth/confirm`,
+        data: {
+          full_name: fullName,
+          date_of_birth: dob,
+          tier: tier,
         },
-      });
+      },
+    });
 
-      if (signUpError) throw signUpError;
-
-      if (data.user) {
-        // Update profile with extra fields
-        await supabase.from("profiles").update({
-          phone,
-          username: username || null,
-          cely_balance: 500, // signup bonus
-        }).eq("id", data.user.id);
-
-        // Create welcome notification
-        await supabase.from("notifications").insert({
-          user_id: data.user.id,
-          title: "Welcome to Celeray! 🎉",
-          message: `You've earned 500 $CELY for joining. Complete your profile verification to earn another 800 $CELY. Your Early Adopter badge is pending verification.`,
-          type: "success",
-        });
-
-        router.push("/onboarding");
-      }
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Something went wrong. Please try again.";
-      setError(message);
-    } finally {
+    if (signUpError) {
+      setError(signUpError.message);
       setLoading(false);
+      return;
     }
+
+    if (data.user) {
+      // Update profile with extra fields
+      await supabase.from("profiles").update({
+        phone,
+        username: username || null,
+        cely_balance: 500,
+      }).eq("id", data.user.id);
+
+      // Show email confirmation screen instead of redirecting
+      setStep(99); // special "check email" step
+    }
+  } catch {
+    setError("Something went wrong. Please try again.");
+  } finally {
+    setLoading(false);
   }
+}
 
   return (
     <div style={{ minHeight: "100vh", background: "#050D18", display: "flex", flexDirection: "column" }}>
@@ -534,6 +532,36 @@ export default function SignupPage() {
 
         </div>
       </div>
+      {/* ── STEP 99: CHECK EMAIL ── */}
+{step === 99 && (
+  <div style={{ textAlign: "center" }}>
+    <div style={{ fontSize: 64, marginBottom: 20 }}>📬</div>
+    <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 28, color: "white", marginBottom: 12 }}>
+      Check your email
+    </h1>
+    <p style={{ color: "rgba(255,255,255,0.5)", fontSize: 15, lineHeight: 1.8, maxWidth: 380, margin: "0 auto 8px" }}>
+      We sent a confirmation link to
+    </p>
+    <p style={{ color: "#F0C93A", fontWeight: 700, fontSize: 16, marginBottom: 24 }}>
+      {email}
+    </p>
+    <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14, lineHeight: 1.7, maxWidth: 380, margin: "0 auto 32px" }}>
+      Click the link in the email to activate your account. Check your spam folder if you don't see it within 2 minutes.
+    </p>
+    <div style={{ padding: "16px 20px", background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.15)", borderRadius: 12, marginBottom: 24, fontSize: 13, color: "rgba(255,255,255,0.5)", lineHeight: 1.7 }}>
+      You're joining as a <span style={{ color: "#F0C93A", fontWeight: 700, textTransform: "capitalize" }}>{tier}</span> tier member with an initial <span style={{ color: "#F0C93A", fontWeight: 700 }}>500 $CELY</span> bonus waiting in your account.
+    </div>
+    <button
+      onClick={async () => {
+        await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: `${window.location.origin}/auth/confirm` } });
+        alert("Confirmation email resent!");
+      }}
+      style={{ background: "none", border: "none", color: "#D4A820", fontSize: 14, fontWeight: 600, cursor: "pointer", textDecoration: "underline" }}
+    >
+      Didn't receive it? Resend email
+    </button>
+  </div>
+)}
     </div>
   );
 }

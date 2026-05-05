@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { Search } from "lucide-react";
 
 const NAV_ITEMS = [
+  { href: "/dashboard/search", icon: <Search size={18} />, label: "Find People" },
   { href: "/dashboard",              icon: "⊞",  label: "Dashboard"     },
   { href: "/dashboard/wallet",       icon: "💳", label: "Wallet"        },
   { href: "/dashboard/community",    icon: "👥", label: "Community"     },
