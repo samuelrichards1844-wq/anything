@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import ConfirmClient from "./confirmclient";
 
+
 export default function ConfirmPage() {
   return (
     <Suspense fallback={
