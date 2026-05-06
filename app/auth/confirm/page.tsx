@@ -1,6 +1,5 @@
 import { Suspense } from "react";
-import ConfirmClient from "./confirmclient";
-
+import ConfirmClient from "./ConfirmClient";
 
 export default function ConfirmPage() {
   return (
