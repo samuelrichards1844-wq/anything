@@ -155,7 +155,7 @@ export async function processTodayContributions(): Promise<{
       await supabase.rpc("increment_total_contributed", {
         p_user_id: sc.contributor_id,
         p_amount:  amount,
-      }).catch(() => null);
+      }).match(() => null);
 
       await supabase
         .from("scheduled_contributions")
@@ -179,7 +179,7 @@ export async function processTodayContributions(): Promise<{
 
       await supabase.rpc("award_contribution_cely", {
         p_user_id: sc.contributor_id,
-      }).catch(() => null);
+      }).match(() => null);
 
       // Update community member stats
       await supabase.from("community_members")
@@ -270,7 +270,7 @@ export async function processTodayContributions(): Promise<{
       await supabase.rpc("add_to_reserve", {
         p_community_id: communityId,
         p_amount:       amount,
-      }).catch(() => null);
+      }).match(() => null);
     }
   }
 
@@ -333,7 +333,7 @@ export async function processTodayPayouts(): Promise<{
         target_id:   person.id,
         target_type: "profile",
         details:     `Birthday payout of ₦${Number(data.total || 0).toLocaleString("en-NG")} processed for ${person.full_name}`,
-      }).catch(() => null);
+      }).match(() => null);
     }
   }
 
