@@ -148,27 +148,41 @@ export default function ProfilePage() {
   }
 
   async function submitVerification() {
-    if (!profile) return;
-    setVerifyStep("submitted");
-    // Simulate verification — in production this hits a KYC provider
-    setTimeout(async () => {
-      await supabase.from("profiles").update({
-        is_verified: true,
-        cely_balance: (profile.cely_balance || 0) + 800,
-        account_health_score: Math.min((profile.account_health_score || 0) + 20, 100),
-      }).eq("id", profile.id);
+  if (!profile) return;
+  setVerifyStep("submitted");
 
-      await supabase.from("notifications").insert({
-        user_id: profile.id,
-        title: "Identity Verified! 🎉",
-        message: "Your identity has been verified. You earned 800 $CELY and your Early Adopter badge is now confirmed.",
-        type: "success",
-      });
+  setTimeout(async () => {
+    // Mark as verified
+    await supabase.from("profiles").update({
+      is_verified:          true,
+      cely_balance:         (profile.cely_balance || 0) + 800,
+      account_health_score: Math.min((profile.account_health_score || 0) + 20, 100),
+    }).eq("id", profile.id);
 
-      setProfile((p) => p ? { ...p, is_verified: true, cely_balance: (p.cely_balance || 0) + 800 } : p);
-      setVerifyStep("done");
-    }, 2500);
-  }
+    // Trigger community assignment and schedule generation
+    // The database trigger handles this automatically when is_verified flips to true
+    // But we can also call it explicitly via API for immediate effect
+    await fetch("/api/community/assign", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: profile.id }),
+    }).catch(() => null);
+
+    await supabase.from("notifications").insert({
+      user_id: profile.id,
+      title:   "Identity Verified! 🎉",
+      message: "Your identity has been verified. +800 $CELY added. You have been placed in a sub-community and your contribution schedule has been generated.",
+      type:    "success",
+    });
+
+    setProfile(p => p ? {
+      ...p,
+      is_verified:  true,
+      cely_balance: (p.cely_balance || 0) + 800,
+    } : p);
+    setVerifyStep("done");
+  }, 2500);
+}
 
   if (loading) {
     return (

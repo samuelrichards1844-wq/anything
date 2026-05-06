@@ -1,0 +1,389 @@
+import { createClient } from "@supabase/supabase-js";
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+);
+
+// ── TYPES ────────────────────────────────────────────────────────
+export type DailyJobResult = {
+  date:                  string;
+  reminders_48h_sent:    number;
+  reminders_24h_sent:    number;
+  contributions_debited: number;
+  contributions_defaulted: number;
+  payouts_processed:     number;
+  payouts_failed:        number;
+  total_paid_out:        number;
+  errors:                string[];
+};
+
+export type ContributionResult = {
+  scheduled_id: string;
+  success:      boolean;
+  reason:       string;
+  amount?:      number;
+};
+
+// ── STEP 1: SEND REMINDER NOTIFICATIONS ──────────────────────────
+export async function sendBirthdayReminders(): Promise<{
+  sent_48h: number;
+  sent_24h: number;
+}> {
+  const today    = new Date();
+  const tomorrow = new Date(today);
+  const dayAfter = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+  dayAfter.setDate(today.getDate() + 2);
+
+  const fmtDate = (d: Date) => d.toISOString().split("T")[0];
+
+  let sent48 = 0;
+  let sent24 = 0;
+
+  // 48-hour reminders
+  const { data: upcoming48 } = await supabase
+    .from("scheduled_contributions")
+    .select(`
+      id, contributor_id, amount, due_date,
+      profiles!recipient_id (full_name)
+    `)
+    .eq("due_date", fmtDate(dayAfter))
+    .eq("status", "pending")
+    .eq("reminder_48h_sent", false);
+
+  for (const sc of upcoming48 || []) {
+    const recipientName = (sc.profiles as any)?.full_name || "a community member";
+
+    await supabase.from("notifications").insert({
+      user_id: sc.contributor_id,
+      title:   "🎂 Birthday contribution due in 48 hours",
+      message: `${recipientName}'s birthday is in 2 days. ₦${Number(sc.amount).toLocaleString("en-NG")} will be auto-debited from your wallet on ${fmtDate(dayAfter)}. Make sure your wallet is funded.`,
+      type:    "payment",
+    });
+
+    await supabase
+      .from("scheduled_contributions")
+      .update({ reminder_48h_sent: true })
+      .eq("id", sc.id);
+
+    sent48++;
+  }
+
+  // 24-hour reminders
+  const { data: upcoming24 } = await supabase
+    .from("scheduled_contributions")
+    .select(`
+      id, contributor_id, amount, due_date,
+      profiles!recipient_id (full_name)
+    `)
+    .eq("due_date", fmtDate(tomorrow))
+    .eq("status", "pending")
+    .eq("reminder_24h_sent", false);
+
+  for (const sc of upcoming24 || []) {
+    const recipientName = (sc.profiles as any)?.full_name || "a community member";
+
+    // Get current wallet balance
+    const { data: contributor } = await supabase
+      .from("profiles")
+      .select("wallet_balance, full_name")
+      .eq("id", sc.contributor_id)
+      .single();
+
+    const balance = contributor?.wallet_balance || 0;
+    const isLow   = balance < sc.amount;
+
+    await supabase.from("notifications").insert({
+      user_id: sc.contributor_id,
+      title:   isLow
+        ? "⚠️ Low balance — birthday contribution due tomorrow"
+        : "🎂 Birthday contribution due tomorrow",
+      message: isLow
+        ? `${recipientName}'s birthday is TOMORROW. You need ₦${Number(sc.amount).toLocaleString("en-NG")} but your wallet only has ₦${Number(balance).toLocaleString("en-NG")}. Top up now to avoid defaulting.`
+        : `${recipientName}'s birthday is tomorrow. ₦${Number(sc.amount).toLocaleString("en-NG")} will be auto-debited from your wallet tonight.`,
+      type: isLow ? "warning" : "payment",
+    });
+
+    await supabase
+      .from("scheduled_contributions")
+      .update({ reminder_24h_sent: true })
+      .eq("id", sc.id);
+
+    sent24++;
+  }
+
+  return { sent_48h: sent48, sent_24h: sent24 };
+}
+
+// ── STEP 2: DEBIT CONTRIBUTIONS ───────────────────────────────────
+export async function processTodayContributions(): Promise<{
+  debited:   number;
+  defaulted: number;
+  results:   ContributionResult[];
+}> {
+  const today = new Date().toISOString().split("T")[0];
+
+  const { data: due } = await supabase
+    .from("scheduled_contributions")
+    .select(`
+      id, contributor_id, recipient_id,
+      community_id, amount,
+      profiles!contributor_id (wallet_balance, full_name, account_health_score, consecutive_payments)
+    `)
+    .eq("due_date", today)
+    .eq("status", "pending");
+
+  let debited   = 0;
+  let defaulted = 0;
+  const results: ContributionResult[] = [];
+
+  for (const sc of due || []) {
+    const contributor = (sc.profiles as any);
+    const balance     = contributor?.wallet_balance || 0;
+    const amount      = Number(sc.amount);
+
+    if (balance >= amount) {
+      // ── SUCCESSFUL DEBIT ──
+      await supabase.from("profiles").update({
+        wallet_balance:       balance - amount,
+        total_contributed:    supabase.rpc as any,
+        consecutive_payments: (contributor?.consecutive_payments || 0) + 1,
+      }).eq("id", sc.contributor_id);
+
+      // Use a simpler update to avoid rpc complexity
+      await supabase.rpc("increment_total_contributed", {
+        p_user_id: sc.contributor_id,
+        p_amount:  amount,
+      }).catch(() => null);
+
+      await supabase
+        .from("scheduled_contributions")
+        .update({ status: "paid", paid_at: new Date().toISOString() })
+        .eq("id", sc.id);
+
+      await supabase.from("transactions").insert({
+        user_id:     sc.contributor_id,
+        type:        "contribution",
+        amount:      amount,
+        cely_amount: 25,
+        description: `Birthday contribution for community member`,
+        status:      "completed",
+      });
+
+      // Award $CELY for on-time payment
+      await supabase.from("profiles").update({
+        cely_balance:     supabase.rpc as any,
+        engagement_score: supabase.rpc as any,
+      }).eq("id", sc.contributor_id);
+
+      await supabase.rpc("award_contribution_cely", {
+        p_user_id: sc.contributor_id,
+      }).catch(() => null);
+
+      // Update community member stats
+      await supabase.from("community_members")
+        .update({ contributions_made: supabase.rpc as any })
+        .eq("user_id", sc.contributor_id)
+        .eq("community_id", sc.community_id);
+
+      debited++;
+      results.push({ scheduled_id: sc.id, success: true, reason: "debited", amount });
+
+    } else {
+      // ── DEFAULT: COVER FROM RESERVE FUND ──
+      const { data: community } = await supabase
+        .from("sub_communities")
+        .select("reserve_balance")
+        .eq("id", sc.community_id)
+        .single();
+
+      const reserveBalance = community?.reserve_balance || 0;
+
+      if (reserveBalance >= amount) {
+        // Use reserve to cover
+        await supabase
+          .from("sub_communities")
+          .update({ reserve_balance: reserveBalance - amount })
+          .eq("id", sc.community_id);
+
+        await supabase
+          .from("scheduled_contributions")
+          .update({ status: "covered_by_reserve", paid_at: new Date().toISOString() })
+          .eq("id", sc.id);
+      } else {
+        // Mark as defaulted
+        await supabase
+          .from("scheduled_contributions")
+          .update({ status: "defaulted" })
+          .eq("id", sc.id);
+
+        // Penalise Account Health Score
+        const currentAHS = contributor?.account_health_score || 100;
+        await supabase.from("profiles").update({
+          account_health_score:  Math.max(currentAHS - 15, 0),
+          consecutive_payments:  0,
+        }).eq("id", sc.contributor_id);
+
+        // Update community member miss count
+        await supabase.from("community_members")
+          .update({ contributions_missed: supabase.rpc as any })
+          .eq("user_id", sc.contributor_id)
+          .eq("community_id", sc.community_id);
+
+        // Notify defaulter
+        await supabase.from("notifications").insert({
+          user_id: sc.contributor_id,
+          title:   "⚠️ Missed contribution — account health reduced",
+          message: `You missed a birthday contribution of ₦${amount.toLocaleString("en-NG")}. Your Account Health Score has been reduced by 15 points. Please top up your wallet to avoid further penalties.`,
+          type:    "warning",
+        });
+
+        defaulted++;
+        results.push({ scheduled_id: sc.id, success: false, reason: "defaulted" });
+        continue;
+      }
+
+      defaulted++;
+      results.push({ scheduled_id: sc.id, success: false, reason: "covered_by_reserve" });
+    }
+  }
+
+  // Add 4% of all debited amounts to reserve fund
+  const reserveContribution = (debited > 0)
+    ? (due || [])
+        .filter((_, i) => results[i]?.success)
+        .reduce((sum, sc) => sum + Number(sc.amount) * 0.04, 0)
+    : 0;
+
+  if (reserveContribution > 0) {
+    // Group by community and add to reserve
+    const communityReserves = new Map<string, number>();
+    for (let i = 0; i < (due || []).length; i++) {
+      if (results[i]?.success) {
+        const sc = (due || [])[i];
+        const current = communityReserves.get(sc.community_id) || 0;
+        communityReserves.set(sc.community_id, current + Number(sc.amount) * 0.04);
+      }
+    }
+    for (const [communityId, amount] of communityReserves) {
+      try {
+        await supabase.rpc("add_to_reserve", {
+          p_community_id: communityId,
+          p_amount:       amount,
+        });
+      } catch {}
+    }
+  }
+
+  return { debited, defaulted, results };
+}
+
+// ── STEP 3: PROCESS ALL TODAY'S BIRTHDAY PAYOUTS ─────────────────
+export async function processTodayPayouts(): Promise<{
+  processed:    number;
+  failed:       number;
+  total_paid:   number;
+  results:      { user_id: string; name: string; amount: number; success: boolean }[];
+}> {
+  const today = new Date().toISOString().split("T")[0];
+
+  // Find all users whose birthday is today
+  const { data: birthdays } = await supabase
+    .from("profiles")
+    .select("id, full_name, date_of_birth, community_id, is_verified")
+    .not("date_of_birth", "is", null)
+    .not("community_id", "is", null)
+    .eq("is_verified", true);
+
+  const todayBirthdays = (birthdays || []).filter(p => {
+    if (!p.date_of_birth) return false;
+    const dob   = new Date(p.date_of_birth);
+    const todayDate = new Date(today);
+    return (
+      dob.getMonth() === todayDate.getMonth() &&
+      dob.getDate()  === todayDate.getDate()
+    );
+  });
+
+  let processed  = 0;
+  let failed     = 0;
+  let totalPaid  = 0;
+  const results: { user_id: string; name: string; amount: number; success: boolean }[] = [];
+
+  for (const person of todayBirthdays) {
+    const { data, error } = await supabase
+      .rpc("process_birthday_payout", { p_recipient_id: person.id });
+
+    if (error || !data?.success) {
+      failed++;
+      results.push({ user_id: person.id, name: person.full_name, amount: 0, success: false });
+    } else {
+      processed++;
+      totalPaid += Number(data.total || 0);
+      results.push({
+        user_id: person.id,
+        name:    person.full_name,
+        amount:  Number(data.total || 0),
+        success: true,
+      });
+
+      // Log to admin
+      await supabase.from("admin_logs").insert({
+        admin_id:    null,
+        action:      "BIRTHDAY_PAYOUT_PROCESSED",
+        target_id:   person.id,
+        target_type: "profile",
+        details:     `Birthday payout of ₦${Number(data.total || 0).toLocaleString("en-NG")} processed for ${person.full_name}`,
+      }).catch(() => null);
+    }
+  }
+
+  return { processed, failed, total_paid: totalPaid, results };
+}
+
+// ── MAIN DAILY JOB ────────────────────────────────────────────────
+export async function runDailyBirthdayJob(): Promise<DailyJobResult> {
+  const errors: string[] = [];
+  const result: DailyJobResult = {
+    date:                    new Date().toISOString().split("T")[0],
+    reminders_48h_sent:      0,
+    reminders_24h_sent:      0,
+    contributions_debited:   0,
+    contributions_defaulted: 0,
+    payouts_processed:       0,
+    payouts_failed:          0,
+    total_paid_out:          0,
+    errors,
+  };
+
+  // 1. Send reminders
+  try {
+    const reminders = await sendBirthdayReminders();
+    result.reminders_48h_sent = reminders.sent_48h;
+    result.reminders_24h_sent = reminders.sent_24h;
+  } catch (e) {
+    errors.push(`Reminders failed: ${e}`);
+  }
+
+  // 2. Debit contributions for today's birthdays
+  try {
+    const contributions = await processTodayContributions();
+    result.contributions_debited   = contributions.debited;
+    result.contributions_defaulted = contributions.defaulted;
+  } catch (e) {
+    errors.push(`Contributions failed: ${e}`);
+  }
+
+  // 3. Process birthday payouts
+  try {
+    const payouts = await processTodayPayouts();
+    result.payouts_processed = payouts.processed;
+    result.payouts_failed    = payouts.failed;
+    result.total_paid_out    = payouts.total_paid;
+  } catch (e) {
+    errors.push(`Payouts failed: ${e}`);
+  }
+
+  return result;
+}
