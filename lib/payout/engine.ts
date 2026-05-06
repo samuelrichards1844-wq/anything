@@ -267,12 +267,10 @@ export async function processTodayContributions(): Promise<{
       }
     }
     for (const [communityId, amount] of communityReserves) {
-      try {
-        await supabase.rpc("add_to_reserve", {
-          p_community_id: communityId,
-          p_amount:       amount,
-        });
-      } catch {}
+      await supabase.rpc("add_to_reserve", {
+        p_community_id: communityId,
+        p_amount:       amount,
+      }).catch(() => null);
     }
   }
 
