@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 
+
 // ─── TYPES ───────────────────────────────────────────────────────
 type Profile = {
   id: string;
@@ -428,6 +429,94 @@ type TabType = "upcoming" | "community" | "saved" | "payouts";
 
 export default function BirthdaysPage() {
   const supabase = createClient();
+  const [mySchedule,     setMySchedule]     = useState<any[]>([]);
+const [myPayouts,      setMyPayouts]      = useState<any[]>([]);
+const [upcomingDue,    setUpcomingDue]    = useState<any[]>([]);
+const [communityInfo,  setCommunityInfo]  = useState<any | null>(null);
+
+useEffect(() => {
+  async function load() {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const { data: prof } = await supabase
+      .from("profiles")
+      .select("*, sub_communities(*)")
+      .eq("id", user.id)
+      .single();
+
+    if (prof) {
+      setMe(prof as Profile);
+      if (prof.sub_communities) setCommunityInfo(prof.sub_communities);
+    }
+
+    // Load my contribution schedule (what I owe others)
+    const { data: schedule } = await supabase
+      .from("scheduled_contributions")
+      .select(`
+        *,
+        profiles!recipient_id (
+          id, full_name, username, role, tier,
+          date_of_birth, is_verified, cely_balance,
+          account_health_score, engagement_score,
+          followers_count, following_count
+        )
+      `)
+      .eq("contributor_id", user.id)
+      .gte("due_date", new Date().toISOString().split("T")[0])
+      .order("due_date", { ascending: true })
+      .limit(50);
+
+    if (schedule) setMySchedule(schedule);
+
+    // Load upcoming due (within next 7 days)
+    const nextWeek = new Date();
+    nextWeek.setDate(nextWeek.getDate() + 7);
+    const urgentItems = (schedule || []).filter(s => {
+      const due = new Date(s.due_date);
+      return due <= nextWeek && s.status === "pending";
+    });
+    setUpcomingDue(urgentItems);
+
+    // Load my birthday payout history
+    const { data: payouts } = await supabase
+      .from("birthday_payouts")
+      .select("*")
+      .eq("recipient_id", user.id)
+      .order("birthday_date", { ascending: false });
+
+    if (payouts) setMyPayouts(payouts);
+
+    // Load community members for the "All Members" tab
+    if (prof?.community_id) {
+      const { data: mems } = await supabase
+        .from("community_members")
+        .select(`
+          profiles (
+            id, full_name, username, role, tier,
+            date_of_birth, is_verified, cely_balance,
+            account_health_score, engagement_score,
+            followers_count, following_count
+          )
+        `)
+        .eq("community_id", prof.community_id);
+
+      const memberProfiles = (mems || [])
+        .map((m: any) => m.profiles)
+        .filter(Boolean)
+        .filter((m: any) => m.id !== user.id);
+
+      setMembers(memberProfiles as Profile[]);
+    } else {
+      setMembers(DEMO_MEMBERS);
+    }
+
+    setLoading(false);
+  }
+  load();
+}, []);
+
+  
 
   const [me,          setMe]          = useState<Profile | null>(null);
   const [members,     setMembers]     = useState<Profile[]>([]);
@@ -438,6 +527,8 @@ export default function BirthdaysPage() {
   const [search,      setSearch]      = useState("");
   const [loading,     setLoading]     = useState(true);
   const [successMsg,  setSuccessMsg]  = useState("");
+  
+  
 
   useEffect(() => {
     async function load() {
@@ -458,6 +549,8 @@ export default function BirthdaysPage() {
     }
     load();
   }, []);
+
+  
 
   async function handleGift(recipientId: string, amount: number, label: string) {
     if (!me) return;

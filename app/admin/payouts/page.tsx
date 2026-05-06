@@ -1,0 +1,259 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { createClient } from "@/lib/supabase/client";
+import {
+  Play, RefreshCw, Bell, CreditCard,
+  Gift, CheckCircle, AlertCircle, Loader,
+} from "lucide-react";
+
+type PayoutRecord = {
+  id: string;
+  recipient_id: string;
+  birthday_date: string;
+  total_payout: number;
+  contributors_count: number;
+  defaulters_count: number;
+  reputation_multiplier: number;
+  status: string;
+  processed_at: string;
+  profiles?: { full_name: string; tier: string; role: string };
+};
+
+export default function AdminPayoutsPage() {
+  const supabase = createClient();
+  const [payouts,  setPayouts]  = useState<PayoutRecord[]>([]);
+  const [running,  setRunning]  = useState<string | null>(null);
+  const [result,   setResult]   = useState<any | null>(null);
+  const [loading,  setLoading]  = useState(true);
+  const [stats,    setStats]    = useState({
+    totalPaidOut: 0, totalPayouts: 0,
+    pendingToday: 0, defaultRate: 0,
+  });
+
+  useEffect(() => {
+    loadPayouts();
+  }, []);
+
+  async function loadPayouts() {
+    setLoading(true);
+    const { data } = await supabase
+      .from("birthday_payouts")
+      .select("*, profiles!recipient_id(full_name, tier, role)")
+      .order("birthday_date", { ascending: false })
+      .limit(50);
+
+    if (data) {
+      setPayouts(data as PayoutRecord[]);
+      setStats({
+        totalPaidOut:  data.reduce((s, p) => s + Number(p.total_payout || 0), 0),
+        totalPayouts:  data.length,
+        pendingToday:  data.filter(p => p.status === "pending").length,
+        defaultRate:   data.length > 0
+          ? Math.round((data.reduce((s, p) => s + (p.defaulters_count || 0), 0) /
+              Math.max(data.reduce((s, p) => s + (p.contributors_count || 1), 0), 1)) * 100)
+          : 0,
+      });
+    }
+    setLoading(false);
+  }
+
+  async function runAction(action: string) {
+    setRunning(action);
+    setResult(null);
+    try {
+      const res = await fetch("/api/payout/trigger", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ action }),
+      });
+      const data = await res.json();
+      setResult({ action, ...data });
+      await loadPayouts();
+    } catch (e) {
+      setResult({ error: String(e) });
+    } finally {
+      setRunning(null);
+    }
+  }
+
+  const goldText = {
+    background: "linear-gradient(135deg,#D4A820,#F0C93A)",
+    WebkitBackgroundClip: "text" as const,
+    WebkitTextFillColor: "transparent" as const,
+    backgroundClip: "text" as const,
+  };
+
+  const ACTIONS = [
+    { id: "reminders",     Icon: Bell,       color: "#1A8FBF", label: "Send Reminders",       desc: "Send 48h and 24h alerts for upcoming birthday contributions" },
+    { id: "contributions", Icon: CreditCard, color: "#D4A820", label: "Process Contributions", desc: "Auto-debit today's birthday contributions from member wallets" },
+    { id: "payouts",       Icon: Gift,       color: "#22C55E", label: "Process Payouts",       desc: "Calculate and credit birthday payouts to today's celebrants" },
+  ];
+
+  return (
+    <div style={{ color: "white" }}>
+      <div style={{ marginBottom: 28 }}>
+        <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "white", marginBottom: 4 }}>
+          Birthday <span style={goldText}>Payout Engine</span>
+        </h1>
+        <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>
+          Monitor and manually trigger the birthday contribution and payout system.
+          Runs automatically at midnight WAT every day.
+        </p>
+      </div>
+
+      {/* Stats */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginBottom: 24 }}>
+        {[
+          { label: "Total Paid Out",  val: `₦${stats.totalPaidOut.toLocaleString("en-NG")}`, color: "#22C55E" },
+          { label: "Total Payouts",   val: stats.totalPayouts,                                color: "#D4A820" },
+          { label: "Pending Today",   val: stats.pendingToday,                                color: "#F97316" },
+          { label: "Default Rate",    val: `${stats.defaultRate}%`,                           color: stats.defaultRate > 10 ? "#EF4444" : "#22C55E" },
+        ].map(s => (
+          <div key={s.label} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 14, padding: "16px" }}>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: s.color, marginBottom: 4 }}>{s.val}</div>
+            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Manual triggers */}
+      <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "22px", marginBottom: 20 }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 16 }}>
+          Manual Engine Controls
+        </div>
+        <p style={{ fontSize: 13, color: "rgba(255,255,255,0.45)", lineHeight: 1.7, marginBottom: 20 }}>
+          The engine runs automatically every night. Use these controls to manually trigger each step during testing or if the automatic job fails.
+          Run them in order: Reminders → Contributions → Payouts.
+        </p>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, marginBottom: 16 }}>
+          {ACTIONS.map(a => (
+            <button
+              key={a.id}
+              onClick={() => runAction(a.id)}
+              disabled={!!running}
+              style={{
+                padding: "16px", borderRadius: 14, border: "none", cursor: running ? "not-allowed" : "pointer",
+                background: `${a.color}12`, outline: `1px solid ${a.color}33`,
+                textAlign: "left", transition: "all 0.2s", opacity: running && running !== a.id ? 0.5 : 1,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                {running === a.id
+                  ? <Loader size={20} color={a.color} style={{ animation: "spin 1s linear infinite" }} />
+                  : <a.Icon size={20} color={a.color} strokeWidth={1.8} />}
+                <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: a.color }}>
+                  {running === a.id ? "Running…" : a.label}
+                </span>
+              </div>
+              <p style={{ fontSize: 12, color: "rgba(255,255,255,0.45)", lineHeight: 1.5, margin: 0 }}>{a.desc}</p>
+            </button>
+          ))}
+        </div>
+
+        {/* Result display */}
+        {result && (
+          <div style={{
+            padding: "16px", borderRadius: 12,
+            background: result.error ? "rgba(239,68,68,0.08)" : "rgba(34,197,94,0.08)",
+            border: `1px solid ${result.error ? "rgba(239,68,68,0.2)" : "rgba(34,197,94,0.2)"}`,
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+              {result.error
+                ? <AlertCircle size={16} color="#EF4444" />
+                : <CheckCircle size={16} color="#22C55E" />}
+              <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: result.error ? "#FCA5A5" : "#86EFAC" }}>
+                {result.error ? "Error" : "Completed"}
+              </span>
+            </div>
+            <pre style={{ fontSize: 12, color: "rgba(255,255,255,0.6)", overflow: "auto", margin: 0, fontFamily: "monospace", lineHeight: 1.6 }}>
+              {JSON.stringify(result, null, 2)}
+            </pre>
+          </div>
+        )}
+      </div>
+
+      {/* Payout history */}
+      <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, overflow: "hidden" }}>
+        <div style={{ padding: "18px 20px", borderBottom: "1px solid rgba(255,255,255,0.06)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+            Payout History
+          </div>
+          <button onClick={loadPayouts} style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: 8, border: "none", cursor: "pointer", background: "rgba(255,255,255,0.05)", color: "rgba(255,255,255,0.5)", fontSize: 12, fontWeight: 600 }}>
+            <RefreshCw size={12} style={{ animation: loading ? "spin 1s linear infinite" : "none" }} />
+            Refresh
+          </button>
+        </div>
+
+        {payouts.length === 0 ? (
+          <div style={{ padding: "60px", textAlign: "center", color: "rgba(255,255,255,0.3)" }}>
+            {loading ? "Loading…" : "No payouts processed yet. The engine runs at midnight WAT."}
+          </div>
+        ) : (
+          <>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 120px 140px 100px 90px 90px 90px", gap: 8, padding: "11px 16px", borderBottom: "1px solid rgba(255,255,255,0.06)", fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.35)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+              <div>Recipient</div>
+              <div>Date</div>
+              <div>Total Payout</div>
+              <div>Contributors</div>
+              <div>Defaulters</div>
+              <div>Multiplier</div>
+              <div>Status</div>
+            </div>
+            {payouts.map((p, i) => (
+              <div
+                key={p.id}
+                style={{
+                  display: "grid", gridTemplateColumns: "1fr 120px 140px 100px 90px 90px 90px",
+                  gap: 8, padding: "12px 16px", alignItems: "center",
+                  borderBottom: i < payouts.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
+                  transition: "background 0.15s",
+                }}
+                onMouseOver={e => e.currentTarget.style.background = "rgba(255,255,255,0.02)"}
+                onMouseOut={e => e.currentTarget.style.background = "transparent"}
+              >
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: "white" }}>
+                    {(p.profiles as any)?.full_name || "Unknown"}
+                  </div>
+                  <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", textTransform: "capitalize" }}>
+                    {(p.profiles as any)?.tier} · {(p.profiles as any)?.role}
+                  </div>
+                </div>
+                <div style={{ fontSize: 12, color: "rgba(255,255,255,0.6)" }}>
+                  {new Date(p.birthday_date).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
+                </div>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "#22C55E" }}>
+                  ₦{Number(p.total_payout).toLocaleString("en-NG")}
+                </div>
+                <div style={{ fontSize: 13, color: "white", fontWeight: 600 }}>
+                  {p.contributors_count}
+                </div>
+                <div style={{ fontSize: 13, color: p.defaulters_count > 0 ? "#F97316" : "#22C55E", fontWeight: 600 }}>
+                  {p.defaulters_count}
+                </div>
+                <div style={{ fontSize: 13, color: "#D4A820", fontWeight: 700 }}>
+                  ×{Number(p.reputation_multiplier).toFixed(2)}
+                </div>
+                <div>
+                  <span style={{
+                    fontSize: 11, fontWeight: 700, padding: "2px 10px", borderRadius: 99,
+                    background: p.status === "completed" ? "rgba(34,197,94,0.12)" : "rgba(249,115,22,0.12)",
+                    color: p.status === "completed" ? "#22C55E" : "#F97316",
+                    border: `1px solid ${p.status === "completed" ? "rgba(34,197,94,0.25)" : "rgba(249,115,22,0.25)"}`,
+                    textTransform: "capitalize",
+                  }}>
+                    {p.status}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </>
+        )}
+      </div>
+
+      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+    </div>
+  );
+}
