@@ -13,7 +13,7 @@ const NAV = [
   { href: "/admin/flags",          icon: "🚩", label: "Flags"         },
   { href: "/admin/cely",           icon: "🪙", label: "$CELY"         },
   { href: "/admin/logs",           icon: "📋", label: "Activity Log"  },
-  { href: "/admin/payouts", icon: "🎂", label: "Payout Engine" },
+  { href: "/admin/payouts",        icon: "🎂", label: "Payout Engine" },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
