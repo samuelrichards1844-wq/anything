@@ -278,6 +278,8 @@ export default function AdminOverview() {
               { href: "/admin/flags",         icon: "🚩", label: "Review flags",           desc: "Open reports and disputes"            },
               { href: "/admin/cely",          icon: "🪙", label: "$CELY distribution",     desc: "Token ledger and allocation"          },
               { href: "/admin/logs",          icon: "📋", label: "Activity log",           desc: "Full audit trail"                     },
+              { href: "/admin/payouts",        icon: "🎂", label: "Payout Engine",          desc: "Manage and review payout requests"   },
+              
             ].map(a => (
               <Link
                 key={a.href}

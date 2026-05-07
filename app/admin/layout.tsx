@@ -12,7 +12,7 @@ const NAV = [
   { href: "/admin/communities",    icon: "🏘️", label: "Communities"   },
   { href: "/admin/flags",          icon: "🚩", label: "Flags"         },
   { href: "/admin/cely",           icon: "🪙", label: "$CELY"         },
-  
+  { href: "/admin/logs",           icon: "📋", label: "Activity Log"  },
   { href: "/admin/payouts",        icon: "🎂", label: "Payout Engine" },
 ];
 
