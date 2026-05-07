@@ -530,28 +530,6 @@ useEffect(() => {
   
   
 
-  useEffect(() => {
-    async function load() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: prof } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-      if (prof) setMe(prof as Profile);
-
-      // Load real community members
-      const { data: mems } = await supabase.from("profiles").select("*").neq("id", user.id);
-      const realMembers = (mems || []) as Profile[];
-
-      // Merge with demo members (avoid duplicates)
-      const realIds = new Set(realMembers.map(m => m.id));
-      const demoFill = DEMO_MEMBERS.filter(d => !realIds.has(d.id));
-      setMembers([...realMembers, ...demoFill]);
-      setLoading(false);
-    }
-    load();
-  }, []);
-
-  
-
   async function handleGift(recipientId: string, amount: number, label: string) {
     if (!me) return;
     // Record the gift as a transaction
