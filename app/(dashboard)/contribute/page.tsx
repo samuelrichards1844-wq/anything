@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
+import { Suspense } from "react";
 import {
   Gift, User, Wallet, MessageSquare,
   CheckCircle, AlertCircle, Loader,
@@ -50,7 +51,7 @@ function isInContributionWindow(dob?: string): boolean {
   return d <= 3 || d === 0;
 }
 
-export default function ContributePage() {
+function ContributePageContent() {
   const supabase     = useSearchParams();
   const searchParams = useSearchParams();
   const router       = useRouter();
@@ -514,5 +515,12 @@ export default function ContributePage() {
         </div>
       )}
     </div>
+  );
+}
+export default function ContributePage() {
+  return (
+    <Suspense fallback={<div style={{ color: "white", padding: 20 }}>Loading...</div>}>
+      <ContributePageContent />
+    </Suspense>
   );
 }
