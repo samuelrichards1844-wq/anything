@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -7,42 +8,43 @@ const supabaseAdmin = createClient(
 );
 
 export async function POST(req: NextRequest) {
-  try {
-    const { user_id } = await req.json();
-    if (!user_id) return NextResponse.json({ error: "user_id required" }, { status: 400 });
+  const supabase = await createServerSupabaseClient();
+  const { data: { user } } = await supabase.auth.getUser();
 
-    // Assign to community
-    const { data: communityId, error: assignError } = await supabaseAdmin
-      .rpc("assign_user_to_community", { p_user_id: user_id });
+  // Allow unauthenticated calls during signup (user_id passed in body)
+  let userId = user?.id;
 
-    if (assignError) {
-      console.error("Community assignment error:", assignError);
-      return NextResponse.json({ error: assignError.message }, { status: 500 });
-    }
+  const body = await req.json();
+  const { code, user_id } = body;
 
-    if (!communityId) {
-      return NextResponse.json({ error: "Could not assign community" }, { status: 500 });
-    }
-
-    // Generate contribution schedule
-    const { data: scheduleCount, error: scheduleError } = await supabaseAdmin
-      .rpc("generate_contribution_schedule", {
-        p_user_id:      user_id,
-        p_community_id: communityId,
-      });
-
-    if (scheduleError) {
-      console.error("Schedule generation error:", scheduleError);
-    }
-
-    return NextResponse.json({
-      success:        true,
-      community_id:   communityId,
-      contributions_scheduled: scheduleCount || 0,
-    });
-
-  } catch (error) {
-    console.error("Assign community error:", error);
-    return NextResponse.json({ error: String(error) }, { status: 500 });
+  if (!userId && user_id) userId = user_id;
+  if (!userId) {
+    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
+  if (!code?.trim()) {
+    return NextResponse.json({ error: "Community code is required" }, { status: 400 });
+  }
+
+  const { data, error } = await supabaseAdmin.rpc("join_community_by_code", {
+    p_user_id: userId,
+    p_code:    code.trim().toUpperCase(),
+  });
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  if (!data.success) {
+    return NextResponse.json({ error: data.error }, { status: 400 });
+  }
+
+  // Send welcome notification
+  await supabaseAdmin.from("notifications").insert({
+    user_id: userId,
+    title:   `Welcome to ${data.community_name}! 🎉`,
+    message: `You've successfully joined ${data.community_name} (${data.community_code}). Your contribution schedule has been generated.`,
+    type:    "success",
+  });
+
+  return NextResponse.json({ success: true, ...data });
 }

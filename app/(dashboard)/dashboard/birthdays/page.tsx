@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
+import { Users } from "lucide-react";
 
 
 // ─── TYPES ───────────────────────────────────────────────────────
@@ -328,6 +329,44 @@ function GiftModal({
 }
 
 // ─── BIRTHDAY CARD ───────────────────────────────────────────────
+// Add this countdown component at the top of the file
+function Countdown({ targetDate }: { targetDate: Date }) {
+  const [timeLeft, setTimeLeft] = useState({ days:0, hours:0, mins:0, secs:0 });
+
+  useEffect(() => {
+    function calc() {
+      const diff = targetDate.getTime() - Date.now();
+      if (diff <= 0) return;
+      setTimeLeft({
+        days:  Math.floor(diff / 86400000),
+        hours: Math.floor((diff % 86400000) / 3600000),
+        mins:  Math.floor((diff % 3600000)  / 60000),
+        secs:  Math.floor((diff % 60000)    / 1000),
+      });
+    }
+    calc();
+    const t = setInterval(calc, 1000);
+    return () => clearInterval(t);
+  }, [targetDate]);
+
+  return (
+    <div style={{ display:"flex", gap:6, alignItems:"center" }}>
+      {[
+        { val:timeLeft.days,  label:"d" },
+        { val:timeLeft.hours, label:"h" },
+        { val:timeLeft.mins,  label:"m" },
+        { val:timeLeft.secs,  label:"s" },
+      ].map(u => (
+        <div key={u.label} style={{ textAlign:"center" }}>
+          <div style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:18, color:"#F0C93A", lineHeight:1, minWidth:24 }}>
+            {String(u.val).padStart(2,"0")}
+          </div>
+          <div style={{ fontSize:9, color:"rgba(255,255,255,0.35)", textTransform:"uppercase", letterSpacing:"0.06em" }}>{u.label}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
 function BirthdayCard({
   member, myTier, myWallet, onGift, compact = false,
 }: {
@@ -370,6 +409,34 @@ function BirthdayCard({
           </div>
 
           {/* Countdown pill */}
+          {/* Show countdown if within 3 days */}
+{days !== null && days <= 3 && days > 0 && (
+  <div style={{
+    marginBottom:12, padding:"12px 14px",
+    background:"rgba(212,168,32,0.08)", border:"1px solid rgba(212,168,32,0.2)",
+    borderRadius:12,
+  }}>
+    <div style={{ fontSize:10, color:"rgba(212,168,32,0.7)", textTransform:"uppercase", letterSpacing:"0.08em", marginBottom:6, fontWeight:700 }}>
+      ⏱ Contribution window — Live countdown
+    </div>
+    <Countdown targetDate={(() => {
+      const b = new Date(member.date_of_birth!);
+      return new Date(new Date().getFullYear(), b.getMonth(), b.getDate(), 23, 59, 59);
+    })()} />
+    <div style={{ fontSize:11, color:"rgba(255,255,255,0.4)", marginTop:6 }}>
+      Contributions close at end of birthday
+    </div>
+  </div>
+)}
+
+{/* View contributors link */}
+<Link
+  href={`/dashboard/birthdays/${member.id}`}
+  style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:6, padding:"8px", borderRadius:10, background:"rgba(255,255,255,0.04)", outline:"1px solid rgba(255,255,255,0.07)", color:"rgba(255,255,255,0.5)", fontSize:12, fontWeight:600, textDecoration:"none", marginTop:8 }}
+>
+  <Users size={13} strokeWidth={2} />
+  View contributors
+</Link>
           <div style={{
             padding: "4px 12px", borderRadius: 99, flexShrink: 0,
             background: `${urgency}18`, border: `1px solid ${urgency}44`,

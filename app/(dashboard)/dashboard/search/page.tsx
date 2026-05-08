@@ -6,6 +6,7 @@ import {
   Search, UserPlus, UserCheck, MessageSquare,
   Shield, Star, Gem, Crown, Cake, Users,
   CheckCircle, TrendingUp,
+  Loader,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -54,6 +55,7 @@ function UserCard({
   onFollowChange: (userId: string, following: boolean) => void;
 }) {
   const supabase = createClient();
+  
   const [following,  setFollowing]  = useState(false);
   const [fLoading,   setFLoading]   = useState(false);
   const [checked,    setChecked]    = useState(false);
@@ -61,6 +63,204 @@ function UserCard({
   const roleColor = ROLE_COLORS[user.role] || "#888";
   const tierColor = TIER_COLORS[user.tier] || "#D4A820";
   const days      = daysUntil(user.date_of_birth);
+  const [activeSection, setActiveSection] = useState<"people"|"communities">("people");
+  {activeSection === "communities" && (
+    <CommunityDiscovery currentUser={{ id: currentUserId }} />
+  )}
+
+function CommunityDiscovery({
+  currentUser, userTier,
+}: {
+  currentUser: { id: string } | null;
+  userTier?: string;
+}) {
+  const supabase = createClient();
+  const [communities, setCommunities] = useState<any[]>([]);
+  const [loading,     setLoading]     = useState(true);
+  const [joining,     setJoining]     = useState<string | null>(null);
+  const [joined,      setJoined]      = useState<Set<string>>(new Set());
+  const [filterTier,  setFilterTier]  = useState(userTier || "all");
+
+  useEffect(() => {
+    async function load() {
+      let q = supabase
+        .from("sub_communities")
+        .select("*")
+        .eq("is_active", true)
+        .lt("member_count", 30)
+        .order("member_count", { ascending: false });
+
+      if (filterTier !== "all") q = q.eq("tier", filterTier);
+
+      const { data } = await q.limit(20);
+      if (data) setCommunities(data);
+      setLoading(false);
+    }
+    load();
+  }, [filterTier]);
+
+  async function joinCommunity(communityId: string, tier: string) {
+    if (!currentUser) return;
+    setJoining(communityId);
+
+    // Check if user already has a community
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("community_id, tier, is_verified")
+      .eq("id", currentUser.id)
+      .single();
+
+    if (!profile?.is_verified) {
+      alert("You need to verify your identity before joining a community.");
+      setJoining(null);
+      return;
+    }
+    if (profile?.community_id) {
+      alert("You are already in a community. You can only be in one community at a time.");
+      setJoining(null);
+      return;
+    }
+    if (profile?.tier !== tier) {
+      alert(`This is a ${tier} tier community. Your account is on the ${profile.tier} tier. Please join a ${profile.tier} tier community.`);
+      setJoining(null);
+      return;
+    }
+
+    const res = await fetch("/api/community/assign", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: currentUser.id }),
+    });
+
+    if (res.ok) {
+      setJoined(prev => new Set([...prev, communityId]));
+      await supabase.from("notifications").insert({
+        user_id: currentUser.id,
+        title:   "Welcome to your community! 🎉",
+        message: `You've been placed in a ${tier} tier community. Your contribution schedule has been generated. Check the Birthdays page to see upcoming birthdays.`,
+        type:    "success",
+      });
+    }
+
+    setJoining(null);
+  }
+
+  const TIER_COLORS: Record<string, string> = {
+    starter:"#1A8FBF", standard:"#D4A820", premium:"#8B5CF6", elite:"#EF4444",
+  };
+
+  return (
+    <div>
+      {/* Tier filter */}
+      <div style={{ display:"flex", gap:6, marginBottom:20, flexWrap:"wrap" }}>
+        {["all","starter","standard","premium","elite"].map(t => (
+          <button key={t} onClick={() => setFilterTier(t)} style={{
+            padding:"6px 14px", borderRadius:99, border:"none", cursor:"pointer",
+            fontSize:11, fontWeight:700, textTransform:"capitalize", transition:"all 0.2s",
+            background: filterTier === t ? `${TIER_COLORS[t] || "rgba(212,168,32"}18` : "rgba(255,255,255,0.04)",
+            color: filterTier === t ? (TIER_COLORS[t] || "#F0C93A") : "rgba(255,255,255,0.4)",
+            outline: filterTier === t ? `1px solid ${(TIER_COLORS[t] || "#D4A820")+"44"}` : "1px solid rgba(255,255,255,0.07)",
+          }}>
+            {t === "all" ? "All tiers" : t}
+            {t === userTier && " (your tier)"}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div style={{ textAlign:"center", padding:"40px", color:"rgba(255,255,255,0.3)" }}>
+          Loading communities…
+        </div>
+      ) : communities.length === 0 ? (
+        <div style={{ textAlign:"center", padding:"60px 20px" }}>
+          <Users size={40} color="rgba(255,255,255,0.1)" strokeWidth={1} style={{ marginBottom:12 }} />
+          <div style={{ fontSize:16, color:"rgba(255,255,255,0.3)", marginBottom:6 }}>No open communities found</div>
+          <div style={{ fontSize:13, color:"rgba(255,255,255,0.2)", lineHeight:1.7 }}>
+            A new community will be created automatically when you complete identity verification.
+          </div>
+        </div>
+      ) : (
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(280px, 1fr))", gap:14 }}>
+          {communities.map(c => {
+            const tierColor  = TIER_COLORS[c.tier] || "#D4A820";
+            const spotsLeft  = (c.max_members || 30) - (c.member_count || 0);
+            const isUserTier = c.tier === userTier;
+            const hasJoined  = joined.has(c.id);
+
+            return (
+              <div key={c.id} style={{
+                background: isUserTier ? `${tierColor}08` : "rgba(255,255,255,0.03)",
+                border: `1px solid ${isUserTier ? tierColor+"33" : "rgba(255,255,255,0.07)"}`,
+                borderRadius:16, padding:"20px", position:"relative",
+              }}>
+                {isUserTier && (
+                  <div style={{ position:"absolute", top:-9, left:16, padding:"2px 12px", borderRadius:99, background:`linear-gradient(135deg,${tierColor},${tierColor}CC)`, fontSize:9, fontWeight:800, color:"#050D18", textTransform:"uppercase", letterSpacing:"0.1em" }}>
+                    Matches your tier
+                  </div>
+                )}
+
+                <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:14 }}>
+                  <div>
+                    <div style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:16, color:"white", marginBottom:3, textTransform:"capitalize" }}>{c.name}</div>
+                    <span style={{ fontSize:11, fontWeight:700, padding:"2px 9px", borderRadius:99, background:`${tierColor}18`, color:tierColor, border:`1px solid ${tierColor}33`, textTransform:"capitalize" }}>
+                      {c.tier} Tier
+                    </span>
+                  </div>
+                  <div style={{ textAlign:"right" }}>
+                    <div style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:22, color:spotsLeft <= 5 ? "#F97316" : "#22C55E" }}>
+                      {spotsLeft}
+                    </div>
+                    <div style={{ fontSize:10, color:"rgba(255,255,255,0.35)", textTransform:"uppercase", letterSpacing:"0.05em" }}>spots left</div>
+                  </div>
+                </div>
+
+                {/* Progress bar */}
+                <div style={{ marginBottom:14 }}>
+                  <div style={{ display:"flex", justifyContent:"space-between", fontSize:11, color:"rgba(255,255,255,0.4)", marginBottom:5 }}>
+                    <span>{c.member_count || 0} members</span>
+                    <span>{c.max_members || 30} max</span>
+                  </div>
+                  <div style={{ height:5, background:"rgba(255,255,255,0.08)", borderRadius:99, overflow:"hidden" }}>
+                    <div style={{ height:"100%", width:`${((c.member_count || 0) / (c.max_members || 30)) * 100}%`, background:`linear-gradient(90deg,${tierColor}88,${tierColor})`, borderRadius:99 }} />
+                  </div>
+                </div>
+
+                {[
+                  { label:"Contribution per birthday", val: { starter:"₦1,000–₦4,999", standard:"₦5,000–₦9,999", premium:"₦10,000–₦24,999", elite:"₦25,000+" }[c.tier as string] || "—" },
+                  { label:"Reserve fund",              val:"4% withheld" },
+                  { label:"Community health",          val: c.reserve_balance > 0 ? "Healthy ✓" : "New community" },
+                ].map(r => (
+                  <div key={r.label} style={{ display:"flex", justifyContent:"space-between", fontSize:12, padding:"6px 0", borderBottom:"1px solid rgba(255,255,255,0.04)" }}>
+                    <span style={{ color:"rgba(255,255,255,0.4)" }}>{r.label}</span>
+                    <span style={{ color:"white", fontWeight:600 }}>{r.val}</span>
+                  </div>
+                ))}
+
+                <button
+                  onClick={() => joinCommunity(c.id, c.tier)}
+                  disabled={!!joining || hasJoined || spotsLeft === 0}
+                  style={{
+                    marginTop:14, width:"100%", padding:"10px", borderRadius:10, border:"none",
+                    background: hasJoined ? "rgba(34,197,94,0.12)" : spotsLeft === 0 ? "rgba(255,255,255,0.04)" : isUserTier ? `linear-gradient(135deg,${tierColor},${tierColor}CC)` : "rgba(255,255,255,0.06)",
+                    color: hasJoined ? "#22C55E" : spotsLeft === 0 ? "rgba(255,255,255,0.3)" : isUserTier ? "#050D18" : "rgba(255,255,255,0.6)",
+                    fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:13,
+                    cursor: hasJoined || spotsLeft === 0 ? "default" : "pointer",
+                    display:"flex", alignItems:"center", justifyContent:"center", gap:6,
+                  }}
+                >
+                  {joining === c.id ? <><Loader size={14} style={{ animation:"spin 0.8s linear infinite" }} /> Joining…</> :
+                   hasJoined ? <><CheckCircle size={14} strokeWidth={2.5} /> Joined!</> :
+                   spotsLeft === 0 ? "Community full" :
+                   <><Users size={14} strokeWidth={2.5} /> Join this community</>}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
   useEffect(() => {
     async function checkFollow() {
