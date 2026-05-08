@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Search } from "lucide-react";
+import { Search, Zap } from "lucide-react";
 
 const NAV_ITEMS = [
   { href: "/dashboard/search", icon: <Search size={18} />, label: "Find People" },
@@ -15,6 +15,7 @@ const NAV_ITEMS = [
   { href: "/dashboard/tasks",        icon: "✅", label: "Tasks"         },
   { href: "/dashboard/chat",         icon: "💬", label: "Chat"          },
   { href: "/dashboard/profile",      icon: "👤", label: "Profile"       },
+  { href: "/dashboard/wallet/solana", icon: <Zap size={18} />, label: "Solana / $CELY" },
 ];
 
 const ROLE_COLORS: Record<string, string> = {
