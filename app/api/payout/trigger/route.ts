@@ -1,41 +1,106 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { processTodayPayouts, processTodayContributions, sendBirthdayReminders } from "@/lib/payout/engine";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  processTodayPayouts,
+  processTodayContributions,
+  sendBirthdayReminders,
+} from "@/lib/payout/engine";
 
-const supabase = createClient(
+// Service role client — for database writes
+const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
 export async function POST(req: NextRequest) {
-  // Verify admin
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { data: profile } = await supabase
+  // Use server client to read the auth cookie from the browser
+  const supabase = await createServerSupabaseClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return NextResponse.json(
+      { error: "Not logged in" },
+      { status: 401 }
+    );
+  }
+
+  // Check if this user is an admin
+  const { data: profile } = await supabaseAdmin
     .from("profiles")
-    .select("is_admin")
+    .select("is_admin, full_name")
     .eq("id", user.id)
     .single();
 
   if (!profile?.is_admin) {
-    return NextResponse.json({ error: "Admin only" }, { status: 403 });
+    return NextResponse.json(
+      { error: "Admin access required" },
+      { status: 403 }
+    );
   }
 
-  const { action } = await req.json();
+  // Parse the action
+  let body: { action?: string };
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+  }
+
+  const { action } = body;
+
+  if (!action) {
+    return NextResponse.json({ error: "action is required" }, { status: 400 });
+  }
+
+  console.log(`[ADMIN] ${profile.full_name} triggered: ${action}`);
+
+  // Log the admin action
+  await supabaseAdmin.from("admin_logs").insert({
+    admin_id:    user.id,
+    action:      `MANUAL_TRIGGER_${action.toUpperCase()}`,
+    target_type: "payout_engine",
+    details:     `Manual trigger of ${action} by ${profile.full_name}`,
+  }).match(() => null);
 
   try {
     switch (action) {
       case "reminders":
-        return NextResponse.json(await sendBirthdayReminders());
+        const reminders = await sendBirthdayReminders();
+        return NextResponse.json({
+          action,
+          success: true,
+          ...reminders,
+        });
+
       case "contributions":
-        return NextResponse.json(await processTodayContributions());
+        const contributions = await processTodayContributions();
+        return NextResponse.json({
+          action,
+          success: true,
+          ...contributions,
+        });
+
       case "payouts":
-        return NextResponse.json(await processTodayPayouts());
+        const payouts = await processTodayPayouts();
+        return NextResponse.json({
+          action,
+          success: true,
+          ...payouts,
+        });
+
       default:
-        return NextResponse.json({ error: "Invalid action" }, { status: 400 });
+        return NextResponse.json(
+          { error: `Unknown action: ${action}` },
+          { status: 400 }
+        );
     }
   } catch (error) {
-    return NextResponse.json({ error: String(error) }, { status: 500 });
+    console.error(`[ADMIN] ${action} failed:`, error);
+    return NextResponse.json(
+      { action, success: false, error: String(error) },
+      { status: 500 }
+    );
   }
 }
