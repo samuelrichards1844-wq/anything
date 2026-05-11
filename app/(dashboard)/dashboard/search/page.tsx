@@ -64,7 +64,192 @@ function UserCard({
   const tierColor = TIER_COLORS[user.tier] || "#D4A820";
   const days      = daysUntil(user.date_of_birth);
   const [activeSection, setActiveSection] = useState<"people"|"communities">("people");
-  
+
+
+
+
+  useEffect(() => {
+    async function checkFollow() {
+      const { data } = await supabase
+        .from("follows")
+        .select("id")
+        .eq("follower_id", currentUserId)
+        .eq("following_id", user.id)
+        .maybeSingle();
+      setFollowing(!!data);
+      setChecked(true);
+    }
+    if (currentUserId !== user.id) checkFollow();
+  }, [user.id, currentUserId]);
+
+  async function toggleFollow() {
+    if (!checked || fLoading || currentUserId === user.id) return;
+    setFLoading(true);
+
+    if (following) {
+      await supabase.from("follows")
+        .delete()
+        .eq("follower_id", currentUserId)
+        .eq("following_id", user.id);
+
+      // Decrement counts
+      await supabase.from("profiles").update({
+        followers_count: Math.max((user.followers_count || 1) - 1, 0),
+      }).eq("id", user.id);
+
+      try {
+        await supabase.rpc("decrement_following", { user_id: currentUserId });
+      } catch {}
+
+      setFollowing(false);
+      onFollowChange(user.id, false);
+    } else {
+      await supabase.from("follows").insert({
+        follower_id: currentUserId,
+        following_id: user.id,
+      });
+
+      await supabase.from("profiles").update({
+        followers_count: (user.followers_count || 0) + 1,
+      }).eq("id", user.id);
+
+      setFollowing(true);
+      onFollowChange(user.id, true);
+    }
+    setFLoading(false);
+  }
+
+  return (
+    <div style={{
+      background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)",
+      borderRadius: 16, padding: "20px", transition: "all 0.2s",
+    }}
+      onMouseOver={e => e.currentTarget.style.borderColor = "rgba(212,168,32,0.2)"}
+      onMouseOut={e => e.currentTarget.style.borderColor = "rgba(255,255,255,0.07)"}
+    >
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 14, marginBottom: 14 }}>
+        {/* Avatar */}
+        <div style={{
+          width: 52, height: 52, borderRadius: "50%", flexShrink: 0,
+          background: `linear-gradient(135deg,${roleColor},${roleColor}66)`,
+          display: "flex", alignItems: "center", justifyContent: "center",
+          fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "white",
+          border: `2px solid ${roleColor}44`, position: "relative",
+        }}>
+          {user.full_name?.[0]?.toUpperCase()}
+          {user.is_verified && (
+            <div style={{ position: "absolute", bottom: -1, right: -1, width: 18, height: 18, borderRadius: "50%", background: "#D4A820", border: "2px solid #050D18", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, color: "#050D18", fontWeight: 800 }}>✓</div>
+          )}
+        </div>
+
+        {/* Info */}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 4 }}>
+            <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "white" }}>
+              {user.full_name}
+            </span>
+            {user.is_verified && (
+              <CheckCircle size={13} color="#D4A820" strokeWidth={2.5} />
+            )}
+          </div>
+
+          {user.username && (
+            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginBottom: 6 }}>@{user.username}</div>
+          )}
+
+          {/* Badges */}
+          <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: `${roleColor}18`, color: roleColor, border: `1px solid ${roleColor}33`, textTransform: "capitalize" }}>
+              {user.role}
+            </span>
+            <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: `${tierColor}18`, color: tierColor, border: `1px solid ${tierColor}33`, textTransform: "capitalize" }}>
+              {user.tier}
+            </span>
+            {days !== null && days <= 14 && (
+              <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: "rgba(212,168,32,0.12)", color: "#F0C93A", border: "1px solid rgba(212,168,32,0.25)", display: "flex", alignItems: "center", gap: 3 }}>
+                <Cake size={9} strokeWidth={2.5} />
+                Birthday in {days === 0 ? "Today!" : `${days}d`}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Follow button */}
+        {currentUserId !== user.id && (
+          <button
+            onClick={toggleFollow}
+            disabled={fLoading || !checked}
+            style={{
+              display: "flex", alignItems: "center", gap: 6,
+              padding: "8px 16px", borderRadius: 10, border: "none", cursor: "pointer",
+              fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 13,
+              background: following ? "rgba(255,255,255,0.07)" : "linear-gradient(135deg,#D4A820,#F0C93A)",
+              color: following ? "rgba(255,255,255,0.6)" : "#050D18",
+              outline: following ? "1px solid rgba(255,255,255,0.12)" : "none",
+              transition: "all 0.2s", flexShrink: 0,
+              opacity: !checked ? 0.5 : 1,
+            }}
+          >
+            {following
+              ? <><UserCheck size={13} strokeWidth={2.5} /> Following</>
+              : <><UserPlus size={13} strokeWidth={2.5} /> Follow</>}
+          </button>
+        )}
+      </div>
+
+      {/* Bio */}
+      {user.bio && (
+        <p style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", lineHeight: 1.6, marginBottom: 14, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const }}>
+          {user.bio}
+        </p>
+      )}
+
+      {/* Stats row */}
+      <div style={{ display: "flex", gap: 16, marginBottom: 14 }}>
+        {[
+          { label: "Followers", val: (user.followers_count || 0).toLocaleString() },
+          { label: "Following",  val: (user.following_count || 0).toLocaleString() },
+          { label: "$CELY",      val: (user.cely_balance || 0).toLocaleString(), color: "#F0C93A" },
+          { label: "Health",     val: `${user.account_health_score || 0}`, color: "#22C55E" },
+        ].map(s => (
+          <div key={s.label}>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: s.color || "white" }}>{s.val}</div>
+            <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Action buttons */}
+      <div style={{ display: "flex", gap: 8 }}>
+        <Link
+          href={`/dashboard/chat?user=${user.id}`}
+          style={{
+            flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+            padding: "9px", borderRadius: 10, textDecoration: "none",
+            background: "rgba(255,255,255,0.04)", outline: "1px solid rgba(255,255,255,0.08)",
+            color: "rgba(255,255,255,0.6)", fontSize: 13, fontWeight: 600, transition: "all 0.2s",
+          }}
+          onMouseOver={e => e.currentTarget.style.background = "rgba(255,255,255,0.08)"}
+          onMouseOut={e => e.currentTarget.style.background = "rgba(255,255,255,0.04)"}
+        >
+          <MessageSquare size={14} strokeWidth={2} />
+          Message
+        </Link>
+        {days !== null && (
+          <button style={{
+            flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+            padding: "9px", borderRadius: 10, border: "none", cursor: "pointer",
+            background: "rgba(212,168,32,0.08)", outline: "1px solid rgba(212,168,32,0.15)",
+            color: "#D4A820", fontSize: 13, fontWeight: 600, transition: "all 0.2s",
+          }}>
+            <Cake size={14} strokeWidth={2} />
+            {days === 0 ? "Gift today!" : `Gift · ${days}d`}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function CommunityDiscovery({
   currentUser, userTier,
@@ -260,189 +445,6 @@ function CommunityDiscovery({
   );
 }
 
-  useEffect(() => {
-    async function checkFollow() {
-      const { data } = await supabase
-        .from("follows")
-        .select("id")
-        .eq("follower_id", currentUserId)
-        .eq("following_id", user.id)
-        .maybeSingle();
-      setFollowing(!!data);
-      setChecked(true);
-    }
-    if (currentUserId !== user.id) checkFollow();
-  }, [user.id, currentUserId]);
-
-  async function toggleFollow() {
-    if (!checked || fLoading || currentUserId === user.id) return;
-    setFLoading(true);
-
-    if (following) {
-      await supabase.from("follows")
-        .delete()
-        .eq("follower_id", currentUserId)
-        .eq("following_id", user.id);
-
-      // Decrement counts
-      await supabase.from("profiles").update({
-        followers_count: Math.max((user.followers_count || 1) - 1, 0),
-      }).eq("id", user.id);
-
-      try {
-        await supabase.rpc("decrement_following", { user_id: currentUserId });
-      } catch {}
-
-      setFollowing(false);
-      onFollowChange(user.id, false);
-    } else {
-      await supabase.from("follows").insert({
-        follower_id: currentUserId,
-        following_id: user.id,
-      });
-
-      await supabase.from("profiles").update({
-        followers_count: (user.followers_count || 0) + 1,
-      }).eq("id", user.id);
-
-      setFollowing(true);
-      onFollowChange(user.id, true);
-    }
-    setFLoading(false);
-  }
-
-  return (
-    <div style={{
-      background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)",
-      borderRadius: 16, padding: "20px", transition: "all 0.2s",
-    }}
-      onMouseOver={e => e.currentTarget.style.borderColor = "rgba(212,168,32,0.2)"}
-      onMouseOut={e => e.currentTarget.style.borderColor = "rgba(255,255,255,0.07)"}
-    >
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 14, marginBottom: 14 }}>
-        {/* Avatar */}
-        <div style={{
-          width: 52, height: 52, borderRadius: "50%", flexShrink: 0,
-          background: `linear-gradient(135deg,${roleColor},${roleColor}66)`,
-          display: "flex", alignItems: "center", justifyContent: "center",
-          fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "white",
-          border: `2px solid ${roleColor}44`, position: "relative",
-        }}>
-          {user.full_name?.[0]?.toUpperCase()}
-          {user.is_verified && (
-            <div style={{ position: "absolute", bottom: -1, right: -1, width: 18, height: 18, borderRadius: "50%", background: "#D4A820", border: "2px solid #050D18", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, color: "#050D18", fontWeight: 800 }}>✓</div>
-          )}
-        </div>
-
-        {/* Info */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 4 }}>
-            <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "white" }}>
-              {user.full_name}
-            </span>
-            {user.is_verified && (
-              <CheckCircle size={13} color="#D4A820" strokeWidth={2.5} />
-            )}
-          </div>
-
-          {user.username && (
-            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginBottom: 6 }}>@{user.username}</div>
-          )}
-
-          {/* Badges */}
-          <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: `${roleColor}18`, color: roleColor, border: `1px solid ${roleColor}33`, textTransform: "capitalize" }}>
-              {user.role}
-            </span>
-            <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: `${tierColor}18`, color: tierColor, border: `1px solid ${tierColor}33`, textTransform: "capitalize" }}>
-              {user.tier}
-            </span>
-            {days !== null && days <= 14 && (
-              <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: "rgba(212,168,32,0.12)", color: "#F0C93A", border: "1px solid rgba(212,168,32,0.25)", display: "flex", alignItems: "center", gap: 3 }}>
-                <Cake size={9} strokeWidth={2.5} />
-                Birthday in {days === 0 ? "Today!" : `${days}d`}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Follow button */}
-        {currentUserId !== user.id && (
-          <button
-            onClick={toggleFollow}
-            disabled={fLoading || !checked}
-            style={{
-              display: "flex", alignItems: "center", gap: 6,
-              padding: "8px 16px", borderRadius: 10, border: "none", cursor: "pointer",
-              fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 13,
-              background: following ? "rgba(255,255,255,0.07)" : "linear-gradient(135deg,#D4A820,#F0C93A)",
-              color: following ? "rgba(255,255,255,0.6)" : "#050D18",
-              outline: following ? "1px solid rgba(255,255,255,0.12)" : "none",
-              transition: "all 0.2s", flexShrink: 0,
-              opacity: !checked ? 0.5 : 1,
-            }}
-          >
-            {following
-              ? <><UserCheck size={13} strokeWidth={2.5} /> Following</>
-              : <><UserPlus size={13} strokeWidth={2.5} /> Follow</>}
-          </button>
-        )}
-      </div>
-
-      {/* Bio */}
-      {user.bio && (
-        <p style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", lineHeight: 1.6, marginBottom: 14, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const }}>
-          {user.bio}
-        </p>
-      )}
-
-      {/* Stats row */}
-      <div style={{ display: "flex", gap: 16, marginBottom: 14 }}>
-        {[
-          { label: "Followers", val: (user.followers_count || 0).toLocaleString() },
-          { label: "Following",  val: (user.following_count || 0).toLocaleString() },
-          { label: "$CELY",      val: (user.cely_balance || 0).toLocaleString(), color: "#F0C93A" },
-          { label: "Health",     val: `${user.account_health_score || 0}`, color: "#22C55E" },
-        ].map(s => (
-          <div key={s.label}>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: s.color || "white" }}>{s.val}</div>
-            <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* Action buttons */}
-      <div style={{ display: "flex", gap: 8 }}>
-        <Link
-          href={`/dashboard/chat?user=${user.id}`}
-          style={{
-            flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-            padding: "9px", borderRadius: 10, textDecoration: "none",
-            background: "rgba(255,255,255,0.04)", outline: "1px solid rgba(255,255,255,0.08)",
-            color: "rgba(255,255,255,0.6)", fontSize: 13, fontWeight: 600, transition: "all 0.2s",
-          }}
-          onMouseOver={e => e.currentTarget.style.background = "rgba(255,255,255,0.08)"}
-          onMouseOut={e => e.currentTarget.style.background = "rgba(255,255,255,0.04)"}
-        >
-          <MessageSquare size={14} strokeWidth={2} />
-          Message
-        </Link>
-        {days !== null && (
-          <button style={{
-            flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-            padding: "9px", borderRadius: 10, border: "none", cursor: "pointer",
-            background: "rgba(212,168,32,0.08)", outline: "1px solid rgba(212,168,32,0.15)",
-            color: "#D4A820", fontSize: 13, fontWeight: 600, transition: "all 0.2s",
-          }}>
-            <Cake size={14} strokeWidth={2} />
-            {days === 0 ? "Gift today!" : `Gift · ${days}d`}
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
 export default function SearchPage() {
   const supabase      = createClient();
   const [query,       setQuery]       = useState("");
@@ -455,12 +457,24 @@ export default function SearchPage() {
   const [searched,    setSearched]    = useState(false);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
   const [activeSection, setActiveSection] = useState<"people" | "communities">("people");
-
+  
+  
+const [userTier, setUserTier] = useState<string>("starter");
   useEffect(() => {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) setCurrentUser({ id: user.id });
+      if (user) {
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("tier")
+    .eq("id", user.id)
+    .single();
 
+  if (profile?.tier) {
+    setUserTier(profile.tier);
+  }
+}
       // Load suggested users (most active, not yourself)
       const { data } = await supabase
         .from("profiles")
@@ -668,31 +682,62 @@ export default function SearchPage() {
       </div>
 
       {/* Results */}
-      {searched && !loading && results.length === 0 && query.trim() ? (
-        <div style={{ textAlign: "center", padding: "60px 20px", background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 16 }}>
-          <Search size={40} color="rgba(255,255,255,0.1)" strokeWidth={1} style={{ marginBottom: 12 }} />
-          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "white", marginBottom: 8 }}>
-            No users found
-          </div>
-          <div style={{ fontSize: 14, color: "rgba(255,255,255,0.4)", lineHeight: 1.7, maxWidth: 360, margin: "0 auto" }}>
-            No members match <strong>"{query}"</strong>. Try a different name, username, or email address.
-          </div>
-          <div style={{ marginTop: 16, fontSize: 13, color: "rgba(255,255,255,0.3)", lineHeight: 1.7 }}>
-            If you're looking for someone who hasn't joined yet, invite them via your referral link.
-          </div>
-        </div>
-      ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 14 }}>
-          {displayList.map(user => (
-            <UserCard
-              key={user.id}
-              user={user}
-              currentUserId={currentUser?.id || ""}
-              onFollowChange={handleFollowChange}
-            />
-          ))}
-        </div>
-      )}
+{activeSection === "communities" ? (
+  <CommunityDiscovery
+    currentUser={currentUser}
+    userTier="starter" // replace with actual user tier later
+  />
+) : searched && !loading && results.length === 0 && query.trim() ? (
+  <div style={{
+    textAlign: "center",
+    padding: "60px 20px",
+    background: "rgba(255,255,255,0.02)",
+    border: "1px solid rgba(255,255,255,0.06)",
+    borderRadius: 16
+  }}>
+    <Search
+      size={40}
+      color="rgba(255,255,255,0.1)"
+      strokeWidth={1}
+      style={{ marginBottom: 12 }}
+    />
+
+    <div style={{
+      fontFamily: "Syne, sans-serif",
+      fontWeight: 800,
+      fontSize: 18,
+      color: "white",
+      marginBottom: 8
+    }}>
+      No users found
+    </div>
+
+    <div style={{
+      fontSize: 14,
+      color: "rgba(255,255,255,0.4)",
+      lineHeight: 1.7,
+      maxWidth: 360,
+      margin: "0 auto"
+    }}>
+      No members match <strong>"{query}"</strong>.
+    </div>
+  </div>
+) : (
+  <div style={{
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
+    gap: 14
+  }}>
+    {displayList.map(user => (
+      <UserCard
+        key={user.id}
+        user={user}
+        currentUserId={currentUser?.id || ""}
+        onFollowChange={handleFollowChange}
+      />
+    ))}
+  </div>
+)}
 
       {!query.trim() && suggested.length === 0 && (
         <div style={{ textAlign: "center", padding: "60px 20px" }}>
