@@ -267,11 +267,10 @@ function CommunityDiscovery({
   useEffect(() => {
     async function load() {
       let q = supabase
-        .from("sub_communities")
-        .select("*")
-        .eq("is_active", true)
-        .lt("member_count", 30)
-        .order("member_count", { ascending: false });
+  .from("sub_communities")
+  .select("*")
+  .eq("is_active", true)
+  .order("member_count", { ascending: false });
 
       if (filterTier !== "all") q = q.eq("tier", filterTier);
 
