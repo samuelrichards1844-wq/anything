@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import ContributeClient from "./ContributeClient";
+import ContributeClient from "./contributeClient";
 
 export default function ContributePage() {
   return (
