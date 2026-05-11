@@ -215,7 +215,7 @@ export default function ContributePage() {
   const isBDay     = recipient ? isBirthdayToday(recipient.date_of_birth) : false;
   const inWindow   = recipient ? isInContributionWindow(recipient.date_of_birth) : false;
   const tierMin    = { starter:1000, standard:5000, premium:10000, elite:25000 }[(me?.tier || "starter") as "starter" | "standard" | "premium" | "elite"] || 1000;
-  const tierMax    = { starter:4999, standard:9999, premium:24999, elite:99999 }[me?.tier || "starter"] || 4999;
+  const tierMax    = { starter:4999, standard:9999, premium:24999, elite:99999 }[(me?.tier || "starter") as "starter" | "standard" | "premium" | "elite"] || 4999;
 
   const goldText: React.CSSProperties = {
     background:"linear-gradient(135deg,#D4A820,#F0C93A)",
