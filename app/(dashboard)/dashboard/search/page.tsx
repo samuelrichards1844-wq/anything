@@ -64,9 +64,7 @@ function UserCard({
   const tierColor = TIER_COLORS[user.tier] || "#D4A820";
   const days      = daysUntil(user.date_of_birth);
   const [activeSection, setActiveSection] = useState<"people"|"communities">("people");
-  {activeSection === "communities" && (
-    <CommunityDiscovery currentUser={{ id: currentUserId }} />
-  )}
+  
 
 function CommunityDiscovery({
   currentUser, userTier,
@@ -456,6 +454,7 @@ export default function SearchPage() {
   const [filterRole,  setFilterRole]  = useState("all");
   const [searched,    setSearched]    = useState(false);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
+  const [activeSection, setActiveSection] = useState<"people" | "communities">("people");
 
   useEffect(() => {
     async function load() {
@@ -570,6 +569,28 @@ export default function SearchPage() {
           Search for community members by name, username, or email address.
         </p>
       </div>
+      {/* Section tabs */}
+<div style={{ display: "flex", gap: 4, marginBottom: 20, background: "rgba(255,255,255,0.02)", padding: 4, borderRadius: 12, width: "fit-content" }}>
+  {[
+    { id: "people",      label: "👥 Find People"       },
+    { id: "communities", label: "🏘️ Find Communities"  },
+  ].map(t => (
+    <button
+      key={t.id}
+      onClick={() => setActiveSection(t.id as "people" | "communities")}
+      style={{
+        padding: "8px 18px", borderRadius: 9, border: "none", cursor: "pointer",
+        fontFamily: "DM Sans, sans-serif", fontSize: 13, fontWeight: 600,
+        background: activeSection === t.id ? "rgba(212,168,32,0.12)" : "transparent",
+        color:      activeSection === t.id ? "#F0C93A" : "rgba(255,255,255,0.4)",
+        outline:    activeSection === t.id ? "1px solid rgba(212,168,32,0.2)" : "1px solid transparent",
+        transition: "all 0.2s",
+      }}
+    >
+      {t.label}
+    </button>
+  ))}
+</div>
 
       {/* Search bar */}
       <div style={{
