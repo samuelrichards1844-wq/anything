@@ -17,6 +17,7 @@ const NAV_ITEMS = [
   { href: "/dashboard/profile",      icon: "👤", label: "Profile"       },
   { href: "/dashboard/wallet/solana", icon: <Zap size={18} />, label: "Solana / $CELY" },
   { href: "/dashboard/contribute",    Icon: Gift, label: "Contribute" },
+  { href: "/dashboard/birthday",    Icon: Gift, label: "Birthday Deets" }
 ];
 
 const ROLE_COLORS: Record<string, string> = {
