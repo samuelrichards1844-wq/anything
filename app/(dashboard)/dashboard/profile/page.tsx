@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { Link, Users } from "lucide-react";
 
 type Profile = {
+  community_id: string | undefined;
   id: string;
   full_name: string;
   username: string;
@@ -59,7 +61,54 @@ function daysUntilBirthday(dob: string): number {
   if (next <= today) next.setFullYear(today.getFullYear() + 1);
   return Math.ceil((next.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 }
+function CommunityBadge({ communityId }: { communityId?: string }) {
+  const supabase = createClient();
+  const [community, setCommunity] = useState<{ name: string; community_code: string; banner_color: string } | null>(null);
 
+  useEffect(() => {
+    if (!communityId) return;
+    supabase.from("sub_communities")
+      .select("name, community_code, banner_color")
+      .eq("id", communityId)
+      .single()
+      .then(({ data }) => { if (data) setCommunity(data); });
+  }, [communityId]);
+
+  if (!communityId) return (
+    <Link
+      href="/dashboard/search?tab=communities"
+      style={{
+        display: "inline-flex", alignItems: "center", gap: 6,
+        fontSize: 12, padding: "3px 10px", borderRadius: 99,
+        background: "rgba(255,255,255,0.05)", border: "1px dashed rgba(255,255,255,0.15)",
+        color: "rgba(255,255,255,0.4)", textDecoration: "none",
+        fontWeight: 600, transition: "all 0.2s",
+      }}
+    >
+      <Users size={11} strokeWidth={2} />
+      No community — Join one
+    </Link>
+  );
+
+  if (!community) return null;
+
+  return (
+    <div style={{
+      display: "inline-flex", alignItems: "center", gap: 6,
+      fontSize: 12, padding: "3px 12px", borderRadius: 99,
+      background: `${community.banner_color || "#D4A820"}18`,
+      border: `1px solid ${community.banner_color || "#D4A820"}44`,
+      color: community.banner_color || "#D4A820",
+      fontWeight: 700,
+    }}>
+      <Users size={11} strokeWidth={2.5} />
+      {community.name}
+      <span style={{ fontSize: 10, opacity: 0.6, fontFamily: "monospace" }}>
+        {community.community_code}
+      </span>
+    </div>
+  );
+}
 function fmt(d: string) {
   if (!d) return "—";
   return new Date(d).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" });
@@ -307,6 +356,8 @@ export default function ProfilePage() {
                 background: `${TIER_COLORS[tier]}18`, color: TIER_COLORS[tier],
                 border: `1px solid ${TIER_COLORS[tier]}44`, textTransform: "capitalize",
               }}>
+                {/* Add this after the role/tier badges */}
+<CommunityBadge communityId={profile.community_id} />
                 {TIER_EMOJIS[tier]} {tier} Tier
               </span>
               {/* Early adopter */}

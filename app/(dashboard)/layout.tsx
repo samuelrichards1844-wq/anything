@@ -1,24 +1,72 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Gift, Search, Zap } from "lucide-react";
+import { AlertTriangle, Bell, Cake, CheckCircle, Gift, Info, Search, Users, X, Zap } from "lucide-react";
+
 
 const NAV_ITEMS = [
-  { href: "/dashboard/search", icon: <Search size={18} />, label: "Find People" },
-  { href: "/dashboard",              icon: "⊞",  label: "Dashboard"     },
-  { href: "/dashboard/wallet",       icon: "💳", label: "Wallet"        },
-  { href: "/dashboard/community",    icon: "👥", label: "Community"     },
-  { href: "/dashboard/birthdays",    icon: "🎂", label: "Birthdays"     },
-  { href: "/dashboard/tasks",        icon: "✅", label: "Tasks"         },
-  { href: "/dashboard/chat",         icon: "💬", label: "Chat"          },
-  { href: "/dashboard/profile",      icon: "👤", label: "Profile"       },
-  { href: "/dashboard/wallet/solana", icon: <Zap size={18} />, label: "Solana / $CELY" },
-  { href: "/dashboard/contribute",    Icon: Gift, label: "Contribute" },
-  { href: "/dashboard/birthday",    Icon: Gift, label: "Birthday Deets" }
+  {
+    href: "/dashboard/search",
+    icon: <Search size={18} />,
+    label: "Find People",
+  },
+  {
+    href: "/dashboard",
+    icon: <Zap size={18} />,
+    label: "Dashboard",
+  },
+  {
+    href: "/dashboard/wallet",
+    icon: <Gift size={18} />,
+    label: "Wallet",
+  },
+  {
+    href: "/dashboard/community",
+    icon: <Users size={18} />,
+    label: "Community",
+  },
+  {
+    href: "/dashboard/birthdays",
+    icon: <Cake size={18} />,
+    label: "Birthdays",
+  },
+  {
+    href: "/dashboard/tasks",
+    icon: <CheckCircle size={18} />,
+    label: "Tasks",
+  },
+  {
+    href: "/dashboard/chat",
+    icon: <Bell size={18} />,
+    label: "Chat",
+  },
+  {
+    href: "/dashboard/profile",
+    icon: <Info size={18} />,
+    label: "Profile",
+  },
+  {
+    href: "/dashboard/wallet/solana",
+    icon: <Zap size={18} />,
+    label: "Solana / $CELY",
+  },
+  {
+    href: "/dashboard/contribute",
+    icon: <Gift size={18} />,
+    label: "Contribute",
+  },
+  {
+    href: "/dashboard/birthday",
+    icon: <Gift size={18} />,
+    label: "Birthday Deets",
+  },
 ];
+
+
+
 
 const ROLE_COLORS: Record<string, string> = {
   newcomer:    "#888888",
@@ -28,15 +76,99 @@ const ROLE_COLORS: Record<string, string> = {
   legend:      "#8B5CF6",
 };
 
+type NotificationItem = {
+  id: string;
+  title: string;
+  message: string;
+  type: string;
+  created_at: string;
+  is_read: boolean;
+  action_url?: string;
+};
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  
   const router   = useRouter();
   const pathname = usePathname();
   const supabase = createClient();
+  type NotificationItem = {
+  id: string;
+  title: string;
+  message: string;
+  type: string;
+  is_read: boolean;
+  created_at: string;
+  action_url?: string | null;
+};
 
-  const [profile, setProfile]         = useState<Record<string, string | number> | null>(null);
-  const [notifications, setNotifications] = useState<Record<string, string | boolean>[]>([]);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [notifOpen, setNotifOpen]     = useState(false);
+const [profile, setProfile] = useState<any>(null);
+
+const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+
+const [unreadCount, setUnreadCount] = useState<number>(0);
+
+const [sidebarOpen, setSidebarOpen] = useState(false);
+
+const [notifOpen, setNotifOpen] = useState(false);
+
+const notifRef = useRef<HTMLDivElement>(null);
+
+
+
+  useEffect(() => {
+  loadNotifications();
+  // Close on outside click
+  function handleClick(e: MouseEvent) {
+    if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+      setNotifOpen(false);
+    }
+  }
+  document.addEventListener("mousedown", handleClick);
+  return () => document.removeEventListener("mousedown", handleClick);
+}, []);
+
+async function loadNotifications() {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+  const { data } = await supabase
+    .from("notifications")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (data) {
+    setNotifications(data);
+    setUnreadCount(data.filter(n => !n.is_read).length);
+    (data.filter(n => !n.is_read).length);
+  }
+}
+
+async function markAllRead() {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+  await supabase
+    .from("notifications")
+    .update({ is_read: true })
+    .eq("user_id", user.id)
+    .eq("is_read", false);
+  setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
+  setUnreadCount(0);
+}
+
+async function markOneRead(id: string) {
+  await supabase
+    .from("notifications")
+    .update({ is_read: true })
+    .eq("id", id);
+
+  setNotifications((prev) =>
+    prev.map((n) =>
+      n.id === id ? { ...n, is_read: true } : n
+    )
+  );
+
+  setUnreadCount((prev) => Math.max(prev - 1, 0));
+}
+  
 
   useEffect(() => {
     async function load() {
@@ -68,14 +200,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     router.push("/");
   }
 
-  async function markAllRead() {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    await supabase.from("notifications").update({ is_read: true }).eq("user_id", user.id);
-    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
-  }
+  
 
-  const unreadCount = notifications.filter((n) => !n.is_read).length;
+  
   const role        = (profile?.role as string) || "newcomer";
   const firstName   = ((profile?.full_name as string) || "User").split(" ")[0];
 
@@ -243,84 +370,182 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
 
             {/* Notifications */}
-            <div style={{ position: "relative" }}>
-              <button
-                onClick={() => { setNotifOpen(!notifOpen); if (!notifOpen && unreadCount > 0) markAllRead(); }}
-                style={{
-                  background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)",
-                  borderRadius: 10, width: 36, height: 36, cursor: "pointer",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  fontSize: 16, position: "relative", transition: "all 0.2s",
-                }}
-              >
-                🔔
-                {unreadCount > 0 && (
-                  <div style={{
-                    position: "absolute", top: -4, right: -4,
-                    width: 16, height: 16, borderRadius: "50%",
-                    background: "#EF4444", fontSize: 10, fontWeight: 700,
-                    color: "white", display: "flex", alignItems: "center", justifyContent: "center",
-                    border: "2px solid #050D18",
-                  }}>
-                    {unreadCount}
-                  </div>
-                )}
-              </button>
+            {/* Notification bell */}
+<div ref={notifRef} style={{ position: "relative" }}>
+  <button
+    onClick={() => {
+      setNotifOpen(o => !o);
+      if (!notifOpen) loadNotifications();
+    }}
+    style={{
+      position: "relative", background: "rgba(255,255,255,0.06)",
+      border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10,
+      width: 38, height: 38, display: "flex", alignItems: "center",
+      justifyContent: "center", cursor: "pointer", color: "rgba(255,255,255,0.7)",
+    }}
+  >
+    <Bell size={18} strokeWidth={1.8} />
+    {unreadCount > 0 && (
+      <div style={{
+        position: "absolute", top: -4, right: -4,
+        width: 18, height: 18, borderRadius: "50%",
+        background: "linear-gradient(135deg,#D4A820,#F0C93A)",
+        fontSize: 10, fontWeight: 800, color: "#050D18",
+        display: "flex", alignItems: "center", justifyContent: "center",
+        border: "2px solid #07101E",
+      }}>
+        {unreadCount > 9 ? "9+" : unreadCount}
+      </div>
+    )}
+  </button>
 
-              {notifOpen && (
-                <div style={{
-                  position: "absolute", top: 44, right: 0, width: 320, zIndex: 300,
-                  background: "#0A1628", border: "1px solid rgba(255,255,255,0.1)",
-                  borderRadius: 14, boxShadow: "0 20px 60px rgba(0,0,0,0.5)", overflow: "hidden",
-                }}>
-                  <div style={{ padding: "14px 16px", borderBottom: "1px solid rgba(255,255,255,0.06)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: "white" }}>Notifications</span>
-                    <button onClick={markAllRead} style={{ background: "none", border: "none", fontSize: 11, color: "#D4A820", cursor: "pointer", fontWeight: 600 }}>
-                      Mark all read
-                    </button>
-                  </div>
-                  <div style={{ maxHeight: 320, overflowY: "auto" }}>
-                    {notifications.length === 0 ? (
-                      <div style={{ padding: "24px 16px", textAlign: "center", color: "rgba(255,255,255,0.3)", fontSize: 13 }}>
-                        No notifications yet
-                      </div>
-                    ) : (
-                      notifications.map((n, i) => {
-                        const typeColors: Record<string, string> = {
-                          success: "#22C55E", warning: "#F97316",
-                          birthday: "#D4A820", payment: "#1A8FBF", info: "#888",
-                        };
-                        const typeIcons: Record<string, string> = {
-                          success: "✅", warning: "⚠️",
-                          birthday: "🎂", payment: "💳", info: "ℹ️",
-                        };
-                        const nType = (n.type as string) || "info";
-                        return (
-                          <div
-                            key={i}
-                            style={{
-                              padding: "12px 16px",
-                              borderBottom: "1px solid rgba(255,255,255,0.04)",
-                              background: !n.is_read ? "rgba(212,168,32,0.04)" : "transparent",
-                              display: "flex", gap: 10, alignItems: "flex-start",
-                            }}
-                          >
-                            <span style={{ fontSize: 16, flexShrink: 0, marginTop: 1 }}>{typeIcons[nType] || "ℹ️"}</span>
-                            <div>
-                              <div style={{ fontSize: 13, fontWeight: 700, color: "white", marginBottom: 2 }}>{n.title as string}</div>
-                              <div style={{ fontSize: 12, color: "rgba(255,255,255,0.45)", lineHeight: 1.6 }}>{n.message as string}</div>
-                            </div>
-                            {!n.is_read && (
-                              <div style={{ width: 6, height: 6, borderRadius: "50%", background: typeColors[nType], flexShrink: 0, marginTop: 4 }} />
-                            )}
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              )}
+  {/* Dropdown */}
+  {notifOpen && (
+    <div style={{
+      position: "absolute", top: "calc(100% + 10px)", right: 0,
+      width: 380, maxHeight: 480, background: "#0A1628",
+      border: "1px solid rgba(255,255,255,0.1)", borderRadius: 16,
+      boxShadow: "0 24px 60px rgba(0,0,0,0.5)", zIndex: 1000,
+      display: "flex", flexDirection: "column", overflow: "hidden",
+    }}>
+
+      {/* Header */}
+      <div style={{ padding: "14px 16px", borderBottom: "1px solid rgba(255,255,255,0.06)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "white" }}>
+            Notifications
+          </span>
+          {unreadCount > 0 && (
+            <span style={{ padding: "1px 8px", borderRadius: 99, background: "rgba(212,168,32,0.15)", color: "#F0C93A", fontSize: 11, fontWeight: 700 }}>
+              {unreadCount} new
+            </span>
+          )}
+        </div>
+        <div style={{ display: "flex", gap: 6 }}>
+          {unreadCount > 0 && (
+            <button
+              onClick={markAllRead}
+              style={{ background: "none", border: "none", cursor: "pointer", fontSize: 12, color: "#D4A820", fontWeight: 600, padding: "2px 6px" }}
+            >
+              Mark all read
+            </button>
+          )}
+          <button
+            onClick={() => setNotifOpen(false)}
+            style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.4)", padding: "2px" }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      </div>
+
+      {/* Notification list */}
+      <div style={{ overflowY: "auto", flex: 1 }}>
+        {notifications.length === 0 ? (
+          <div style={{ padding: "48px 20px", textAlign: "center" }}>
+            <Bell size={32} color="rgba(255,255,255,0.1)" strokeWidth={1} style={{ marginBottom: 10 }} />
+            <div style={{ fontSize: 14, color: "rgba(255,255,255,0.3)" }}>No notifications yet</div>
+            <div style={{ fontSize: 12, color: "rgba(255,255,255,0.2)", marginTop: 4 }}>
+              You'll see contributions, payouts, and follows here
             </div>
+          </div>
+        ) : (
+          notifications.map((n: NotificationItem, i: number) => {
+            const NOTIF_ICONS: Record<string, React.ElementType> = {
+              birthday: Cake,
+              payment:  Gift,
+              gift:     Gift,
+              follow:   Users,
+              success:  CheckCircle,
+              warning:  AlertTriangle,
+              info:     Info,
+              system:   Info,
+            };
+            const NOTIF_COLORS: Record<string, string> = {
+              birthday: "#D4A820",
+              payment:  "#22C55E",
+              gift:     "#8B5CF6",
+              follow:   "#1A8FBF",
+              success:  "#22C55E",
+              warning:  "#F97316",
+              info:     "#1A8FBF",
+              system:   "#888",
+            };
+            const Icon  = NOTIF_ICONS[n.type] || Info;
+            const color = NOTIF_COLORS[n.type] || "#888";
+            const timeAgo = (() => {
+              const diff  = Date.now() - new Date(n.created_at).getTime();
+              const mins  = Math.floor(diff / 60000);
+              const hours = Math.floor(diff / 3600000);
+              const days  = Math.floor(diff / 86400000);
+              if (mins < 1)   return "just now";
+              if (mins < 60)  return `${mins}m ago`;
+              if (hours < 24) return `${hours}h ago`;
+              return `${days}d ago`;
+            })();
+
+            return (
+              <div
+                key={n.id}
+                onClick={() => {
+                  if (!n.is_read) markOneRead(n.id);
+                  if (n.action_url && typeof n.action_url === "string") {
+  router.push(n.action_url);
+}
+                  setNotifOpen(false);
+                }}
+                style={{
+                  display: "flex", alignItems: "flex-start", gap: 12,
+                  padding: "14px 16px", cursor: n.action_url ? "pointer" : "default",
+                  background: n.is_read ? "transparent" : "rgba(212,168,32,0.04)",
+                  borderBottom: i < notifications.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
+                  transition: "background 0.15s",
+                }}
+                onMouseOver={e => { if (n.action_url) e.currentTarget.style.background = "rgba(255,255,255,0.03)"; }}
+                onMouseOut={e => { e.currentTarget.style.background = n.is_read ? "transparent" : "rgba(212,168,32,0.04)"; }}
+              >
+                {/* Icon */}
+                <div style={{
+                  width: 36, height: 36, borderRadius: "50%", flexShrink: 0,
+                  background: `${color}18`, border: `1px solid ${color}33`,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                }}>
+                  <Icon size={16} color={color} strokeWidth={2} />
+                </div>
+
+                {/* Content */}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: n.is_read ? 500 : 700, color: n.is_read ? "rgba(255,255,255,0.7)" : "white", lineHeight: 1.4, marginBottom: 3 }}>
+                    {n.title}
+                  </div>
+                  <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", lineHeight: 1.5, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const }}>
+                    {n.message}
+                  </div>
+                  <div style={{ fontSize: 11, color: "rgba(255,255,255,0.25)", marginTop: 4 }}>{timeAgo}</div>
+                </div>
+
+                {/* Unread dot */}
+                {!n.is_read && (
+                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#D4A820", flexShrink: 0, marginTop: 4 }} />
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Footer */}
+      <div style={{ padding: "10px 16px", borderTop: "1px solid rgba(255,255,255,0.06)", textAlign: "center" }}>
+        <button
+          onClick={() => { setNotifOpen(false); router.push("/dashboard/notifications"); }}
+          style={{ background: "none", border: "none", cursor: "pointer", fontSize: 12, color: "#D4A820", fontWeight: 600 }}
+        >
+          View all notifications →
+        </button>
+      </div>
+    </div>
+  )}
+</div>
 
             {/* Avatar */}
             <div style={{
