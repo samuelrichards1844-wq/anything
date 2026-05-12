@@ -116,6 +116,75 @@ export async function sendBirthdayReminders(): Promise<{
   return { sent_48h: sent48, sent_24h: sent24 };
 }
 
+export async function sendThreeDayBirthdayAlerts(): Promise<number> {
+  const targetDate = new Date();
+  targetDate.setDate(targetDate.getDate() + 3);
+  const year = new Date().getFullYear();
+
+  // Find users whose birthday is in exactly 3 days
+  const { data: allProfiles } = await supabase
+    .from("profiles")
+    .select("id, full_name, date_of_birth, community_id")
+    .not("date_of_birth", "is", null)
+    .not("community_id",  "is", null)
+    .eq("is_verified", true);
+
+  const upcoming = (allProfiles || []).filter(p => {
+    if (!p.date_of_birth) return false;
+    const dob = new Date(p.date_of_birth);
+    return (
+      dob.getMonth() === targetDate.getMonth() &&
+      dob.getDate()  === targetDate.getDate()
+    );
+  });
+
+  let sent = 0;
+
+  for (const person of upcoming) {
+    // Get all community members excluding the birthday person
+    const { data: members } = await supabase
+      .from("community_members")
+      .select("user_id")
+      .eq("community_id", person.community_id)
+      .neq("user_id", person.id);
+
+    for (const member of members || []) {
+      // Check if already notified this year (prevent duplicates)
+      const { data: alreadySent } = await supabase
+        .from("birthday_notifications_log")
+        .select("id")
+        .eq("notified_user", member.user_id)
+        .eq("birthday_user", person.id)
+        .eq("year", year)
+        .maybeSingle();
+
+      if (alreadySent) continue;
+
+      const birthdayDate = targetDate.toLocaleDateString("en-NG", {
+        weekday: "long", day: "numeric", month: "long",
+      });
+
+      await supabase.from("notifications").insert({
+        user_id:    member.user_id,
+        title:      `🎂 ${person.full_name}'s birthday is in 3 days!`,
+        message:    `${person.full_name}'s birthday is on ${birthdayDate}. Contribute for their birthday payout or send them a personal gift.`,
+        type:       "birthday",
+        action_url: `/dashboard/contribute?recipient=${person.id}`,
+      });
+
+      // Log to prevent duplicate
+      await supabase
+        .from("birthday_notifications_log")
+        .insert({ notified_user: member.user_id, birthday_user: person.id, year })
+        .match(() => null);
+
+      sent++;
+    }
+  }
+
+  return sent;
+}
+
 // ── STEP 2: DEBIT CONTRIBUTIONS ───────────────────────────────────
 export async function processTodayContributions(): Promise<{
   debited:   number;
