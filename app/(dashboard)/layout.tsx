@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { AlertTriangle, Bell, Cake, CheckCircle, Gift, Info, Search, Users, X, Zap } from "lucide-react";
+import { AlertTriangle, Bell, Cake, CheckCircle, Gift, Info, Search, Users, Wallet, X, Zap } from "lucide-react";
 
 
 const NAV_ITEMS = [
@@ -58,6 +58,14 @@ const NAV_ITEMS = [
     icon: <Gift size={18} />,
     label: "Birthday Deets",
   },
+];
+
+const BOTTOM_NAV = [
+  { href: "/dashboard",           icon: <Zap    size={22} />, label: "Home"      },
+  { href: "/dashboard/wallet",    icon: <Wallet size={22} />, label: "Wallet"    },
+  { href: "/dashboard/community", icon: <Users  size={22} />, label: "Community" },
+  { href: "/dashboard/birthdays", icon: <Cake   size={22} />, label: "Birthdays" },
+  { href: "/dashboard/profile",   icon: <Info   size={22} />, label: "Profile"   },
 ];
 
 
@@ -314,8 +322,16 @@ async function markOneRead(id: string) {
     <div style={{ minHeight: "100vh", background: "#050D18", display: "flex", fontFamily: "DM Sans, sans-serif" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
-        @media (max-width: 768px) { .desktop-sidebar { display: none !important; } }
-        @media (min-width: 769px) { .mobile-topbar-menu { display: none !important; } }
+        @media (max-width: 768px) {
+          .desktop-sidebar { display: none !important; }
+          .mobile-hamburger { display: none !important; }
+          .mobile-bottom-nav { display: flex !important; }
+          .main-content { padding-bottom: 84px !important; padding-left: 16px !important; padding-right: 16px !important; }
+        }
+        @media (min-width: 769px) {
+          .mobile-topbar-menu { display: none !important; }
+          .mobile-bottom-nav { display: none !important; }
+        }
       `}</style>
 
       {/* Desktop sidebar */}
@@ -350,7 +366,7 @@ async function markOneRead(id: string) {
           {/* Mobile: hamburger + logo */}
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <button
-              className="mobile-topbar-menu"
+              className="mobile-topbar-menu mobile-hamburger"
               onClick={() => setSidebarOpen(true)}
               style={{ background: "none", border: "none", color: "white", fontSize: 20, cursor: "pointer", padding: 4 }}
             >
@@ -555,7 +571,7 @@ async function markOneRead(id: string) {
         </div>
 
         {/* Page content */}
-        <main style={{ flex: 1, padding: "28px 24px", maxWidth: 1100, width: "100%" }}>
+        <main className="main-content" style={{ flex: 1, padding: "28px 24px", maxWidth: 1100, width: "100%" }}>
           {children}
         </main>
       </div>
@@ -567,6 +583,68 @@ async function markOneRead(id: string) {
           onClick={() => setNotifOpen(false)}
         />
       )}
+
+      {/* ── MOBILE BOTTOM NAV ── */}
+      <nav
+        className="mobile-bottom-nav"
+        style={{
+          position: "fixed", bottom: 0, left: 0, right: 0,
+          height: "calc(64px + env(safe-area-inset-bottom))",
+          paddingBottom: "env(safe-area-inset-bottom)",
+          background: "rgba(5,13,24,0.96)",
+          backdropFilter: "blur(20px)",
+          WebkitBackdropFilter: "blur(20px)",
+          borderTop: "1px solid rgba(255,255,255,0.07)",
+          display: "none",
+          alignItems: "center",
+          justifyContent: "space-around",
+          zIndex: 150,
+          padding: "0 4px",
+        }}
+      >
+        {BOTTOM_NAV.map(item => {
+          const active = pathname === item.href ||
+            (item.href !== "/dashboard" && pathname.startsWith(item.href));
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              style={{
+                display: "flex", flexDirection: "column",
+                alignItems: "center", justifyContent: "center",
+                gap: 3, flex: 1,
+                padding: "10px 4px",
+                borderRadius: 12,
+                textDecoration: "none",
+                transition: "background 0.2s",
+                background: active ? "rgba(212,168,32,0.09)" : "transparent",
+                position: "relative",
+              }}
+            >
+              {active && (
+                <div style={{
+                  position: "absolute", top: 6,
+                  width: 20, height: 2, borderRadius: 99,
+                  background: "#D4A820",
+                }} />
+              )}
+              <span style={{
+                color: active ? "#D4A820" : "rgba(255,255,255,0.32)",
+                display: "flex",
+                transition: "color 0.2s",
+                marginTop: active ? 4 : 0,
+              }}>{item.icon}</span>
+              <span style={{
+                fontSize: 10, fontWeight: active ? 700 : 500,
+                color: active ? "#D4A820" : "rgba(255,255,255,0.32)",
+                transition: "color 0.2s",
+                overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                maxWidth: 60,
+              }}>{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }
