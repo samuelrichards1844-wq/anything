@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Search, MessageCircle, X, UserCircle } from "lucide-react";
+import { Search, MessageCircle, X, Menu } from "lucide-react";
 
 type Profile = {
   id: string;
@@ -158,8 +158,10 @@ export default function CommunityPage() {
   const [messages, setMessages]           = useState<Message[]>([]);
   const [input, setInput]                 = useState("");
   const [sending, setSending]             = useState(false);
-  const [showMembers, setShowMembers]     = useState(true);
-  const [userProfile, setUserProfile]     = useState<Record<string, string | number> | null>(null);
+  const [showMembers, setShowMembers]     = useState(false);
+  const [channelOpen, setChannelOpen]     = useState(true);
+  const [commSearch, setCommSearch]       = useState("");
+  const [commResults, setCommResults]     = useState<any[]>([]);
   const [memberSearch, setMemberSearch]   = useState("");
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -181,7 +183,6 @@ export default function CommunityPage() {
       const { data: prof } = await supabase.from("profiles").select("*").eq("id", user.id).single();
       if (prof) {
         setProfile(prof as Profile);
-        setUserProfile(prof);
       }
 
       // Load community members (all profiles)
@@ -240,6 +241,20 @@ export default function CommunityPage() {
     inputRef.current?.focus();
   }
 
+  // Community search
+  useEffect(() => {
+    if (!commSearch.trim()) { setCommResults([]); return; }
+    const t = setTimeout(async () => {
+      const { data } = await supabase
+        .from("sub_communities")
+        .select("id, community_code, community_name, name")
+        .or(`community_name.ilike.%${commSearch}%,community_code.ilike.%${commSearch}%`)
+        .limit(6);
+      setCommResults(data || []);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [commSearch]);
+
   // Group members by role
   const legends      = members.filter(m => m.role === "legend");
   const champions    = members.filter(m => m.role === "champion");
@@ -271,7 +286,7 @@ export default function CommunityPage() {
   }
 
   return (
-    <div style={{ color: "white", height: "calc(100vh - 88px)", display: "flex", overflow: "hidden", margin: "-28px -24px", borderRadius: 0 }}>
+    <div style={{ color: "white", height: "calc(100vh - 88px)", display: "flex", overflow: "hidden", margin: "-28px -24px", borderRadius: 0, position: "relative" }}>
       <style>{`
         .msg-hover:hover { background: rgba(255,255,255,0.02) !important; }
         .channel-item:hover { background: rgba(255,255,255,0.05) !important; color: rgba(255,255,255,0.8) !important; }
@@ -285,28 +300,59 @@ export default function CommunityPage() {
 
       {/* ── CHANNEL SIDEBAR ── */}
       <div style={{
-        width: 240, flexShrink: 0,
+        width: channelOpen ? 240 : 0, flexShrink: 0,
         background: "#060E1A",
-        borderRight: "1px solid rgba(255,255,255,0.06)",
+        borderRight: channelOpen ? "1px solid rgba(255,255,255,0.06)" : "none",
         display: "flex", flexDirection: "column", overflow: "hidden",
+        transition: "width 0.22s ease",
       }}>
 
         {/* Server header */}
         <div style={{
-          padding: "0 16px", height: 48,
+          padding: "0 10px 0 16px", height: 48, minWidth: 240,
           display: "flex", alignItems: "center", justifyContent: "space-between",
           borderBottom: "1px solid rgba(255,255,255,0.08)",
           background: "#060E1A",
-          cursor: "pointer",
         }}>
-          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "white" }}>
+          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "white", overflow: "hidden", whiteSpace: "nowrap" }}>
             Celeray Community
           </div>
-          <span style={{ color: "rgba(255,255,255,0.3)", fontSize: 16 }}>⌄</span>
+          <button onClick={() => setChannelOpen(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.3)", padding: 4, display: "flex", alignItems: "center", flexShrink: 0 }}>
+            <Menu size={15} />
+          </button>
+        </div>
+
+        {/* Community search */}
+        <div style={{ padding: "8px 10px", borderBottom: "1px solid rgba(255,255,255,0.05)", flexShrink: 0, minWidth: 240, position: "relative" }}>
+          <div style={{ position: "relative" }}>
+            <Search size={12} color="rgba(255,255,255,0.3)" style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+            <input
+              value={commSearch}
+              onChange={e => setCommSearch(e.target.value)}
+              placeholder="Find communities…"
+              style={{ width: "100%", padding: "6px 10px 6px 28px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, color: "white", fontSize: 12, outline: "none", fontFamily: "DM Sans, sans-serif" }}
+            />
+          </div>
+          {commSearch.trim() && commResults.length === 0 && (
+            <div style={{ marginTop: 6, fontSize: 11, color: "rgba(255,255,255,0.3)", textAlign: "center" }}>No communities found</div>
+          )}
+          {commResults.length > 0 && (
+            <div style={{ position: "absolute", top: "calc(100% - 4px)", left: 10, right: 10, background: "#0D1B2E", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, zIndex: 60, overflow: "hidden", boxShadow: "0 8px 24px rgba(0,0,0,0.5)" }}>
+              {commResults.map((c: any, i: number) => (
+                <div key={c.id} style={{ padding: "9px 13px", cursor: "pointer", borderBottom: i < commResults.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none" }}
+                  onMouseOver={e => (e.currentTarget.style.background = "rgba(255,255,255,0.05)")}
+                  onMouseOut={e => (e.currentTarget.style.background = "transparent")}
+                >
+                  <div style={{ fontSize: 13, fontWeight: 600, color: "white" }}>{c.community_name || c.name || "Community"}</div>
+                  {c.community_code && <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", marginTop: 1 }}>Code: {c.community_code}</div>}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Channels list */}
-        <div style={{ flex: 1, overflowY: "auto", padding: "8px 0" }}>
+        <div style={{ flex: 1, overflowY: "auto", padding: "8px 0", minWidth: 240 }}>
           {CHANNELS.map((cat) => (
             <div key={cat.category} style={{ marginBottom: 4 }}>
               <div style={{ padding: "16px 16px 4px", fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.25)", letterSpacing: "0.08em", textTransform: "uppercase" }}>
@@ -383,6 +429,11 @@ export default function CommunityPage() {
           background: "#080F1C",
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {!channelOpen && (
+              <button onClick={() => setChannelOpen(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.5)", padding: "4px 4px 4px 0", display: "flex", alignItems: "center" }}>
+                <Menu size={15} />
+              </button>
+            )}
             <span style={{ fontSize: 18 }}>{activeChannelObj?.icon}</span>
             <span style={{ fontWeight: 700, fontSize: 15, color: "white" }}>#{activeChannelObj?.label}</span>
             <div style={{ width: 1, height: 18, background: "rgba(255,255,255,0.1)", margin: "0 4px" }} />
@@ -593,89 +644,58 @@ export default function CommunityPage() {
         </div>
       </div>
 
-      {/* ── MEMBERS SIDEBAR ── */}
+      {/* ── MEMBERS POPUP (overlay) ── */}
       {showMembers && (
-        <div style={{
-          width: 220, flexShrink: 0,
-          background: "#060E1A",
-          borderLeft: "1px solid rgba(255,255,255,0.06)",
-          display: "flex", flexDirection: "column", overflow: "hidden",
-        }}>
-          {/* Search header */}
-          <div style={{ padding: "10px 10px 8px", borderBottom: "1px solid rgba(255,255,255,0.06)", flexShrink: 0 }}>
-            <div style={{ position: "relative" }}>
-              <Search size={12} color="rgba(255,255,255,0.3)" style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
-              <input
-                value={memberSearch}
-                onChange={e => setMemberSearch(e.target.value)}
-                placeholder="Search members…"
-                style={{
-                  width: "100%", padding: "7px 10px 7px 28px",
-                  background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)",
-                  borderRadius: 8, color: "white", fontSize: 12, outline: "none",
-                  fontFamily: "DM Sans, sans-serif",
-                }}
-              />
+        <>
+          <div style={{ position: "absolute", inset: 0, zIndex: 30 }} onClick={() => setShowMembers(false)} />
+          <div style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: 240, zIndex: 31, background: "#060E1A", borderLeft: "1px solid rgba(255,255,255,0.08)", display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "-6px 0 32px rgba(0,0,0,0.5)" }}>
+            {/* Panel header */}
+            <div style={{ padding: "0 12px", height: 48, display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid rgba(255,255,255,0.06)", flexShrink: 0 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Members — {members.length || 5}</span>
+              <button onClick={() => setShowMembers(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.4)", display: "flex", alignItems: "center" }}>
+                <X size={14} />
+              </button>
+            </div>
+            {/* Search */}
+            <div style={{ padding: "8px 10px", borderBottom: "1px solid rgba(255,255,255,0.06)", flexShrink: 0 }}>
+              <div style={{ position: "relative" }}>
+                <Search size={12} color="rgba(255,255,255,0.3)" style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+                <input value={memberSearch} onChange={e => setMemberSearch(e.target.value)} placeholder="Search members…"
+                  style={{ width: "100%", padding: "7px 10px 7px 28px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, color: "white", fontSize: 12, outline: "none", fontFamily: "DM Sans, sans-serif" }} />
+              </div>
+            </div>
+            {/* Member list */}
+            <div style={{ flex: 1, overflowY: "auto", padding: "8px 0" }}>
+              {(() => {
+                const q = memberSearch.toLowerCase();
+                const allMems: Member[] = memberGroups.length > 0
+                  ? memberGroups.flatMap(g => g.members)
+                  : [
+                      { id: "d1", full_name: "Kingsley Eze",   role: "champion",    tier: "elite",    is_verified: true,  engagement_score: 87, username: "kingsley_e" },
+                      { id: "d2", full_name: "Emeka Nwosu",    role: "reliable",    tier: "premium",  is_verified: true,  engagement_score: 72, username: "emeka_n" },
+                      { id: "d3", full_name: "Adaeze Okonkwo", role: "contributor", tier: "standard", is_verified: true,  engagement_score: 55, username: "adaeze_o" },
+                      { id: "d4", full_name: "Tolu Adeyemi",   role: "newcomer",    tier: "standard", is_verified: false, engagement_score: 20, username: "tolu_a" },
+                      { id: "d5", full_name: "Fatima Bello",   role: "newcomer",    tier: "starter",  is_verified: false, engagement_score: 10, username: "fatima_b" },
+                    ] as Member[];
+                if (q) {
+                  const filtered = allMems.filter(m => m.full_name.toLowerCase().includes(q) || (m.username || "").toLowerCase().includes(q));
+                  return filtered.length === 0
+                    ? <div style={{ padding: "20px 14px", fontSize: 12, color: "rgba(255,255,255,0.3)", textAlign: "center" }}>No members found</div>
+                    : <div style={{ padding: "0 10px" }}>{filtered.map(m => <MemberItem key={m.id} member={m} isYou={m.id === profile?.id} onProfileClick={() => { setShowMembers(false); setSelectedMember(m); }} />)}</div>;
+                }
+                if (memberGroups.length === 0) {
+                  return <div style={{ padding: "0 10px" }}>{allMems.map(m => <MemberItem key={m.id} member={m} isYou={false} onProfileClick={() => { setShowMembers(false); setSelectedMember(m); }} />)}</div>;
+                }
+                return memberGroups.map(group => (
+                  <div key={group.label} style={{ marginBottom: 16, padding: "0 10px" }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.25)", letterSpacing: "0.08em", textTransform: "uppercase", padding: "0 6px 8px" }}>{group.label}</div>
+                    {group.members.map(m => <MemberItem key={m.id} member={m} isYou={m.id === profile?.id} onProfileClick={() => { setShowMembers(false); setSelectedMember(m); }} />)}
+                  </div>
+                ));
+              })()}
             </div>
           </div>
-
-          {/* Member list */}
-          <div style={{ flex: 1, overflowY: "auto", padding: "8px 0" }}>
-            {(() => {
-              const q = memberSearch.toLowerCase();
-              const allMems: Member[] = memberGroups.length > 0
-                ? memberGroups.flatMap(g => g.members)
-                : [
-                    { id: "d1", full_name: "Kingsley Eze",   role: "champion",    tier: "elite",    is_verified: true,  engagement_score: 87, username: "kingsley_e" },
-                    { id: "d2", full_name: "Emeka Nwosu",    role: "reliable",    tier: "premium",  is_verified: true,  engagement_score: 72, username: "emeka_n" },
-                    { id: "d3", full_name: "Adaeze Okonkwo", role: "contributor", tier: "standard", is_verified: true,  engagement_score: 55, username: "adaeze_o" },
-                    { id: "d4", full_name: "Tolu Adeyemi",   role: "newcomer",    tier: "standard", is_verified: false, engagement_score: 20, username: "tolu_a" },
-                    { id: "d5", full_name: "Fatima Bello",   role: "newcomer",    tier: "starter",  is_verified: false, engagement_score: 10, username: "fatima_b" },
-                  ] as Member[];
-
-              if (q) {
-                const filtered = allMems.filter(m => m.full_name.toLowerCase().includes(q) || (m.username || "").toLowerCase().includes(q));
-                return filtered.length === 0
-                  ? <div style={{ padding: "20px 14px", fontSize: 12, color: "rgba(255,255,255,0.3)", textAlign: "center" }}>No members found</div>
-                  : <div style={{ padding: "0 10px" }}>
-                      {filtered.map(m => (
-                        <MemberItem key={m.id} member={m} isYou={m.id === profile?.id} onProfileClick={() => setSelectedMember(m)} />
-                      ))}
-                    </div>;
-              }
-
-              if (memberGroups.length === 0) {
-                if (profile) {
-                  return <>
-                    <div style={{ padding: "0 10px" }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.25)", letterSpacing: "0.08em", textTransform: "uppercase", padding: "0 6px 8px" }}>
-                        {`${profile.role.toUpperCase()} — 1`}
-                      </div>
-                      <MemberItem member={{ id: profile.id, full_name: profile.full_name, username: profile.username, role: profile.role, tier: profile.tier, is_verified: profile.is_verified, engagement_score: profile.engagement_score }} isYou onProfileClick={() => setSelectedMember({ id: profile.id, full_name: profile.full_name, username: profile.username, role: profile.role, tier: profile.tier, is_verified: profile.is_verified, engagement_score: profile.engagement_score })} />
-                    </div>
-                    <div style={{ padding: "0 10px" }}>
-                      {allMems.map(m => <MemberItem key={m.id} member={m} isYou={false} onProfileClick={() => setSelectedMember(m)} />)}
-                    </div>
-                  </>;
-                }
-                return <div style={{ padding: "0 10px" }}>
-                  {allMems.map(m => <MemberItem key={m.id} member={m} isYou={false} onProfileClick={() => setSelectedMember(m)} />)}
-                </div>;
-              }
-
-              return memberGroups.map((group) => (
-                <div key={group.label} style={{ marginBottom: 16, padding: "0 10px" }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.25)", letterSpacing: "0.08em", textTransform: "uppercase", padding: "0 6px 8px" }}>
-                    {group.label}
-                  </div>
-                  {group.members.map(m => (
-                    <MemberItem key={m.id} member={m} isYou={m.id === profile?.id} onProfileClick={() => setSelectedMember(m)} />
-                  ))}
-                </div>
-              ));
-            })()}
-          </div>
-        </div>
+        </>
       )}
       {/* ── MEMBER PROFILE POPUP ── */}
       {selectedMember && (

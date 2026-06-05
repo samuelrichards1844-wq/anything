@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 
@@ -716,17 +716,18 @@ function ChatContent() {
   const supabase     = createClient();
   const searchParams = useSearchParams();
 
-  const [me,           setMe]           = useState<UserProfile | null>(null);
-  const [convos,       setConvos]       = useState<Convo[]>([]);
-  const [activeUser,   setActiveUser]   = useState<UserProfile | null>(null);
-  const [messages,     setMessages]     = useState<DM[]>([]);
-  const [input,        setInput]        = useState("");
-  const [sending,      setSending]      = useState(false);
-  const [search,       setSearch]       = useState("");
-  const [allUsers,     setAllUsers]     = useState<UserProfile[]>([]);
-  const [showProfile,  setShowProfile]  = useState(false);
-  const [profileUser,  setProfileUser]  = useState<UserProfile | null>(null);
-  const [showGift,     setShowGift]     = useState(false);
+  const router = useRouter();
+
+  const [me,          setMe]          = useState<UserProfile | null>(null);
+  const [convos,      setConvos]      = useState<Convo[]>([]);
+  const [activeUser,  setActiveUser]  = useState<UserProfile | null>(null);
+  const [messages,    setMessages]    = useState<DM[]>([]);
+  const [input,       setInput]       = useState("");
+  const [sending,     setSending]     = useState(false);
+  const [search,      setSearch]      = useState("");
+  const [allUsers,    setAllUsers]    = useState<UserProfile[]>([]);
+  const [showGift,    setShowGift]    = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef  = useRef<HTMLTextAreaElement>(null);
@@ -825,8 +826,7 @@ function ChatContent() {
   }, [messages]);
 
   function openProfile(u: UserProfile) {
-    setProfileUser(u);
-    setShowProfile(true);
+    router.push(`/dashboard/users/${u.id}`);
   }
 
   async function sendMessage(content: string, type = "text", giftLabel?: string, giftCely = 0) {
@@ -907,12 +907,13 @@ function ChatContent() {
       `}</style>
 
       {/* ── LEFT SIDEBAR ── */}
-      <div style={{ width: 300, flexShrink: 0, ...sidebarBg, borderRight: "1px solid rgba(255,255,255,0.06)", display: "flex", flexDirection: "column" }}>
+      <div style={{ width: sidebarOpen ? 300 : 0, flexShrink: 0, ...sidebarBg, borderRight: sidebarOpen ? "1px solid rgba(255,255,255,0.06)" : "none", display: "flex", flexDirection: "column", overflow: "hidden", transition: "width 0.22s ease" }}>
 
         {/* Header */}
         <div style={{ padding: "16px 14px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
-          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "white", marginBottom: 12 }}>
-            Messages
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12, minWidth: 272 }}>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "white", whiteSpace: "nowrap" }}>Messages</div>
+            <button onClick={() => setSidebarOpen(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.3)", padding: 4, display: "flex", alignItems: "center", fontSize: 16 }}>✕</button>
           </div>
           <div style={{ position: "relative" }}>
             <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 13, color: "rgba(255,255,255,0.3)", pointerEvents: "none" }}>🔍</span>
@@ -1008,6 +1009,9 @@ function ChatContent() {
               borderBottom: "1px solid rgba(255,255,255,0.06)",
             }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                {!sidebarOpen && (
+                  <button onClick={() => setSidebarOpen(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.4)", padding: "4px 6px 4px 0", display: "flex", alignItems: "center", fontSize: 18 }}>☰</button>
+                )}
                 <Avatar user={activeUser} size={36} onClick={() => openProfile(activeUser)} showOnline />
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -1301,15 +1305,6 @@ function ChatContent() {
       )}
 
       {/* ── MODALS ── */}
-      {showProfile && profileUser && (
-        <ProfileModal
-          user={profileUser}
-          currentUserId={me?.id || ""}
-          onClose={() => setShowProfile(false)}
-          onMessage={() => setActiveUser(profileUser)}
-        />
-      )}
-
       {showGift && activeUser && (
         <GiftModal
           recipient={activeUser}
