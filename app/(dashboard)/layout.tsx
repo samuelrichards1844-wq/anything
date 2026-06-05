@@ -49,11 +49,6 @@ const NAV_ITEMS = [
     label: "Profile",
   },
   {
-    href: "/dashboard/wallet/solana",
-    icon: <Zap size={18} />,
-    label: "Solana / $CELY",
-  },
-  {
     href: "/dashboard/contribute",
     icon: <Gift size={18} />,
     label: "Contribute",
