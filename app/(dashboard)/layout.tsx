@@ -93,53 +93,77 @@ function DraggableFAB() {
   const [expanded, setExpanded] = useState(false);
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
-  const [didDrag, setDidDrag] = useState(false);
-  const startRef = useRef({ mx: 0, my: 0, px: 0, py: 0 });
+  const [holdProgress, setHoldProgress] = useState(0);
+  const [dragReady, setDragReady] = useState(false);
+  const [isActive, setIsActive] = useState(false);
 
-  function startMouseDrag(e: React.MouseEvent) {
+  const HOLD_MS = 650;
+  const CIRCUMFERENCE = 2 * Math.PI * 26;
+
+  const r = useRef({
+    holding: false, hasMoved: false, longPressed: false,
+    startX: 0, startY: 0, startPX: 0, startPY: 0,
+    holdStart: 0, raf: 0 as any,
+  });
+
+  function onDown(clientX: number, clientY: number, px: number, py: number) {
+    const s = r.current;
+    s.holding = true; s.hasMoved = false; s.longPressed = false;
+    s.holdStart = Date.now();
+    s.startX = clientX; s.startY = clientY;
+    s.startPX = px; s.startPY = py;
+    setIsActive(true); setDragReady(false); setHoldProgress(0);
+    const tick = () => {
+      if (!s.holding) return;
+      const p = Math.min((Date.now() - s.holdStart) / HOLD_MS, 1);
+      setHoldProgress(p);
+      if (p < 1) { s.raf = requestAnimationFrame(tick); }
+      else { s.longPressed = true; setDragReady(true); }
+    };
+    s.raf = requestAnimationFrame(tick);
+  }
+
+  function onMove(clientX: number, clientY: number) {
+    const s = r.current;
+    if (!s.holding) return;
+    const dx = clientX - s.startX, dy = clientY - s.startY;
+    if (!s.longPressed) {
+      if (Math.abs(dx) + Math.abs(dy) > 8) {
+        cancelAnimationFrame(s.raf); s.holding = false;
+        setIsActive(false); setHoldProgress(0); setDragReady(false);
+      }
+      return;
+    }
+    if (!s.hasMoved) { s.hasMoved = true; setExpanded(false); }
     setIsDragging(true);
-    setDidDrag(false);
-    startRef.current = { mx: e.clientX, my: e.clientY, px: pos.x, py: pos.y };
-    e.preventDefault();
+    setPos({ x: s.startPX + dx, y: s.startPY + dy });
+  }
+
+  function onUp() {
+    const s = r.current;
+    cancelAnimationFrame(s.raf);
+    const wasLong = s.longPressed, moved = s.hasMoved;
+    s.holding = false; s.hasMoved = false; s.longPressed = false;
+    setIsActive(false); setHoldProgress(0); setDragReady(false); setIsDragging(false);
+    if (!wasLong && !moved) setExpanded(e => !e);
   }
 
   useEffect(() => {
-    if (!isDragging) return;
-    const onMove = (e: MouseEvent) => {
-      const dx = e.clientX - startRef.current.mx;
-      const dy = e.clientY - startRef.current.my;
-      if (Math.abs(dx) + Math.abs(dy) > 4) setDidDrag(true);
-      setPos({ x: startRef.current.px + dx, y: startRef.current.py + dy });
+    if (!isActive) return;
+    const mm = (e: MouseEvent) => onMove(e.clientX, e.clientY);
+    const tm = (e: TouchEvent) => onMove(e.touches[0].clientX, e.touches[0].clientY);
+    const up = () => onUp();
+    window.addEventListener("mousemove", mm);
+    window.addEventListener("mouseup", up);
+    window.addEventListener("touchmove", tm, { passive: true });
+    window.addEventListener("touchend", up);
+    return () => {
+      window.removeEventListener("mousemove", mm);
+      window.removeEventListener("mouseup", up);
+      window.removeEventListener("touchmove", tm);
+      window.removeEventListener("touchend", up);
     };
-    const onUp = () => setIsDragging(false);
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-    return () => { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); };
-  }, [isDragging]);
-
-  function startTouchDrag(e: React.TouchEvent) {
-    setIsDragging(true);
-    setDidDrag(false);
-    startRef.current = { mx: e.touches[0].clientX, my: e.touches[0].clientY, px: pos.x, py: pos.y };
-  }
-
-  useEffect(() => {
-    if (!isDragging) return;
-    const onMove = (e: TouchEvent) => {
-      const dx = e.touches[0].clientX - startRef.current.mx;
-      const dy = e.touches[0].clientY - startRef.current.my;
-      if (Math.abs(dx) + Math.abs(dy) > 4) setDidDrag(true);
-      setPos({ x: startRef.current.px + dx, y: startRef.current.py + dy });
-    };
-    const onUp = () => setIsDragging(false);
-    window.addEventListener("touchmove", onMove, { passive: true });
-    window.addEventListener("touchend", onUp);
-    return () => { window.removeEventListener("touchmove", onMove); window.removeEventListener("touchend", onUp); };
-  }, [isDragging]);
-
-  function handleClick() {
-    if (!didDrag) setExpanded(e => !e);
-  }
+  }, [isActive]);
 
   const actions = [
     { label: "Settings",   href: "/dashboard/settings",  icon: <Settings size={14} strokeWidth={2} /> },
@@ -150,7 +174,7 @@ function DraggableFAB() {
     <div style={{
       position: "fixed", bottom: 90, right: 20, zIndex: 400,
       transform: `translate(${pos.x}px, ${pos.y}px)`,
-      userSelect: "none",
+      userSelect: "none", touchAction: "none",
     }}>
       {expanded && !isDragging && (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8, marginBottom: 10 }}>
@@ -173,20 +197,42 @@ function DraggableFAB() {
           ))}
         </div>
       )}
-      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+      <div style={{ position: "relative", width: 50, height: 50 }}>
+        {holdProgress > 0 && (
+          <svg
+            style={{ position: "absolute", top: -4, left: -4, width: 58, height: 58, pointerEvents: "none" }}
+            viewBox="0 0 58 58"
+          >
+            <circle cx={29} cy={29} r={26} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={2.5} />
+            <circle
+              cx={29} cy={29} r={26} fill="none"
+              stroke={dragReady ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.85)"}
+              strokeWidth={2.5}
+              strokeDasharray={CIRCUMFERENCE}
+              strokeDashoffset={dragReady ? 0 : CIRCUMFERENCE * (1 - holdProgress)}
+              strokeLinecap="round"
+              transform="rotate(-90 29 29)"
+              style={{ filter: "drop-shadow(0 0 5px rgba(255,255,255,0.7))", transition: "stroke-dashoffset 0.05s linear" }}
+            />
+          </svg>
+        )}
         <button
-          onMouseDown={startMouseDrag}
-          onTouchStart={startTouchDrag}
-          onClick={handleClick}
+          onMouseDown={(e) => { onDown(e.clientX, e.clientY, pos.x, pos.y); e.preventDefault(); }}
+          onTouchStart={(e) => onDown(e.touches[0].clientX, e.touches[0].clientY, pos.x, pos.y)}
           style={{
             width: 50, height: 50, borderRadius: "50%",
-            background: "linear-gradient(135deg,#D4A820,#F0C93A)",
-            border: "none", cursor: isDragging ? "grabbing" : "pointer",
+            background: dragReady
+              ? "linear-gradient(135deg,#ffffff,#F0C93A)"
+              : "linear-gradient(135deg,#D4A820,#F0C93A)",
+            border: "none",
+            cursor: isDragging ? "grabbing" : dragReady ? "grab" : "pointer",
             display: "flex", alignItems: "center", justifyContent: "center",
-            boxShadow: "0 4px 20px rgba(212,168,32,0.45)", color: "#050D18",
-            fontSize: 24, fontWeight: 300, lineHeight: 1,
-            transition: isDragging ? "none" : "transform 0.2s",
-            transform: expanded ? "rotate(45deg)" : "rotate(0deg)",
+            boxShadow: dragReady
+              ? "0 4px 24px rgba(255,255,255,0.4)"
+              : "0 4px 20px rgba(212,168,32,0.45)",
+            color: "#050D18",
+            transition: isDragging ? "none" : "transform 0.2s, box-shadow 0.2s",
+            transform: (expanded && !dragReady) ? "rotate(45deg)" : "rotate(0deg)",
           }}
         >
           <Plus size={22} strokeWidth={2.5} />
@@ -442,10 +488,16 @@ async function markOneRead(id: string) {
           --sidebar-bg: #070F1C;
           --topbar-bg: rgba(5,13,24,0.9);
           --nav-bg: rgba(5,13,24,0.96);
+          --page-bg: #050D18;
+          --section-bg: #080F1C;
+          --card-solid: #0A1628;
           --text-primary: #ffffff;
           --text-muted: rgba(255,255,255,0.55);
           --text-faint: rgba(255,255,255,0.35);
+          --text-secondary: rgba(255,255,255,0.45);
           --border: rgba(255,255,255,0.06);
+          --border-light: rgba(255,255,255,0.1);
+          --card-overlay: rgba(255,255,255,0.03);
           --gold: #F0C93A;
         }
         [data-theme="light"] {
@@ -453,10 +505,16 @@ async function markOneRead(id: string) {
           --sidebar-bg: #E6ECFB;
           --topbar-bg: rgba(220,226,250,0.92);
           --nav-bg: rgba(218,225,252,0.97);
+          --page-bg: #EEF2FF;
+          --section-bg: #E6ECFB;
+          --card-solid: #DDE6FA;
           --text-primary: #0D1630;
           --text-muted: rgba(13,22,48,0.55);
           --text-faint: rgba(13,22,48,0.38);
+          --text-secondary: rgba(13,22,48,0.5);
           --border: rgba(13,22,48,0.07);
+          --border-light: rgba(13,22,48,0.1);
+          --card-overlay: rgba(0,0,0,0.03);
           --gold: #D4A820;
         }
         [data-theme="light"] .sidebar-inner {
@@ -470,6 +528,14 @@ async function markOneRead(id: string) {
         [data-theme="light"] .mobile-bottom-nav {
           background: var(--nav-bg) !important;
           border-top-color: var(--border) !important;
+        }
+        [data-theme="light"] .main-content > div {
+          background: var(--page-bg) !important;
+          color: var(--text-primary) !important;
+        }
+        [data-theme="light"] .main-content > div h1,
+        [data-theme="light"] .main-content > div h2 {
+          color: var(--text-primary) !important;
         }
         @media (max-width: 768px) {
           .desktop-sidebar { display: none !important; }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Link, Users } from "lucide-react";
+import { Link, Users, LayoutGrid, Pencil, ShieldCheck, Lock, Bell } from "lucide-react";
 
 type Profile = {
   community_id: string | undefined;
@@ -269,8 +269,16 @@ export default function ProfilePage() {
     display: "block", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.08em",
   };
 
+  const TAB_ICONS: Record<Tab, React.ReactNode> = {
+    "Overview":      <LayoutGrid size={14} />,
+    "Edit Profile":  <Pencil size={14} />,
+    "Verification":  <ShieldCheck size={14} />,
+    "Security":      <Lock size={14} />,
+    "Notifications": <Bell size={14} />,
+  };
+
   return (
-    <div style={{ color: "white" }}>
+    <div style={{ color: "var(--text-primary, white)" }}>
       <style>{`.tab-strip::-webkit-scrollbar { display: none; }`}</style>
 
       {/* ── PROFILE HERO ── */}
@@ -425,11 +433,12 @@ export default function ProfilePage() {
               padding: "9px 18px", borderRadius: 10, border: "none", cursor: "pointer",
               fontFamily: "DM Sans, sans-serif", fontSize: 13, fontWeight: 600, transition: "all 0.2s",
               background: activeTab === tab ? "rgba(212,168,32,0.12)" : "transparent",
-              color: activeTab === tab ? "#F0C93A" : "rgba(255,255,255,0.4)",
+              color: activeTab === tab ? "#F0C93A" : "var(--text-muted, rgba(255,255,255,0.4))",
               outline: activeTab === tab ? "1px solid rgba(212,168,32,0.2)" : "1px solid transparent",
+              display: "flex", alignItems: "center", gap: 7, whiteSpace: "nowrap" as const,
             }}
           >
-            {tab}
+            {TAB_ICONS[tab]}{tab}
           </button>
         ))}
       </div>

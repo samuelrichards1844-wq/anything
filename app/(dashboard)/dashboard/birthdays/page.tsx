@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
-import { Users } from "lucide-react";
+import { Users, Cake, Bookmark, Banknote } from "lucide-react";
 
 
 // ─── TYPES ───────────────────────────────────────────────────────
@@ -633,18 +633,19 @@ useEffect(() => {
     backgroundClip: "text" as const,
   };
 
-  const TAB = (id: TabType, label: string) => (
+  const TAB = (id: TabType, icon: React.ReactNode, text: string) => (
     <button
       onClick={() => setActiveTab(id)}
       style={{
         padding: "9px 18px", borderRadius: 10, border: "none", cursor: "pointer",
         fontFamily: "DM Sans, sans-serif", fontSize: 13, fontWeight: 600, transition: "all 0.2s",
         background: activeTab === id ? "rgba(212,168,32,0.12)" : "transparent",
-        color: activeTab === id ? "#F0C93A" : "rgba(255,255,255,0.4)",
+        color: activeTab === id ? "#F0C93A" : "var(--text-muted, rgba(255,255,255,0.4))",
         outline: activeTab === id ? "1px solid rgba(212,168,32,0.2)" : "1px solid transparent",
+        display: "flex", alignItems: "center", gap: 7, whiteSpace: "nowrap" as const,
       }}
     >
-      {label}
+      {icon}{text}
     </button>
   );
 
@@ -674,7 +675,7 @@ useEffect(() => {
   const myWallet  = me?.wallet_balance || 0;
 
   return (
-    <div style={{ color: "white" }}>
+    <div style={{ color: "var(--text-primary, white)" }}>
       <style>{`.tab-strip::-webkit-scrollbar { display: none; }`}</style>
 
       {/* HEADER */}
@@ -762,10 +763,10 @@ useEffect(() => {
 
       {/* TABS */}
       <div className="tab-strip" style={{ display: "flex", gap: 2, marginBottom: 24, background: "rgba(255,255,255,0.02)", padding: 4, borderRadius: 14, overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
-        {TAB("upcoming",  "🎂 Upcoming")}
-        {TAB("community", "👥 All Members")}
-        {TAB("saved",     "📅 Saved")}
-        {TAB("payouts",   "💸 Payout History")}
+        {TAB("upcoming",  <Cake size={14} />, "Upcoming")}
+        {TAB("community", <Users size={14} />, "All Members")}
+        {TAB("saved",     <Bookmark size={14} />, "Saved")}
+        {TAB("payouts",   <Banknote size={14} />, "Payout History")}
       </div>
 
       {/* ══ TAB: UPCOMING ══ */}

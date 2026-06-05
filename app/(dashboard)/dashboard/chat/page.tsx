@@ -900,13 +900,14 @@ function ChatContent() {
       )
     : [];
 
-  const bg = { background: "#080F1C" };
-  const sidebarBg = { background: "#060E1A" };
+  const bg = { background: "var(--section-bg, #080F1C)" };
+  const sidebarBg = { background: "var(--page-bg, #060E1A)" };
 
   return (
     <div style={{
       height: "calc(100vh - 88px)", display: "flex", overflow: "hidden",
-      margin: "-28px -24px", color: "white", fontFamily: "DM Sans, sans-serif",
+      margin: "-28px -24px", color: "var(--text-primary, white)", fontFamily: "DM Sans, sans-serif",
+      background: "var(--page-bg, #060E1A)",
     }}>
       <style>{`
         ::-webkit-scrollbar { width: 4px; }
@@ -922,8 +923,8 @@ function ChatContent() {
         isMobile
           ? (activeUser
             ? { display: "none" }
-            : { width: "100%", flexShrink: 0, background: "#060E1A", display: "flex", flexDirection: "column", overflow: "hidden" })
-          : { width: sidebarOpen ? 300 : 0, flexShrink: 0, ...sidebarBg, borderRight: sidebarOpen ? "1px solid rgba(255,255,255,0.06)" : "none", display: "flex", flexDirection: "column", overflow: "hidden", transition: "width 0.22s ease" }
+            : { width: "100%", flexShrink: 0, background: "var(--page-bg, #060E1A)", display: "flex", flexDirection: "column", overflow: "hidden" })
+          : { width: sidebarOpen ? 300 : 0, flexShrink: 0, ...sidebarBg, borderRight: sidebarOpen ? "1px solid var(--border, rgba(255,255,255,0.06))" : "none", display: "flex", flexDirection: "column", overflow: "hidden", transition: "width 0.22s ease" }
       }>
 
         {/* Header */}
@@ -1011,10 +1012,10 @@ function ChatContent() {
       <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, ...bg }}>
         {!activeUser ? (
           <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 16 }}>
-            <div style={{ fontSize: 56 }}>💬</div>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "white" }}>Your Messages</div>
+            <div style={{ fontSize: 56 }}></div>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "white" }}></div>
             <div style={{ fontSize: 14, color: "rgba(255,255,255,0.4)", textAlign: "center", maxWidth: 320, lineHeight: 1.7 }}>
-              Select a conversation or search for a community member to start chatting.
+              
             </div>
           </div>
         ) : (

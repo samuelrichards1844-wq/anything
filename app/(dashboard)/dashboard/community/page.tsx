@@ -162,6 +162,7 @@ export default function CommunityPage() {
   const [channelOpen, setChannelOpen]     = useState(true);
   const [commSearch, setCommSearch]       = useState("");
   const [commResults, setCommResults]     = useState<any[]>([]);
+  const [searchFocused, setSearchFocused] = useState(false);
   const [memberSearch, setMemberSearch]   = useState("");
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [isMobile,     setIsMobile]       = useState(false);
@@ -295,7 +296,7 @@ export default function CommunityPage() {
   }
 
   return (
-    <div style={{ color: "white", height: "calc(100vh - 88px)", display: "flex", overflow: "hidden", margin: "-28px -24px", borderRadius: 0, position: "relative" }}>
+    <div style={{ color: "var(--text-primary, white)", height: "calc(100vh - 88px)", display: "flex", overflow: "hidden", margin: "-28px -24px", background: "var(--page-bg, #050D18)", borderRadius: 0, position: "relative" }}>
       <style>{`
         .msg-hover:hover { background: rgba(255,255,255,0.02) !important; }
         .channel-item:hover { background: rgba(255,255,255,0.05) !important; color: rgba(255,255,255,0.8) !important; }
@@ -315,8 +316,8 @@ export default function CommunityPage() {
         isMobile
           ? (mobileShowChat
             ? { display: "none" }
-            : { width: "100%", flexShrink: 0, background: "#060E1A", display: "flex", flexDirection: "column", overflow: "hidden" })
-          : { width: channelOpen ? 240 : 0, flexShrink: 0, background: "#060E1A", borderRight: channelOpen ? "1px solid rgba(255,255,255,0.06)" : "none", display: "flex", flexDirection: "column", overflow: "hidden", transition: "width 0.22s ease" }
+            : { width: "100%", flexShrink: 0, background: "var(--page-bg, #060E1A)", display: "flex", flexDirection: "column", overflow: "hidden" })
+          : { width: channelOpen ? 240 : 0, flexShrink: 0, background: "var(--page-bg, #060E1A)", borderRight: channelOpen ? "1px solid rgba(255,255,255,0.06)" : "none", display: "flex", flexDirection: "column", overflow: "hidden", transition: "width 0.22s ease" }
       }>
 
         {/* Server header */}
@@ -324,7 +325,7 @@ export default function CommunityPage() {
           padding: "0 10px 0 16px", height: 48, minWidth: 240,
           display: "flex", alignItems: "center", justifyContent: "space-between",
           borderBottom: "1px solid rgba(255,255,255,0.08)",
-          background: "#060E1A",
+          background: "var(--page-bg, #060E1A)",
         }}>
           <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "white", overflow: "hidden", whiteSpace: "nowrap" }}>
             Celeray Community
@@ -341,26 +342,67 @@ export default function CommunityPage() {
             <input
               value={commSearch}
               onChange={e => setCommSearch(e.target.value)}
-              placeholder="Find communities…"
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setTimeout(() => setSearchFocused(false), 150)}
+              placeholder="Find channels…"
               style={{ width: "100%", padding: "6px 10px 6px 28px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, color: "white", fontSize: 12, outline: "none", fontFamily: "DM Sans, sans-serif" }}
             />
           </div>
-          {commSearch.trim() && commResults.length === 0 && (
-            <div style={{ marginTop: 6, fontSize: 11, color: "rgba(255,255,255,0.3)", textAlign: "center" }}>No communities found</div>
-          )}
-          {commResults.length > 0 && (
-            <div style={{ position: "absolute", top: "calc(100% - 4px)", left: 10, right: 10, background: "#0D1B2E", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, zIndex: 60, overflow: "hidden", boxShadow: "0 8px 24px rgba(0,0,0,0.5)" }}>
-              {commResults.map((c: any, i: number) => (
-                <div key={c.id} style={{ padding: "9px 13px", cursor: "pointer", borderBottom: i < commResults.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none" }}
-                  onMouseOver={e => (e.currentTarget.style.background = "rgba(255,255,255,0.05)")}
-                  onMouseOut={e => (e.currentTarget.style.background = "transparent")}
-                >
-                  <div style={{ fontSize: 13, fontWeight: 600, color: "white" }}>{c.community_name || c.name || "Community"}</div>
-                  {c.community_code && <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", marginTop: 1 }}>Code: {c.community_code}</div>}
-                </div>
-              ))}
-            </div>
-          )}
+          {/* Channel search dropdown */}
+          {searchFocused && (() => {
+            const q = commSearch.toLowerCase();
+            const allChannels = CHANNELS.flatMap(cat => cat.items.map(ch => ({ ...ch, category: cat.category })));
+            const filtered = q ? allChannels.filter(ch => ch.label.includes(q) || ch.desc.toLowerCase().includes(q)) : allChannels;
+            return filtered.length > 0 ? (
+              <div style={{ position: "absolute", top: "calc(100% + 2px)", left: 10, right: 10, background: "#0D1B2E", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, zIndex: 60, overflow: "hidden", boxShadow: "0 8px 24px rgba(0,0,0,0.5)", maxHeight: 220, overflowY: "auto" }}>
+                {filtered.map((ch, i) => (
+                  <button
+                    key={ch.id}
+                    onClick={() => {
+                      setActiveChannel(ch.id);
+                      setCommSearch("");
+                      setSearchFocused(false);
+                      if (isMobile) setMobileShowChat(true);
+                    }}
+                    style={{
+                      display: "flex", alignItems: "center", gap: 10, width: "100%",
+                      padding: "9px 13px", cursor: "pointer", textAlign: "left",
+                      background: "transparent", border: "none",
+                      borderBottom: i < filtered.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none",
+                      color: "white", fontFamily: "DM Sans, sans-serif",
+                    }}
+                    onMouseOver={e => (e.currentTarget.style.background = "rgba(255,255,255,0.06)")}
+                    onMouseOut={e => (e.currentTarget.style.background = "transparent")}
+                  >
+                    <span style={{ fontSize: 15, flexShrink: 0 }}>{ch.icon}</span>
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 600 }}>#{ch.label}</div>
+                      <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 1 }}>{ch.desc}</div>
+                    </div>
+                    {ch.readonly && <span style={{ marginLeft: "auto", fontSize: 10, color: "rgba(255,255,255,0.25)" }}>🔒</span>}
+                  </button>
+                ))}
+                {commResults.length > 0 && (
+                  <>
+                    <div style={{ padding: "4px 13px", fontSize: 10, color: "rgba(255,255,255,0.25)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>External Communities</div>
+                    {commResults.map((c: any, i: number) => (
+                      <div key={c.id} style={{ padding: "9px 13px", cursor: "pointer", borderTop: "1px solid rgba(255,255,255,0.05)" }}
+                        onMouseOver={e => (e.currentTarget.style.background = "rgba(255,255,255,0.05)")}
+                        onMouseOut={e => (e.currentTarget.style.background = "transparent")}
+                      >
+                        <div style={{ fontSize: 13, fontWeight: 600 }}>{c.community_name || c.name}</div>
+                        {c.community_code && <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)" }}>Code: {c.community_code}</div>}
+                      </div>
+                    ))}
+                  </>
+                )}
+              </div>
+            ) : commSearch.trim() ? (
+              <div style={{ position: "absolute", top: "calc(100% + 2px)", left: 10, right: 10, background: "#0D1B2E", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, zIndex: 60, padding: "12px 13px", fontSize: 12, color: "rgba(255,255,255,0.3)" }}>
+                No channels found for "{commSearch}"
+              </div>
+            ) : null;
+          })()}
         </div>
 
         {/* Channels list */}
@@ -663,7 +705,7 @@ export default function CommunityPage() {
       {showMembers && (
         <>
           <div style={{ position: "absolute", inset: 0, zIndex: 30 }} onClick={() => setShowMembers(false)} />
-          <div style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: 240, zIndex: 31, background: "#060E1A", borderLeft: "1px solid rgba(255,255,255,0.08)", display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "-6px 0 32px rgba(0,0,0,0.5)" }}>
+          <div style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: 240, zIndex: 31, background: "var(--page-bg, #060E1A)", borderLeft: "1px solid rgba(255,255,255,0.08)", display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "-6px 0 32px rgba(0,0,0,0.5)" }}>
             {/* Panel header */}
             <div style={{ padding: "0 12px", height: 48, display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid rgba(255,255,255,0.06)", flexShrink: 0 }}>
               <span style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Members — {members.length || 5}</span>
