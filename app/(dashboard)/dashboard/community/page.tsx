@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Search, MessageCircle, X, Menu } from "lucide-react";
+import { Search, MessageCircle, X, Users } from "lucide-react";
 
 type Profile = {
   id: string;
@@ -329,8 +329,8 @@ export default function CommunityPage() {
           <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "white", overflow: "hidden", whiteSpace: "nowrap" }}>
             Celeray Community
           </div>
-          <button onClick={() => setChannelOpen(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.3)", padding: 4, display: "flex", alignItems: "center", flexShrink: 0 }}>
-            <Menu size={15} />
+          <button onClick={() => setShowMembers(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.45)", padding: 4, display: "flex", alignItems: "center", flexShrink: 0 }}>
+            <Users size={15} />
           </button>
         </div>
 
@@ -441,16 +441,12 @@ export default function CommunityPage() {
           background: "#080F1C",
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            {isMobile ? (
+            {isMobile && (
               <button
                 onClick={() => setMobileShowChat(false)}
                 style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.7)", padding: "4px 8px 4px 0", display: "flex", alignItems: "center", gap: 4, fontSize: 13, fontWeight: 600, fontFamily: "DM Sans, sans-serif" }}
               >
                 ← Back
-              </button>
-            ) : !channelOpen && (
-              <button onClick={() => setChannelOpen(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.5)", padding: "4px 4px 4px 0", display: "flex", alignItems: "center" }}>
-                <Menu size={15} />
               </button>
             )}
             <span style={{ fontSize: 18 }}>{activeChannelObj?.icon}</span>

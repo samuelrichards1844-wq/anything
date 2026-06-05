@@ -912,6 +912,9 @@ function ChatContent() {
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
         textarea { outline: none; }
+        @media (max-width: 768px) {
+          .chat-right-panel { display: none !important; }
+        }
       `}</style>
 
       {/* ── LEFT SIDEBAR ── */}
@@ -1043,35 +1046,9 @@ function ChatContent() {
                       {activeUser.full_name}
                     </span>
                     {activeUser.is_verified && <span style={{ fontSize: 11, color: "#F0C93A" }}>✓</span>}
-                    <span style={{ fontSize: 10, padding: "1px 7px", borderRadius: 99, background: `${ROLE_COLORS[activeUser.role]}18`, color: ROLE_COLORS[activeUser.role], fontWeight: 700, textTransform: "capitalize" }}>
-                      {ROLE_ICONS[activeUser.role]} {activeUser.role}
-                    </span>
                   </div>
                   <div style={{ fontSize: 11, color: "#22C55E" }}>● Online</div>
                 </div>
-              </div>
-
-              <div style={{ display: "flex", gap: 8 }}>
-                <button
-                  onClick={() => setShowGift(true)}
-                  style={{
-                    padding: "6px 14px", borderRadius: 8, border: "none", cursor: "pointer",
-                    background: "rgba(212,168,32,0.1)", outline: "1px solid rgba(212,168,32,0.2)",
-                    color: "#F0C93A", fontSize: 12, fontWeight: 700,
-                  }}
-                >
-                  🎁 Gift
-                </button>
-                <button
-                  onClick={() => openProfile(activeUser)}
-                  style={{
-                    padding: "6px 14px", borderRadius: 8, border: "none", cursor: "pointer",
-                    background: "rgba(255,255,255,0.05)", outline: "1px solid rgba(255,255,255,0.08)",
-                    color: "rgba(255,255,255,0.6)", fontSize: 12, fontWeight: 600,
-                  }}
-                >
-                  Profile
-                </button>
               </div>
             </div>
 
@@ -1224,8 +1201,8 @@ function ChatContent() {
       </div>
 
       {/* ── RIGHT PANEL ── */}
-      {activeUser && !isMobile && (
-        <div style={{ width: 250, flexShrink: 0, ...sidebarBg, borderLeft: "1px solid rgba(255,255,255,0.06)", overflowY: "auto", padding: "20px 14px" }}>
+      {activeUser && (
+        <div className="chat-right-panel" style={{ width: 250, flexShrink: 0, ...sidebarBg, borderLeft: "1px solid rgba(255,255,255,0.06)", overflowY: "auto", padding: "20px 14px" }}>
 
           <div style={{ textAlign: "center", marginBottom: 16 }}>
             <div style={{ display: "flex", justifyContent: "center", marginBottom: 10, cursor: "pointer" }} onClick={() => openProfile(activeUser)}>

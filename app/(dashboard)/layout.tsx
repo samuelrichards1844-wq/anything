@@ -226,6 +226,13 @@ const notifRef = useRef<HTMLDivElement>(null);
 
 
   useEffect(() => {
+    try {
+      const stored = localStorage.getItem("celeray-theme");
+      if (stored) document.documentElement.setAttribute("data-theme", stored);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
   loadNotifications();
   // Close on outside click
   function handleClick(e: MouseEvent) {
@@ -325,19 +332,19 @@ async function markOneRead(id: string) {
   };
 
   const sidebarContent = (
-    <div style={{
-      width: 240, height: "100%", background: "#070F1C",
-      borderRight: "1px solid rgba(255,255,255,0.06)",
+    <div className="sidebar-inner" style={{
+      width: 240, height: "100%", background: "var(--sidebar-bg)",
+      borderRight: "1px solid var(--border)",
       display: "flex", flexDirection: "column",
     }}>
       {/* Logo */}
       <div style={{ padding: "24px 20px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
         <Link href="/" style={{ textDecoration: "none" }}>
-          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "white" }}>
+          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)" }}>
             Celer<span style={goldText}>ay</span>
           </div>
         </Link>
-        <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", marginTop: 2, letterSpacing: "0.08em", textTransform: "uppercase" }}>
+        <div style={{ fontSize: 10, color: "var(--text-faint)", marginTop: 2, letterSpacing: "0.08em", textTransform: "uppercase" }}>
           Testnet Active
         </div>
       </div>
@@ -356,7 +363,7 @@ async function markOneRead(id: string) {
               {firstName[0]}
             </div>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "white", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {firstName}
               </div>
               <div style={{ fontSize: 11, color: ROLE_COLORS[role], fontWeight: 600, textTransform: "capitalize" }}>
@@ -370,7 +377,7 @@ async function markOneRead(id: string) {
             background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.15)",
             borderRadius: 8, display: "flex", justifyContent: "space-between", alignItems: "center",
           }}>
-            <span style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>$CELY Balance</span>
+            <span style={{ fontSize: 11, color: "var(--text-muted)" }}>$CELY Balance</span>
             <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 13, color: "#F0C93A" }}>
               {Number(profile.cely_balance || 0).toLocaleString()}
             </span>
@@ -398,7 +405,7 @@ async function markOneRead(id: string) {
               <span style={{ fontSize: 16, width: 20, textAlign: "center" }}>{item.icon}</span>
               <span style={{
                 fontSize: 14, fontWeight: active ? 700 : 500,
-                color: active ? "#F0C93A" : "rgba(255,255,255,0.55)",
+                color: active ? "var(--gold)" : "var(--text-muted)",
               }}>
                 {item.label}
               </span>
@@ -412,13 +419,13 @@ async function markOneRead(id: string) {
         <button
           onClick={handleLogout}
           style={{
-            width: "100%", padding: "10px 12px", border: "1px solid rgba(255,255,255,0.08)",
+            width: "100%", padding: "10px 12px", border: "1px solid var(--border)",
             borderRadius: 10, background: "transparent", cursor: "pointer",
-            color: "rgba(255,255,255,0.4)", fontSize: 13, fontWeight: 600, textAlign: "left",
+            color: "var(--text-muted)", fontSize: 13, fontWeight: 600, textAlign: "left",
             display: "flex", alignItems: "center", gap: 10, transition: "all 0.2s",
           }}
           onMouseOver={(e) => { e.currentTarget.style.color = "#EF4444"; e.currentTarget.style.borderColor = "rgba(239,68,68,0.2)"; }}
-          onMouseOut={(e) => { e.currentTarget.style.color = "rgba(255,255,255,0.4)"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.08)"; }}
+          onMouseOut={(e) => { e.currentTarget.style.color = "var(--text-muted)"; e.currentTarget.style.borderColor = "var(--border)"; }}
         >
           <span>⎋</span> Log out
         </button>
@@ -427,9 +434,43 @@ async function markOneRead(id: string) {
   );
 
   return (
-    <div style={{ minHeight: "100vh", background: "#050D18", display: "flex", fontFamily: "DM Sans, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "var(--app-bg)", display: "flex", fontFamily: "DM Sans, sans-serif" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
+        :root {
+          --app-bg: #050D18;
+          --sidebar-bg: #070F1C;
+          --topbar-bg: rgba(5,13,24,0.9);
+          --nav-bg: rgba(5,13,24,0.96);
+          --text-primary: #ffffff;
+          --text-muted: rgba(255,255,255,0.55);
+          --text-faint: rgba(255,255,255,0.35);
+          --border: rgba(255,255,255,0.06);
+          --gold: #F0C93A;
+        }
+        [data-theme="light"] {
+          --app-bg: #EEF2FF;
+          --sidebar-bg: #E6ECFB;
+          --topbar-bg: rgba(220,226,250,0.92);
+          --nav-bg: rgba(218,225,252,0.97);
+          --text-primary: #0D1630;
+          --text-muted: rgba(13,22,48,0.55);
+          --text-faint: rgba(13,22,48,0.38);
+          --border: rgba(13,22,48,0.07);
+          --gold: #D4A820;
+        }
+        [data-theme="light"] .sidebar-inner {
+          background: var(--sidebar-bg) !important;
+          border-right-color: var(--border) !important;
+        }
+        [data-theme="light"] .topbar {
+          background: var(--topbar-bg) !important;
+          border-bottom-color: var(--border) !important;
+        }
+        [data-theme="light"] .mobile-bottom-nav {
+          background: var(--nav-bg) !important;
+          border-top-color: var(--border) !important;
+        }
         @media (max-width: 768px) {
           .desktop-sidebar { display: none !important; }
           .mobile-hamburger { display: none !important; }
@@ -466,11 +507,11 @@ async function markOneRead(id: string) {
         {/* Top bar */}
         <div style={{
           position: "sticky", top: 0, zIndex: 100,
-          background: "rgba(5,13,24,0.9)", backdropFilter: "blur(16px)",
-          borderBottom: "1px solid rgba(255,255,255,0.06)",
+          background: "var(--topbar-bg)", backdropFilter: "blur(16px)",
+          borderBottom: "1px solid var(--border)",
           padding: "0 24px", height: 60,
           display: "flex", alignItems: "center", justifyContent: "space-between",
-        }}>
+        }} className="topbar">
           {/* Mobile: hamburger + logo */}
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <button
@@ -480,7 +521,7 @@ async function markOneRead(id: string) {
             >
               ☰
             </button>
-            <div style={{ fontSize: 13, fontWeight: 600, color: "rgba(255,255,255,0.5)" }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)" }}>
               {NAV_ITEMS.find((n) => n.href === pathname)?.label || "Dashboard"}
             </div>
           </div>
