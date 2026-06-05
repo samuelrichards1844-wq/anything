@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight, Coins, Users, Calendar, Cake, Lock, Globe, CreditCard,
   Zap, BarChart3, Trophy, Sprout, Star, Gem, Crown, ShieldCheck,
@@ -129,6 +130,17 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 
 /* ── MAIN PAGE ────────────────────────────────── */
 export default function LandingPage() {
+  const router = useRouter();
+
+  useEffect(() => {
+    const isStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as any).standalone === true;
+    if (isStandalone) {
+      router.replace("/splash");
+    }
+  }, []);
+
   return (
     <main style={{ background:"#050D18", minHeight:"100vh", overflowX:"hidden" }}>
 
