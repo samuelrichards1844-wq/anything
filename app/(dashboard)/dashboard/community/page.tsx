@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { Search, MessageCircle, X, UserCircle } from "lucide-react";
 
 type Profile = {
   id: string;
@@ -148,15 +150,18 @@ function Avatar({ name, role, size = 36 }: { name: string; role: string; size?: 
 
 export default function CommunityPage() {
   const supabase = createClient();
+  const router   = useRouter();
 
-  const [profile, setProfile]           = useState<Profile | null>(null);
-  const [members, setMembers]           = useState<Member[]>([]);
+  const [profile, setProfile]             = useState<Profile | null>(null);
+  const [members, setMembers]             = useState<Member[]>([]);
   const [activeChannel, setActiveChannel] = useState("general");
-  const [messages, setMessages]         = useState<Message[]>([]);
-  const [input, setInput]               = useState("");
-  const [sending, setSending]           = useState(false);
-  const [showMembers, setShowMembers]   = useState(true);
-  const [userProfile, setUserProfile]   = useState<Record<string, string | number> | null>(null);
+  const [messages, setMessages]           = useState<Message[]>([]);
+  const [input, setInput]                 = useState("");
+  const [sending, setSending]             = useState(false);
+  const [showMembers, setShowMembers]     = useState(true);
+  const [userProfile, setUserProfile]     = useState<Record<string, string | number> | null>(null);
+  const [memberSearch, setMemberSearch]   = useState("");
+  const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef  = useRef<HTMLTextAreaElement>(null);
 
@@ -594,61 +599,161 @@ export default function CommunityPage() {
           width: 220, flexShrink: 0,
           background: "#060E1A",
           borderLeft: "1px solid rgba(255,255,255,0.06)",
-          overflowY: "auto", padding: "16px 0",
+          display: "flex", flexDirection: "column", overflow: "hidden",
         }}>
-          {memberGroups.length === 0 ? (
-            // Show self only
-            profile && (
-              <div style={{ padding: "0 10px" }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.25)", letterSpacing: "0.08em", textTransform: "uppercase", padding: "0 6px 8px" }}>
-                  {`${profile.role.toUpperCase()} — 1`}
-                </div>
-                <MemberItem member={{
-                  id: profile.id, full_name: profile.full_name, username: profile.username,
-                  role: profile.role, tier: profile.tier, is_verified: profile.is_verified,
-                  engagement_score: profile.engagement_score,
-                }} isYou />
-              </div>
-            )
-          ) : (
-            memberGroups.map((group) => (
-              <div key={group.label} style={{ marginBottom: 16, padding: "0 10px" }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.25)", letterSpacing: "0.08em", textTransform: "uppercase", padding: "0 6px 8px" }}>
-                  {group.label}
-                </div>
-                {group.members.map((m) => (
-                  <MemberItem key={m.id} member={m} isYou={m.id === profile?.id} />
-                ))}
-              </div>
-            ))
-          )}
-
-          {/* Demo members if DB is empty */}
-          {memberGroups.length === 0 && (
-            <div style={{ padding: "0 10px" }}>
-              {[
-                { id: "d1", full_name: "Kingsley Eze",    role: "champion",    tier: "elite",    is_verified: true,  engagement_score: 87, username: "kingsley_e" },
-                { id: "d2", full_name: "Emeka Nwosu",     role: "reliable",    tier: "premium",  is_verified: true,  engagement_score: 72, username: "emeka_n" },
-                { id: "d3", full_name: "Adaeze Okonkwo",  role: "contributor", tier: "standard", is_verified: true,  engagement_score: 55, username: "adaeze_o" },
-                { id: "d4", full_name: "Tolu Adeyemi",    role: "newcomer",    tier: "standard", is_verified: false, engagement_score: 20, username: "tolu_a" },
-                { id: "d5", full_name: "Fatima Bello",    role: "newcomer",    tier: "starter",  is_verified: false, engagement_score: 10, username: "fatima_b" },
-              ].map((m) => (
-                <MemberItem key={m.id} member={m as Member} isYou={false} />
-              ))}
+          {/* Search header */}
+          <div style={{ padding: "10px 10px 8px", borderBottom: "1px solid rgba(255,255,255,0.06)", flexShrink: 0 }}>
+            <div style={{ position: "relative" }}>
+              <Search size={12} color="rgba(255,255,255,0.3)" style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+              <input
+                value={memberSearch}
+                onChange={e => setMemberSearch(e.target.value)}
+                placeholder="Search members…"
+                style={{
+                  width: "100%", padding: "7px 10px 7px 28px",
+                  background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)",
+                  borderRadius: 8, color: "white", fontSize: 12, outline: "none",
+                  fontFamily: "DM Sans, sans-serif",
+                }}
+              />
             </div>
-          )}
+          </div>
+
+          {/* Member list */}
+          <div style={{ flex: 1, overflowY: "auto", padding: "8px 0" }}>
+            {(() => {
+              const q = memberSearch.toLowerCase();
+              const allMems: Member[] = memberGroups.length > 0
+                ? memberGroups.flatMap(g => g.members)
+                : [
+                    { id: "d1", full_name: "Kingsley Eze",   role: "champion",    tier: "elite",    is_verified: true,  engagement_score: 87, username: "kingsley_e" },
+                    { id: "d2", full_name: "Emeka Nwosu",    role: "reliable",    tier: "premium",  is_verified: true,  engagement_score: 72, username: "emeka_n" },
+                    { id: "d3", full_name: "Adaeze Okonkwo", role: "contributor", tier: "standard", is_verified: true,  engagement_score: 55, username: "adaeze_o" },
+                    { id: "d4", full_name: "Tolu Adeyemi",   role: "newcomer",    tier: "standard", is_verified: false, engagement_score: 20, username: "tolu_a" },
+                    { id: "d5", full_name: "Fatima Bello",   role: "newcomer",    tier: "starter",  is_verified: false, engagement_score: 10, username: "fatima_b" },
+                  ] as Member[];
+
+              if (q) {
+                const filtered = allMems.filter(m => m.full_name.toLowerCase().includes(q) || (m.username || "").toLowerCase().includes(q));
+                return filtered.length === 0
+                  ? <div style={{ padding: "20px 14px", fontSize: 12, color: "rgba(255,255,255,0.3)", textAlign: "center" }}>No members found</div>
+                  : <div style={{ padding: "0 10px" }}>
+                      {filtered.map(m => (
+                        <MemberItem key={m.id} member={m} isYou={m.id === profile?.id} onProfileClick={() => setSelectedMember(m)} />
+                      ))}
+                    </div>;
+              }
+
+              if (memberGroups.length === 0) {
+                if (profile) {
+                  return <>
+                    <div style={{ padding: "0 10px" }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.25)", letterSpacing: "0.08em", textTransform: "uppercase", padding: "0 6px 8px" }}>
+                        {`${profile.role.toUpperCase()} — 1`}
+                      </div>
+                      <MemberItem member={{ id: profile.id, full_name: profile.full_name, username: profile.username, role: profile.role, tier: profile.tier, is_verified: profile.is_verified, engagement_score: profile.engagement_score }} isYou onProfileClick={() => setSelectedMember({ id: profile.id, full_name: profile.full_name, username: profile.username, role: profile.role, tier: profile.tier, is_verified: profile.is_verified, engagement_score: profile.engagement_score })} />
+                    </div>
+                    <div style={{ padding: "0 10px" }}>
+                      {allMems.map(m => <MemberItem key={m.id} member={m} isYou={false} onProfileClick={() => setSelectedMember(m)} />)}
+                    </div>
+                  </>;
+                }
+                return <div style={{ padding: "0 10px" }}>
+                  {allMems.map(m => <MemberItem key={m.id} member={m} isYou={false} onProfileClick={() => setSelectedMember(m)} />)}
+                </div>;
+              }
+
+              return memberGroups.map((group) => (
+                <div key={group.label} style={{ marginBottom: 16, padding: "0 10px" }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.25)", letterSpacing: "0.08em", textTransform: "uppercase", padding: "0 6px 8px" }}>
+                    {group.label}
+                  </div>
+                  {group.members.map(m => (
+                    <MemberItem key={m.id} member={m} isYou={m.id === profile?.id} onProfileClick={() => setSelectedMember(m)} />
+                  ))}
+                </div>
+              ));
+            })()}
+          </div>
+        </div>
+      )}
+      {/* ── MEMBER PROFILE POPUP ── */}
+      {selectedMember && (
+        <div
+          style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center" }}
+          onClick={() => setSelectedMember(null)}
+        >
+          <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(8px)" }} />
+          <div
+            style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 340, background: "#0A1628", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 20, overflow: "hidden", boxShadow: "0 32px 80px rgba(0,0,0,0.6)" }}
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Banner */}
+            <div style={{ height: 80, background: `linear-gradient(135deg, ${ROLE_COLORS[selectedMember.role] || "#888"}44, ${TIER_COLORS[selectedMember.tier] || "#D4A820"}22)`, position: "relative" }}>
+              <button onClick={() => setSelectedMember(null)} style={{ position: "absolute", top: 10, right: 10, width: 26, height: 26, borderRadius: "50%", background: "rgba(0,0,0,0.4)", border: "none", cursor: "pointer", color: "white", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <X size={13} />
+              </button>
+            </div>
+
+            {/* Avatar + actions row */}
+            <div style={{ padding: "0 20px", marginTop: -36, display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginBottom: 14 }}>
+              <div style={{ width: 72, height: 72, borderRadius: "50%", background: `linear-gradient(135deg, ${ROLE_COLORS[selectedMember.role]}, ${ROLE_COLORS[selectedMember.role]}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 28, color: "white", border: "4px solid #0A1628", boxShadow: `0 0 20px ${ROLE_COLORS[selectedMember.role]}44` }}>
+                {selectedMember.full_name?.[0]?.toUpperCase()}
+              </div>
+              <div style={{ display: "flex", gap: 8, paddingBottom: 4 }}>
+                <button
+                  onClick={() => { setSelectedMember(null); router.push(`/dashboard/chat?user=${selectedMember.id}`); }}
+                  style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 10, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13 }}
+                >
+                  <MessageCircle size={14} strokeWidth={2} /> Message
+                </button>
+              </div>
+            </div>
+
+            {/* Info */}
+            <div style={{ padding: "0 20px 24px" }}>
+              <div style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 18, color: "white", marginBottom: 2 }}>
+                {selectedMember.full_name}
+                {selectedMember.is_verified && <span style={{ marginLeft: 8, fontSize: 12, color: "#F0C93A" }}>✓</span>}
+              </div>
+              {selectedMember.username && (
+                <div style={{ fontSize: 13, color: "rgba(255,255,255,0.35)", marginBottom: 10 }}>@{selectedMember.username}</div>
+              )}
+
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
+                <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 99, background: `${ROLE_COLORS[selectedMember.role]}18`, color: ROLE_COLORS[selectedMember.role], border: `1px solid ${ROLE_COLORS[selectedMember.role]}44`, textTransform: "capitalize" }}>
+                  {ROLE_ICONS[selectedMember.role]} {selectedMember.role}
+                </span>
+                <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 99, background: `${TIER_COLORS[selectedMember.tier]}18`, color: TIER_COLORS[selectedMember.tier], border: `1px solid ${TIER_COLORS[selectedMember.tier]}44`, textTransform: "capitalize" }}>
+                  {TIER_EMOJIS[selectedMember.tier]} {selectedMember.tier}
+                </span>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#1A8FBF", fontFamily: "Syne, sans-serif", marginBottom: 2 }}>{selectedMember.engagement_score || 0}/100</div>
+                  <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Engagement</div>
+                </div>
+                <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: selectedMember.is_verified ? "#22C55E" : "#888", fontFamily: "Syne, sans-serif", marginBottom: 2 }}>{selectedMember.is_verified ? "Verified" : "Unverified"}</div>
+                  <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Identity</div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>
   );
 }
 
-function MemberItem({ member, isYou }: { member: Member; isYou: boolean }) {
+function MemberItem({ member, isYou, onProfileClick }: { member: Member; isYou: boolean; onProfileClick?: () => void }) {
   const [hover, setHover] = useState(false);
 
   return (
     <div
       className="member-item"
+      onClick={onProfileClick}
       onMouseOver={() => setHover(true)}
       onMouseOut={() => setHover(false)}
       style={{

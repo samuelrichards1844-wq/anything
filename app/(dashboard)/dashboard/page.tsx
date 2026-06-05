@@ -222,10 +222,10 @@ export default function DashboardPage() {
       {/* ── HEADER ── */}
       {!isBirthday && (
         <div style={{ marginBottom: 20 }}>
-          <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(20px,4vw,32px)", color: "white", marginBottom: 4 }}>
+          <h1 style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: "clamp(15px,3.5vw,20px)", color: "white", marginBottom: 4, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             Welcome back, <span style={goldText}>{firstName}</span> 👋
           </h1>
-          <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>Here's your Celeray overview.</p>
+          <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 13, fontFamily: "DM Sans, sans-serif", lineHeight: 1.5 }}>Here's your Celeray overview.</p>
         </div>
       )}
 

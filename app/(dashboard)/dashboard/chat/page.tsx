@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 
@@ -704,7 +705,8 @@ function ConvoItem({
 
 // ─── MAIN PAGE ───────────────────────────────────────────────────
 export default function ChatPage() {
-  const supabase = createClient();
+  const supabase     = createClient();
+  const searchParams = useSearchParams();
 
   const [me,           setMe]           = useState<UserProfile | null>(null);
   const [convos,       setConvos]       = useState<Convo[]>([]);
@@ -737,6 +739,13 @@ export default function ChatPage() {
       const demoFill  = DEMO_USERS.filter(d => !realIds.has(d.id));
       const allU      = [...realUsers, ...demoFill];
       setAllUsers(allU);
+
+      // Auto-open conversation from ?user= param
+      const targetUserId = searchParams?.get("user");
+      if (targetUserId) {
+        const target = allU.find(u => u.id === targetUserId) || DEMO_USERS.find(u => u.id === targetUserId);
+        if (target) setActiveUser(target);
+      }
 
       // Load real DMs
       const { data: dms } = await supabase
