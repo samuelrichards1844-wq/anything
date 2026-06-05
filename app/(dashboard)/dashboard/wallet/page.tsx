@@ -225,6 +225,7 @@ export default function WalletPage() {
 
   return (
     <div style={{ color: "white" }}>
+      <style>{`.tab-strip::-webkit-scrollbar { display: none; }`}</style>
 
       {/* HEADER */}
       <div style={{ marginBottom: 28 }}>
@@ -324,7 +325,7 @@ export default function WalletPage() {
       </div>
 
       {/* TABS */}
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 24, background: "rgba(255,255,255,0.02)", padding: 6, borderRadius: 14, width: "fit-content" }}>
+      <div className="tab-strip" style={{ display: "flex", gap: 6, marginBottom: 24, background: "rgba(255,255,255,0.02)", padding: 6, borderRadius: 14, overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
         {(["overview","topup","withdraw","history"] as const).map((tab) => (
           <button key={tab} onClick={() => setActiveTab(tab)} style={TAB_STYLE(activeTab === tab)}>
             {tab === "overview" ? "⊞ Overview" : tab === "topup" ? "↓ Top Up" : tab === "withdraw" ? "↑ Withdraw" : "📋 History"}

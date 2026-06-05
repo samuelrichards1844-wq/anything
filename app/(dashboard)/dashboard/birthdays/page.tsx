@@ -675,6 +675,7 @@ useEffect(() => {
 
   return (
     <div style={{ color: "white" }}>
+      <style>{`.tab-strip::-webkit-scrollbar { display: none; }`}</style>
 
       {/* HEADER */}
       <div style={{ marginBottom: 28 }}>
@@ -760,7 +761,7 @@ useEffect(() => {
       </div>
 
       {/* TABS */}
-      <div style={{ display: "flex", gap: 2, marginBottom: 24, background: "rgba(255,255,255,0.02)", padding: 4, borderRadius: 14, width: "fit-content", flexWrap: "wrap" }}>
+      <div className="tab-strip" style={{ display: "flex", gap: 2, marginBottom: 24, background: "rgba(255,255,255,0.02)", padding: 4, borderRadius: 14, overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
         {TAB("upcoming",  "🎂 Upcoming")}
         {TAB("community", "👥 All Members")}
         {TAB("saved",     "📅 Saved")}

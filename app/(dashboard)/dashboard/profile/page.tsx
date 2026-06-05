@@ -271,6 +271,7 @@ export default function ProfilePage() {
 
   return (
     <div style={{ color: "white" }}>
+      <style>{`.tab-strip::-webkit-scrollbar { display: none; }`}</style>
 
       {/* ── PROFILE HERO ── */}
       <div style={{
@@ -415,7 +416,7 @@ export default function ProfilePage() {
       </div>
 
       {/* ── TABS ── */}
-      <div style={{ display: "flex", gap: 2, marginBottom: 24, background: "rgba(255,255,255,0.02)", padding: 4, borderRadius: 14, width: "fit-content", flexWrap: "wrap" }}>
+      <div className="tab-strip" style={{ display: "flex", gap: 2, marginBottom: 24, background: "rgba(255,255,255,0.02)", padding: 4, borderRadius: 14, overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
         {TABS.map((tab) => (
           <button
             key={tab}

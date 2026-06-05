@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { AlertTriangle, Bell, Cake, CheckCircle, Gift, Info, Search, Users, Wallet, X, Zap } from "lucide-react";
+import { AlertTriangle, Bell, Cake, CheckCircle, Gift, Info, MessageCircle, Plus, Search, Settings, Users, Wallet, X, Zap } from "lucide-react";
 
 
 const NAV_ITEMS = [
@@ -88,6 +88,114 @@ type NotificationItem = {
   is_read: boolean;
   action_url?: string;
 };
+function DraggableFAB() {
+  const router = useRouter();
+  const [expanded, setExpanded] = useState(false);
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [didDrag, setDidDrag] = useState(false);
+  const startRef = useRef({ mx: 0, my: 0, px: 0, py: 0 });
+
+  function startMouseDrag(e: React.MouseEvent) {
+    setIsDragging(true);
+    setDidDrag(false);
+    startRef.current = { mx: e.clientX, my: e.clientY, px: pos.x, py: pos.y };
+    e.preventDefault();
+  }
+
+  useEffect(() => {
+    if (!isDragging) return;
+    const onMove = (e: MouseEvent) => {
+      const dx = e.clientX - startRef.current.mx;
+      const dy = e.clientY - startRef.current.my;
+      if (Math.abs(dx) + Math.abs(dy) > 4) setDidDrag(true);
+      setPos({ x: startRef.current.px + dx, y: startRef.current.py + dy });
+    };
+    const onUp = () => setIsDragging(false);
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); };
+  }, [isDragging]);
+
+  function startTouchDrag(e: React.TouchEvent) {
+    setIsDragging(true);
+    setDidDrag(false);
+    startRef.current = { mx: e.touches[0].clientX, my: e.touches[0].clientY, px: pos.x, py: pos.y };
+  }
+
+  useEffect(() => {
+    if (!isDragging) return;
+    const onMove = (e: TouchEvent) => {
+      const dx = e.touches[0].clientX - startRef.current.mx;
+      const dy = e.touches[0].clientY - startRef.current.my;
+      if (Math.abs(dx) + Math.abs(dy) > 4) setDidDrag(true);
+      setPos({ x: startRef.current.px + dx, y: startRef.current.py + dy });
+    };
+    const onUp = () => setIsDragging(false);
+    window.addEventListener("touchmove", onMove, { passive: true });
+    window.addEventListener("touchend", onUp);
+    return () => { window.removeEventListener("touchmove", onMove); window.removeEventListener("touchend", onUp); };
+  }, [isDragging]);
+
+  function handleClick() {
+    if (!didDrag) setExpanded(e => !e);
+  }
+
+  const actions = [
+    { label: "Settings",   href: "/dashboard/settings",  icon: <Settings size={14} strokeWidth={2} /> },
+    { label: "Contribute", href: "/dashboard/contribute", icon: <Gift size={14} strokeWidth={2} /> },
+  ];
+
+  return (
+    <div style={{
+      position: "fixed", bottom: 90, right: 20, zIndex: 400,
+      transform: `translate(${pos.x}px, ${pos.y}px)`,
+      userSelect: "none",
+    }}>
+      {expanded && !isDragging && (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8, marginBottom: 10 }}>
+          {actions.map(a => (
+            <button
+              key={a.href}
+              onClick={() => { setExpanded(false); router.push(a.href); }}
+              style={{
+                display: "flex", alignItems: "center", gap: 8,
+                padding: "8px 14px", borderRadius: 20,
+                background: "#0A1628", border: "1px solid rgba(255,255,255,0.12)",
+                boxShadow: "0 4px 16px rgba(0,0,0,0.5)", cursor: "pointer",
+                color: "white", fontSize: 13, fontWeight: 600,
+                fontFamily: "DM Sans, sans-serif", whiteSpace: "nowrap",
+              }}
+            >
+              <span style={{ color: "#F0C93A", display: "flex" }}>{a.icon}</span>
+              {a.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        <button
+          onMouseDown={startMouseDrag}
+          onTouchStart={startTouchDrag}
+          onClick={handleClick}
+          style={{
+            width: 50, height: 50, borderRadius: "50%",
+            background: "linear-gradient(135deg,#D4A820,#F0C93A)",
+            border: "none", cursor: isDragging ? "grabbing" : "pointer",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            boxShadow: "0 4px 20px rgba(212,168,32,0.45)", color: "#050D18",
+            fontSize: 24, fontWeight: 300, lineHeight: 1,
+            transition: isDragging ? "none" : "transform 0.2s",
+            transform: expanded ? "rotate(45deg)" : "rotate(0deg)",
+          }}
+        >
+          <Plus size={22} strokeWidth={2.5} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   
   const router   = useRouter();
@@ -558,15 +666,20 @@ async function markOneRead(id: string) {
   )}
 </div>
 
-            {/* Avatar */}
-            <div style={{
-              width: 36, height: 36, borderRadius: "50%",
-              background: `linear-gradient(135deg, ${ROLE_COLORS[role]}, ${ROLE_COLORS[role]}88)`,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "white", flexShrink: 0,
-            }}>
-              {firstName[0]}
-            </div>
+            {/* Chat icon */}
+            <Link
+              href="/dashboard/chat"
+              style={{
+                width: 36, height: 36, borderRadius: "50%",
+                background: pathname.startsWith("/dashboard/chat") ? "rgba(212,168,32,0.12)" : "rgba(255,255,255,0.06)",
+                border: `1px solid ${pathname.startsWith("/dashboard/chat") ? "rgba(212,168,32,0.2)" : "rgba(255,255,255,0.1)"}`,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                color: pathname.startsWith("/dashboard/chat") ? "#F0C93A" : "rgba(255,255,255,0.7)",
+                flexShrink: 0, textDecoration: "none", transition: "all 0.2s",
+              }}
+            >
+              <MessageCircle size={18} strokeWidth={1.8} />
+            </Link>
           </div>
         </div>
 
@@ -583,6 +696,9 @@ async function markOneRead(id: string) {
           onClick={() => setNotifOpen(false)}
         />
       )}
+
+      {/* ── FLOATING ACTION BUTTON ── */}
+      <DraggableFAB />
 
       {/* ── MOBILE BOTTOM NAV ── */}
       <nav

@@ -164,8 +164,17 @@ export default function CommunityPage() {
   const [commResults, setCommResults]     = useState<any[]>([]);
   const [memberSearch, setMemberSearch]   = useState("");
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
+  const [isMobile,     setIsMobile]       = useState(false);
+  const [mobileShowChat, setMobileShowChat] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef  = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth <= 768);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
 
   const activeChannelObj = CHANNELS.flatMap(c => c.items).find(c => c.id === activeChannel);
   const isReadonly = activeChannelObj?.readonly ?? false;
@@ -296,16 +305,19 @@ export default function CommunityPage() {
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
         .msg-content { white-space: pre-wrap; word-break: break-word; }
+        @media (max-width: 768px) {
+          .channel-item { padding: 10px 14px 10px 16px !important; margin: 2px 10px !important; }
+        }
       `}</style>
 
       {/* ── CHANNEL SIDEBAR ── */}
-      <div style={{
-        width: channelOpen ? 240 : 0, flexShrink: 0,
-        background: "#060E1A",
-        borderRight: channelOpen ? "1px solid rgba(255,255,255,0.06)" : "none",
-        display: "flex", flexDirection: "column", overflow: "hidden",
-        transition: "width 0.22s ease",
-      }}>
+      <div style={
+        isMobile
+          ? (mobileShowChat
+            ? { display: "none" }
+            : { width: "100%", flexShrink: 0, background: "#060E1A", display: "flex", flexDirection: "column", overflow: "hidden" })
+          : { width: channelOpen ? 240 : 0, flexShrink: 0, background: "#060E1A", borderRight: channelOpen ? "1px solid rgba(255,255,255,0.06)" : "none", display: "flex", flexDirection: "column", overflow: "hidden", transition: "width 0.22s ease" }
+      }>
 
         {/* Server header */}
         <div style={{
@@ -364,7 +376,7 @@ export default function CommunityPage() {
                   <button
                     key={ch.id}
                     className="channel-item"
-                    onClick={() => setActiveChannel(ch.id)}
+                    onClick={() => { setActiveChannel(ch.id); if (isMobile) setMobileShowChat(true); }}
                     style={{
                       textAlign: "left", border: "none", cursor: "pointer",
                       display: "flex", alignItems: "center", gap: 8,
@@ -418,7 +430,7 @@ export default function CommunityPage() {
       </div>
 
       {/* ── MAIN CHAT AREA ── */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, background: "#080F1C" }}>
+      <div style={{ flex: 1, display: isMobile && !mobileShowChat ? "none" : "flex", flexDirection: "column", minWidth: 0, background: "#080F1C" }}>
 
         {/* Channel header */}
         <div style={{
@@ -429,7 +441,14 @@ export default function CommunityPage() {
           background: "#080F1C",
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            {!channelOpen && (
+            {isMobile ? (
+              <button
+                onClick={() => setMobileShowChat(false)}
+                style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.7)", padding: "4px 8px 4px 0", display: "flex", alignItems: "center", gap: 4, fontSize: 13, fontWeight: 600, fontFamily: "DM Sans, sans-serif" }}
+              >
+                ← Back
+              </button>
+            ) : !channelOpen && (
               <button onClick={() => setChannelOpen(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.5)", padding: "4px 4px 4px 0", display: "flex", alignItems: "center" }}>
                 <Menu size={15} />
               </button>

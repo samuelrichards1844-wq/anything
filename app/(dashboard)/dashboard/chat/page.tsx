@@ -728,10 +728,18 @@ function ChatContent() {
   const [allUsers,    setAllUsers]    = useState<UserProfile[]>([]);
   const [showGift,    setShowGift]    = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [isMobile,    setIsMobile]    = useState(false);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef  = useRef<HTMLTextAreaElement>(null);
   const days      = activeUser ? daysUntil(activeUser.date_of_birth) : null;
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth <= 768);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
 
   // Load data
   useEffect(() => {
@@ -907,7 +915,13 @@ function ChatContent() {
       `}</style>
 
       {/* ── LEFT SIDEBAR ── */}
-      <div style={{ width: sidebarOpen ? 300 : 0, flexShrink: 0, ...sidebarBg, borderRight: sidebarOpen ? "1px solid rgba(255,255,255,0.06)" : "none", display: "flex", flexDirection: "column", overflow: "hidden", transition: "width 0.22s ease" }}>
+      <div style={
+        isMobile
+          ? (activeUser
+            ? { display: "none" }
+            : { width: "100%", flexShrink: 0, background: "#060E1A", display: "flex", flexDirection: "column", overflow: "hidden" })
+          : { width: sidebarOpen ? 300 : 0, flexShrink: 0, ...sidebarBg, borderRight: sidebarOpen ? "1px solid rgba(255,255,255,0.06)" : "none", display: "flex", flexDirection: "column", overflow: "hidden", transition: "width 0.22s ease" }
+      }>
 
         {/* Header */}
         <div style={{ padding: "16px 14px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
@@ -1009,7 +1023,14 @@ function ChatContent() {
               borderBottom: "1px solid rgba(255,255,255,0.06)",
             }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                {!sidebarOpen && (
+                {isMobile ? (
+                  <button
+                    onClick={() => setActiveUser(null)}
+                    style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.7)", padding: "4px 8px 4px 0", display: "flex", alignItems: "center", gap: 4, fontSize: 13, fontWeight: 600, fontFamily: "DM Sans, sans-serif" }}
+                  >
+                    ← Back
+                  </button>
+                ) : !sidebarOpen && (
                   <button onClick={() => setSidebarOpen(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.4)", padding: "4px 6px 4px 0", display: "flex", alignItems: "center", fontSize: 18 }}>☰</button>
                 )}
                 <Avatar user={activeUser} size={36} onClick={() => openProfile(activeUser)} showOnline />
@@ -1203,7 +1224,7 @@ function ChatContent() {
       </div>
 
       {/* ── RIGHT PANEL ── */}
-      {activeUser && (
+      {activeUser && !isMobile && (
         <div style={{ width: 250, flexShrink: 0, ...sidebarBg, borderLeft: "1px solid rgba(255,255,255,0.06)", overflowY: "auto", padding: "20px 14px" }}>
 
           <div style={{ textAlign: "center", marginBottom: 16 }}>
