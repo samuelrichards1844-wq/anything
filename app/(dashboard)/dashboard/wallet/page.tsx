@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import {
+  Bell, Calendar, Cake, CreditCard,
+  Coins, Wallet as WalletIcon,
+} from "lucide-react";
 
 type Transaction = {
   id: string;
@@ -232,102 +236,91 @@ export default function WalletPage() {
         </p>
       </div>
 
-      {/* BALANCE HERO CARD */}
-      <div style={{
-        background: "linear-gradient(135deg, #0A1628 0%, #0F2040 50%, #0A1628 100%)",
-        border: "1px solid rgba(212,168,32,0.15)", borderRadius: 20,
-        padding: "28px 28px", marginBottom: 20, position: "relative", overflow: "hidden",
-      }}>
-        {/* Background glow */}
-        <div style={{ position: "absolute", top: -60, right: -60, width: 200, height: 200,
-          borderRadius: "50%", background: "rgba(212,168,32,0.06)", filter: "blur(40px)", pointerEvents: "none" }} />
+      {/* BALANCE SECTION */}
+      <div style={{ marginBottom: 20 }}>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 28, position: "relative", zIndex: 1 }}>
+        {/* Row 1: NGN | CELY side by side */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
 
           {/* NGN Balance */}
-          <div>
-            <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8, fontWeight: 700 }}>
-              🇳🇬 NGN Balance
-            </div>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(28px,4vw,40px)", color: "white", marginBottom: 6 }}>
-              ₦{fmt(walletBal)}
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <div style={{ width: 8, height: 8, borderRadius: "50%", background: healthColor }} />
-              <span style={{ fontSize: 12, color: healthColor, fontWeight: 600 }}>
-                {balanceHealth === "good" ? "Fully funded for this month" : balanceHealth === "warning" ? "Partially funded — consider topping up" : "Low balance — top up now"}
-              </span>
+          <div style={{
+            background: "linear-gradient(135deg, #0A1628, #0F2040)",
+            border: "1px solid rgba(212,168,32,0.18)", borderRadius: 18,
+            padding: "20px", position: "relative", overflow: "hidden",
+          }}>
+            <div style={{ position: "absolute", top: -40, right: -40, width: 120, height: 120, borderRadius: "50%", background: "rgba(212,168,32,0.07)", filter: "blur(30px)", pointerEvents: "none" }} />
+            <div style={{ position: "relative", zIndex: 1 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                <WalletIcon size={13} color="rgba(255,255,255,0.4)" strokeWidth={2} />
+                <span style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em" }}>NGN Balance</span>
+              </div>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(18px,4vw,32px)", color: "white", marginBottom: 10, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                ₦{fmt(walletBal)}
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                <div style={{ width: 7, height: 7, borderRadius: "50%", background: healthColor, flexShrink: 0 }} />
+                <span style={{ fontSize: 11, color: healthColor, fontWeight: 600, lineHeight: 1.3 }}>
+                  {balanceHealth === "good" ? "Fully funded" : balanceHealth === "warning" ? "Partially funded" : "Low — top up"}
+                </span>
+              </div>
             </div>
           </div>
 
           {/* $CELY Balance */}
-          <div>
-            <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8, fontWeight: 700 }}>
-              🪙 $CELY Balance
+          <div style={{
+            background: "rgba(212,168,32,0.06)",
+            border: "1px solid rgba(212,168,32,0.18)", borderRadius: 18,
+            padding: "20px",
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+              <Coins size={13} color="#F0C93A" strokeWidth={2} />
+              <span style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em" }}>$CELY</span>
             </div>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(28px,4vw,40px)", color: "#F0C93A", marginBottom: 6 }}>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(18px,4vw,32px)", color: "#F0C93A", marginBottom: 10, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {fmtShort(celyBal)}
             </div>
-            <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)" }}>
-              Testnet tokens · Converts at TGE
-            </div>
+            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", lineHeight: 1.3 }}>Testnet · Converts at TGE</div>
           </div>
+        </div>
 
-          {/* Monthly projection */}
-          <div>
-            <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8, fontWeight: 700 }}>
-              📅 This Month's Projection
-            </div>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(22px,3vw,32px)", color: "white", marginBottom: 6 }}>
+        {/* Row 2: Full-width projection */}
+        <div style={{
+          background: "rgba(255,255,255,0.03)",
+          border: "1px solid rgba(255,255,255,0.07)", borderRadius: 18,
+          padding: "20px",
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 14 }}>
+            <Calendar size={13} color="rgba(255,255,255,0.4)" strokeWidth={2} />
+            <span style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em" }}>This Month's Projection</span>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 12 }}>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(22px,4vw,34px)", color: "white" }}>
               ₦{fmtShort(projSpend)}
             </div>
-            <div style={{ height: 6, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden", marginBottom: 6 }}>
-              <div style={{
-                height: "100%", borderRadius: 99, transition: "width 1s",
-                width: projSpend > 0 ? `${Math.min((walletBal / projSpend) * 100, 100)}%` : "0%",
-                background: `linear-gradient(90deg, ${healthColor}88, ${healthColor})`,
-              }} />
-            </div>
-            <div style={{ fontSize: 12, color: "rgba(255,255,255,0.35)" }}>
-              ₦{fmt(walletBal)} of ₦{fmtShort(projSpend)} available
+            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)" }}>
+              ₦{fmt(walletBal)} available
             </div>
           </div>
-
-          {/* Stats */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ height: 8, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden", marginBottom: 16 }}>
+            <div style={{
+              height: "100%", borderRadius: 99, transition: "width 1s",
+              width: projSpend > 0 ? `${Math.min((walletBal / projSpend) * 100, 100)}%` : "0%",
+              background: `linear-gradient(90deg, ${healthColor}88, ${healthColor})`,
+            }} />
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
             {[
-              { label: "Total received", val: `₦${fmt(totalIn)}`,  color: "#22C55E" },
-              { label: "Total spent",    val: `₦${fmt(totalOut)}`, color: "#EF4444" },
-              { label: "Transactions",   val: txns.length.toString(), color: "white" },
-            ].map((s) => (
-              <div key={s.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: 12, color: "rgba(255,255,255,0.4)" }}>{s.label}</span>
-                <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 14, color: s.color }}>{s.val}</span>
+              { label: "Total in",     val: `₦${fmt(totalIn)}`,        color: "#22C55E" },
+              { label: "Total out",    val: `₦${fmt(totalOut)}`,       color: "#EF4444" },
+              { label: "Transactions", val: txns.length.toString(),     color: "white"   },
+            ].map(s => (
+              <div key={s.label} style={{ background: "rgba(255,255,255,0.03)", borderRadius: 10, padding: "10px 12px" }}>
+                <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginBottom: 3 }}>{s.label}</div>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 13, color: s.color, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.val}</div>
               </div>
             ))}
           </div>
         </div>
-      </div>
-
-      {/* CURRENCY BALANCES */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10, marginBottom: 24 }}>
-        {CURRENCIES.map((c) => (
-          <div key={c.id} style={{
-            background: "rgba(255,255,255,0.03)", border: `1px solid ${c.color}22`,
-            borderRadius: 14, padding: "16px 14px",
-          }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-              <span style={{ fontSize: 18 }}>{c.icon}</span>
-              <span style={{ fontSize: 12, fontWeight: 700, color: c.color }}>{c.label}</span>
-            </div>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "white", marginBottom: 2 }}>
-              {c.id === "ngn"  ? `₦${fmt(walletBal)}` :
-               c.id === "cely" ? fmtShort(celyBal) :
-               "0.00"}
-            </div>
-            <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", lineHeight: 1.4 }}>{c.name}</div>
-          </div>
-        ))}
       </div>
 
       {/* TABS */}
@@ -390,16 +383,16 @@ export default function WalletPage() {
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {[
-                { icon: "🔔", title: "Low balance alert",        desc: "Notify me when balance drops below ₦5,000",  active: true,  color: "#D4A820" },
-                { icon: "📅", title: "Monthly spend projection", desc: "Send projection on the 1st of every month",   active: true,  color: "#1A8FBF" },
-                { icon: "🎂", title: "Birthday contribution due", desc: "Alert 48h and 24h before contribution deadline", active: true,  color: "#22C55E" },
-                { icon: "💳", title: "Auto-debit notification",  desc: "Confirm before processing scheduled debits",  active: false, color: "#8B5CF6" },
+                { icon: <Bell       size={15} strokeWidth={2} />, title: "Low balance alert",        desc: "Notify me when balance drops below ₦5,000",           active: true,  color: "#D4A820" },
+                { icon: <Calendar   size={15} strokeWidth={2} />, title: "Monthly spend projection", desc: "Send projection on the 1st of every month",            active: true,  color: "#1A8FBF" },
+                { icon: <Cake       size={15} strokeWidth={2} />, title: "Birthday contribution due", desc: "Alert 48h and 24h before contribution deadline",      active: true,  color: "#22C55E" },
+                { icon: <CreditCard size={15} strokeWidth={2} />, title: "Auto-debit notification",  desc: "Confirm before processing scheduled debits",           active: false, color: "#8B5CF6" },
               ].map((a) => (
                 <div key={a.title} style={{
                   display: "flex", alignItems: "center", gap: 12, padding: "12px 14px",
                   background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)", borderRadius: 10,
                 }}>
-                  <span style={{ fontSize: 18, flexShrink: 0 }}>{a.icon}</span>
+                  <div style={{ flexShrink: 0, color: a.color, display: "flex" }}>{a.icon}</div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 600, color: "white", marginBottom: 1 }}>{a.title}</div>
                     <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", lineHeight: 1.5 }}>{a.desc}</div>
@@ -422,24 +415,6 @@ export default function WalletPage() {
             </div>
           </div>
 
-          {/* Supported currencies */}
-          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "22px" }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
-              Supported Currencies
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {CURRENCIES.map((c) => (
-                <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", background: "rgba(255,255,255,0.02)", borderRadius: 10 }}>
-                  <span style={{ fontSize: 20, flexShrink: 0 }}>{c.icon}</span>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: c.color }}>{c.label}</div>
-                    <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)" }}>{c.name}</div>
-                  </div>
-                  <div style={{ fontSize: 11, color: "#22C55E", fontWeight: 600 }}>Active</div>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       )}
 
