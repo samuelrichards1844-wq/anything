@@ -21,6 +21,7 @@ export default function LoginPage() {
     try {
       const { error: loginError } = await supabase.auth.signInWithPassword({ email, password });
       if (loginError) throw loginError;
+      try { sessionStorage.setItem("celeray_open", "1"); } catch {}
       router.push("/dashboard");
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Invalid email or password.";

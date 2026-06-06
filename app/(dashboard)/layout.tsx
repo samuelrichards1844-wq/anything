@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { AlertTriangle, Bell, Cake, CheckCircle, Gift, Info, MessageCircle, Plus, Search, Settings, Users, Wallet, X, Zap } from "lucide-react";
+import { AlertTriangle, Bell, Cake, CheckCircle, ClipboardList, Gift, Info, MessageCircle, Plus, Search, Settings, Users, Wallet, X, Zap } from "lucide-react";
 
 
 const NAV_ITEMS = [
@@ -166,8 +166,9 @@ function DraggableFAB() {
   }, [isActive]);
 
   const actions = [
-    { label: "Settings",   href: "/dashboard/settings",  icon: <Settings size={14} strokeWidth={2} /> },
-    { label: "Contribute", href: "/dashboard/contribute", icon: <Gift size={14} strokeWidth={2} /> },
+    { label: "Txn History", href: "/dashboard/wallet?tab=history", icon: <ClipboardList size={14} strokeWidth={2} /> },
+    { label: "Settings",    href: "/dashboard/settings",           icon: <Settings size={14} strokeWidth={2} /> },
+    { label: "Contribute",  href: "/dashboard/contribute",         icon: <Gift size={14} strokeWidth={2} /> },
   ];
 
   return (
@@ -182,6 +183,7 @@ function DraggableFAB() {
             <button
               key={a.href}
               onClick={() => { setExpanded(false); router.push(a.href); }}
+              className="fab-action"
               style={{
                 display: "flex", alignItems: "center", gap: 8,
                 padding: "8px 14px", borderRadius: 20,
@@ -337,7 +339,16 @@ async function markOneRead(id: string) {
   useEffect(() => {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { router.push("/login"); return; }
+      if (!user) { router.push("/"); return; }
+
+      // Logout on app close: sessionStorage is cleared when the tab/window closes.
+      // If the flag is missing and a session still exists, the app was reopened — sign out.
+      const isOpen = (() => { try { return sessionStorage.getItem("celeray_open"); } catch { return "1"; } })();
+      if (!isOpen) {
+        await supabase.auth.signOut();
+        router.push("/");
+        return;
+      }
 
       const { data: prof } = await supabase
         .from("profiles")
@@ -533,11 +544,37 @@ async function markOneRead(id: string) {
           background: var(--page-bg) !important;
           color: var(--text-primary) !important;
         }
-        [data-theme="light"] .main-content > div h1,
-        [data-theme="light"] .main-content > div h2 {
+        [data-theme="light"] .main-content h1,
+        [data-theme="light"] .main-content h2,
+        [data-theme="light"] .main-content h3,
+        [data-theme="light"] .main-content h4 {
           color: var(--text-primary) !important;
         }
+        /* Light mode: stat cards on dashboard */
+        [data-theme="light"] .stat-card {
+          background: rgba(0,0,0,0.04) !important;
+          border-color: rgba(13,22,48,0.08) !important;
+        }
+        /* Light mode: scrollable tab strips */
+        [data-theme="light"] .tab-strip {
+          background: rgba(0,0,0,0.04) !important;
+        }
+        /* Light mode: FAB action buttons */
+        [data-theme="light"] .fab-action {
+          background: var(--card-solid) !important;
+          border-color: var(--border-light) !important;
+          color: var(--text-primary) !important;
+        }
+        /* Light mode: notification panel */
+        [data-theme="light"] .notif-panel {
+          background: var(--card-solid) !important;
+          border-color: var(--border-light) !important;
+        }
+        /* iOS zoom fix: prevent Safari from zooming when focusing inputs */
         @media (max-width: 768px) {
+          input, textarea, select {
+            font-size: 16px !important;
+          }
           .desktop-sidebar { display: none !important; }
           .mobile-hamburger { display: none !important; }
           .mobile-bottom-nav { display: flex !important; }

@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
   title: "Celeray — Celebrate Everyone. Earn on Yours.",
   description: "Nigeria's community birthday rewards platform.",

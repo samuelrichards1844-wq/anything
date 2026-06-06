@@ -73,6 +73,16 @@ export default function WalletPage() {
   const [activeTab, setActiveTab] = useState<"overview" | "topup" | "withdraw" | "history">("overview");
 
   // Top-up form
+  // Support ?tab= URL param for direct tab navigation (e.g. from FAB)
+  useEffect(() => {
+    try {
+      const p = new URLSearchParams(window.location.search).get("tab");
+      if (p === "history" || p === "topup" || p === "withdraw" || p === "overview") {
+        setActiveTab(p as typeof activeTab);
+      }
+    } catch {}
+  }, []);
+
   const [topupAmount, setTopupAmount]     = useState("");
   const [topupCurrency, setTopupCurrency] = useState("ngn");
   const [topupMethod, setTopupMethod]     = useState("bank");
@@ -241,19 +251,38 @@ export default function WalletPage() {
 
   const INPUT = {
     width: "100%", padding: "13px 16px",
-    background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)",
-    borderRadius: 12, fontSize: 15, color: "white", outline: "none",
+    background: "var(--card-overlay, rgba(255,255,255,0.05))",
+    border: "1px solid var(--border-light, rgba(255,255,255,0.1))",
+    borderRadius: 12, fontSize: 16, color: "var(--text-primary, white)", outline: "none",
     fontFamily: "DM Sans, sans-serif", transition: "border-color 0.2s",
   };
 
   const LABEL = {
-    fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.45)",
+    fontSize: 12, fontWeight: 700, color: "var(--text-muted, rgba(255,255,255,0.45))",
     display: "block", marginBottom: 8, textTransform: "uppercase" as const, letterSpacing: "0.08em",
   };
 
   return (
     <div style={{ color: "var(--text-primary, white)" }}>
-      <style>{`.tab-strip::-webkit-scrollbar { display: none; }`}</style>
+      <style>{`
+        .tab-strip::-webkit-scrollbar { display: none; }
+        [data-theme="light"] .wallet-card {
+          background: rgba(0,0,0,0.04) !important;
+          border-color: rgba(13,22,48,0.09) !important;
+        }
+        [data-theme="light"] .wallet-balance-card {
+          background: linear-gradient(135deg, var(--card-solid), #C8D8F8) !important;
+          border-color: rgba(13,22,48,0.12) !important;
+        }
+        [data-theme="light"] .wallet-cely-card {
+          background: rgba(212,168,32,0.08) !important;
+        }
+        [data-theme="light"] .wallet-currency-btn {
+          background: rgba(0,0,0,0.04) !important;
+          border-color: rgba(13,22,48,0.08) !important;
+          color: var(--text-primary) !important;
+        }
+      `}</style>
 
       {/* HEADER */}
       <div style={{ marginBottom: 28 }}>
@@ -272,7 +301,7 @@ export default function WalletPage() {
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
 
           {/* NGN Balance */}
-          <div style={{
+          <div className="wallet-balance-card" style={{
             background: "linear-gradient(135deg, #0A1628, #0F2040)",
             border: "1px solid rgba(212,168,32,0.18)", borderRadius: 18,
             padding: "20px", position: "relative", overflow: "hidden",
@@ -296,7 +325,7 @@ export default function WalletPage() {
           </div>
 
           {/* $CELY Balance */}
-          <div style={{
+          <div className="wallet-cely-card" style={{
             background: "rgba(212,168,32,0.06)",
             border: "1px solid rgba(212,168,32,0.18)", borderRadius: 18,
             padding: "20px",

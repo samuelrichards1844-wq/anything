@@ -171,24 +171,32 @@ export default function DashboardPage() {
   };
 
   return (
-    <div style={{ color: "white" }}>
+    <div style={{ color: "var(--text-primary, white)" }}>
       <style>{`
         /* 2×2 stat grid on mobile */
         @media (max-width: 768px) {
-          .stat-grid {
-            grid-template-columns: 1fr 1fr !important;
-            gap: 10px !important;
-          }
-          .stat-card {
-            padding: 14px !important;
-          }
-          .stat-val {
-            font-size: 20px !important;
-          }
+          .stat-grid { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+          .stat-card { padding: 14px !important; }
+          .stat-val  { font-size: 20px !important; }
         }
         /* hide scrollbar on tab strip */
         .tab-strip { scrollbar-width: none; -ms-overflow-style: none; }
         .tab-strip::-webkit-scrollbar { display: none; }
+        /* light mode overrides for dashboard */
+        [data-theme="light"] .dash-card {
+          background: rgba(0,0,0,0.04) !important;
+          border-color: rgba(13,22,48,0.08) !important;
+        }
+        [data-theme="light"] .dash-muted { color: var(--text-muted) !important; }
+        [data-theme="light"] .dash-faint { color: var(--text-faint) !important; }
+        [data-theme="light"] .tab-strip button {
+          background: rgba(0,0,0,0.04) !important;
+          color: var(--text-muted) !important;
+        }
+        [data-theme="light"] .tab-strip button[data-active="true"] {
+          background: rgba(212,168,32,0.12) !important;
+          color: #D4A820 !important;
+        }
       `}</style>
 
       {/* ── BIRTHDAY BANNER ── */}
@@ -263,7 +271,7 @@ export default function DashboardPage() {
       <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14, marginBottom: 20 }}>
 
         {/* Birthday countdown */}
-        <div className="stat-card" style={{
+        <div className="stat-card dash-card" style={{
           background: daysLeft <= 30 ? "rgba(212,168,32,0.08)" : "rgba(255,255,255,0.03)",
           border: `1px solid ${daysLeft <= 30 ? "rgba(212,168,32,0.25)" : "rgba(255,255,255,0.07)"}`,
           borderRadius: 16, padding: "18px",
@@ -277,7 +285,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Wallet balance */}
-        <div className="stat-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px" }}>
+        <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px" }}>
           <Wallet size={18} color="#22C55E" strokeWidth={1.8} style={{ marginBottom: 10 }} />
           <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "white", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             ₦{(profile.wallet_balance || 0).toLocaleString("en-NG")}
@@ -287,7 +295,7 @@ export default function DashboardPage() {
         </div>
 
         {/* $CELY balance */}
-        <div className="stat-card" style={{ background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.15)", borderRadius: 16, padding: "18px" }}>
+        <div className="stat-card dash-card" style={{ background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.15)", borderRadius: 16, padding: "18px" }}>
           <Coins size={18} color="#F0C93A" strokeWidth={1.8} style={{ marginBottom: 10 }} />
           <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "#F0C93A", marginBottom: 2 }}>
             {(profile.cely_balance || 0).toLocaleString()}
@@ -297,7 +305,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Quarterly projection */}
-        <div className="stat-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px" }}>
+        <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px" }}>
           <TrendingUp size={18} color="#8B5CF6" strokeWidth={1.8} style={{ marginBottom: 10 }} />
           <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "white", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             ₦{qSpend.toLocaleString("en-NG")}
@@ -317,6 +325,7 @@ export default function DashboardPage() {
             <button
               key={id}
               onClick={() => setActiveTab(id)}
+              data-active={active ? "true" : "false"}
               style={{
                 display: "flex", alignItems: "center", gap: 6,
                 padding: "9px 16px", borderRadius: 10, border: "none", cursor: "pointer",
@@ -342,7 +351,7 @@ export default function DashboardPage() {
 
       {/* ── TAB: OVERVIEW (Role & Reputation) ── */}
       {activeTab === "overview" && (
-        <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "20px" }}>
+        <div className="dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "20px" }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 16 }}>Role & Reputation</div>
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 18 }}>
             <div style={{ width: 44, height: 44, borderRadius: "50%", background: `linear-gradient(135deg,${ROLE_COLORS[role]},${ROLE_COLORS[role]}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, border: `2px solid ${ROLE_COLORS[role]}44`, flexShrink: 0 }}>
@@ -381,7 +390,7 @@ export default function DashboardPage() {
 
       {/* ── TAB: ACTIONS ── */}
       {activeTab === "actions" && (
-        <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "20px" }}>
+        <div className="dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "20px" }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 14 }}>Quick Actions</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {[
@@ -411,7 +420,7 @@ export default function DashboardPage() {
 
       {/* ── TAB: ACTIVITY ── */}
       {activeTab === "activity" && (
-        <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "20px" }}>
+        <div className="dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "20px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Recent Activity</div>
             <Link href="/dashboard/wallet" style={{ fontSize: 12, color: "#D4A820", textDecoration: "none", fontWeight: 600 }}>View all</Link>
