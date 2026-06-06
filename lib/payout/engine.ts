@@ -409,6 +409,88 @@ export async function processTodayPayouts(): Promise<{
   return { processed, failed, total_paid: totalPaid, results };
 }
 
+// ── NEW: SEND BIRTHDAY ALERTS (window open notifications) ─────────
+export async function sendBirthdayAlerts(): Promise<{ sent: number }> {
+  const today = new Date();
+  let sent    = 0;
+
+  const { data: allProfiles } = await supabase
+    .from("profiles")
+    .select("id, full_name, date_of_birth, community_id, account_health")
+    .not("date_of_birth", "is", null)
+    .not("community_id",  "is", null)
+    .eq("is_verified", true);
+
+  for (const person of allProfiles || []) {
+    if (!person.date_of_birth) continue;
+
+    const dob         = new Date(person.date_of_birth);
+    const health      = Number(person.account_health ?? 60);
+    const windowDays  = health >= 95 ? 5 : 3;
+
+    // Calculate this year's birthday
+    const birthdayThisYear = new Date(
+      today.getFullYear(),
+      dob.getMonth(),
+      dob.getDate()
+    );
+
+    const opensAt = new Date(birthdayThisYear);
+    opensAt.setDate(opensAt.getDate() - windowDays);
+
+    // Only notify today = window open day
+    const todayStr    = today.toISOString().slice(0, 10);
+    const opensAtStr  = opensAt.toISOString().slice(0, 10);
+    if (todayStr !== opensAtStr) continue;
+
+    const { data: members } = await supabase
+      .from("community_members")
+      .select("user_id")
+      .eq("community_id", person.community_id)
+      .neq("user_id", person.id);
+
+    for (const member of members || []) {
+      await supabase.from("notifications").insert({
+        user_id:    member.user_id,
+        title:      `🎂 ${person.full_name}'s birthday in ${windowDays} days!`,
+        message:    `The birthday contribution window is now open for ${person.full_name}. Contribute before their birthday to show your appreciation.`,
+        type:       "birthday",
+        action_url: `/contribute/${person.id}`,
+      });
+      sent++;
+    }
+  }
+
+  return { sent };
+}
+
+// ── NEW: CHECK ALL ROLE UPGRADES ──────────────────────────────────
+export async function checkAllRoleUpgrades(): Promise<{ upgraded: number; checked: number }> {
+  const { data: users } = await supabase
+    .from("profiles")
+    .select("id, role")
+    .eq("is_verified", true)
+    .not("role", "in", '("odogwu","legend")');
+
+  let checked  = 0;
+  let upgraded = 0;
+
+  for (const user of users || []) {
+    const { data } = await supabase.rpc("check_role_upgrade", { p_user_id: user.id });
+    checked++;
+    if (data && data !== user.role) upgraded++;
+  }
+
+  return { upgraded, checked };
+}
+
+// ── NEW: RUN FULL BIRTHDAY ENGINE (calls DB function) ─────────────
+export async function runBirthdayEngine(): Promise<any> {
+  const { data, error } = await supabase.rpc("run_daily_birthday_engine");
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 // ── MAIN DAILY JOB ────────────────────────────────────────────────
 export async function runDailyBirthdayJob(): Promise<DailyJobResult> {
   const errors: string[] = [];

@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   Play, RefreshCw, Bell, CreditCard,
-  Gift, CheckCircle, AlertCircle, Loader,
+  Gift, CheckCircle, AlertCircle, Loader, Zap, TrendingUp,
 } from "lucide-react";
 
 type PayoutRecord = {
@@ -85,9 +85,12 @@ export default function AdminPayoutsPage() {
   };
 
   const ACTIONS = [
-    { id: "reminders",     Icon: Bell,       color: "#1A8FBF", label: "Send Reminders",       desc: "Send 48h and 24h alerts for upcoming birthday contributions" },
-    { id: "contributions", Icon: CreditCard, color: "#D4A820", label: "Process Contributions", desc: "Auto-debit today's birthday contributions from member wallets" },
-    { id: "payouts",       Icon: Gift,       color: "#22C55E", label: "Process Payouts",       desc: "Calculate and credit birthday payouts to today's celebrants" },
+    { id: "reminders",       Icon: Bell,       color: "#1A8FBF", label: "Send Reminders",         desc: "Send 48h and 24h alerts for upcoming birthday contributions" },
+    { id: "contributions",   Icon: CreditCard, color: "#D4A820", label: "Process Contributions",   desc: "Auto-debit today's birthday contributions from member wallets" },
+    { id: "payouts",         Icon: Gift,       color: "#22C55E", label: "Process Payouts",         desc: "Calculate and credit birthday payouts to today's celebrants" },
+    { id: "birthday_engine", Icon: Zap,        color: "#8B5CF6", label: "Run Birthday Engine",     desc: "Run the full daily birthday engine: open windows, process payouts, health updates, role checks" },
+    { id: "birthday_alerts", Icon: Bell,       color: "#F97316", label: "Send Birthday Alerts",    desc: "Send 3-day (or 5-day for high-standing) window-open notifications to all community members" },
+    { id: "role_upgrades",   Icon: TrendingUp, color: "#22C55E", label: "Check Role Upgrades",     desc: "Evaluate all verified members for role upgrades (Newcomer → Contributor → … → Odogwu)" },
   ];
 
   return (
@@ -124,7 +127,7 @@ export default function AdminPayoutsPage() {
         </div>
         <p style={{ fontSize: 13, color: "rgba(255,255,255,0.45)", lineHeight: 1.7, marginBottom: 20 }}>
           The engine runs automatically every night. Use these controls to manually trigger each step during testing or if the automatic job fails.
-          Run them in order: Reminders → Contributions → Payouts.
+          Legacy order: Reminders → Contributions → Payouts. New system: use <strong style={{ color: "#8B5CF6" }}>Run Birthday Engine</strong> to run all steps at once.
         </p>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, marginBottom: 16 }}>

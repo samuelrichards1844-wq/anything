@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Link, Users, LayoutGrid, Pencil, ShieldCheck, Lock, Bell } from "lucide-react";
+import BirthdayProgressBar from "@/components/BirthdayProgressBar";
+import RoleBadge from "@/components/RoleBadge";
+import HealthScoreWidget from "@/components/HealthScoreWidget";
 
 type Profile = {
   community_id: string | undefined;
@@ -17,6 +20,7 @@ type Profile = {
   cely_balance: number;
   wallet_balance: number;
   account_health_score: number;
+  account_health: number;
   engagement_score: number;
   is_verified: boolean;
   bio: string;
@@ -34,7 +38,7 @@ const ROLE_ICONS: Record<string, string> = {
 };
 const ROLE_MULT: Record<string, string> = {
   newcomer: "×1.00", contributor: "×1.05",
-  reliable: "×1.10", champion: "×1.20", legend: "×1.40",
+  reliable: "×1.10", champion: "×1.20", legend: "×1.40", odogwu: "×1.40",
 };
 const TIER_COLORS: Record<string, string> = {
   starter: "#1A8FBF", standard: "#D4A820", premium: "#8B5CF6", elite: "#EF4444",
@@ -121,6 +125,7 @@ export default function ProfilePage() {
   const [email, setEmail]         = useState("");
   const [loading, setLoading]     = useState(true);
   const [activeTab, setActiveTab] = useState<Tab>("Overview");
+  const [birthdayActive, setBirthdayActive] = useState(false);
   const [saving, setSaving]       = useState(false);
   const [saved, setSaved]         = useState(false);
   const [error, setError]         = useState("");
@@ -152,6 +157,14 @@ export default function ProfilePage() {
       if (data) {
         const p = data as Profile;
         setProfile(p);
+        // Check if birthday contribution window is open
+        const { data: bp } = await supabase
+          .from("birthday_progress")
+          .select("is_active")
+          .eq("user_id", user.id)
+          .eq("birthday_year", new Date().getFullYear())
+          .maybeSingle();
+        setBirthdayActive(bp?.is_active || false);
         setEditName(p.full_name || "");
         setEditUsername(p.username || "");
         setEditPhone(p.phone || "");
@@ -247,6 +260,7 @@ export default function ProfilePage() {
   const role        = profile.role || "newcomer";
   const tier        = profile.tier || "standard";
   const ahs         = profile.account_health_score || 0;
+  const newHealth   = profile.account_health ?? 60;
   const es          = profile.engagement_score || 0;
   const memberSince = fmt(profile.created_at);
 
@@ -445,6 +459,36 @@ export default function ProfilePage() {
 
       {/* ══ TAB: OVERVIEW ══ */}
       {activeTab === "Overview" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+
+        {/* Birthday progress bar — shown when window is open */}
+        {birthdayActive && (
+          <BirthdayProgressBar
+            userId={profile.id}
+            userName={profile.full_name}
+            userHealth={newHealth}
+          />
+        )}
+
+        {/* New health score widget alongside the grid */}
+        {newHealth !== 60 && (
+          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "20px", display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
+            <HealthScoreWidget score={newHealth} size={110} />
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>Account Health (New System)</div>
+              <div style={{ fontSize: 13, color: "rgba(255,255,255,0.55)", lineHeight: 1.8, maxWidth: 340 }}>
+                Your health score determines contribution window timing, role upgrades, and community standing.
+                Starts at 60 and changes based on contribution behaviour.
+              </div>
+              {newHealth >= 95 && (
+                <div style={{ marginTop: 10, fontSize: 12, color: "#F0C93A", fontWeight: 700 }}>
+                  ✨ Your window opens 5 days early and you appear at the top of the birthday channel!
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
 
           {/* Scores */}
@@ -505,9 +549,9 @@ export default function ProfilePage() {
               { role: "contributor", label: "Contributor", mult: "×1.05", req: "3 months + profile", color: "#1A8FBF" },
               { role: "reliable",    label: "Reliable",    mult: "×1.10", req: "6 months + 5 tasks", color: "#22C55E" },
               { role: "champion",    label: "Champion",    mult: "×1.20", req: "12 months + 10 tasks",color: "#D4A820" },
-              { role: "legend",      label: "Legend",      mult: "×1.40", req: "24 months + 20 tasks",color: "#8B5CF6" },
+              { role: "odogwu",      label: "Odogwu",      mult: "×1.40", req: "Champion 12m, AH >90, zero misses", color: "#8B5CF6" },
             ].map((r) => {
-              const roles = ["newcomer","contributor","reliable","champion","legend"];
+              const roles = ["newcomer","contributor","reliable","champion","odogwu","legend"];
               const current = roles.indexOf(profile.role);
               const thisIdx = roles.indexOf(r.role);
               const isDone    = thisIdx < current;
@@ -619,6 +663,7 @@ export default function ProfilePage() {
               $CELY converts to real tokens at TGE (Q2 2026) at 1:1 ratio with 12-month linear vesting. Early Adopter ×1.5 multiplier applied retroactively.
             </div>
           </div>
+        </div>
         </div>
       )}
 

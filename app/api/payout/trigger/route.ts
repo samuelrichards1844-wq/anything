@@ -5,6 +5,9 @@ import {
   processTodayPayouts,
   processTodayContributions,
   sendBirthdayReminders,
+  sendBirthdayAlerts,
+  checkAllRoleUpgrades,
+  runBirthdayEngine,
 } from "@/lib/payout/engine";
 
 // Service role client — for database writes
@@ -89,6 +92,18 @@ export async function POST(req: NextRequest) {
           success: true,
           ...payouts,
         });
+
+      case "birthday_engine":
+        const engineResult = await runBirthdayEngine();
+        return NextResponse.json({ action, success: true, ...engineResult });
+
+      case "birthday_alerts":
+        const alertsResult = await sendBirthdayAlerts();
+        return NextResponse.json({ action, success: true, ...alertsResult });
+
+      case "role_upgrades":
+        const rolesResult = await checkAllRoleUpgrades();
+        return NextResponse.json({ action, success: true, ...rolesResult });
 
       default:
         return NextResponse.json(
