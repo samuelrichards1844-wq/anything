@@ -4,6 +4,7 @@ import { useEffect, useState, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
+import ChatInputBar from "@/components/chat/ChatInputBar";
 
 // ─── TYPES ───────────────────────────────────────────────────────
 type UserProfile = {
@@ -729,9 +730,11 @@ function ChatContent() {
   const [showGift,    setShowGift]    = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [isMobile,    setIsMobile]    = useState(false);
+  const [typingUsers, setTypingUsers] = useState<string[]>([]);
 
-  const bottomRef = useRef<HTMLDivElement>(null);
-  const inputRef  = useRef<HTMLTextAreaElement>(null);
+  const bottomRef       = useRef<HTMLDivElement>(null);
+  const inputRef        = useRef<HTMLTextAreaElement>(null);
+  const typingChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const days      = activeUser ? daysUntil(activeUser.date_of_birth) : null;
 
   useEffect(() => {
@@ -832,6 +835,40 @@ function ChatContent() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  // Typing presence — recreate channel when active conversation changes
+  useEffect(() => {
+    if (!me || !activeUser || activeUser.id.startsWith("demo")) return;
+    if (typingChannelRef.current) typingChannelRef.current.unsubscribe();
+
+    const key = [me.id, activeUser.id].sort().join("-");
+    const ch = supabase.channel(`dm-typing-${key}`, {
+      config: { presence: { key: me.id } },
+    });
+    ch.on("presence", { event: "sync" }, () => {
+      const state = ch.presenceState<{ user_id: string; user_name: string; typing: boolean }>();
+      const names = Object.values(state)
+        .flat()
+        .filter((p) => p.user_id !== me.id && p.typing)
+        .map((p) => p.user_name.split(" ")[0]);
+      setTypingUsers(names);
+    });
+    ch.subscribe(async (status) => {
+      if (status === "SUBSCRIBED")
+        await ch.track({ user_id: me.id, user_name: me.full_name, typing: false });
+    });
+    typingChannelRef.current = ch;
+    return () => { ch.unsubscribe(); };
+  }, [activeUser?.id, me?.id]);
+
+  async function handleTypingStart() {
+    if (!typingChannelRef.current || !me) return;
+    await typingChannelRef.current.track({ user_id: me.id, user_name: me.full_name, typing: true });
+  }
+  async function handleTypingStop() {
+    if (!typingChannelRef.current || !me) return;
+    await typingChannelRef.current.track({ user_id: me.id, user_name: me.full_name, typing: false });
+  }
 
   function openProfile(u: UserProfile) {
     router.push(`/dashboard/users/${u.id}`);
@@ -1108,9 +1145,9 @@ function ChatContent() {
                       {isGift ? (
                         <div style={{
                           padding: "12px 16px",
-                          background: isMe ? "rgba(212,168,32,0.12)" : "rgba(212,168,32,0.08)",
+                          background: "rgba(212,168,32,0.1)",
                           border: "1px solid rgba(212,168,32,0.25)",
-                          borderRadius: isMe ? "16px 4px 16px 16px" : "4px 16px 16px 16px",
+                          borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
                         }}>
                           <div style={{ fontSize: 20, marginBottom: 4 }}>🎁</div>
                           <div style={{ fontSize: 13, fontWeight: 700, color: "#F0C93A" }}>{msg.content}</div>
@@ -1121,20 +1158,23 @@ function ChatContent() {
                           )}
                         </div>
                       ) : (
-                        <div style={{
-                          padding: "9px 13px",
-                          background: isMe ? "rgba(212,168,32,0.15)" : "rgba(255,255,255,0.07)",
-                          border: `1px solid ${isMe ? "rgba(212,168,32,0.2)" : "rgba(255,255,255,0.06)"}`,
-                          borderRadius: isMe ? "16px 4px 16px 16px" : "4px 16px 16px 16px",
-                        }}>
-                          <div style={{ fontSize: 14, color: isMe ? "#FDE68A" : "rgba(255,255,255,0.85)", lineHeight: 1.6, wordBreak: "break-word" }}>
+                        <div
+                          className={isMe ? "chat-bubble-sent" : "chat-bubble-recv"}
+                          style={{
+                            padding: "10px 14px",
+                            background: isMe
+                              ? "linear-gradient(135deg,#D4A820,#F0C93A)"
+                              : "rgba(255,255,255,0.08)",
+                            borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
+                          }}>
+                          <div style={{ fontSize: 14, color: isMe ? "#050D18" : "white", lineHeight: 1.55, wordBreak: "break-word" }}>
                             {msg.content}
                           </div>
                         </div>
                       )}
 
                       {showTime && (
-                        <div style={{ fontSize: 10, color: "rgba(255,255,255,0.2)", marginTop: 3, paddingLeft: 4, paddingRight: 4 }}>
+                        <div style={{ fontSize: 10, color: "rgba(255,255,255,0.22)", marginTop: 3, paddingLeft: 4, paddingRight: 4 }}>
                           {fullTime(msg.created_at)}{isMe && " · Sent"}
                         </div>
                       )}
@@ -1142,61 +1182,57 @@ function ChatContent() {
                   </div>
                 );
               })}
+
+              {/* Typing indicator */}
+              {typingUsers.length > 0 && (
+                <div style={{ display: "flex", alignItems: "flex-end", gap: 8, marginBottom: 4 }}>
+                  <div style={{ width: 32, flexShrink: 0 }}>
+                    <Avatar user={activeUser!} size={32} />
+                  </div>
+                  <div>
+                    <div style={{ padding: "10px 14px", background: "rgba(255,255,255,0.07)", borderRadius: "18px 18px 18px 4px", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      {[0, 1, 2].map(i => (
+                        <div key={i} style={{ width: 7, height: 7, borderRadius: "50%", background: "rgba(255,255,255,0.5)", animation: "dm-bounce 1.2s ease infinite", animationDelay: `${i * 0.2}s` }} />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div ref={bottomRef} />
+              <style>{`
+                @keyframes dm-bounce {
+                  0%, 80%, 100% { transform: translateY(0); }
+                  40%           { transform: translateY(-5px); }
+                }
+              `}</style>
             </div>
 
             {/* Input */}
-            <div style={{ padding: "12px 16px 16px", flexShrink: 0 }}>
-              <div style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 14, overflow: "hidden" }}>
-                <textarea
-                  ref={inputRef}
-                  value={input}
-                  onChange={e => setInput(e.target.value)}
-                  onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
-                  placeholder={`Message ${activeUser.full_name?.split(" ")[0]}…`}
-                  rows={1}
+            <ChatInputBar
+              value={input}
+              onChange={setInput}
+              onSend={handleSend}
+              onTypingStart={handleTypingStart}
+              onTypingStop={handleTypingStop}
+              placeholder={`Message ${activeUser.full_name?.split(" ")[0]}…`}
+              disabled={sending}
+              giftButton={
+                <button
+                  onClick={() => setShowGift(true)}
                   style={{
-                    width: "100%", padding: "12px 14px", background: "transparent", border: "none",
-                    color: "white", fontSize: 14, resize: "none", fontFamily: "DM Sans, sans-serif",
-                    lineHeight: 1.6, maxHeight: 120, overflowY: "auto",
+                    flexShrink: 0, height: 36, padding: "0 12px",
+                    background: "rgba(212,168,32,0.1)",
+                    border: "1px solid rgba(212,168,32,0.25)",
+                    borderRadius: 18, cursor: "pointer",
+                    fontSize: 12, color: "#F0C93A", fontWeight: 700,
+                    whiteSpace: "nowrap",
                   }}
-                  onInput={e => {
-                    const el = e.currentTarget;
-                    el.style.height = "auto";
-                    el.style.height = Math.min(el.scrollHeight, 120) + "px";
-                  }}
-                />
-                <div style={{ padding: "6px 12px 10px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button style={{ background: "none", border: "none", cursor: "pointer", fontSize: 18, opacity: 0.35 }}>😊</button>
-                    <button style={{ background: "none", border: "none", cursor: "pointer", fontSize: 18, opacity: 0.35 }}>📎</button>
-                    <button
-                      onClick={() => setShowGift(true)}
-                      style={{ background: "rgba(212,168,32,0.1)", border: "1px solid rgba(212,168,32,0.2)", borderRadius: 8, padding: "3px 10px", cursor: "pointer", fontSize: 12, color: "#F0C93A", fontWeight: 700 }}
-                    >
-                      🎁 Gift
-                    </button>
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <span style={{ fontSize: 10, color: "rgba(255,255,255,0.18)" }}>Enter · Shift+Enter for new line</span>
-                    <button
-                      onClick={handleSend}
-                      disabled={!input.trim() || sending}
-                      style={{
-                        width: 32, height: 32, borderRadius: 8, border: "none",
-                        background: input.trim() ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.06)",
-                        color: input.trim() ? "#050D18" : "rgba(255,255,255,0.2)",
-                        cursor: input.trim() ? "pointer" : "not-allowed",
-                        display: "flex", alignItems: "center", justifyContent: "center",
-                        fontSize: 16, transition: "all 0.2s",
-                      }}
-                    >
-                      ➤
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
+                >
+                  🎁 Gift
+                </button>
+              }
+            />
           </>
         )}
       </div>

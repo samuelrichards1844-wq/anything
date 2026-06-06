@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Search, MessageCircle, X, Users } from "lucide-react";
+import ChatInputBar from "@/components/chat/ChatInputBar";
 
 type Profile = {
   id: string;
@@ -167,8 +168,10 @@ export default function CommunityPage() {
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [isMobile,     setIsMobile]       = useState(false);
   const [mobileShowChat, setMobileShowChat] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
-  const inputRef  = useRef<HTMLTextAreaElement>(null);
+  const [typingUsers, setTypingUsers]     = useState<string[]>([]);
+  const bottomRef       = useRef<HTMLDivElement>(null);
+  const inputRef        = useRef<HTMLTextAreaElement>(null);
+  const typingChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth <= 768);
@@ -251,6 +254,40 @@ export default function CommunityPage() {
     inputRef.current?.focus();
   }
 
+  // Typing presence per channel
+  useEffect(() => {
+    if (!profile) return;
+    if (typingChannelRef.current) {
+      typingChannelRef.current.unsubscribe();
+    }
+    const ch = supabase.channel(`community-typing-${activeChannel}`, {
+      config: { presence: { key: profile.id } },
+    });
+    ch.on("presence", { event: "sync" }, () => {
+      const state = ch.presenceState<{ user_id: string; user_name: string; typing: boolean }>();
+      const names = Object.values(state)
+        .flat()
+        .filter((p) => p.user_id !== profile.id && p.typing)
+        .map((p) => p.user_name.split(" ")[0]);
+      setTypingUsers(names);
+    });
+    ch.subscribe(async (status) => {
+      if (status === "SUBSCRIBED")
+        await ch.track({ user_id: profile.id, user_name: profile.full_name, typing: false });
+    });
+    typingChannelRef.current = ch;
+    return () => { ch.unsubscribe(); };
+  }, [activeChannel, profile?.id]);
+
+  async function handleTypingStart() {
+    if (!typingChannelRef.current || !profile) return;
+    await typingChannelRef.current.track({ user_id: profile.id, user_name: profile.full_name, typing: true });
+  }
+  async function handleTypingStop() {
+    if (!typingChannelRef.current || !profile) return;
+    await typingChannelRef.current.track({ user_id: profile.id, user_name: profile.full_name, typing: false });
+  }
+
   // Community search
   useEffect(() => {
     if (!commSearch.trim()) { setCommResults([]); return; }
@@ -306,6 +343,10 @@ export default function CommunityPage() {
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
         .msg-content { white-space: pre-wrap; word-break: break-word; }
+        @keyframes typing-bounce {
+          0%, 80%, 100% { transform: translateY(0); }
+          40%           { transform: translateY(-5px); }
+        }
         @media (max-width: 768px) {
           .channel-item { padding: 10px 14px 10px 16px !important; margin: 2px 10px !important; }
         }
@@ -533,71 +574,71 @@ export default function CommunityPage() {
             )}
           </div>
 
-          {/* Messages */}
+          {/* Messages — WhatsApp-style bubbles */}
           {messages.map((msg, i) => {
-            const isFirst = i === 0 || messages[i - 1].user_id !== msg.user_id ||
-              new Date(msg.created_at).getTime() - new Date(messages[i - 1].created_at).getTime() > 300000;
+            const isMe = msg.user_id === profile?.id;
+            const prev = messages[i - 1];
+            const next = messages[i + 1];
+            const isFirst = !prev || prev.user_id !== msg.user_id ||
+              new Date(msg.created_at).getTime() - new Date(prev.created_at).getTime() > 300000;
+            const isLast = !next || next.user_id !== msg.user_id ||
+              new Date(next.created_at).getTime() - new Date(msg.created_at).getTime() > 300000;
 
             return (
               <div
                 key={msg.id}
-                className="msg-hover"
                 style={{
-                  padding: isFirst ? "12px 16px 4px" : "2px 16px 2px 72px",
-                  display: "flex", gap: 16, alignItems: "flex-start",
-                  transition: "background 0.1s",
+                  display: "flex",
+                  flexDirection: isMe ? "row-reverse" : "row",
+                  alignItems: "flex-end",
+                  gap: 8,
+                  marginTop: isFirst ? 12 : 2,
+                  padding: "0 16px",
                 }}
               >
-                {isFirst ? (
-                  <Avatar name={msg.author_name} role={msg.author_role} size={40} />
-                ) : (
-                  <div style={{ width: 40, flexShrink: 0 }} />
+                {/* Avatar — shown only for first message in a received group */}
+                {!isMe && (
+                  <div style={{ width: 32, flexShrink: 0 }}>
+                    {isFirst && <Avatar name={msg.author_name} role={msg.author_role} size={32} />}
+                  </div>
                 )}
 
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  {isFirst && (
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4, flexWrap: "wrap" }}>
-                      <span style={{ fontWeight: 700, fontSize: 15, color: ROLE_COLORS[msg.author_role] || "white" }}>
+                <div style={{ maxWidth: "68%", display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start" }}>
+                  {/* Sender name + role for received, first in group */}
+                  {!isMe && isFirst && (
+                    <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 3, paddingLeft: 4 }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: ROLE_COLORS[msg.author_role] || "white" }}>
                         {msg.author_name}
                       </span>
-                      {/* Role badge */}
-                      <span style={{
-                        fontSize: 10, fontWeight: 700, padding: "1px 8px", borderRadius: 99,
-                        background: `${ROLE_COLORS[msg.author_role]}22`,
-                        color: ROLE_COLORS[msg.author_role],
-                        border: `1px solid ${ROLE_COLORS[msg.author_role]}44`,
-                        textTransform: "capitalize",
-                      }}>
-                        {ROLE_ICONS[msg.author_role]} {msg.author_role}
-                      </span>
-                      {/* Tier badge */}
-                      <span style={{
-                        fontSize: 10, fontWeight: 700, padding: "1px 8px", borderRadius: 99,
-                        background: `${TIER_COLORS[msg.author_tier]}18`,
-                        color: TIER_COLORS[msg.author_tier],
-                        border: `1px solid ${TIER_COLORS[msg.author_tier]}33`,
-                        textTransform: "capitalize",
-                      }}>
-                        {TIER_EMOJIS[msg.author_tier]} {msg.author_tier}
-                      </span>
                       {msg.user_id === "system" && (
-                        <span style={{ fontSize: 10, fontWeight: 700, padding: "1px 8px", borderRadius: 99, background: "rgba(139,92,246,0.15)", color: "#A78BFA", border: "1px solid rgba(139,92,246,0.3)" }}>
-                          ✓ TEAM
-                        </span>
+                        <span style={{ fontSize: 9, fontWeight: 700, padding: "1px 5px", borderRadius: 99, background: "rgba(139,92,246,0.2)", color: "#A78BFA" }}>TEAM</span>
                       )}
-                      <span style={{ fontSize: 11, color: "rgba(255,255,255,0.25)", marginLeft: 2 }}>
-                        {timeAgo(msg.created_at)}
-                      </span>
                     </div>
                   )}
 
-                  <div className="msg-content" style={{ fontSize: 14, color: "rgba(255,255,255,0.85)", lineHeight: 1.6 }}>
+                  {/* Bubble */}
+                  <div
+                    className={isMe ? "chat-bubble-sent" : "chat-bubble-recv"}
+                    style={{
+                      padding: "10px 14px",
+                      background: isMe
+                        ? "linear-gradient(135deg,#D4A820,#F0C93A)"
+                        : "rgba(255,255,255,0.08)",
+                      color: isMe ? "#050D18" : "white",
+                      borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
+                      fontSize: 14, lineHeight: 1.55,
+                      wordBreak: "break-word", whiteSpace: "pre-wrap",
+                    }}>
                     {msg.content}
                   </div>
 
-                  {msg.cely_earned > 0 && isFirst && (
-                    <div style={{ marginTop: 6, display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: "#F0C93A", background: "rgba(212,168,32,0.08)", padding: "2px 8px", borderRadius: 99 }}>
-                      🪙 +{msg.cely_earned} $CELY earned
+                  {/* Timestamp + $CELY */}
+                  {isLast && (
+                    <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 3, paddingLeft: 4, paddingRight: 4 }}>
+                      <span style={{ fontSize: 10, color: "rgba(255,255,255,0.25)" }}>{timeAgo(msg.created_at)}</span>
+                      {msg.cely_earned > 0 && (
+                        <span style={{ fontSize: 10, color: "#F0C93A" }}>🪙 +{msg.cely_earned}</span>
+                      )}
                     </div>
                   )}
                 </div>
@@ -605,100 +646,54 @@ export default function CommunityPage() {
             );
           })}
 
+          {/* Typing indicator */}
+          {typingUsers.length > 0 && (
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 8, marginTop: 4, padding: "0 16px" }}>
+              <div style={{ width: 32, flexShrink: 0 }} />
+              <div>
+                <div style={{ padding: "10px 14px", background: "rgba(255,255,255,0.07)", borderRadius: "18px 18px 18px 4px", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  {[0, 1, 2].map(i => (
+                    <div key={i} style={{ width: 7, height: 7, borderRadius: "50%", background: "rgba(255,255,255,0.5)", animation: "typing-bounce 1.2s ease infinite", animationDelay: `${i * 0.2}s` }} />
+                  ))}
+                </div>
+                <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", marginTop: 2, paddingLeft: 4 }}>
+                  {typingUsers.join(", ")} {typingUsers.length === 1 ? "is" : "are"} typing…
+                </div>
+              </div>
+            </div>
+          )}
+
           <div ref={bottomRef} />
         </div>
 
         {/* Input area */}
-        <div style={{ padding: "0 16px 16px", flexShrink: 0 }}>
-          {!canPost && !isReadonly && profile?.role === "newcomer" && (
-            <div style={{
-              padding: "10px 14px", marginBottom: 8,
-              background: "rgba(249,115,22,0.08)", border: "1px solid rgba(249,115,22,0.2)",
-              borderRadius: 10, fontSize: 12, color: "#FDBA74",
-              display: "flex", alignItems: "center", gap: 8,
-            }}>
-              <span>🔒</span>
-              <span>You need <strong>Contributor</strong> role to post here. Maintain a clean record for 3 months or use <strong>#introductions</strong> and <strong>#help-desk</strong> as a Newcomer.</span>
-            </div>
-          )}
-
-          {isReadonly ? (
-            <div style={{
-              padding: "14px 16px",
-              background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)",
-              borderRadius: 12, fontSize: 13, color: "rgba(255,255,255,0.3)",
-              display: "flex", alignItems: "center", gap: 8,
-            }}>
+        {isReadonly ? (
+          <div style={{ padding: "12px 16px", flexShrink: 0 }}>
+            <div style={{ padding: "14px 16px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 12, fontSize: 13, color: "rgba(255,255,255,0.3)", display: "flex", alignItems: "center", gap: 8 }}>
               🔒 This channel is read-only
             </div>
-          ) : (
-            <div style={{
-              background: "rgba(255,255,255,0.06)",
-              border: "1px solid rgba(255,255,255,0.1)",
-              borderRadius: 12, overflow: "hidden",
-              opacity: !canPost ? 0.5 : 1,
-            }}>
-              {/* Toolbar */}
-              <div style={{ padding: "8px 12px 0", display: "flex", gap: 6 }}>
-                {["B","I","U","~~","</>"].map((f) => (
-                  <button key={f} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.3)", fontSize: 12, fontWeight: 700, padding: "2px 6px", borderRadius: 4, fontFamily: "monospace" }}>{f}</button>
-                ))}
-              </div>
-
-              <textarea
-                ref={inputRef}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                disabled={!canPost}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
-                }}
-                placeholder={canPost ? `Message #${activeChannelObj?.label} — Quality messages earn +25 $CELY` : "You cannot post in this channel"}
-                rows={1}
-                style={{
-                  width: "100%", padding: "10px 14px",
-                  background: "transparent", border: "none",
-                  color: "white", fontSize: 14, resize: "none",
-                  fontFamily: "DM Sans, sans-serif", lineHeight: 1.6,
-                  maxHeight: 120, overflowY: "auto",
-                }}
-                onInput={(e) => {
-                  const el = e.currentTarget;
-                  el.style.height = "auto";
-                  el.style.height = Math.min(el.scrollHeight, 120) + "px";
-                }}
-              />
-
-              {/* Bottom toolbar */}
-              <div style={{ padding: "6px 12px 8px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <div style={{ display: "flex", gap: 10 }}>
-                  {["😊","📎","🎁"].map((emoji) => (
-                    <button key={emoji} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 16, opacity: 0.4, padding: 2 }}>{emoji}</button>
-                  ))}
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span style={{ fontSize: 11, color: "rgba(255,255,255,0.2)" }}>
-                    {input.length > 0 && `${input.length} · `}Enter to send · Shift+Enter for new line
-                  </span>
-                  <button
-                    onClick={sendMessage}
-                    disabled={!input.trim() || sending || !canPost}
-                    style={{
-                      background: input.trim() && canPost ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.06)",
-                      border: "none", borderRadius: 8,
-                      width: 32, height: 32, cursor: input.trim() && canPost ? "pointer" : "not-allowed",
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      fontSize: 16, transition: "all 0.2s",
-                      color: input.trim() && canPost ? "#050D18" : "rgba(255,255,255,0.2)",
-                    }}
-                  >
-                    ➤
-                  </button>
+          </div>
+        ) : (
+          <>
+            {!canPost && profile?.role === "newcomer" && (
+              <div style={{ padding: "0 16px 6px", flexShrink: 0 }}>
+                <div style={{ padding: "10px 14px", background: "rgba(249,115,22,0.08)", border: "1px solid rgba(249,115,22,0.2)", borderRadius: 10, fontSize: 12, color: "#FDBA74", display: "flex", alignItems: "center", gap: 8 }}>
+                  <span>🔒</span>
+                  <span>You need <strong>Contributor</strong> role to post here. Use <strong>#introductions</strong> or <strong>#help-desk</strong> as a Newcomer.</span>
                 </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+            <ChatInputBar
+              value={input}
+              onChange={setInput}
+              onSend={sendMessage}
+              onTypingStart={handleTypingStart}
+              onTypingStop={handleTypingStop}
+              placeholder={canPost ? `Message #${activeChannelObj?.label} — Quality messages earn +25 $CELY` : "You cannot post in this channel"}
+              disabled={!canPost || sending}
+            />
+          </>
+        )}
       </div>
 
       {/* ── MEMBERS POPUP (overlay) ── */}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { ThemeProvider } from "@/lib/theme/ThemeContext";
 
 export const viewport = {
   width: "device-width",
@@ -39,7 +40,9 @@ export default function RootLayout({
         />
       </head>
       <body>
-        {children}
+        <ThemeProvider>
+          {children}
+        </ThemeProvider>
         <script dangerouslySetInnerHTML={{ __html: `
           if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
@@ -49,6 +52,7 @@ export default function RootLayout({
           }
         `}} />
       </body>
+
     </html>
   );
 }

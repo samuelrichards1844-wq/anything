@@ -168,7 +168,7 @@ export default function SignupPage() {
   const TIER_COLORS: Record<string,string> = { starter:"#1A8FBF",standard:"#D4A820",premium:"#8B5CF6",elite:"#EF4444" };
 
   return (
-    <div style={{ minHeight:"100vh", background:"#050D18", fontFamily:"DM Sans, sans-serif", display:"flex", flexDirection:"column" }}>
+    <div style={{ minHeight:"100vh", background:"var(--bg-primary, #050D18)", fontFamily:"DM Sans, sans-serif", display:"flex", flexDirection:"column" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
         input::placeholder { color: rgba(255,255,255,0.25); }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { AlertTriangle, Bell, Cake, CheckCircle, ClipboardList, Gift, Info, MessageCircle, Plus, Search, Settings, Users, Wallet, X, Zap } from "lucide-react";
+import ThemeToggle from "@/components/ThemeToggle";
 
 
 const NAV_ITEMS = [
@@ -570,6 +571,43 @@ async function markOneRead(id: string) {
           background: var(--card-solid) !important;
           border-color: var(--border-light) !important;
         }
+        /* Light mode: chat bubbles */
+        [data-theme="light"] .chat-bubble-recv {
+          background: rgba(0,0,0,0.06) !important;
+          color: #050D18 !important;
+        }
+        [data-theme="light"] .chat-bubble-recv div {
+          color: #050D18 !important;
+        }
+        /* Light mode: glass cards and section backgrounds */
+        [data-theme="light"] .glass {
+          background: rgba(0,0,0,0.03) !important;
+          border-color: rgba(0,0,0,0.09) !important;
+        }
+        /* Light mode: input fields */
+        [data-theme="light"] input,
+        [data-theme="light"] textarea {
+          color: #050D18 !important;
+        }
+        [data-theme="light"] input::placeholder,
+        [data-theme="light"] textarea::placeholder {
+          color: rgba(5,13,24,0.32) !important;
+        }
+        /* Light mode: scrollbar */
+        [data-theme="light"] ::-webkit-scrollbar-track { background: rgba(0,0,0,0.03); }
+        [data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); }
+        /* Light mode: wallet + profile pages */
+        [data-theme="light"] .wallet-card,
+        [data-theme="light"] .profile-card {
+          background: rgba(0,0,0,0.04) !important;
+          border-color: rgba(13,22,48,0.08) !important;
+        }
+        /* Light mode: muted text helpers used across pages */
+        [data-theme="light"] .lm-muted { color: rgba(5,13,24,0.5) !important; }
+        [data-theme="light"] .lm-faint  { color: rgba(5,13,24,0.35) !important; }
+        [data-theme="light"] .lm-text   { color: #050D18 !important; }
+        [data-theme="light"] .lm-card   { background: rgba(0,0,0,0.04) !important; border-color: rgba(13,22,48,0.08) !important; }
+        [data-theme="light"] .lm-input  { background: rgba(0,0,0,0.04) !important; border-color: rgba(13,22,48,0.12) !important; color: #050D18 !important; }
         /* iOS zoom fix: prevent Safari from zooming when focusing inputs */
         @media (max-width: 768px) {
           input, textarea, select {
@@ -809,6 +847,9 @@ async function markOneRead(id: string) {
     </div>
   )}
 </div>
+
+            {/* Theme toggle */}
+            <ThemeToggle />
 
             {/* Chat icon */}
             <Link
