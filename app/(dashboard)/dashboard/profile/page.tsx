@@ -145,6 +145,8 @@ export default function ProfilePage() {
 
   // Verification
   const [verifyStep, setVerifyStep] = useState<"idle"|"submitted"|"done">("idle");
+  const [expandedRole, setExpandedRole] = useState<string | null>(null);
+  const [engagementOpen, setEngagementOpen] = useState(false);
 
   useEffect(() => {
     async function load() {
