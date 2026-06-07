@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -263,6 +263,7 @@ function CommunityDiscovery({
   const [joining,     setJoining]     = useState<string | null>(null);
   const [joined,      setJoined]      = useState<Set<string>>(new Set());
   const [filterTier,  setFilterTier]  = useState(userTier || "all");
+  const [searchQuery,  setSearchQuery]  = useState("");
 
   useEffect(() => {
     async function load() {
@@ -279,7 +280,7 @@ function CommunityDiscovery({
       setLoading(false);
     }
     load();
-  }, [filterTier]);
+  }, [filterTier, searchQuery]);
 
   async function joinCommunity(communityId: string, tier: string) {
     if (!currentUser) return;

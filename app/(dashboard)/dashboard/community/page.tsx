@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -169,6 +169,7 @@ export default function CommunityPage() {
   const [isMobile,     setIsMobile]       = useState(false);
   const [mobileShowChat, setMobileShowChat] = useState(false);
   const [leavingComm,  setLeavingComm]    = useState(false);
+  const [communityName, setCommunityName] = useState("Celeray Community");
   const [typingUsers, setTypingUsers]     = useState<string[]>([]);
   const bottomRef       = useRef<HTMLDivElement>(null);
   const inputRef        = useRef<HTMLTextAreaElement>(null);
@@ -385,7 +386,7 @@ export default function CommunityPage() {
             style={{ background: "none", border: "none", cursor: "pointer", padding: 0, display: "flex", alignItems: "center", gap: 4, maxWidth: "calc(100% - 40px)" }}
           >
             <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "var(--text-primary, white)", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
-              Celeray Community
+              {communityName}
             </span>
             <span style={{ fontSize: 11, color: "rgba(255,255,255,0.3)", flexShrink: 0 }}>›</span>
           </button>

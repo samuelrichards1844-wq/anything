@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -378,13 +378,7 @@ export default function DashboardPage() {
               </div>
             </div>
           ))}
-          {/* Tier badge */}
-          <div style={{ marginTop: 4, padding: "10px 14px", background: "rgba(255,255,255,0.03)", borderRadius: 10, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontSize: 13, color: "rgba(255,255,255,0.45)" }}>Current tier</span>
-            <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "white", textTransform: "capitalize" }}>
-              {tier === "starter" ? "🌱" : tier === "standard" ? "⭐" : tier === "premium" ? "💎" : "👑"} {tier}
-            </span>
-          </div>
+
         </div>
       )}
 

@@ -515,69 +515,195 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            {/* ES */}
+            {/* ES — expandable */}
             <div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: "white" }}>Engagement Score</div>
-                  <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>Chat, tasks, gifts, birthday activity</div>
+              <button
+                onClick={() => setEngagementOpen(o => !o)}
+                style={{ width: "100%", background: "none", border: "none", cursor: "pointer", padding: 0, textAlign: "left" }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                  <div>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: "white" }}>Engagement Score</div>
+                    <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>Chat, tasks, gifts, birthday activity — tap to expand</div>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 24, color: "#1A8FBF" }}>{es}</div>
+                    <span style={{ fontSize: 14, color: "rgba(255,255,255,0.3)", display: "inline-block", transform: engagementOpen ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 0.2s" }}>›</span>
+                  </div>
                 </div>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 24, color: "#1A8FBF" }}>{es}</div>
-              </div>
+              </button>
               <div style={{ height: 8, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden" }}>
-                <div style={{ height: "100%", width: `${es}%`, background: "linear-gradient(90deg,#1A8FBF88,#1A8FBF)", borderRadius: 99, transition: "width 1s" }} />
+                <div style={{ height: "100%", width: ${"$"}{es}%, background: "linear-gradient(90deg,#1A8FBF88,#1A8FBF)", borderRadius: 99, transition: "width 1s" }} />
               </div>
+              {engagementOpen && (() => {
+                const monthsOld = Math.floor((Date.now() - new Date(profile.created_at).getTime()) / (1000 * 60 * 60 * 24 * 30));
+                const engTasks = [
+                  { label: "Create your account", done: true },
+                  { label: "Set a username", done: !!profile.username },
+                  { label: "Write a bio", done: !!profile.bio },
+                  { label: "Verify your identity", done: profile.is_verified },
+                  { label: "Join a community", done: !!profile.community_id },
+                  { label: "Send a message in community chat", done: es > 0 },
+                  { label: "Be active for 3+ months", done: monthsOld >= 3 },
+                  { label: "Reach engagement score 30+", done: es >= 30 },
+                  { label: "Reach engagement score 60+", done: es >= 60 },
+                  { label: "Reach engagement score 90+", done: es >= 90 },
+                ];
+                const pendingTasks = engTasks.filter(t => !t.done);
+                const doneTasks = engTasks.filter(t => t.done);
+                return (
+                  <div style={{ marginTop: 14, borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: 14 }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 10 }}>
+                      {doneTasks.length}/{engTasks.length} tasks complete
+                    </div>
+                    {pendingTasks.length > 0 && (
+                      <>
+                        <div style={{ fontSize: 10, color: "rgba(255,255,255,0.25)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Pending</div>
+                        {pendingTasks.map(t => (
+                          <div key={t.label} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 0", borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                            <div style={{ width: 18, height: 18, borderRadius: "50%", border: "1.5px solid rgba(255,255,255,0.18)", flexShrink: 0 }} />
+                            <span style={{ fontSize: 12, color: "rgba(255,255,255,0.4)" }}>{t.label}</span>
+                          </div>
+                        ))}
+                        <div style={{ marginTop: 8 }} />
+                      </>
+                    )}
+                    {doneTasks.length > 0 && (
+                      <>
+                        <div style={{ fontSize: 10, color: "rgba(34,197,94,0.55)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Completed</div>
+                        {doneTasks.map(t => (
+                          <div key={t.label} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 0", borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                            <div style={{ width: 18, height: 18, borderRadius: "50%", background: "rgba(34,197,94,0.12)", border: "1.5px solid #22C55E44", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, color: "#22C55E" }}>✓</div>
+                            <span style={{ fontSize: 12, color: "rgba(255,255,255,0.6)" }}>{t.label}</span>
+                          </div>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
-          {/* Role progress */}
+          {/* Role progress — expandable */}
           <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "22px" }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
               Role Ladder
             </div>
             {[
-              { role: "newcomer",    label: "Newcomer",    mult: "×1.00", req: "Day 1",             color: "#888888" },
-              { role: "contributor", label: "Contributor", mult: "×1.05", req: "3 months + profile", color: "#1A8FBF" },
-              { role: "reliable",    label: "Reliable",    mult: "×1.10", req: "6 months + 5 tasks", color: "#22C55E" },
-              { role: "champion",    label: "Champion",    mult: "×1.20", req: "12 months + 10 tasks",color: "#D4A820" },
-              { role: "odogwu",      label: "Odogwu",      mult: "×1.40", req: "Champion 12m, AH >90, zero misses", color: "#8B5CF6" },
+              {
+                role: "newcomer", label: "Newcomer", mult: "×1.00", color: "#888888",
+                requirements: [
+                  { text: "Register on Celeray", check: () => true },
+                ],
+              },
+              {
+                role: "contributor", label: "Contributor", mult: "×1.05", color: "#1A8FBF",
+                requirements: [
+                  { text: "Be a member for 3+ months", check: () => Math.floor((Date.now() - new Date(profile.created_at).getTime()) / (1000*60*60*24*30)) >= 3 },
+                  { text: "Set a username", check: () => !!profile.username },
+                  { text: "Write a bio", check: () => !!profile.bio },
+                  { text: "Verify your identity", check: () => profile.is_verified },
+                ],
+              },
+              {
+                role: "reliable", label: "Reliable", mult: "×1.10", color: "#22C55E",
+                requirements: [
+                  { text: "Be a member for 6+ months", check: () => Math.floor((Date.now() - new Date(profile.created_at).getTime()) / (1000*60*60*24*30)) >= 6 },
+                  { text: "Engagement score 40+", check: () => es >= 40 },
+                  { text: "Join a community", check: () => !!profile.community_id },
+                  { text: "Account health 70+", check: () => ahs >= 70 },
+                ],
+              },
+              {
+                role: "champion", label: "Champion", mult: "×1.20", color: "#D4A820",
+                requirements: [
+                  { text: "Be a member for 12+ months", check: () => Math.floor((Date.now() - new Date(profile.created_at).getTime()) / (1000*60*60*24*30)) >= 12 },
+                  { text: "Engagement score 70+", check: () => es >= 70 },
+                  { text: "Account health 80+", check: () => ahs >= 80 },
+                  { text: "Be at Reliable for 6+ months", check: () => false },
+                ],
+              },
+              {
+                role: "odogwu", label: "Odogwu", mult: "×1.40", color: "#8B5CF6",
+                requirements: [
+                  { text: "Be at Champion for 12+ months", check: () => false },
+                  { text: "Account health 90+", check: () => ahs >= 90 },
+                  { text: "Engagement score 90+", check: () => es >= 90 },
+                  { text: "Zero missed contributions", check: () => ahs >= 95 },
+                ],
+              },
             ].map((r) => {
-              const roles = ["newcomer","contributor","reliable","champion","odogwu","odogwu"];
+              const roles = ["newcomer","contributor","reliable","champion","odogwu"];
               const current = roles.indexOf(profile.role);
               const thisIdx = roles.indexOf(r.role);
               const isDone    = thisIdx < current;
               const isCurrent = thisIdx === current;
+              const isOpen    = expandedRole === r.role;
+              const ROLE_ICON_MAP: Record<string, string> = { newcomer:"🏷️", contributor:"⚡", reliable:"🛡️", champion:"🏆", odogwu:"👑" };
               return (
-                <div key={r.role} style={{
-                  display: "flex", alignItems: "center", gap: 12,
-                  padding: "10px 12px", borderRadius: 10, marginBottom: 6,
-                  background: isCurrent ? `${r.color}12` : "transparent",
-                  border: `1px solid ${isCurrent ? r.color + "33" : "transparent"}`,
-                }}>
-                  <div style={{
-                    width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
-                    background: isDone ? r.color : isCurrent ? `${r.color}33` : "rgba(255,255,255,0.05)",
-                    display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12,
-                    border: `2px solid ${isDone || isCurrent ? r.color : "rgba(255,255,255,0.1)"}`,
-                  }}>
-                    {isDone ? "✓" : isCurrent ? ROLE_ICONS[r.role] : "○"}
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <span style={{ fontSize: 13, fontWeight: 700, color: isCurrent || isDone ? r.color : "rgba(255,255,255,0.3)" }}>
-                        {r.label}
-                      </span>
-                      {isCurrent && (
-                        <span style={{ fontSize: 10, padding: "1px 7px", borderRadius: 99, background: `${r.color}22`, color: r.color, fontWeight: 700 }}>
-                          CURRENT
-                        </span>
-                      )}
+                <div key={r.role}>
+                  <button
+                    onClick={() => setExpandedRole(isOpen ? null : r.role)}
+                    style={{
+                      width: "100%", background: "none", border: "none", cursor: "pointer", padding: 0, textAlign: "left",
+                    }}
+                  >
+                    <div style={{
+                      display: "flex", alignItems: "center", gap: 12,
+                      padding: "10px 12px", borderRadius: 10, marginBottom: 4,
+                      background: isCurrent ? ${"$"}{r.color}12 : "transparent",
+                      border: 1px solid {isCurrent ? r.color + "33" : "transparent"},
+                      transition: "all 0.15s",
+                    }}>
+                      <div style={{
+                        width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
+                        background: isDone ? r.color : isCurrent ? ${"$"}{r.color}33 : "rgba(255,255,255,0.05)",
+                        display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12,
+                        border: 2px solid {isDone || isCurrent ? r.color : "rgba(255,255,255,0.1)"},
+                      }}>
+                        {isDone ? "✓" : isCurrent ? ROLE_ICON_MAP[r.role] : "○"}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <span style={{ fontSize: 13, fontWeight: 700, color: isCurrent || isDone ? r.color : "rgba(255,255,255,0.3)" }}>
+                            {r.label}
+                          </span>
+                          {isCurrent && (
+                            <span style={{ fontSize: 10, padding: "1px 7px", borderRadius: 99, background: ${"$"}{r.color}22, color: r.color, fontWeight: 700 }}>
+                              CURRENT
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: 11, color: "rgba(255,255,255,0.3)" }}>{r.requirements.length} requirements</div>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <div style={{ fontSize: 13, fontWeight: 800, color: isDone || isCurrent ? r.color : "rgba(255,255,255,0.2)", fontFamily: "Syne, sans-serif" }}>
+                          {r.mult}
+                        </div>
+                        <span style={{ fontSize: 14, color: "rgba(255,255,255,0.25)", transition: "transform 0.2s", display: "inline-block", transform: isOpen ? "rotate(90deg)" : "rotate(0deg)" }}>›</span>
+                      </div>
                     </div>
-                    <div style={{ fontSize: 11, color: "rgba(255,255,255,0.3)" }}>{r.req}</div>
-                  </div>
-                  <div style={{ fontSize: 13, fontWeight: 800, color: isDone || isCurrent ? r.color : "rgba(255,255,255,0.2)", fontFamily: "Syne, sans-serif" }}>
-                    {r.mult}
-                  </div>
+                  </button>
+                  {isOpen && (
+                    <div style={{ margin: "0 12px 8px 52px", padding: "10px 14px", background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)", borderRadius: 10 }}>
+                      {r.requirements.map(req => {
+                        const met = req.check();
+                        return (
+                          <div key={req.text} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 0", borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                            <div style={{ width: 16, height: 16, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9,
+                              background: met ? "rgba(34,197,94,0.15)" : "rgba(255,255,255,0.04)",
+                              border: 1.5px solid {met ? "#22C55E55" : "rgba(255,255,255,0.12)"},
+                              color: met ? "#22C55E" : "rgba(255,255,255,0.2)",
+                            }}>
+                              {met ? "✓" : ""}
+                            </div>
+                            <span style={{ fontSize: 12, color: met ? "rgba(255,255,255,0.7)" : "rgba(255,255,255,0.35)" }}>{req.text}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
             })}

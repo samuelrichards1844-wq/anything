@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -25,7 +25,7 @@ type Member = {
   tier: string;
   is_verified: boolean;
   engagement_score: number;
-  naira_balance?: number;
+  wallet_balance?: number;
   cely_balance?: number;
 };
 
@@ -118,7 +118,7 @@ export default function CommunityDetailsPage() {
       if (id === "main") {
         const { data: profiles, count } = await supabase
           .from("profiles")
-          .select("id,full_name,username,role,tier,is_verified,engagement_score,cely_balance,naira_balance", { count: "exact" })
+          .select("id,full_name,username,role,tier,is_verified,engagement_score,cely_balance,wallet_balance", { count: "exact" })
           .order("engagement_score", { ascending: false });
 
         const mems = (profiles || []) as Member[];
@@ -144,7 +144,7 @@ export default function CommunityDetailsPage() {
           supabase.from("sub_communities").select("*").eq("id", id).single(),
           supabase
             .from("profiles")
-            .select("id,full_name,username,role,tier,is_verified,engagement_score,cely_balance,naira_balance", { count: "exact" })
+            .select("id,full_name,username,role,tier,is_verified,engagement_score,cely_balance,wallet_balance", { count: "exact" })
             .eq("community_id", id)
             .order("engagement_score", { ascending: false }),
         ]);
@@ -225,7 +225,7 @@ export default function CommunityDetailsPage() {
   }
 
   const roleRanked  = [...members].sort((a, b) => (ROLE_RANK[b.role] || 0) - (ROLE_RANK[a.role] || 0));
-  const nairaRanked = [...members].sort((a, b) => (b.naira_balance || 0) - (a.naira_balance || 0));
+  const nairaRanked = [...members].sort((a, b) => (b.wallet_balance || 0) - (a.wallet_balance || 0));
   const rankedList  = activeTab === "role" ? roleRanked : nairaRanked;
 
   if (loading) {
@@ -576,7 +576,7 @@ export default function CommunityDetailsPage() {
                   </span>
                   {activeTab === "naira" && (
                     <span style={{ fontSize: 12, fontWeight: 700, color: "#22C55E" }}>
-                      ₦{(member.naira_balance || 0).toLocaleString()}
+                      ₦{(member.wallet_balance || 0).toLocaleString()}
                     </span>
                   )}
                 </div>
