@@ -693,7 +693,7 @@ export default function ProfilePage() {
                           <div key={req.text} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 0", borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
                             <div style={{ width: 16, height: 16, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9,
                               background: met ? "rgba(34,197,94,0.15)" : "rgba(255,255,255,0.04)",
-                              border: 1.5px solid {met ? "#22C55E55" : "rgba(255,255,255,0.12)"},
+                              border: `1.5px solid ${met ? "#22C55E55" : "rgba(255,255,255,0.12)"}`,
                               color: met ? "#22C55E" : "rgba(255,255,255,0.2)",
                             }}>
                               {met ? "✓" : ""}
