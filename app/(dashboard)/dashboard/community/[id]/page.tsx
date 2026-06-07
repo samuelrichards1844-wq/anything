@@ -37,7 +37,7 @@ type CommunityInfo = {
   address?: string;
   naira_pool?: number;
   cely_pool?: number;
-  rank?: number;
+  rank?: number | null;
   memberCount?: number;
   avatarColor?: string;
 };
@@ -98,17 +98,16 @@ export default function CommunityDetailsPage() {
     setLoading(true);
     try {
       if (id === "main") {
-        // Main Celeray community — aggregate from profiles
-        const { data: profiles } = await supabase
+        // Main Celeray community — all verified profiles
+        const { data: profiles, count } = await supabase
           .from("profiles")
-          .select("id,full_name,username,role,tier,is_verified,engagement_score,cely_balance,naira_balance")
-          .order("engagement_score", { ascending: false })
-          .limit(50);
+          .select("id,full_name,username,role,tier,is_verified,engagement_score,cely_balance,naira_balance", { count: "exact" })
+          .order("engagement_score", { ascending: false });
 
         const mems = (profiles || []) as Member[];
         setMembers(mems);
 
-        const celyPool = mems.reduce((s, m) => s + (m.cely_balance || 0), 0);
+        const celyPool  = mems.reduce((s, m) => s + (m.cely_balance  || 0), 0);
         const nairaPool = mems.reduce((s, m) => s + (m.naira_balance || 0), 0);
 
         setCommunity({
@@ -119,25 +118,25 @@ export default function CommunityDetailsPage() {
           naira_pool: nairaPool,
           cely_pool: celyPool,
           rank: 1,
-          memberCount: mems.length,
+          memberCount: count ?? mems.length,
           avatarColor: "#D4A820",
         });
       } else {
-        // Sub-community
-        const { data: comm } = await supabase
-          .from("sub_communities")
-          .select("*")
-          .eq("id", id)
-          .single();
+        // Sub-community — fetch meta + members filtered by community_id
+        const [commRes, memRes] = await Promise.all([
+          supabase.from("sub_communities").select("*").eq("id", id).single(),
+          supabase
+            .from("profiles")
+            .select("id,full_name,username,role,tier,is_verified,engagement_score,cely_balance,naira_balance", { count: "exact" })
+            .eq("community_id", id)
+            .order("engagement_score", { ascending: false }),
+        ]);
 
-        // Members: try community_members join, fallback to profiles
-        const { data: memData } = await supabase
-          .from("profiles")
-          .select("id,full_name,username,role,tier,is_verified,engagement_score,cely_balance,naira_balance")
-          .order("engagement_score", { ascending: false })
-          .limit(50);
+        const comm    = commRes.data;
+        const memData = (memRes.data || []) as Member[];
+        const memCount = memRes.count ?? memData.length;
 
-        setMembers((memData || []) as Member[]);
+        setMembers(memData);
 
         if (comm) {
           setCommunity({
@@ -148,15 +147,15 @@ export default function CommunityDetailsPage() {
             address: comm.address || comm.location || "Nigeria",
             naira_pool: comm.naira_pool || comm.pool_balance || 0,
             cely_pool: comm.cely_pool || 0,
-            rank: comm.rank || Math.floor(Math.random() * 20) + 2,
-            memberCount: comm.member_count || (memData?.length ?? 0),
-            avatarColor: "#1A8FBF",
+            rank: comm.rank ?? null,
+            memberCount: memCount,
+            avatarColor: comm.banner_color || "#1A8FBF",
           });
         } else {
           setCommunity({
             id, name: "Community", address: "Nigeria",
-            naira_pool: 0, cely_pool: 0, rank: 0,
-            memberCount: memData?.length ?? 0, avatarColor: "#8B5CF6",
+            naira_pool: 0, cely_pool: 0, rank: null,
+            memberCount: memCount, avatarColor: "#8B5CF6",
           });
         }
       }
@@ -207,7 +206,7 @@ export default function CommunityDetailsPage() {
           fontFamily: "DM Sans, sans-serif",
         }}
       >
-        <ArrowLeft size={15} strokeWidth={2} /> Back to Community
+        <ArrowLeft size={15} strokeWidth={2} />
       </button>
 
       {/* ── Profile header card ── */}
@@ -278,7 +277,7 @@ export default function CommunityDetailsPage() {
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
               }}
             >
-              🪙 Donate $CELY
+              Donate $CELY
             </button>
           </div>
         </div>

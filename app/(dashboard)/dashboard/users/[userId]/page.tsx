@@ -118,7 +118,7 @@ export default function UserProfilePage() {
         onClick={() => router.back()}
         style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: "none", color: "rgba(255,255,255,0.4)", cursor: "pointer", fontSize: 13, fontWeight: 600, marginBottom: 20, padding: 0 }}
       >
-        <ArrowLeft size={15} strokeWidth={2} /> Back
+        <ArrowLeft size={15} strokeWidth={2} />
       </button>
 
       <div style={{ animation: "fadein 0.3s ease" }}>

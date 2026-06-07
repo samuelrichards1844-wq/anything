@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Search, MessageCircle, X, Users } from "lucide-react";
+import { Search, MessageCircle, X, Users, LogOut } from "lucide-react";
 import ChatInputBar from "@/components/chat/ChatInputBar";
 
 type Profile = {
@@ -168,6 +168,7 @@ export default function CommunityPage() {
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [isMobile,     setIsMobile]       = useState(false);
   const [mobileShowChat, setMobileShowChat] = useState(false);
+  const [leavingComm,  setLeavingComm]    = useState(false);
   const [typingUsers, setTypingUsers]     = useState<string[]>([]);
   const bottomRef       = useRef<HTMLDivElement>(null);
   const inputRef        = useRef<HTMLTextAreaElement>(null);
@@ -288,6 +289,17 @@ export default function CommunityPage() {
     await typingChannelRef.current.track({ user_id: profile.id, user_name: profile.full_name, typing: false });
   }
 
+  async function leaveCommunity() {
+    if (!profile || leavingComm) return;
+    const confirmed = window.confirm("Leave this community? You can rejoin anytime from Find Communities.");
+    if (!confirmed) return;
+    setLeavingComm(true);
+    await supabase.from("profiles").update({ community_id: null }).eq("id", profile.id);
+    setProfile(p => p ? { ...p, community_id: undefined } : p);
+    setLeavingComm(false);
+    router.push("/dashboard/search?tab=communities");
+  }
+
   // Community search
   useEffect(() => {
     if (!commSearch.trim()) { setCommResults([]); return; }
@@ -377,9 +389,21 @@ export default function CommunityPage() {
             </span>
             <span style={{ fontSize: 11, color: "rgba(255,255,255,0.3)", flexShrink: 0 }}>›</span>
           </button>
-          <button onClick={() => setShowMembers(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.45)", padding: 4, display: "flex", alignItems: "center", flexShrink: 0 }}>
-            <Users size={15} />
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: 2, flexShrink: 0 }}>
+            <button onClick={() => setShowMembers(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.45)", padding: 4, display: "flex", alignItems: "center" }}>
+              <Users size={15} />
+            </button>
+            <button
+              onClick={leaveCommunity}
+              disabled={leavingComm}
+              title="Leave community"
+              style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(239,68,68,0.55)", padding: 4, display: "flex", alignItems: "center" }}
+              onMouseOver={e => (e.currentTarget.style.color = "#EF4444")}
+              onMouseOut={e => (e.currentTarget.style.color = "rgba(239,68,68,0.55)")}
+            >
+              <LogOut size={14} />
+            </button>
+          </div>
         </div>
 
         {/* Community search */}
@@ -535,9 +559,9 @@ export default function CommunityPage() {
             {isMobile && (
               <button
                 onClick={() => setMobileShowChat(false)}
-                style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.7)", padding: "4px 8px 4px 0", display: "flex", alignItems: "center", gap: 4, fontSize: 13, fontWeight: 600, fontFamily: "DM Sans, sans-serif" }}
+                style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.7)", padding: "4px 8px 4px 0", display: "flex", alignItems: "center", fontSize: 20 }}
               >
-                ← Back
+                ←
               </button>
             )}
             <span style={{ fontSize: 18 }}>{activeChannelObj?.icon}</span>

@@ -172,7 +172,7 @@ export default function BirthdayDetailPage() {
         onClick={() => router.back()}
         style={{ display:"flex", alignItems:"center", gap:6, background:"none", border:"none", color:"rgba(255,255,255,0.4)", cursor:"pointer", fontSize:13, fontWeight:600, marginBottom:24, padding:0 }}
       >
-        <ArrowLeft size={16} strokeWidth={2} /> Back to birthdays
+        <ArrowLeft size={16} strokeWidth={2} />
       </button>
 
       {/* Birthday banner */}

@@ -163,7 +163,7 @@ export default function ContributePage() {
         fontSize: 13, color: "rgba(255,255,255,0.45)", textDecoration: "none",
         marginBottom: 20, fontWeight: 600,
       }}>
-        <ArrowLeft size={14} /> Back to Birthdays
+        <ArrowLeft size={14} />
       </Link>
 
       {/* Recipient card */}

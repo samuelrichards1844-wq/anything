@@ -810,14 +810,31 @@ function ChatContent() {
     load();
   }, []);
 
-  // Load messages when active user changes
+  // Load messages when active user changes — also marks unread as read
   useEffect(() => {
     if (!activeUser || !me) return;
+
+    // Clear unread badge immediately in UI
+    setConvos(prev => prev.map(c =>
+      c.user.id === activeUser.id ? { ...c, unreadCount: 0 } : c
+    ));
+
     if (activeUser.id.startsWith("demo")) {
-      setMessages(DEMO_DMS[activeUser.id] || []);
+      // Mark demo messages as read in local state
+      setMessages((DEMO_DMS[activeUser.id] || []).map(m => ({ ...m, is_read: true })));
       setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 80);
       return;
     }
+
+    // Mark all unread messages from this user as read in DB
+    supabase
+      .from("direct_messages")
+      .update({ is_read: true })
+      .eq("sender_id", activeUser.id)
+      .eq("receiver_id", me.id)
+      .eq("is_read", false)
+      .then(() => null);
+
     supabase
       .from("direct_messages")
       .select("*")
@@ -830,7 +847,7 @@ function ChatContent() {
         if (data) setMessages(data as DM[]);
         setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 80);
       });
-  }, [activeUser]);
+  }, [activeUser?.id]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -1067,9 +1084,9 @@ function ChatContent() {
                 {isMobile ? (
                   <button
                     onClick={() => setActiveUser(null)}
-                    style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.7)", padding: "4px 8px 4px 0", display: "flex", alignItems: "center", gap: 4, fontSize: 13, fontWeight: 600, fontFamily: "DM Sans, sans-serif" }}
+                    style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.7)", padding: "4px 8px 4px 0", display: "flex", alignItems: "center", fontSize: 20 }}
                   >
-                    ← Back
+                    ←
                   </button>
                 ) : !sidebarOpen && (
                   <button onClick={() => setSidebarOpen(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.4)", padding: "4px 6px 4px 0", display: "flex", alignItems: "center", fontSize: 18 }}>☰</button>
