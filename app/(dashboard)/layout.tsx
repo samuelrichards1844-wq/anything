@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -77,7 +77,7 @@ const ROLE_COLORS: Record<string, string> = {
   contributor: "#1A8FBF",
   reliable:    "#22C55E",
   champion:    "#D4A820",
-  legend:      "#8B5CF6",
+  odogwu:      "#8B5CF6",
 };
 
 type NotificationItem = {
@@ -667,10 +667,7 @@ async function markOneRead(id: string) {
             {/* Notification bell */}
 <div ref={notifRef} style={{ position: "relative" }}>
   <button
-    onClick={() => {
-      setNotifOpen(o => !o);
-      if (!notifOpen) loadNotifications();
-    }}
+    onClick={() => router.push("/dashboard/notifications")}
     style={{
       position: "relative",
       background: "var(--input-bg, rgba(255,255,255,0.06))",

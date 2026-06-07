@@ -29,7 +29,7 @@ const TIER_COLORS: Record<string, string> = {
 };
 const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
-  reliable: "#22C55E", champion: "#D4A820", legend: "#8B5CF6",
+  reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
 };
 
 function fmt(n: number) {
@@ -64,7 +64,7 @@ export default function AdminOverview() {
       const weekAgo  = new Date(today.getTime() - 7 * 86400000);
 
       const tierBreakdown: Record<string, number> = { starter: 0, standard: 0, premium: 0, elite: 0 };
-      const roleBreakdown: Record<string, number> = { newcomer: 0, contributor: 0, reliable: 0, champion: 0, legend: 0 };
+      const roleBreakdown: Record<string, number> = { newcomer: 0, contributor: 0, reliable: 0, champion: 0, odogwu: 0 };
 
       let totalCely = 0;
       let totalWallet = 0;

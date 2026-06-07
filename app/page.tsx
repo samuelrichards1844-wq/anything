@@ -48,7 +48,7 @@ const ROLES = [
   { name:"Contributor", mult:"×1.05", color:"#1A8FBF", months:"3 months",  desc:"Full chat, gift visibility, task unlock" },
   { name:"Reliable",    mult:"×1.10", color:"#22C55E", months:"6 months",  desc:"Reputation badge, $CELY bonus allocation" },
   { name:"Champion",    mult:"×1.20", color:"#D4A820", months:"12 months", desc:"Featured profile, cross-tier gifting" },
-  { name:"Legend",      mult:"×1.40", color:"#8B5CF6", months:"24 months", desc:"Moderator, governance ×2 vote weight" },
+  { name:"odogwu",      mult:"×1.40", color:"#8B5CF6", months:"24 months", desc:"Moderator, governance ×2 vote weight" },
 ];
 
 const ROADMAP = [
@@ -288,7 +288,7 @@ export default function LandingPage() {
               {
                 n:"03", title:"Build reputation all year",
                 body:"Every on-time contribution, quality chat message, completed task, and voluntary gift earns you Engagement Score, Account Health Score, and $CELY. Your scores determine your role — and your role determines your payout multiplier.",
-                detail:"Legends earn 1.4× their base payout. Active members consistently earn more than they contributed.",
+                detail:"ODOGWU earn 1.4× their base payout. Active members consistently earn more than they contributed.",
                 Icon: TrendingUp, iconColor:"#1A8FBF",
               },
               {
@@ -412,7 +412,7 @@ export default function LandingPage() {
             {[
               { Icon:Building2,     iconColor:"#1A8FBF", title:"Reputation Staking",  body:"Stake $CELY to increase your birthday payout multiplier. More tokens held longer = higher multiplier. Creates sustained lock-up demand from within the product." },
               { Icon:Gift,          iconColor:"#D4A820", title:"Voluntary Gifting",    body:"Send birthday gifts denominated in $CELY instead of NGN. 2% of all $CELY gifted is permanently burned — deflationary pressure with every transaction." },
-              { Icon:Vote,          iconColor:"#8B5CF6", title:"DAO Governance",       body:"$CELY holders vote on platform proposals — tier structures, rule changes, brand sponsorships. Legends receive ×2 vote weight. Governance is binding." },
+              { Icon:Vote,          iconColor:"#8B5CF6", title:"DAO Governance",       body:"$CELY holders vote on platform proposals — tier structures, rule changes, brand sponsorships. ODOGWU receive ×2 vote weight. Governance is binding." },
               { Icon:Star,          iconColor:"#F97316", title:"Pro Subscription",     body:"Pay for Celeray Pro in $CELY at a 20% discount vs. NGN price. 50% of subscription $CELY is burned; 50% returns to DAO treasury." },
               { Icon:Users,         iconColor:"#22C55E", title:"Community Creation",   body:"Stake $CELY to create a user-generated sub-community. Staked tokens burn on dissolution — deflationary mechanic tied to platform health." },
               { Icon:BarChart3,     iconColor:"#EF4444", title:"Testnet Allocation",   body:"30% of total supply (300M $CELY) is reserved entirely for community and testnet rewards. The people who build the culture own the most of it." },

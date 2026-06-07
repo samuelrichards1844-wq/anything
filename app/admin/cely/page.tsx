@@ -38,7 +38,7 @@ export default function AdminCely() {
 
   const ROLE_COLORS: Record<string, string> = {
     newcomer: "#888888", contributor: "#1A8FBF",
-    reliable: "#22C55E", champion: "#D4A820", legend: "#8B5CF6",
+    reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
   };
   const TIER_COLORS: Record<string, string> = {
     starter: "#1A8FBF", standard: "#D4A820", premium: "#8B5CF6", elite: "#EF4444",

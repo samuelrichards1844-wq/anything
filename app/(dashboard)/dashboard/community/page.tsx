@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Search, MessageCircle, X, Users, LogOut } from "lucide-react";
+import { Search, MessageCircle, X, Users } from "lucide-react";
 import ChatInputBar from "@/components/chat/ChatInputBar";
 
 type Profile = {
@@ -41,11 +41,11 @@ type Member = {
 
 const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
-  reliable: "#22C55E", champion: "#D4A820", legend: "#8B5CF6",
+  reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
 };
 const ROLE_ICONS: Record<string, string> = {
   newcomer: "🏷️", contributor: "⚡",
-  reliable: "🛡️", champion: "🏆", legend: "👑",
+  reliable: "🛡️", champion: "🏆", odogwu: "👑",
 };
 const TIER_COLORS: Record<string, string> = {
   starter: "#1A8FBF", standard: "#D4A820", premium: "#8B5CF6", elite: "#EF4444",
@@ -93,15 +93,15 @@ const CHANNELS = [
 // Seeded demo messages per channel
 const SEED_MESSAGES: Record<string, Message[]> = {
   announcements: [
-    { id: "a1", channel: "announcements", user_id: "system", author_name: "Celeray Team", author_role: "legend", author_tier: "elite", content: "🎉 Welcome to the Celeray testnet! You are among the first 500 founding members. Your Early Adopter badge is pending identity verification. Complete your profile to unlock the 1.5× $CELY multiplier.", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 48).toISOString() },
-    { id: "a2", channel: "announcements", user_id: "system", author_name: "Celeray Team", author_role: "legend", author_tier: "elite", content: "📅 Testnet Phase A is now live. Simulated birthday cycles begin this week. Every on-time contribution earns you 100 $CELY. Check the #roadmap channel for the full timeline to TGE.", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 24).toISOString() },
-    { id: "a3", channel: "announcements", user_id: "system", author_name: "Celeray Team", author_role: "legend", author_tier: "elite", content: "🔒 Smart contract development is underway. Security audit by Halborn is scheduled before TGE. Full audit report will be published publicly. $CELY minting on Solana mainnet targets Q2 2026.", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 2).toISOString() },
+    { id: "a1", channel: "announcements", user_id: "system", author_name: "Celeray Team", author_role: "odogwu", author_tier: "elite", content: "🎉 Welcome to the Celeray testnet! You are among the first 500 founding members. Your Early Adopter badge is pending identity verification. Complete your profile to unlock the 1.5× $CELY multiplier.", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 48).toISOString() },
+    { id: "a2", channel: "announcements", user_id: "system", author_name: "Celeray Team", author_role: "odogwu", author_tier: "elite", content: "📅 Testnet Phase A is now live. Simulated birthday cycles begin this week. Every on-time contribution earns you 100 $CELY. Check the #roadmap channel for the full timeline to TGE.", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 24).toISOString() },
+    { id: "a3", channel: "announcements", user_id: "system", author_name: "Celeray Team", author_role: "odogwu", author_tier: "elite", content: "🔒 Smart contract development is underway. Security audit by Halborn is scheduled before TGE. Full audit report will be published publicly. $CELY minting on Solana mainnet targets Q2 2026.", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 2).toISOString() },
   ],
   rules: [
-    { id: "r1", channel: "rules", user_id: "system", author_name: "Celeray Team", author_role: "legend", author_tier: "elite", content: "📋 COMMUNITY RULES\n\n1. No payment solicitation outside the platform\n2. No harassment, hate speech, or discrimination\n3. No spam — max 10 messages per hour in #general\n4. No promotion of external investment schemes\n5. Respect all community members regardless of tier\n6. Quality messages only — mods flag relevant contributions for Engagement Score\n7. Disputes must be raised in #disputes — not in public channels\n8. Moderators (Legend role) have final say on all conduct matters", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 72).toISOString() },
+    { id: "r1", channel: "rules", user_id: "system", author_name: "Celeray Team", author_role: "odogwu", author_tier: "elite", content: "📋 COMMUNITY RULES\n\n1. No payment solicitation outside the platform\n2. No harassment, hate speech, or discrimination\n3. No spam — max 10 messages per hour in #general\n4. No promotion of external investment schemes\n5. Respect all community members regardless of tier\n6. Quality messages only — mods flag relevant contributions for Engagement Score\n7. Disputes must be raised in #disputes — not in public channels\n8. Moderators (Legend role) have final say on all conduct matters", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 72).toISOString() },
   ],
   roadmap: [
-    { id: "rm1", channel: "roadmap", user_id: "system", author_name: "Celeray Team", author_role: "legend", author_tier: "elite", content: "🗺️ CELERAY ROADMAP\n\nQ2 2025 — Legal & Seed: Entity incorporation, SAFT round ($1M target), CBN advisory\nQ3 2025 — Foundation: Wallet, tier system, admin dashboard, payment rails\nQ4 2025 — Testnet A: 500 founding members, $CELY ledger, simulated birthday cycles ← YOU ARE HERE\nQ1-Q2 2026 — Testnet B: Public testnet (5,000 Early Adopter cap), leaderboard live\nQ2 2026 — TGE: $CELY minted on Solana, Raydium listing, Yellow Card / Luno\nQ3 2026 — Mainnet: First real birthday payouts (July 2026) 🎂", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 36).toISOString() },
+    { id: "rm1", channel: "roadmap", user_id: "system", author_name: "Celeray Team", author_role: "odogwu", author_tier: "elite", content: "🗺️ CELERAY ROADMAP\n\nQ2 2025 — Legal & Seed: Entity incorporation, SAFT round ($1M target), CBN advisory\nQ3 2025 — Foundation: Wallet, tier system, admin dashboard, payment rails\nQ4 2025 — Testnet A: 500 founding members, $CELY ledger, simulated birthday cycles ← YOU ARE HERE\nQ1-Q2 2026 — Testnet B: Public testnet (5,000 Early Adopter cap), leaderboard live\nQ2 2026 — TGE: $CELY minted on Solana, Raydium listing, Yellow Card / Luno\nQ3 2026 — Mainnet: First real birthday payouts (July 2026) 🎂", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 36).toISOString() },
   ],
   general: [
     { id: "g1", channel: "general", user_id: "u1", author_name: "Adaeze Okonkwo", author_role: "contributor", author_tier: "standard", content: "Just joined yesterday and already loving the concept. The birthday payout formula makes so much sense — been doing manual ajo collections for years and this is exactly what was missing 🙌", cely_earned: 25, created_at: new Date(Date.now() - 3600000 * 5).toISOString() },
@@ -119,7 +119,7 @@ const SEED_MESSAGES: Record<string, Message[]> = {
     { id: "i2", channel: "introductions", user_id: "u5", author_name: "Tolu Adeyemi", author_role: "newcomer", author_tier: "standard", content: "Lagos checking in! Software engineer, been in the crypto space since 2019. What got me excited here is that the token has actual utility built into the product — not just a fundraising wrapper. Joined Standard tier. Let's build this thing 🚀", cely_earned: 25, created_at: new Date(Date.now() - 3600000 * 4).toISOString() },
   ],
   "help-desk": [
-    { id: "h1", channel: "help-desk", user_id: "system", author_name: "Celeray Team", author_role: "legend", author_tier: "elite", content: "👋 Welcome to the Help Desk. Mods and the core team monitor this channel actively. For wallet issues use #wallet-issues. For formal disputes use #disputes. For everything else — ask here and we'll respond within 2 hours during business hours (WAT).", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 24).toISOString() },
+    { id: "h1", channel: "help-desk", user_id: "system", author_name: "Celeray Team", author_role: "odogwu", author_tier: "elite", content: "👋 Welcome to the Help Desk. Mods and the core team monitor this channel actively. For wallet issues use #wallet-issues. For formal disputes use #disputes. For everything else — ask here and we'll respond within 2 hours during business hours (WAT).", cely_earned: 0, created_at: new Date(Date.now() - 3600000 * 24).toISOString() },
   ],
 };
 
@@ -315,14 +315,14 @@ export default function CommunityPage() {
   }, [commSearch]);
 
   // Group members by role
-  const legends      = members.filter(m => m.role === "legend");
+  const ODOGWU      = members.filter(m => m.role === "odogwu");
   const champions    = members.filter(m => m.role === "champion");
   const reliables    = members.filter(m => m.role === "reliable");
   const contributors = members.filter(m => m.role === "contributor");
   const newcomers    = members.filter(m => m.role === "newcomer");
 
   const memberGroups = [
-    { label: `LEGENDS — ${legends.length}`,          members: legends },
+    { label: `ODOGWU — ${ODOGWU.length}`,          members: ODOGWU },
     { label: `CHAMPIONS — ${champions.length}`,      members: champions },
     { label: `RELIABLE — ${reliables.length}`,       members: reliables },
     { label: `CONTRIBUTORS — ${contributors.length}`,members: contributors },
@@ -392,16 +392,6 @@ export default function CommunityPage() {
           <div style={{ display: "flex", alignItems: "center", gap: 2, flexShrink: 0 }}>
             <button onClick={() => setShowMembers(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.45)", padding: 4, display: "flex", alignItems: "center" }}>
               <Users size={15} />
-            </button>
-            <button
-              onClick={leaveCommunity}
-              disabled={leavingComm}
-              title="Leave community"
-              style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(239,68,68,0.55)", padding: 4, display: "flex", alignItems: "center" }}
-              onMouseOver={e => (e.currentTarget.style.color = "#EF4444")}
-              onMouseOut={e => (e.currentTarget.style.color = "rgba(239,68,68,0.55)")}
-            >
-              <LogOut size={14} />
             </button>
           </div>
         </div>

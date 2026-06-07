@@ -43,7 +43,7 @@ type Wish = {
 };
 
 const ROLE_COLORS: Record<string, string> = {
-  newcomer:"#888", contributor:"#1A8FBF", reliable:"#22C55E", champion:"#D4A820", legend:"#8B5CF6",
+  newcomer:"#888", contributor:"#1A8FBF", reliable:"#22C55E", champion:"#D4A820", odogwu:"#8B5CF6",
 };
 const LABEL_COLORS: Record<string, string> = {
   Low:"#888", Fair:"#1A8FBF", Good:"#22C55E",

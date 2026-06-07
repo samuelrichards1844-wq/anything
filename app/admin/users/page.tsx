@@ -16,7 +16,7 @@ type User = {
   cely_balance:         number;
   wallet_balance:       number;
   wallet_address?:      string;
-  account_health_score: number;
+  account_health: number;
   engagement_score:     number;
   is_verified:          boolean;
   is_admin:             boolean;
@@ -39,9 +39,9 @@ const TIER_COLORS: Record<string, string> = {
 };
 const ROLE_COLORS: Record<string, string> = {
   newcomer:"#888", contributor:"#1A8FBF",
-  reliable:"#22C55E", champion:"#D4A820", legend:"#8B5CF6",
+  reliable:"#22C55E", champion:"#D4A820", odogwu:"#8B5CF6",
 };
-const ROLES = ["newcomer","contributor","reliable","champion","legend"];
+const ROLES = ["newcomer","contributor","reliable","champion","odogwu"];
 
 function fmt(n: number) { return n.toLocaleString("en-NG"); }
 function timeAgo(d: string) {
@@ -345,7 +345,7 @@ export default function AdminUsers() {
               { label: "Wallet",       val: `₦${fmt(selected.wallet_balance || 0)}` },
               { label: "Wallet addr",  val: selected.wallet_address ? selected.wallet_address.slice(0,14) + "…" : "Not generated" },
               { label: "$CELY",        val: fmt(selected.cely_balance || 0) },
-              { label: "AHS",          val: `${selected.account_health_score || 0}/100` },
+              { label: "AHS",          val: `${selected.account_health || 0}/100` },
               { label: "Community",    val: selected.community_id ? "Assigned ✓" : "None" },
               { label: "Verified",     val: selected.is_verified ? "Yes ✅" : "No ❌" },
               { label: "Joined",       val: new Date(selected.created_at).toLocaleDateString("en-NG") },

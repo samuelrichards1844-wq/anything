@@ -27,7 +27,7 @@ type UserRow = {
   full_name:            string;
   tier:                 string;
   role:                 string;
-  account_health_score: number;
+  account_health: number;
   wallet_balance:       number;
   is_verified:          boolean;
   date_of_birth?:       string;
@@ -92,7 +92,7 @@ export default function AdminCommunities() {
       .select(`
         profiles (
           id, full_name, tier, role,
-          account_health_score, wallet_balance,
+          account_health, wallet_balance,
           is_verified, date_of_birth
         )
       `)

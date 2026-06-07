@@ -19,7 +19,6 @@ type Profile = {
   role: string;
   cely_balance: number;
   wallet_balance: number;
-  account_health_score: number;
   account_health: number;
   engagement_score: number;
   is_verified: boolean;
@@ -30,15 +29,15 @@ type Profile = {
 
 const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
-  reliable: "#22C55E", champion: "#D4A820", legend: "#8B5CF6",
+  reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
 };
 const ROLE_ICONS: Record<string, string> = {
   newcomer: "🏷️", contributor: "⚡",
-  reliable: "🛡️", champion: "🏆", legend: "👑",
+  reliable: "🛡️", champion: "🏆", odogwu: "👑",
 };
 const ROLE_MULT: Record<string, string> = {
   newcomer: "×1.00", contributor: "×1.05",
-  reliable: "×1.10", champion: "×1.20", legend: "×1.40", odogwu: "×1.40",
+  reliable: "×1.10", champion: "×1.20", odogwu: "×1.40", odogwu: "×1.40",
 };
 const TIER_COLORS: Record<string, string> = {
   starter: "#1A8FBF", standard: "#D4A820", premium: "#8B5CF6", elite: "#EF4444",
@@ -217,7 +216,7 @@ export default function ProfilePage() {
     await supabase.from("profiles").update({
       is_verified:          true,
       cely_balance:         (profile.cely_balance || 0) + 800,
-      account_health_score: Math.min((profile.account_health_score || 0) + 20, 100),
+      account_health: Math.min((profile.account_health ?? 60) + 20, 100),
     }).eq("id", profile.id);
 
     // Trigger community assignment and schedule generation
@@ -258,8 +257,7 @@ export default function ProfilePage() {
   const daysLeft    = daysUntilBirthday(profile.date_of_birth);
   const role        = profile.role || "newcomer";
   const tier        = profile.tier || "standard";
-  const ahs         = profile.account_health_score || 0;
-  const newHealth   = profile.account_health ?? 60;
+  const ahs         = profile.account_health ?? 60;
   const es          = profile.engagement_score || 0;
   const memberSince = fmt(profile.created_at);
 
@@ -459,21 +457,21 @@ export default function ProfilePage() {
           <BirthdayProgressBar
             userId={profile.id}
             userName={profile.full_name}
-            userHealth={newHealth}
+            userHealth={ahs}
           />
         )}
 
         {/* New health score widget alongside the grid */}
-        {newHealth !== 60 && (
+        {ahs !== 60 && (
           <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "20px", display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
-            <HealthScoreWidget score={newHealth} size={110} />
+            <HealthScoreWidget score={ahs} size={110} />
             <div>
               <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>Account Health (New System)</div>
               <div style={{ fontSize: 13, color: "rgba(255,255,255,0.55)", lineHeight: 1.8, maxWidth: 340 }}>
                 Your health score determines contribution window timing, role upgrades, and community standing.
                 Starts at 60 and changes based on contribution behaviour.
               </div>
-              {newHealth >= 95 && (
+              {ahs >= 95 && (
                 <div style={{ marginTop: 10, fontSize: 12, color: "#F0C93A", fontWeight: 700 }}>
                   ✨ Your window opens 5 days early and you appear at the top of the birthday channel!
                 </div>
@@ -544,7 +542,7 @@ export default function ProfilePage() {
               { role: "champion",    label: "Champion",    mult: "×1.20", req: "12 months + 10 tasks",color: "#D4A820" },
               { role: "odogwu",      label: "Odogwu",      mult: "×1.40", req: "Champion 12m, AH >90, zero misses", color: "#8B5CF6" },
             ].map((r) => {
-              const roles = ["newcomer","contributor","reliable","champion","odogwu","legend"];
+              const roles = ["newcomer","contributor","reliable","champion","odogwu","odogwu"];
               const current = roles.indexOf(profile.role);
               const thisIdx = roles.indexOf(r.role);
               const isDone    = thisIdx < current;

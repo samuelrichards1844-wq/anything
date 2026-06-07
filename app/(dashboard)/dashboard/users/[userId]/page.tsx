@@ -1,37 +1,41 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useState, useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
-  ArrowLeft, MessageCircle, UserCheck, Cake,
-  Coins, Activity, Heart, Gift,
+  Search, UserPlus, UserCheck, MessageSquare,
+  Shield, Star, Gem, Crown, Cake, Users,
+  CheckCircle, TrendingUp,
+  Loader,
 } from "lucide-react";
+import Link from "next/link";
+
+type UserResult = {
+  id: string;
+  full_name: string;
+  username?: string;
+  email: string;
+  role: string;
+  tier: string;
+  cely_balance: number;
+  account_health: number;
+  engagement_score: number;
+  is_verified: boolean;
+  bio?: string;
+  date_of_birth?: string;
+  followers_count: number;
+  following_count: number;
+};
 
 const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
-  reliable: "#22C55E", champion: "#D4A820", legend: "#8B5CF6",
-};
-const ROLE_ICONS: Record<string, string> = {
-  newcomer: "🏷️", contributor: "⚡", reliable: "🛡️", champion: "🏆", legend: "👑",
-};
-const ROLE_MULT: Record<string, string> = {
-  newcomer: "×1.00", contributor: "×1.05",
-  reliable: "×1.10", champion: "×1.20", legend: "×1.40",
+  reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
 };
 const TIER_COLORS: Record<string, string> = {
   starter: "#1A8FBF", standard: "#D4A820", premium: "#8B5CF6", elite: "#EF4444",
 };
-const TIER_EMOJIS: Record<string, string> = {
-  starter: "🌱", standard: "⭐", premium: "💎", elite: "👑",
-};
-
-const DEMO_USERS: Record<string, any> = {
-  "demo-1": { id: "demo-1", full_name: "Kingsley Eze", username: "kingsley_e", role: "champion", tier: "elite", cely_balance: 42800, account_health_score: 94, engagement_score: 87, is_verified: true, bio: "Crypto investor and community builder. Web3 since 2019. 👑", date_of_birth: "1993-11-14", followers_count: 312, following_count: 89 },
-  "demo-2": { id: "demo-2", full_name: "Emeka Nwosu", username: "emeka_n", role: "reliable", tier: "premium", cely_balance: 28400, account_health_score: 88, engagement_score: 72, is_verified: true, bio: "Software engineer at a Lagos fintech. Dad. Lover of fried plantain 🌍", date_of_birth: "1990-06-22", followers_count: 204, following_count: 61 },
-  "demo-3": { id: "demo-3", full_name: "Adaeze Okonkwo", username: "adaeze_o", role: "contributor", tier: "standard", cely_balance: 15600, account_health_score: 81, engagement_score: 55, is_verified: true, bio: "HR professional. Abuja. Told my whole office about Celeray 😂", date_of_birth: "1996-03-08", followers_count: 176, following_count: 143 },
-  "demo-4": { id: "demo-4", full_name: "Fatima Bello", username: "fatima_b", role: "newcomer", tier: "starter", cely_balance: 5200, account_health_score: 72, engagement_score: 22, is_verified: false, bio: "Student at UniAbuja. Starting small but building up 🌱", date_of_birth: "2001-09-30", followers_count: 43, following_count: 112 },
-  "demo-5": { id: "demo-5", full_name: "Tolu Adeyemi", username: "tolu_a", role: "newcomer", tier: "standard", cely_balance: 7100, account_health_score: 78, engagement_score: 35, is_verified: true, bio: "Full-stack dev. Lagos. I audit tokenomics for fun 🚀", date_of_birth: "1995-07-04", followers_count: 98, following_count: 77 },
+const TIER_ICONS: Record<string, React.ElementType> = {
+  starter: Star, standard: Star, premium: Gem, elite: Crown,
 };
 
 function daysUntil(dob?: string): number | null {
@@ -43,205 +47,707 @@ function daysUntil(dob?: string): number | null {
   return Math.ceil((next.getTime() - today.getTime()) / 86400000);
 }
 
-export default function UserProfilePage() {
-  const { userId } = useParams<{ userId: string }>();
-  const router     = useRouter();
-  const supabase   = createClient();
-
-  const [user,      setUser]      = useState<any | null>(null);
-  const [me,        setMe]        = useState<any | null>(null);
-  const [following, setFollowing] = useState(false);
-  const [loading,   setLoading]   = useState(true);
-
-  useEffect(() => {
-    async function load() {
-      const { data: { user: authUser } } = await supabase.auth.getUser();
-      if (authUser) {
-        const { data: myProf } = await supabase.from("profiles").select("id,role").eq("id", authUser.id).single();
-        if (myProf) setMe(myProf);
-      }
-
-      if (userId.startsWith("demo-")) {
-        setUser(DEMO_USERS[userId] || null);
-        setLoading(false);
-        return;
-      }
-
-      const { data: prof } = await supabase.from("profiles").select("*").eq("id", userId).single();
-      if (prof) {
-        setUser(prof);
-        if (authUser) {
-          const { data: f } = await supabase.from("follows").select("id")
-            .eq("follower_id", authUser.id).eq("following_id", userId).maybeSingle();
-          setFollowing(!!f);
-        }
-      }
-      setLoading(false);
-    }
-    load();
-  }, [userId]);
-
-  async function toggleFollow() {
-    if (!me || userId.startsWith("demo-")) { setFollowing(f => !f); return; }
-    if (following) {
-      await supabase.from("follows").delete().eq("follower_id", me.id).eq("following_id", userId);
-    } else {
-      await supabase.from("follows").insert({ follower_id: me.id, following_id: userId });
-    }
-    setFollowing(f => !f);
-  }
-
-  if (loading) return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 14 }}>
-      <div style={{ width: 48, height: 48, borderRadius: "50%", background: "rgba(212,168,32,0.12)", border: "2px solid rgba(212,168,32,0.2)" }} />
-      <div style={{ color: "rgba(255,255,255,0.35)", fontSize: 13 }}>Loading profile…</div>
-    </div>
-  );
-
-  if (!user) return (
-    <div style={{ textAlign: "center", padding: "80px 20px", color: "rgba(255,255,255,0.4)", fontSize: 14 }}>
-      User not found.
-    </div>
-  );
+function UserCard({
+  user, currentUserId, onFollowChange,
+}: {
+  user: UserResult;
+  currentUserId: string;
+  onFollowChange: (userId: string, following: boolean) => void;
+}) {
+  const supabase = createClient();
+  
+  const [following,  setFollowing]  = useState(false);
+  const [fLoading,   setFLoading]   = useState(false);
+  const [checked,    setChecked]    = useState(false);
 
   const roleColor = ROLE_COLORS[user.role] || "#888";
   const tierColor = TIER_COLORS[user.tier] || "#D4A820";
-  const days = daysUntil(user.date_of_birth);
-  const isOwn = me?.id === userId;
+  const days      = daysUntil(user.date_of_birth);
+  const [activeSection, setActiveSection] = useState<"people"|"communities">("people");
+
+
+
+
+  useEffect(() => {
+    async function checkFollow() {
+      const { data } = await supabase
+        .from("follows")
+        .select("id")
+        .eq("follower_id", currentUserId)
+        .eq("following_id", user.id)
+        .maybeSingle();
+      setFollowing(!!data);
+      setChecked(true);
+    }
+    if (currentUserId !== user.id) checkFollow();
+  }, [user.id, currentUserId]);
+
+  async function toggleFollow() {
+    if (!checked || fLoading || currentUserId === user.id) return;
+    setFLoading(true);
+
+    if (following) {
+      await supabase.from("follows")
+        .delete()
+        .eq("follower_id", currentUserId)
+        .eq("following_id", user.id);
+
+      // Decrement counts
+      await supabase.from("profiles").update({
+        followers_count: Math.max((user.followers_count || 1) - 1, 0),
+      }).eq("id", user.id);
+
+      try {
+        await supabase.rpc("decrement_following", { user_id: currentUserId });
+      } catch {}
+
+      setFollowing(false);
+      onFollowChange(user.id, false);
+    } else {
+      await supabase.from("follows").insert({
+        follower_id: currentUserId,
+        following_id: user.id,
+      });
+
+      await supabase.from("profiles").update({
+        followers_count: (user.followers_count || 0) + 1,
+      }).eq("id", user.id);
+
+      setFollowing(true);
+      onFollowChange(user.id, true);
+    }
+    setFLoading(false);
+  }
 
   return (
-    <div style={{ color: "white", maxWidth: 580, margin: "0 auto" }}>
-      <style>{`@keyframes fadein { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }`}</style>
+    <div style={{
+      background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)",
+      borderRadius: 16, padding: "20px", transition: "all 0.2s",
+    }}
+      onMouseOver={e => e.currentTarget.style.borderColor = "rgba(212,168,32,0.2)"}
+      onMouseOut={e => e.currentTarget.style.borderColor = "rgba(255,255,255,0.07)"}
+    >
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 14, marginBottom: 14 }}>
+        {/* Avatar */}
+        <div style={{
+          width: 52, height: 52, borderRadius: "50%", flexShrink: 0,
+          background: `linear-gradient(135deg,${roleColor},${roleColor}66)`,
+          display: "flex", alignItems: "center", justifyContent: "center",
+          fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "white",
+          border: `2px solid ${roleColor}44`, position: "relative",
+        }}>
+          {user.full_name?.[0]?.toUpperCase()}
+          {user.is_verified && (
+            <div style={{ position: "absolute", bottom: -1, right: -1, width: 18, height: 18, borderRadius: "50%", background: "#D4A820", border: "2px solid #050D18", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, color: "#050D18", fontWeight: 800 }}>✓</div>
+          )}
+        </div>
 
-      {/* Back */}
-      <button
-        onClick={() => router.back()}
-        style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: "none", color: "rgba(255,255,255,0.4)", cursor: "pointer", fontSize: 13, fontWeight: 600, marginBottom: 20, padding: 0 }}
-      >
-        <ArrowLeft size={15} strokeWidth={2} />
-      </button>
-
-      <div style={{ animation: "fadein 0.3s ease" }}>
-
-        {/* Banner + avatar */}
-        <div style={{ height: 110, borderRadius: "16px 16px 0 0", background: `linear-gradient(135deg, ${roleColor}33, ${tierColor}22, #050D18)`, position: "relative" }} />
-
-        <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderTop: "none", borderRadius: "0 0 16px 16px", padding: "0 24px 28px" }}>
-          {/* Avatar row */}
-          <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginTop: -52, marginBottom: 18 }}>
-            <div style={{ position: "relative" }}>
-              <div style={{ width: 96, height: 96, borderRadius: "50%", background: `linear-gradient(135deg, ${roleColor}, ${roleColor}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 38, color: "white", border: "4px solid #050D18", boxShadow: `0 0 28px ${roleColor}33` }}>
-                {user.full_name?.[0]?.toUpperCase()}
-              </div>
-              {user.is_verified && (
-                <div style={{ position: "absolute", bottom: 4, right: 4, width: 24, height: 24, borderRadius: "50%", background: "#D4A820", border: "2px solid #050D18", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, color: "#050D18", fontWeight: 800 }}>✓</div>
-              )}
-            </div>
-
-            {!isOwn && (
-              <div style={{ display: "flex", gap: 8, paddingBottom: 8 }}>
-                <button
-                  onClick={() => router.push(`/dashboard/chat?user=${userId}`)}
-                  style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 18px", borderRadius: 10, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13 }}
-                >
-                  <MessageCircle size={14} strokeWidth={2} /> Message
-                </button>
-                <button
-                  onClick={toggleFollow}
-                  style={{ padding: "9px 16px", borderRadius: 10, border: "none", cursor: "pointer", background: following ? "rgba(255,255,255,0.07)" : "rgba(255,255,255,0.1)", color: following ? "rgba(255,255,255,0.55)" : "white", outline: "1px solid rgba(255,255,255,0.12)", fontFamily: "DM Sans, sans-serif", fontWeight: 600, fontSize: 13, transition: "all 0.2s" }}
-                >
-                  {following ? "Following" : "Follow"}
-                </button>
-              </div>
+        {/* Info */}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 4 }}>
+            <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "white" }}>
+              {user.full_name}
+            </span>
+            {user.is_verified && (
+              <CheckCircle size={13} color="#D4A820" strokeWidth={2.5} />
             )}
           </div>
 
-          {/* Name */}
-          <h1 style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "white", margin: "0 0 3px" }}>
-            {user.full_name}
-            {user.is_verified && <span style={{ marginLeft: 8, fontSize: 13, color: "#F0C93A" }}>✓</span>}
-          </h1>
-          {user.username && <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginBottom: 14 }}>@{user.username}</div>}
+          {user.username && (
+            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginBottom: 6 }}>@{user.username}</div>
+          )}
 
           {/* Badges */}
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 16 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, padding: "4px 12px", borderRadius: 99, background: `${roleColor}18`, color: roleColor, border: `1px solid ${roleColor}44`, textTransform: "capitalize" }}>
-              {ROLE_ICONS[user.role]} {user.role}
+          <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: `${roleColor}18`, color: roleColor, border: `1px solid ${roleColor}33`, textTransform: "capitalize" }}>
+              {user.role}
             </span>
-            <span style={{ fontSize: 11, fontWeight: 700, padding: "4px 12px", borderRadius: 99, background: `${tierColor}18`, color: tierColor, border: `1px solid ${tierColor}44`, textTransform: "capitalize" }}>
-              {TIER_EMOJIS[user.tier]} {user.tier}
+            <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: `${tierColor}18`, color: tierColor, border: `1px solid ${tierColor}33`, textTransform: "capitalize" }}>
+              {user.tier}
             </span>
-            {user.is_verified && (
-              <span style={{ fontSize: 11, fontWeight: 700, padding: "4px 12px", borderRadius: 99, background: "rgba(212,168,32,0.1)", color: "#F0C93A", border: "1px solid rgba(212,168,32,0.2)" }}>
-                ⭐ Early Adopter · 1.5×
+            {days !== null && days <= 14 && (
+              <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: "rgba(212,168,32,0.12)", color: "#F0C93A", border: "1px solid rgba(212,168,32,0.25)", display: "flex", alignItems: "center", gap: 3 }}>
+                <Cake size={9} strokeWidth={2.5} />
+                Birthday in {days === 0 ? "Today!" : `${days}d`}
               </span>
             )}
           </div>
+        </div>
 
-          {/* Bio */}
-          {user.bio && (
-            <p style={{ fontSize: 14, color: "rgba(255,255,255,0.6)", lineHeight: 1.75, marginBottom: 18 }}>{user.bio}</p>
-          )}
+        {/* Follow button */}
+        {currentUserId !== user.id && (
+          <button
+            onClick={toggleFollow}
+            disabled={fLoading || !checked}
+            style={{
+              display: "flex", alignItems: "center", gap: 6,
+              padding: "8px 16px", borderRadius: 10, border: "none", cursor: "pointer",
+              fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 13,
+              background: following ? "rgba(255,255,255,0.07)" : "linear-gradient(135deg,#D4A820,#F0C93A)",
+              color: following ? "rgba(255,255,255,0.6)" : "#050D18",
+              outline: following ? "1px solid rgba(255,255,255,0.12)" : "none",
+              transition: "all 0.2s", flexShrink: 0,
+              opacity: !checked ? 0.5 : 1,
+            }}
+          >
+            {following
+              ? <><UserCheck size={13} strokeWidth={2.5} /> Following</>
+              : <><UserPlus size={13} strokeWidth={2.5} /> Follow</>}
+          </button>
+        )}
+      </div>
 
-          {/* Followers */}
-          <div style={{ display: "flex", gap: 28, marginBottom: 20 }}>
-            <div>
-              <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "white" }}>{(user.followers_count || 0).toLocaleString()}</span>
-              <span style={{ fontSize: 12, color: "rgba(255,255,255,0.35)", marginLeft: 6 }}>Followers</span>
-            </div>
-            <div>
-              <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "white" }}>{(user.following_count || 0).toLocaleString()}</span>
-              <span style={{ fontSize: 12, color: "rgba(255,255,255,0.35)", marginLeft: 6 }}>Following</span>
-            </div>
+      {/* Bio */}
+      {user.bio && (
+        <p style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", lineHeight: 1.6, marginBottom: 14, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const }}>
+          {user.bio}
+        </p>
+      )}
+
+      {/* Stats row */}
+      <div style={{ display: "flex", gap: 16, marginBottom: 14 }}>
+        {[
+          { label: "Followers", val: (user.followers_count || 0).toLocaleString() },
+          { label: "Following",  val: (user.following_count || 0).toLocaleString() },
+          { label: "$CELY",      val: (user.cely_balance || 0).toLocaleString(), color: "#F0C93A" },
+          { label: "Health",     val: `${user.account_health || 0}`, color: "#22C55E" },
+        ].map(s => (
+          <div key={s.label}>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: s.color || "white" }}>{s.val}</div>
+            <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
           </div>
+        ))}
+      </div>
 
-          <div style={{ height: 1, background: "rgba(255,255,255,0.06)", marginBottom: 20 }} />
+      {/* Action buttons */}
+      <div style={{ display: "flex", gap: 8 }}>
+        <Link
+          href={`/dashboard/chat?user=${user.id}`}
+          style={{
+            flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+            padding: "9px", borderRadius: 10, textDecoration: "none",
+            background: "rgba(255,255,255,0.04)", outline: "1px solid rgba(255,255,255,0.08)",
+            color: "rgba(255,255,255,0.6)", fontSize: 13, fontWeight: 600, transition: "all 0.2s",
+          }}
+          onMouseOver={e => e.currentTarget.style.background = "rgba(255,255,255,0.08)"}
+          onMouseOut={e => e.currentTarget.style.background = "rgba(255,255,255,0.04)"}
+        >
+          <MessageSquare size={14} strokeWidth={2} />
+          Message
+        </Link>
+        {days !== null && (
+          <button style={{
+            flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+            padding: "9px", borderRadius: 10, border: "none", cursor: "pointer",
+            background: "rgba(212,168,32,0.08)", outline: "1px solid rgba(212,168,32,0.15)",
+            color: "#D4A820", fontSize: 13, fontWeight: 600, transition: "all 0.2s",
+          }}>
+            <Cake size={14} strokeWidth={2} />
+            {days === 0 ? "Gift today!" : `Gift · ${days}d`}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 
-          {/* Birthday */}
-          {days !== null && (
-            <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", background: days <= 30 ? "rgba(212,168,32,0.08)" : "rgba(255,255,255,0.03)", border: `1px solid ${days <= 30 ? "rgba(212,168,32,0.2)" : "rgba(255,255,255,0.06)"}`, borderRadius: 12, marginBottom: 20 }}>
-              <Cake size={20} color={days <= 30 ? "#F0C93A" : "rgba(255,255,255,0.4)"} strokeWidth={1.8} />
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: days === 0 ? "#F0C93A" : "white" }}>
-                  {days === 0 ? "Birthday is TODAY! 🎉" : `Birthday in ${days} day${days === 1 ? "" : "s"}`}
-                </div>
-                {user.date_of_birth && (
-                  <div style={{ fontSize: 12, color: "rgba(255,255,255,0.35)" }}>
-                    {new Date(user.date_of_birth).toLocaleDateString("en-NG", { day: "numeric", month: "long" })}
+function CommunityDiscovery({
+  currentUser, userTier,
+}: {
+  currentUser: { id: string } | null;
+  userTier?: string;
+}) {
+  const supabase = createClient();
+  const [communities, setCommunities] = useState<any[]>([]);
+  const [loading,     setLoading]     = useState(true);
+  const [joining,     setJoining]     = useState<string | null>(null);
+  const [joined,      setJoined]      = useState<Set<string>>(new Set());
+  const [filterTier,  setFilterTier]  = useState(userTier || "all");
+
+  useEffect(() => {
+    async function load() {
+      let q = supabase
+  .from("sub_communities")
+  .select("*")
+  .eq("is_active", true)
+  .order("member_count", { ascending: false });
+
+      if (filterTier !== "all") q = q.eq("tier", filterTier);
+
+      const { data } = await q.limit(20);
+      if (data) setCommunities(data);
+      setLoading(false);
+    }
+    load();
+  }, [filterTier]);
+
+  async function joinCommunity(communityId: string, tier: string) {
+    if (!currentUser) return;
+    setJoining(communityId);
+
+    // Check if user already has a community
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("community_id, tier, is_verified")
+      .eq("id", currentUser.id)
+      .single();
+
+    if (!profile?.is_verified) {
+      alert("You need to verify your identity before joining a community.");
+      setJoining(null);
+      return;
+    }
+    if (profile?.community_id) {
+      alert("You are already in a community. You can only be in one community at a time.");
+      setJoining(null);
+      return;
+    }
+    if (profile?.tier !== tier) {
+      alert(`This is a ${tier} tier community. Your account is on the ${profile.tier} tier. Please join a ${profile.tier} tier community.`);
+      setJoining(null);
+      return;
+    }
+
+    const res = await fetch("/api/community/assign", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: currentUser.id }),
+    });
+
+    if (res.ok) {
+      setJoined(prev => new Set([...prev, communityId]));
+      await supabase.from("notifications").insert({
+        user_id: currentUser.id,
+        title:   "Welcome to your community! 🎉",
+        message: `You've been placed in a ${tier} tier community. Your contribution schedule has been generated. Check the Birthdays page to see upcoming birthdays.`,
+        type:    "success",
+      });
+    }
+
+    setJoining(null);
+  }
+
+  const TIER_COLORS: Record<string, string> = {
+    starter:"#1A8FBF", standard:"#D4A820", premium:"#8B5CF6", elite:"#EF4444",
+  };
+
+  return (
+    <div>
+      {/* Tier filter */}
+      <div style={{ display:"flex", gap:6, marginBottom:20, flexWrap:"wrap" }}>
+        {["all","starter","standard","premium","elite"].map(t => (
+          <button key={t} onClick={() => setFilterTier(t)} style={{
+            padding:"6px 14px", borderRadius:99, border:"none", cursor:"pointer",
+            fontSize:11, fontWeight:700, textTransform:"capitalize", transition:"all 0.2s",
+            background: filterTier === t ? `${TIER_COLORS[t] || "rgba(212,168,32"}18` : "rgba(255,255,255,0.04)",
+            color: filterTier === t ? (TIER_COLORS[t] || "#F0C93A") : "rgba(255,255,255,0.4)",
+            outline: filterTier === t ? `1px solid ${(TIER_COLORS[t] || "#D4A820")+"44"}` : "1px solid rgba(255,255,255,0.07)",
+          }}>
+            {t === "all" ? "All tiers" : t}
+            {t === userTier && " (your tier)"}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div style={{ textAlign:"center", padding:"40px", color:"rgba(255,255,255,0.3)" }}>
+          Loading communities…
+        </div>
+      ) : communities.length === 0 ? (
+        <div style={{ textAlign:"center", padding:"60px 20px" }}>
+          <Users size={40} color="rgba(255,255,255,0.1)" strokeWidth={1} style={{ marginBottom:12 }} />
+          <div style={{ fontSize:16, color:"rgba(255,255,255,0.3)", marginBottom:6 }}>No open communities found</div>
+          <div style={{ fontSize:13, color:"rgba(255,255,255,0.2)", lineHeight:1.7 }}>
+            A new community will be created automatically when you complete identity verification.
+          </div>
+        </div>
+      ) : (
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(280px, 1fr))", gap:14 }}>
+          {communities.map(c => {
+            const tierColor  = TIER_COLORS[c.tier] || "#D4A820";
+            const spotsLeft  = (c.max_members || 30) - (c.member_count || 0);
+            const isUserTier = c.tier === userTier;
+            const hasJoined  = joined.has(c.id);
+
+            return (
+              <div key={c.id} style={{
+                background: isUserTier ? `${tierColor}08` : "rgba(255,255,255,0.03)",
+                border: `1px solid ${isUserTier ? tierColor+"33" : "rgba(255,255,255,0.07)"}`,
+                borderRadius:16, padding:"20px", position:"relative",
+              }}>
+                {isUserTier && (
+                  <div style={{ position:"absolute", top:-9, left:16, padding:"2px 12px", borderRadius:99, background:`linear-gradient(135deg,${tierColor},${tierColor}CC)`, fontSize:9, fontWeight:800, color:"#050D18", textTransform:"uppercase", letterSpacing:"0.1em" }}>
+                    Matches your tier
                   </div>
                 )}
-              </div>
-              {!isOwn && (
-                <button
-                  onClick={() => router.push(`/dashboard/contribute?recipient=${userId}`)}
-                  style={{ padding: "6px 14px", borderRadius: 8, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 12 }}
-                >
-                  <Gift size={12} style={{ display: "inline", marginRight: 4 }} strokeWidth={2.5} />
-                  Contribute
-                </button>
-              )}
-            </div>
-          )}
 
-          {/* Stats 2×2 */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 10 }}>
-            {[
-              { label: "Multiplier",  val: ROLE_MULT[user.role] || "×1.00",                           color: roleColor,  Icon: UserCheck  },
-              { label: "$CELY",       val: (user.cely_balance || 0).toLocaleString(),                  color: "#F0C93A",  Icon: Coins      },
-              { label: "Acct Health", val: `${user.account_health_score || 0}/100`,                    color: "#22C55E",  Icon: Heart      },
-              { label: "Engagement",  val: `${user.engagement_score || 0}/100`,                        color: "#1A8FBF",  Icon: Activity   },
-            ].map(({ label, val, color, Icon }) => (
-              <div key={label} style={{ padding: "14px 16px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 12 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 7 }}>
-                  <Icon size={13} color={color} strokeWidth={2} />
-                  <span style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", textTransform: "uppercase", letterSpacing: "0.06em" }}>{label}</span>
+                <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:14 }}>
+                  <div>
+                    <div style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:16, color:"white", marginBottom:3, textTransform:"capitalize" }}>{c.name}</div>
+                    <span style={{ fontSize:11, fontWeight:700, padding:"2px 9px", borderRadius:99, background:`${tierColor}18`, color:tierColor, border:`1px solid ${tierColor}33`, textTransform:"capitalize" }}>
+                      {c.tier} Tier
+                    </span>
+                  </div>
+                  <div style={{ textAlign:"right" }}>
+                    <div style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:22, color:spotsLeft <= 5 ? "#F97316" : "#22C55E" }}>
+                      {spotsLeft}
+                    </div>
+                    <div style={{ fontSize:10, color:"rgba(255,255,255,0.35)", textTransform:"uppercase", letterSpacing:"0.05em" }}>spots left</div>
+                  </div>
                 </div>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color }}>{val}</div>
+
+                {/* Progress bar */}
+                <div style={{ marginBottom:14 }}>
+                  <div style={{ display:"flex", justifyContent:"space-between", fontSize:11, color:"rgba(255,255,255,0.4)", marginBottom:5 }}>
+                    <span>{c.member_count || 0} members</span>
+                    <span>{c.max_members || 30} max</span>
+                  </div>
+                  <div style={{ height:5, background:"rgba(255,255,255,0.08)", borderRadius:99, overflow:"hidden" }}>
+                    <div style={{ height:"100%", width:`${((c.member_count || 0) / (c.max_members || 30)) * 100}%`, background:`linear-gradient(90deg,${tierColor}88,${tierColor})`, borderRadius:99 }} />
+                  </div>
+                </div>
+
+                {[
+                  { label:"Contribution per birthday", val: { starter:"₦1,000–₦4,999", standard:"₦5,000–₦9,999", premium:"₦10,000–₦24,999", elite:"₦25,000+" }[c.tier as string] || "—" },
+                  { label:"Reserve fund",              val:"4% withheld" },
+                  { label:"Community health",          val: c.reserve_balance > 0 ? "Healthy ✓" : "New community" },
+                ].map(r => (
+                  <div key={r.label} style={{ display:"flex", justifyContent:"space-between", fontSize:12, padding:"6px 0", borderBottom:"1px solid rgba(255,255,255,0.04)" }}>
+                    <span style={{ color:"rgba(255,255,255,0.4)" }}>{r.label}</span>
+                    <span style={{ color:"white", fontWeight:600 }}>{r.val}</span>
+                  </div>
+                ))}
+
+                <button
+                  onClick={() => joinCommunity(c.id, c.tier)}
+                  disabled={!!joining || hasJoined || spotsLeft === 0}
+                  style={{
+                    marginTop:14, width:"100%", padding:"10px", borderRadius:10, border:"none",
+                    background: hasJoined ? "rgba(34,197,94,0.12)" : spotsLeft === 0 ? "rgba(255,255,255,0.04)" : isUserTier ? `linear-gradient(135deg,${tierColor},${tierColor}CC)` : "rgba(255,255,255,0.06)",
+                    color: hasJoined ? "#22C55E" : spotsLeft === 0 ? "rgba(255,255,255,0.3)" : isUserTier ? "#050D18" : "rgba(255,255,255,0.6)",
+                    fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:13,
+                    cursor: hasJoined || spotsLeft === 0 ? "default" : "pointer",
+                    display:"flex", alignItems:"center", justifyContent:"center", gap:6,
+                  }}
+                >
+                  {joining === c.id ? <><Loader size={14} style={{ animation:"spin 0.8s linear infinite" }} /> Joining…</> :
+                   hasJoined ? <><CheckCircle size={14} strokeWidth={2.5} /> Joined!</> :
+                   spotsLeft === 0 ? "Community full" :
+                   <><Users size={14} strokeWidth={2.5} /> Join this community</>}
+                </button>
               </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function SearchPage() {
+  const supabase      = createClient();
+  const [query,       setQuery]       = useState("");
+  const [results,     setResults]     = useState<UserResult[]>([]);
+  const [suggested,   setSuggested]   = useState<UserResult[]>([]);
+  const [loading,     setLoading]     = useState(false);
+  const [currentUser, setCurrentUser] = useState<{ id: string } | null>(null);
+  const [filterTier,  setFilterTier]  = useState("all");
+  const [filterRole,  setFilterRole]  = useState("all");
+  const [searched,    setSearched]    = useState(false);
+  const debounceRef = useRef<NodeJS.Timeout | null>(null);
+  const [activeSection, setActiveSection] = useState<"people" | "communities">("people");
+  
+  
+const [userTier, setUserTier] = useState<string>("starter");
+  useEffect(() => {
+    async function load() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) setCurrentUser({ id: user.id });
+      if (user) {
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("tier")
+    .eq("id", user.id)
+    .single();
+
+  if (profile?.tier) {
+    setUserTier(profile.tier);
+  }
+}
+      // Load suggested users (most active, not yourself)
+      const { data } = await supabase
+        .from("profiles")
+        .select("id, full_name, username, role, tier, cely_balance, account_health, engagement_score, is_verified, bio, date_of_birth, followers_count, following_count")
+        .neq("id", user?.id || "")
+        .order("engagement_score", { ascending: false })
+        .limit(12);
+
+      if (data) setSuggested(data as UserResult[]);
+    }
+    load();
+  }, []);
+
+  // Debounced search
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+
+    if (!query.trim()) {
+      setResults([]);
+      setSearched(false);
+      return;
+    }
+
+    debounceRef.current = setTimeout(() => {
+      performSearch(query.trim());
+    }, 300);
+
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, [query, filterTier, filterRole]);
+
+  async function performSearch(q: string) {
+    setLoading(true);
+    setSearched(true);
+
+    const isEmail = q.includes("@") && q.includes(".");
+
+    let profileQuery = supabase
+      .from("user_search")
+      .select("id, full_name, username, role, tier, cely_balance, account_health, engagement_score, is_verified, bio, date_of_birth, followers_count, following_count, email")
+      .neq("id", currentUser?.id || "")
+      .limit(20);
+
+    if (isEmail) {
+      // Search by email
+      profileQuery = profileQuery.ilike("email", `%${q}%`);
+    } else {
+      // Search by name or username
+      profileQuery = profileQuery.or(
+        `username.ilike.%${q}%,full_name.ilike.%${q}%`
+      );
+    }
+
+    if (filterTier !== "all") profileQuery = profileQuery.eq("tier", filterTier);
+    if (filterRole !== "all") profileQuery = profileQuery.eq("role", filterRole);
+
+    const { data, error } = await profileQuery;
+
+    if (error) {
+      console.error("Search error:", error);
+      // Fallback: search profiles table directly (without email)
+      const { data: fallback } = await supabase
+        .from("profiles")
+        .select("id, full_name, username, role, tier, cely_balance, account_health, engagement_score, is_verified, bio, date_of_birth, followers_count, following_count")
+        .neq("id", currentUser?.id || "")
+        .or(`username.ilike.%${q}%,full_name.ilike.%${q}%`)
+        .limit(20);
+      if (fallback) setResults(fallback as UserResult[]);
+    } else {
+      setResults((data || []) as UserResult[]);
+    }
+
+    setLoading(false);
+  }
+
+  function handleFollowChange(userId: string, nowFollowing: boolean) {
+    // Update follower counts in local state
+    const update = (list: UserResult[]) =>
+      list.map(u => u.id === userId
+        ? { ...u, followers_count: nowFollowing ? (u.followers_count || 0) + 1 : Math.max((u.followers_count || 1) - 1, 0) }
+        : u
+      );
+    setResults(update);
+    setSuggested(update);
+  }
+
+  const goldText = {
+    background: "linear-gradient(135deg,#D4A820,#F0C93A)",
+    WebkitBackgroundClip: "text" as const,
+    WebkitTextFillColor: "transparent" as const,
+    backgroundClip: "text" as const,
+  };
+
+  const displayList = query.trim() ? results : suggested;
+
+  return (
+    <div style={{ color: "white" }}>
+
+      {/* Header */}
+      <div style={{ marginBottom: 28 }}>
+        <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(22px,4vw,32px)", color: "white", marginBottom: 6 }}>
+          <span style={goldText}>Find</span> People
+        </h1>
+        <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>
+          Search for community members by name, username, or email address.
+        </p>
+      </div>
+      {/* Section tabs */}
+<div style={{ display: "flex", gap: 4, marginBottom: 20, background: "rgba(255,255,255,0.02)", padding: 4, borderRadius: 12, width: "fit-content" }}>
+  {[
+    { id: "people",      label: "👥 Find People"       },
+    { id: "communities", label: "🏘️ Find Communities"  },
+  ].map(t => (
+    <button
+      key={t.id}
+      onClick={() => setActiveSection(t.id as "people" | "communities")}
+      style={{
+        padding: "8px 18px", borderRadius: 9, border: "none", cursor: "pointer",
+        fontFamily: "DM Sans, sans-serif", fontSize: 13, fontWeight: 600,
+        background: activeSection === t.id ? "rgba(212,168,32,0.12)" : "transparent",
+        color:      activeSection === t.id ? "#F0C93A" : "rgba(255,255,255,0.4)",
+        outline:    activeSection === t.id ? "1px solid rgba(212,168,32,0.2)" : "1px solid transparent",
+        transition: "all 0.2s",
+      }}
+    >
+      {t.label}
+    </button>
+  ))}
+</div>
+
+      {/* Search bar */}
+      <div style={{
+        background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)",
+        borderRadius: 16, padding: "20px", marginBottom: 20,
+      }}>
+        <div style={{ position: "relative", marginBottom: 16 }}>
+          <Search size={18} color="rgba(255,255,255,0.3)" style={{ position: "absolute", left: 16, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+          <input
+            style={{
+              width: "100%", padding: "14px 16px 14px 46px",
+              background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
+              borderRadius: 12, fontSize: 16, color: "white", outline: "none",
+              fontFamily: "DM Sans, sans-serif", transition: "border-color 0.2s",
+            }}
+            placeholder="Search by name, @username, or email address…"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            autoFocus
+            onFocus={e => e.target.style.borderColor = "#D4A820"}
+            onBlur={e => e.target.style.borderColor = "rgba(255,255,255,0.1)"}
+          />
+          {loading && (
+            <div style={{ position: "absolute", right: 16, top: "50%", transform: "translateY(-50%)", width: 18, height: 18, borderRadius: "50%", border: "2px solid rgba(212,168,32,0.3)", borderTopColor: "#D4A820", animation: "spin 0.8s linear infinite" }} />
+          )}
+        </div>
+
+        {/* Filters */}
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 11, color: "rgba(255,255,255,0.3)", alignSelf: "center", marginRight: 4, textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700 }}>Tier</span>
+            {["all","starter","standard","premium","elite"].map(t => (
+              <button key={t} onClick={() => setFilterTier(t)} style={{
+                padding: "5px 12px", borderRadius: 8, border: "none", cursor: "pointer",
+                fontSize: 11, fontWeight: 700, textTransform: "capitalize", transition: "all 0.2s",
+                background: filterTier === t ? "rgba(212,168,32,0.12)" : "rgba(255,255,255,0.04)",
+                color: filterTier === t ? "#F0C93A" : "rgba(255,255,255,0.4)",
+                outline: filterTier === t ? "1px solid rgba(212,168,32,0.25)" : "1px solid rgba(255,255,255,0.07)",
+              }}>
+                {t === "all" ? "All" : t}
+              </button>
+            ))}
+          </div>
+          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 11, color: "rgba(255,255,255,0.3)", alignSelf: "center", marginRight: 4, textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700 }}>Role</span>
+            {["all","newcomer","contributor","reliable","champion","odogwu"].map(r => (
+              <button key={r} onClick={() => setFilterRole(r)} style={{
+                padding: "5px 12px", borderRadius: 8, border: "none", cursor: "pointer",
+                fontSize: 11, fontWeight: 700, textTransform: "capitalize", transition: "all 0.2s",
+                background: filterRole === r ? `${ROLE_COLORS[r] || "rgba(212,168,32"}18` : "rgba(255,255,255,0.04)",
+                color: filterRole === r ? (ROLE_COLORS[r] || "#F0C93A") : "rgba(255,255,255,0.4)",
+                outline: filterRole === r ? `1px solid ${(ROLE_COLORS[r] || "#D4A820") + "44"}` : "1px solid rgba(255,255,255,0.07)",
+              }}>
+                {r === "all" ? "All" : r}
+              </button>
             ))}
           </div>
         </div>
       </div>
+
+      {/* Section label */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+          {query.trim()
+            ? searched
+              ? `${results.length} result${results.length !== 1 ? "s" : ""} for "${query}"`
+              : "Searching…"
+            : "Suggested — Most Active Members"}
+        </div>
+        {!query.trim() && (
+          <div style={{ fontSize: 12, color: "rgba(255,255,255,0.3)" }}>
+            {suggested.length} members shown
+          </div>
+        )}
+      </div>
+
+      {/* Results */}
+{activeSection === "communities" ? (
+  <CommunityDiscovery
+    currentUser={currentUser}
+    userTier="starter" // replace with actual user tier later
+  />
+) : searched && !loading && results.length === 0 && query.trim() ? (
+  <div style={{
+    textAlign: "center",
+    padding: "60px 20px",
+    background: "rgba(255,255,255,0.02)",
+    border: "1px solid rgba(255,255,255,0.06)",
+    borderRadius: 16
+  }}>
+    <Search
+      size={40}
+      color="rgba(255,255,255,0.1)"
+      strokeWidth={1}
+      style={{ marginBottom: 12 }}
+    />
+
+    <div style={{
+      fontFamily: "Syne, sans-serif",
+      fontWeight: 800,
+      fontSize: 18,
+      color: "white",
+      marginBottom: 8
+    }}>
+      No users found
+    </div>
+
+    <div style={{
+      fontSize: 14,
+      color: "rgba(255,255,255,0.4)",
+      lineHeight: 1.7,
+      maxWidth: 360,
+      margin: "0 auto"
+    }}>
+      No members match <strong>"{query}"</strong>.
+    </div>
+  </div>
+) : (
+  <div style={{
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
+    gap: 14
+  }}>
+    {displayList.map(user => (
+      <UserCard
+        key={user.id}
+        user={user}
+        currentUserId={currentUser?.id || ""}
+        onFollowChange={handleFollowChange}
+      />
+    ))}
+  </div>
+)}
+
+      {!query.trim() && suggested.length === 0 && (
+        <div style={{ textAlign: "center", padding: "60px 20px" }}>
+          <Users size={40} color="rgba(255,255,255,0.1)" strokeWidth={1} style={{ marginBottom: 12 }} />
+          <div style={{ fontSize: 16, color: "rgba(255,255,255,0.3)" }}>
+            No other members yet. Invite your friends to join the testnet.
+          </div>
+        </div>
+      )}
+
+      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }

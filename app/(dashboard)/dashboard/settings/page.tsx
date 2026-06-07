@@ -8,7 +8,7 @@ import { Moon, Sun, Bell, Shield, User, ChevronRight, LogOut, Palette } from "lu
 
 const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
-  reliable: "#22C55E", champion: "#D4A820", legend: "#8B5CF6",
+  reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
 };
 
 export default function SettingsPage() {

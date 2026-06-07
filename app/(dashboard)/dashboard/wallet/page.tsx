@@ -6,6 +6,7 @@ import {
   Bell, Calendar, Cake, CreditCard,
   Coins, Wallet as WalletIcon,
   LayoutGrid, ArrowDownToLine, ArrowUpFromLine, ClipboardList,
+  Building2, Trash2, Star, Plus, Check,
 } from "lucide-react";
 
 declare global {
@@ -70,14 +71,14 @@ export default function WalletPage() {
   const [profile, setProfile]   = useState<Profile | null>(null);
   const [txns, setTxns]         = useState<Transaction[]>([]);
   const [loading, setLoading]   = useState(true);
-  const [activeTab, setActiveTab] = useState<"overview" | "topup" | "withdraw" | "history">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "topup" | "withdraw" | "history" | "bank-accounts">("overview");
 
   // Top-up form
   // Support ?tab= URL param for direct tab navigation (e.g. from FAB)
   useEffect(() => {
     try {
       const p = new URLSearchParams(window.location.search).get("tab");
-      if (p === "history" || p === "topup" || p === "withdraw" || p === "overview") {
+      if (p === "history" || p === "topup" || p === "withdraw" || p === "overview" || p === "bank-accounts") {
         setActiveTab(p as typeof activeTab);
       }
     } catch {}
@@ -100,6 +101,17 @@ export default function WalletPage() {
   // Filter
   const [filterType, setFilterType] = useState("all");
   const [userEmail, setUserEmail] = useState("");
+
+  // Bank accounts
+  type BankAccount = { id: string; bank_name: string; bank_code: string; account_number: string; account_name: string; is_default: boolean; created_at: string; };
+  const [bankAccounts, setBankAccounts]     = useState<BankAccount[]>([]);
+  const [addingBank, setAddingBank]         = useState(false);
+  const [bankName, setBankName]             = useState("");
+  const [bankCode, setBankCode]             = useState("");
+  const [bankNumber, setBankNumber]         = useState("");
+  const [bankAcctName, setBankAcctName]     = useState("");
+  const [savingBank, setSavingBank]         = useState(false);
+  const [bankSaved, setBankSaved]           = useState(false);
   const [paystackReady, setPaystackReady] = useState(false);
 
   useEffect(() => {
@@ -122,10 +134,48 @@ export default function WalletPage() {
         .from("transactions").select("*").eq("user_id", user.id)
         .order("created_at", { ascending: false }).limit(50);
       if (t) setTxns(t as Transaction[]);
+      const { data: banks } = await supabase
+        .from("saved_bank_accounts").select("*").eq("user_id", user.id)
+        .order("is_default", { ascending: false });
+      if (banks) setBankAccounts(banks as BankAccount[]);
       setLoading(false);
     }
     load();
   }, []);
+
+  async function saveBankAccount() {
+    if (!bankName.trim() || !bankNumber.trim() || !bankAcctName.trim()) return;
+    setSavingBank(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { setSavingBank(false); return; }
+    const isFirst = bankAccounts.length === 0;
+    const { data } = await supabase.from("saved_bank_accounts").insert({
+      user_id: user.id, bank_name: bankName.trim(), bank_code: bankCode.trim(),
+      account_number: bankNumber.trim(), account_name: bankAcctName.trim(),
+      is_default: isFirst,
+    }).select().single();
+    if (data) {
+      setBankAccounts(prev => isFirst ? [data as BankAccount] : [...prev, data as BankAccount]);
+      setBankName(""); setBankCode(""); setBankNumber(""); setBankAcctName("");
+      setAddingBank(false);
+      setBankSaved(true);
+      setTimeout(() => setBankSaved(false), 3000);
+    }
+    setSavingBank(false);
+  }
+
+  async function setDefaultBank(id: string) {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    await supabase.from("saved_bank_accounts").update({ is_default: false }).eq("user_id", user.id);
+    await supabase.from("saved_bank_accounts").update({ is_default: true }).eq("id", id);
+    setBankAccounts(prev => prev.map(b => ({ ...b, is_default: b.id === id })));
+  }
+
+  async function deleteBank(id: string) {
+    await supabase.from("saved_bank_accounts").delete().eq("id", id);
+    setBankAccounts(prev => prev.filter(b => b.id !== id));
+  }
 
   async function creditWallet(amount: number, ref: string) {
     const { data: { user } } = await supabase.auth.getUser();
@@ -383,13 +433,14 @@ export default function WalletPage() {
 
       {/* TABS */}
       <div className="tab-strip" style={{ display: "flex", gap: 6, marginBottom: 24, background: "rgba(255,255,255,0.02)", padding: 6, borderRadius: 14, overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
-        {(["overview","topup","withdraw","history"] as const).map((tab) => (
+        {(["overview","topup","withdraw","history","bank-accounts"] as const).map((tab) => (
           <button key={tab} onClick={() => setActiveTab(tab)} style={TAB_STYLE(activeTab === tab)}>
             {tab === "overview" && <LayoutGrid size={14} />}
             {tab === "topup" && <ArrowDownToLine size={14} />}
             {tab === "withdraw" && <ArrowUpFromLine size={14} />}
             {tab === "history" && <ClipboardList size={14} />}
-            {tab === "overview" ? "Overview" : tab === "topup" ? "Top Up" : tab === "withdraw" ? "Withdraw" : "History"}
+            {tab === "bank-accounts" && <Building2 size={14} />}
+            {tab === "overview" ? "Overview" : tab === "topup" ? "Top Up" : tab === "withdraw" ? "Withdraw" : tab === "history" ? "History" : "Bank Accounts"}
           </button>
         ))}
       </div>
@@ -851,6 +902,106 @@ export default function WalletPage() {
               })
             )}
           </div>
+        </div>
+      )}
+
+      {/* ── TAB: BANK ACCOUNTS ── */}
+      {activeTab === "bank-accounts" && (
+        <div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
+            <div>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary, white)", marginBottom: 4 }}>Saved Bank Accounts</div>
+              <div style={{ fontSize: 13, color: "var(--text-muted, rgba(255,255,255,0.45))" }}>Used for withdrawals. Set one as default.</div>
+            </div>
+            {!addingBank && (
+              <button
+                onClick={() => setAddingBank(true)}
+                style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", borderRadius: 10, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13 }}
+              >
+                <Plus size={14} /> Add Account
+              </button>
+            )}
+          </div>
+
+          {bankSaved && (
+            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 16px", background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.25)", borderRadius: 12, marginBottom: 16, fontSize: 13, color: "#22C55E", fontWeight: 600 }}>
+              <Check size={14} /> Bank account saved successfully.
+            </div>
+          )}
+
+          {/* Add account form */}
+          {addingBank && (
+            <div style={{ background: "var(--card-solid, #0A1628)", border: "1px solid var(--border-light, rgba(255,255,255,0.1))", borderRadius: 16, padding: "20px 20px 24px", marginBottom: 20 }}>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary, white)", marginBottom: 16 }}>New Bank Account</div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "var(--text-faint, rgba(255,255,255,0.3))", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>Bank Name</label>
+                  <input value={bankName} onChange={e => setBankName(e.target.value)} placeholder="e.g. GTBank" style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, color: "white", fontSize: 14, outline: "none", fontFamily: "DM Sans, sans-serif" }} onFocus={e => (e.target.style.borderColor = "#D4A820")} onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")} />
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "var(--text-faint, rgba(255,255,255,0.3))", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>Bank Code</label>
+                  <input value={bankCode} onChange={e => setBankCode(e.target.value)} placeholder="e.g. 058" style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, color: "white", fontSize: 14, outline: "none", fontFamily: "DM Sans, sans-serif" }} onFocus={e => (e.target.style.borderColor = "#D4A820")} onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")} />
+                </div>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 20 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "var(--text-faint, rgba(255,255,255,0.3))", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>Account Number</label>
+                  <input value={bankNumber} onChange={e => setBankNumber(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="10-digit number" style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, color: "white", fontSize: 14, outline: "none", fontFamily: "DM Mono, monospace" }} onFocus={e => (e.target.style.borderColor = "#D4A820")} onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")} />
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "var(--text-faint, rgba(255,255,255,0.3))", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>Account Name</label>
+                  <input value={bankAcctName} onChange={e => setBankAcctName(e.target.value)} placeholder="Name on account" style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, color: "white", fontSize: 14, outline: "none", fontFamily: "DM Sans, sans-serif" }} onFocus={e => (e.target.style.borderColor = "#D4A820")} onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")} />
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 10 }}>
+                <button onClick={() => { setAddingBank(false); setBankName(""); setBankCode(""); setBankNumber(""); setBankAcctName(""); }} style={{ flex: 1, padding: "11px", borderRadius: 10, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", color: "var(--text-muted)", cursor: "pointer", fontFamily: "DM Sans, sans-serif", fontWeight: 600, fontSize: 14 }}>Cancel</button>
+                <button onClick={saveBankAccount} disabled={savingBank || !bankName || !bankNumber || !bankAcctName} style={{ flex: 2, padding: "11px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", cursor: savingBank ? "not-allowed" : "pointer", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14, opacity: (!bankName || !bankNumber || !bankAcctName) ? 0.5 : 1 }}>
+                  {savingBank ? "Saving…" : "Save Account →"}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Accounts list */}
+          {bankAccounts.length === 0 && !addingBank ? (
+            <div style={{ background: "var(--card-solid, #0A1628)", border: "1px solid var(--border-light, rgba(255,255,255,0.1))", borderRadius: 16, padding: "48px 24px", textAlign: "center" }}>
+              <div style={{ fontSize: 40, marginBottom: 12 }}>🏦</div>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 16, color: "var(--text-primary, white)", marginBottom: 6 }}>No saved accounts yet</div>
+              <div style={{ fontSize: 13, color: "var(--text-muted, rgba(255,255,255,0.4))", marginBottom: 20 }}>Add a bank account to speed up withdrawals.</div>
+              <button onClick={() => setAddingBank(true)} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 20px", borderRadius: 10, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13 }}>
+                <Plus size={14} /> Add Bank Account
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {bankAccounts.map((acct) => (
+                <div key={acct.id} style={{ background: "var(--card-solid, #0A1628)", border: `1px solid ${acct.is_default ? "rgba(212,168,32,0.35)" : "var(--border-light, rgba(255,255,255,0.1))"}`, borderRadius: 14, padding: "16px 18px", display: "flex", alignItems: "center", gap: 14, transition: "border-color 0.2s" }}>
+                  <div style={{ width: 44, height: 44, borderRadius: 12, background: acct.is_default ? "rgba(212,168,32,0.12)" : "rgba(255,255,255,0.04)", border: `1px solid ${acct.is_default ? "rgba(212,168,32,0.25)" : "rgba(255,255,255,0.08)"}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <Building2 size={20} color={acct.is_default ? "#D4A820" : "rgba(255,255,255,0.4)"} strokeWidth={1.5} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
+                      <span style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14, color: "var(--text-primary, white)" }}>{acct.bank_name}</span>
+                      {acct.is_default && <span style={{ fontSize: 10, fontWeight: 700, padding: "1px 7px", borderRadius: 99, background: "rgba(212,168,32,0.15)", color: "#D4A820", border: "1px solid rgba(212,168,32,0.25)" }}>DEFAULT</span>}
+                    </div>
+                    <div style={{ fontSize: 13, fontFamily: "DM Mono, monospace", color: "var(--text-muted, rgba(255,255,255,0.45))" }}>
+                      {acct.account_number} · {acct.account_name}
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                    {!acct.is_default && (
+                      <button onClick={() => setDefaultBank(acct.id)} title="Set as default" style={{ width: 34, height: 34, borderRadius: 8, background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.2)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "#D4A820" }}>
+                        <Star size={14} strokeWidth={2} />
+                      </button>
+                    )}
+                    <button onClick={() => deleteBank(acct.id)} title="Remove" style={{ width: 34, height: 34, borderRadius: 8, background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "#EF4444" }}>
+                      <Trash2 size={14} strokeWidth={2} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

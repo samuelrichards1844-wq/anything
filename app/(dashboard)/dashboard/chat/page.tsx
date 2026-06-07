@@ -15,7 +15,7 @@ type UserProfile = {
   tier: string;
   cely_balance: number;
   wallet_balance: number;
-  account_health_score: number;
+  account_health: number;
   engagement_score: number;
   is_verified: boolean;
   bio?: string;
@@ -69,15 +69,15 @@ type GiftTier = {
 // ─── CONSTANTS ───────────────────────────────────────────────────
 const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
-  reliable: "#22C55E", champion: "#D4A820", legend: "#8B5CF6",
+  reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
 };
 const ROLE_ICONS: Record<string, string> = {
   newcomer: "🏷️", contributor: "⚡",
-  reliable: "🛡️",  champion: "🏆", legend: "👑",
+  reliable: "🛡️",  champion: "🏆", odogwu: "👑",
 };
 const ROLE_MULT: Record<string, string> = {
   newcomer: "×1.00", contributor: "×1.05",
-  reliable: "×1.10", champion: "×1.20", legend: "×1.40",
+  reliable: "×1.10", champion: "×1.20", odogwu: "×1.40",
 };
 const TIER_COLORS: Record<string, string> = {
   starter: "#1A8FBF", standard: "#D4A820", premium: "#8B5CF6", elite: "#EF4444",
@@ -99,7 +99,7 @@ const DEMO_USERS: UserProfile[] = [
   {
     id: "demo-1", full_name: "Kingsley Eze",    username: "kingsley_e",
     role: "champion", tier: "elite", cely_balance: 42800, wallet_balance: 95000,
-    account_health_score: 94, engagement_score: 87, is_verified: true,
+    account_health: 94, engagement_score: 87, is_verified: true,
     bio: "Crypto investor and community builder. Web3 since 2019. 👑",
     date_of_birth: "1993-11-14", followers_count: 312, following_count: 89,
     instagram_handle: "kingsley.eze", twitter_handle: "kingsley_eze",
@@ -109,7 +109,7 @@ const DEMO_USERS: UserProfile[] = [
   {
     id: "demo-2", full_name: "Emeka Nwosu",     username: "emeka_n",
     role: "reliable", tier: "premium", cely_balance: 28400, wallet_balance: 62000,
-    account_health_score: 88, engagement_score: 72, is_verified: true,
+    account_health: 88, engagement_score: 72, is_verified: true,
     bio: "Software engineer at a Lagos fintech. Dad. Lover of fried plantain 🌍",
     date_of_birth: "1990-06-22", followers_count: 204, following_count: 61,
     instagram_handle: "emeka.nwosu", twitter_handle: "emeka_nwosu",
@@ -119,7 +119,7 @@ const DEMO_USERS: UserProfile[] = [
   {
     id: "demo-3", full_name: "Adaeze Okonkwo",  username: "adaeze_o",
     role: "contributor", tier: "standard", cely_balance: 15600, wallet_balance: 28000,
-    account_health_score: 81, engagement_score: 55, is_verified: true,
+    account_health: 81, engagement_score: 55, is_verified: true,
     bio: "HR professional. Abuja. Told my whole office about Celeray 😂",
     date_of_birth: "1996-03-08", followers_count: 176, following_count: 143,
     instagram_handle: "adaeze.okonkwo", twitter_handle: "adaeze_okonkwo",
@@ -129,7 +129,7 @@ const DEMO_USERS: UserProfile[] = [
   {
     id: "demo-4", full_name: "Fatima Bello",    username: "fatima_b",
     role: "newcomer", tier: "starter", cely_balance: 5200, wallet_balance: 8000,
-    account_health_score: 72, engagement_score: 22, is_verified: false,
+    account_health: 72, engagement_score: 22, is_verified: false,
     bio: "Student at UniAbuja. Starting small but building up 🌱",
     date_of_birth: "2001-09-30", followers_count: 43, following_count: 112,
     privacy_cely: "followers", privacy_scores: "public", privacy_socials: "public",
@@ -137,7 +137,7 @@ const DEMO_USERS: UserProfile[] = [
   {
     id: "demo-5", full_name: "Tolu Adeyemi",    username: "tolu_a",
     role: "newcomer", tier: "standard", cely_balance: 7100, wallet_balance: 19000,
-    account_health_score: 78, engagement_score: 35, is_verified: true,
+    account_health: 78, engagement_score: 35, is_verified: true,
     bio: "Full-stack dev. Lagos. I audit tokenomics for fun 🚀",
     date_of_birth: "1995-07-04", followers_count: 98, following_count: 77,
     instagram_handle: "tolu.adeyemi", twitter_handle: "tolu_adeyemi",
@@ -500,7 +500,7 @@ function ProfileModal({
               <>
                 <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
                   <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "#22C55E", marginBottom: 2 }}>
-                    {user.account_health_score || 0}/100
+                    {user.account_health || 0}/100
                   </div>
                   <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Account Health</div>
                 </div>
@@ -1312,7 +1312,7 @@ function ChatContent() {
             {[
               { label: "Followers",  val: (activeUser.followers_count || 0).toLocaleString(), color: "white",   show: true },
               { label: "$CELY",      val: (activeUser.cely_balance || 0).toLocaleString(),    color: "#F0C93A", show: activeUser.privacy_cely !== "private" },
-              { label: "Health",     val: `${activeUser.account_health_score || 0}/100`,      color: "#22C55E", show: activeUser.privacy_scores !== "private" },
+              { label: "Health",     val: `${activeUser.account_health || 0}/100`,      color: "#22C55E", show: activeUser.privacy_scores !== "private" },
               { label: "Engagement", val: `${activeUser.engagement_score || 0}/100`,          color: "#1A8FBF", show: activeUser.privacy_scores !== "private" },
             ].filter(s => s.show).map(s => (
               <div key={s.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 10px", background: "rgba(255,255,255,0.02)", borderRadius: 8 }}>

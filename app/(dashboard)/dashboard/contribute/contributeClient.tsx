@@ -459,7 +459,7 @@ export default function ContributePage() {
                   )}
 
                   <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:16 }}>
-                    <div style={{ width:52, height:52, borderRadius:"50%", background:`linear-gradient(135deg,${({ newcomer:"#888",contributor:"#1A8FBF",reliable:"#22C55E",champion:"#D4A820",legend:"#8B5CF6" } as any)[recipient.role] || "#888"},rgba(0,0,0,0.3))`, display:"flex", alignItems:"center", justifyContent:"center", fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:20, color:"white", flexShrink:0 }}>
+                    <div style={{ width:52, height:52, borderRadius:"50%", background:`linear-gradient(135deg,${({ newcomer:"#888",contributor:"#1A8FBF",reliable:"#22C55E",champion:"#D4A820",odogwu:"#8B5CF6" } as any)[recipient.role] || "#888"},rgba(0,0,0,0.3))`, display:"flex", alignItems:"center", justifyContent:"center", fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:20, color:"white", flexShrink:0 }}>
                       {recipient.full_name?.[0]?.toUpperCase()}
                     </div>
                     <div>

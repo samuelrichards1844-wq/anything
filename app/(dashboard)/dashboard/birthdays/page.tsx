@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
-import { Users, Cake, Bookmark, Banknote } from "lucide-react";
+import { Users, Cake, Bookmark, Banknote, Heart, Send, X } from "lucide-react";
 
 
 // ─── TYPES ───────────────────────────────────────────────────────
@@ -15,7 +15,7 @@ type Profile = {
   tier: string;
   cely_balance: number;
   wallet_balance: number;
-  account_health_score: number;
+  account_health: number;
   engagement_score: number;
   is_verified: boolean;
   date_of_birth?: string;
@@ -32,11 +32,11 @@ type GiftRecord = {
 // ─── CONSTANTS ───────────────────────────────────────────────────
 const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
-  reliable: "#22C55E", champion: "#D4A820", legend: "#8B5CF6",
+  reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
 };
 const ROLE_ICONS: Record<string, string> = {
   newcomer: "🏷️", contributor: "⚡",
-  reliable: "🛡️",  champion: "🏆", legend: "👑",
+  reliable: "🛡️",  champion: "🏆", odogwu: "👑",
 };
 const GIFT_LABELS = [
   { label: "Low",        min: 500,   max: 999,   color: "#888888" },
@@ -49,14 +49,14 @@ const GIFT_LABELS = [
 
 // Demo community members with birthdays
 const DEMO_MEMBERS: Profile[] = [
-  { id: "d1", full_name: "Kingsley Eze",    username: "kingsley_e", role: "champion",    tier: "elite",    cely_balance: 42800, wallet_balance: 95000, account_health_score: 94, engagement_score: 87, is_verified: true,  date_of_birth: "1993-05-15" },
-  { id: "d2", full_name: "Emeka Nwosu",     username: "emeka_n",    role: "reliable",    tier: "premium",  cely_balance: 28400, wallet_balance: 62000, account_health_score: 88, engagement_score: 72, is_verified: true,  date_of_birth: "1990-06-22" },
-  { id: "d3", full_name: "Adaeze Okonkwo",  username: "adaeze_o",   role: "contributor", tier: "standard", cely_balance: 15600, wallet_balance: 28000, account_health_score: 81, engagement_score: 55, is_verified: true,  date_of_birth: "1996-07-08" },
-  { id: "d4", full_name: "Fatima Bello",    username: "fatima_b",   role: "newcomer",    tier: "starter",  cely_balance: 5200,  wallet_balance: 8000,  account_health_score: 72, engagement_score: 22, is_verified: false, date_of_birth: "2001-08-30" },
-  { id: "d5", full_name: "Tolu Adeyemi",    username: "tolu_a",     role: "newcomer",    tier: "standard", cely_balance: 7100,  wallet_balance: 19000, account_health_score: 78, engagement_score: 35, is_verified: true,  date_of_birth: "1995-09-14" },
-  { id: "d6", full_name: "Chioma Obi",      username: "chioma_o",   role: "contributor", tier: "standard", cely_balance: 12300, wallet_balance: 22000, account_health_score: 85, engagement_score: 48, is_verified: true,  date_of_birth: "1994-10-03" },
-  { id: "d7", full_name: "Babatunde Lawal", username: "baba_l",     role: "reliable",    tier: "premium",  cely_balance: 31200, wallet_balance: 55000, account_health_score: 91, engagement_score: 68, is_verified: true,  date_of_birth: "1988-11-20" },
-  { id: "d8", full_name: "Ngozi Eze",       username: "ngozi_e",    role: "newcomer",    tier: "starter",  cely_balance: 3800,  wallet_balance: 6000,  account_health_score: 70, engagement_score: 15, is_verified: false, date_of_birth: "1999-12-05" },
+  { id: "d1", full_name: "Kingsley Eze",    username: "kingsley_e", role: "champion",    tier: "elite",    cely_balance: 42800, wallet_balance: 95000, account_health: 94, engagement_score: 87, is_verified: true,  date_of_birth: "1993-05-15" },
+  { id: "d2", full_name: "Emeka Nwosu",     username: "emeka_n",    role: "reliable",    tier: "premium",  cely_balance: 28400, wallet_balance: 62000, account_health: 88, engagement_score: 72, is_verified: true,  date_of_birth: "1990-06-22" },
+  { id: "d3", full_name: "Adaeze Okonkwo",  username: "adaeze_o",   role: "contributor", tier: "standard", cely_balance: 15600, wallet_balance: 28000, account_health: 81, engagement_score: 55, is_verified: true,  date_of_birth: "1996-07-08" },
+  { id: "d4", full_name: "Fatima Bello",    username: "fatima_b",   role: "newcomer",    tier: "starter",  cely_balance: 5200,  wallet_balance: 8000,  account_health: 72, engagement_score: 22, is_verified: false, date_of_birth: "2001-08-30" },
+  { id: "d5", full_name: "Tolu Adeyemi",    username: "tolu_a",     role: "newcomer",    tier: "standard", cely_balance: 7100,  wallet_balance: 19000, account_health: 78, engagement_score: 35, is_verified: true,  date_of_birth: "1995-09-14" },
+  { id: "d6", full_name: "Chioma Obi",      username: "chioma_o",   role: "contributor", tier: "standard", cely_balance: 12300, wallet_balance: 22000, account_health: 85, engagement_score: 48, is_verified: true,  date_of_birth: "1994-10-03" },
+  { id: "d7", full_name: "Babatunde Lawal", username: "baba_l",     role: "reliable",    tier: "premium",  cely_balance: 31200, wallet_balance: 55000, account_health: 91, engagement_score: 68, is_verified: true,  date_of_birth: "1988-11-20" },
+  { id: "d8", full_name: "Ngozi Eze",       username: "ngozi_e",    role: "newcomer",    tier: "starter",  cely_balance: 3800,  wallet_balance: 6000,  account_health: 70, engagement_score: 15, is_verified: false, date_of_birth: "1999-12-05" },
 ];
 
 // ─── HELPERS ─────────────────────────────────────────────────────
@@ -416,7 +416,18 @@ function BirthdayCard({
 }
 
 // ─── MAIN PAGE ───────────────────────────────────────────────────
-type TabType = "upcoming" | "community" | "saved" | "payouts";
+type TabType = "upcoming" | "community" | "saved" | "payouts" | "wishes";
+
+type BirthdayWish = {
+  id: string;
+  sender_id: string;
+  recipient_id: string;
+  message: string;
+  is_public: boolean;
+  created_at: string;
+  sender?: { full_name: string; username?: string; role: string };
+  recipient?: { full_name: string; username?: string; role: string };
+};
 
 export default function BirthdaysPage() {
   const supabase = createClient();
@@ -442,7 +453,7 @@ export default function BirthdaysPage() {
 
       const { data: schedule } = await supabase
         .from("scheduled_contributions")
-        .select(`*, profiles!recipient_id(id, full_name, username, role, tier, date_of_birth, is_verified, cely_balance, account_health_score, engagement_score)`)
+        .select(`*, profiles!recipient_id(id, full_name, username, role, tier, date_of_birth, is_verified, cely_balance, account_health, engagement_score)`)
         .eq("contributor_id", user.id)
         .gte("due_date", new Date().toISOString().split("T")[0])
         .order("due_date", { ascending: true })
@@ -461,7 +472,7 @@ export default function BirthdaysPage() {
       if (prof?.community_id) {
         const { data: mems } = await supabase
           .from("community_members")
-          .select(`profiles(id, full_name, username, role, tier, date_of_birth, is_verified, cely_balance, account_health_score, engagement_score)`)
+          .select(`profiles(id, full_name, username, role, tier, date_of_birth, is_verified, cely_balance, account_health, engagement_score)`)
           .eq("community_id", prof.community_id);
 
         const memberProfiles = (mems || [])
@@ -488,6 +499,17 @@ export default function BirthdaysPage() {
   const [loading,     setLoading]     = useState(true);
   const [successMsg,  setSuccessMsg]  = useState("");
 
+  // Birthday wishes state
+  const [wishesReceived,  setWishesReceived]  = useState<BirthdayWish[]>([]);
+  const [wishesSent,      setWishesSent]      = useState<BirthdayWish[]>([]);
+  const [wishTarget,      setWishTarget]      = useState<Profile | null>(null);
+  const [wishMessage,     setWishMessage]     = useState("");
+  const [wishPublic,      setWishPublic]      = useState(true);
+  const [sendingWish,     setSendingWish]     = useState(false);
+  const [wishSent,        setWishSent]        = useState(false);
+  const [wishSearch,      setWishSearch]      = useState("");
+  const [wishesLoaded,    setWishesLoaded]    = useState(false);
+
   async function handleGift(recipientId: string, amount: number, label: string) {
     if (!me) return;
     await supabase.from("transactions").insert({
@@ -505,6 +527,40 @@ export default function BirthdaysPage() {
     setGiftTarget(null);
     setSuccessMsg(`${label} contribution sent! +50 $CELY earned.`);
     setTimeout(() => setSuccessMsg(""), 5000);
+  }
+
+  async function loadWishes() {
+    if (wishesLoaded || !me) return;
+    const [recv, sent] = await Promise.all([
+      supabase.from("birthday_wishes")
+        .select("*, sender:sender_id(full_name,username,role)")
+        .eq("recipient_id", me.id)
+        .order("created_at", { ascending: false }),
+      supabase.from("birthday_wishes")
+        .select("*, recipient:recipient_id(full_name,username,role)")
+        .eq("sender_id", me.id)
+        .order("created_at", { ascending: false }),
+    ]);
+    if (recv.data) setWishesReceived(recv.data as BirthdayWish[]);
+    if (sent.data) setWishesSent(sent.data as BirthdayWish[]);
+    setWishesLoaded(true);
+  }
+
+  async function sendWish() {
+    if (!me || !wishTarget || !wishMessage.trim()) return;
+    setSendingWish(true);
+    const { data } = await supabase.from("birthday_wishes").insert({
+      sender_id: me.id, recipient_id: wishTarget.id,
+      message: wishMessage.trim(), is_public: wishPublic,
+    }).select("*, recipient:recipient_id(full_name,username,role)").single();
+    if (data) {
+      setWishesSent(prev => [data as BirthdayWish, ...prev]);
+      setWishTarget(null);
+      setWishMessage("");
+      setWishSent(true);
+      setTimeout(() => setWishSent(false), 4000);
+    }
+    setSendingWish(false);
   }
 
   if (loading) {
@@ -611,7 +667,7 @@ export default function BirthdaysPage() {
               <div style={{ fontSize: 13, color: "rgba(255,255,255,0.5)" }}>
                 {birthdayDate(me.date_of_birth!)} · Your community will contribute for you · Payout multiplier:{" "}
                 <span style={{ color: ROLE_COLORS[me.role || "newcomer"], fontWeight: 700 }}>
-                  {{ newcomer:"×1.00",contributor:"×1.05",reliable:"×1.10",champion:"×1.20",legend:"×1.40" }[me.role || "newcomer"]}
+                  {{ newcomer:"×1.00",contributor:"×1.05",reliable:"×1.10",champion:"×1.20",odogwu:"×1.40" }[me.role || "newcomer"]}
                 </span>
               </div>
             </div>
@@ -641,6 +697,7 @@ export default function BirthdaysPage() {
         {TAB("community", <Users size={14} />, "All Members")}
         {TAB("saved",     <Bookmark size={14} />, "Saved")}
         {TAB("payouts",   <Banknote size={14} />, "Payout History")}
+        {TAB("wishes",    <Heart size={14} />, "Wishes")}
       </div>
 
       {/* ══ TAB: UPCOMING ══ */}
@@ -827,6 +884,164 @@ export default function BirthdaysPage() {
           </div>
         </div>
       )}
+
+      {/* ══ TAB: WISHES ══ */}
+      {activeTab === "wishes" && (() => {
+        if (!wishesLoaded) { loadWishes(); }
+        const filteredMembers = members.filter(m => m.id !== me?.id && (
+          !wishSearch || m.full_name.toLowerCase().includes(wishSearch.toLowerCase()) || (m.username || "").toLowerCase().includes(wishSearch.toLowerCase())
+        ));
+        return (
+          <div>
+            {wishSent && (
+              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 16px", background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.25)", borderRadius: 12, marginBottom: 16, fontSize: 13, color: "#22C55E", fontWeight: 600 }}>
+                <Heart size={14} fill="#22C55E" /> Wish sent! They'll love it.
+              </div>
+            )}
+
+            {/* Send a wish */}
+            <div style={{ background: "var(--card-solid, #0A1628)", border: "1px solid var(--border-light, rgba(255,255,255,0.1))", borderRadius: 16, padding: "18px 20px", marginBottom: 20 }}>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary, white)", marginBottom: 14, display: "flex", alignItems: "center", gap: 8 }}>
+                <Heart size={16} color="#EF4444" fill="#EF4444" strokeWidth={0} /> Send a Birthday Wish
+              </div>
+
+              {/* Member picker */}
+              {!wishTarget ? (
+                <div>
+                  <input
+                    value={wishSearch}
+                    onChange={e => setWishSearch(e.target.value)}
+                    placeholder="Search for a member…"
+                    style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, color: "white", fontSize: 14, outline: "none", fontFamily: "DM Sans, sans-serif", marginBottom: 10 }}
+                    onFocus={e => (e.target.style.borderColor = "#EF4444")}
+                    onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")}
+                  />
+                  <div style={{ maxHeight: 220, overflowY: "auto", display: "flex", flexDirection: "column", gap: 4 }}>
+                    {filteredMembers.slice(0, 12).map(m => (
+                      <button
+                        key={m.id}
+                        onClick={() => { setWishTarget(m); setWishSearch(""); }}
+                        style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 12px", borderRadius: 10, background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", cursor: "pointer", textAlign: "left", transition: "background 0.15s" }}
+                        onMouseOver={e => (e.currentTarget.style.background = "rgba(239,68,68,0.07)")}
+                        onMouseOut={e => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
+                      >
+                        <div style={{ width: 36, height: 36, borderRadius: "50%", background: `linear-gradient(135deg,${ROLE_COLORS[m.role] || "#888"},${ROLE_COLORS[m.role] || "#888"}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "white", flexShrink: 0 }}>
+                          {m.full_name?.[0]?.toUpperCase()}
+                        </div>
+                        <div>
+                          <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary, white)" }}>{m.full_name}</div>
+                          {m.username && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>@{m.username}</div>}
+                        </div>
+                        {m.date_of_birth && (
+                          <div style={{ marginLeft: "auto", fontSize: 11, color: "#EF4444", fontWeight: 700 }}>
+                            🎂 {new Date(m.date_of_birth).toLocaleDateString("en-NG", { month: "short", day: "numeric" })}
+                          </div>
+                        )}
+                      </button>
+                    ))}
+                    {filteredMembers.length === 0 && <div style={{ padding: "12px", fontSize: 13, color: "var(--text-muted)", textAlign: "center" }}>No members found</div>}
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  {/* Selected target */}
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", background: "rgba(239,68,68,0.07)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: 10, marginBottom: 12 }}>
+                    <div style={{ width: 36, height: 36, borderRadius: "50%", background: `linear-gradient(135deg,${ROLE_COLORS[wishTarget.role] || "#888"},${ROLE_COLORS[wishTarget.role] || "#888"}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "white", flexShrink: 0 }}>
+                      {wishTarget.full_name?.[0]?.toUpperCase()}
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary, white)" }}>{wishTarget.full_name}</div>
+                      {wishTarget.username && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>@{wishTarget.username}</div>}
+                    </div>
+                    <button onClick={() => setWishTarget(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.35)", display: "flex", alignItems: "center" }}>
+                      <X size={14} />
+                    </button>
+                  </div>
+                  {/* Message */}
+                  <textarea
+                    value={wishMessage}
+                    onChange={e => setWishMessage(e.target.value)}
+                    placeholder={`Write a birthday wish for ${wishTarget.full_name.split(" ")[0]}…`}
+                    rows={3}
+                    style={{ width: "100%", padding: "12px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, color: "white", fontSize: 14, outline: "none", fontFamily: "DM Sans, sans-serif", resize: "vertical", marginBottom: 10 }}
+                    onFocus={e => (e.target.style.borderColor = "#EF4444")}
+                    onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")}
+                  />
+                  {/* Public toggle */}
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+                    <button
+                      onClick={() => setWishPublic(p => !p)}
+                      style={{ width: 36, height: 20, borderRadius: 10, background: wishPublic ? "#EF4444" : "rgba(255,255,255,0.1)", border: "none", cursor: "pointer", position: "relative", transition: "background 0.2s", flexShrink: 0 }}
+                    >
+                      <div style={{ position: "absolute", top: 3, left: wishPublic ? 18 : 3, width: 14, height: 14, borderRadius: "50%", background: "white", transition: "left 0.2s" }} />
+                    </button>
+                    <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>
+                      {wishPublic ? "Public wish (visible to community)" : "Private wish (only recipient sees it)"}
+                    </span>
+                  </div>
+                  <button
+                    onClick={sendWish}
+                    disabled={sendingWish || !wishMessage.trim()}
+                    style={{ width: "100%", padding: "12px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#EF4444,#DC2626)", color: "white", cursor: sendingWish || !wishMessage.trim() ? "not-allowed" : "pointer", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, opacity: !wishMessage.trim() ? 0.5 : 1 }}
+                  >
+                    <Send size={14} /> {sendingWish ? "Sending…" : "Send Wish 🎂"}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Received wishes */}
+            <div style={{ marginBottom: 20 }}>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary, white)", marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
+                <Heart size={14} color="#EF4444" fill="#EF4444" strokeWidth={0} />
+                Received ({wishesReceived.length})
+              </div>
+              {wishesReceived.length === 0 ? (
+                <div style={{ background: "var(--card-solid, #0A1628)", border: "1px solid var(--border-light, rgba(255,255,255,0.08))", borderRadius: 12, padding: "28px 20px", textAlign: "center", fontSize: 13, color: "var(--text-muted)" }}>
+                  No wishes received yet 🎈
+                </div>
+              ) : wishesReceived.map(w => (
+                <div key={w.id} style={{ background: "var(--card-solid, #0A1628)", border: "1px solid rgba(239,68,68,0.15)", borderRadius: 12, padding: "14px 16px", marginBottom: 8 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                    <div style={{ width: 30, height: 30, borderRadius: "50%", background: "rgba(239,68,68,0.15)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800, color: "#EF4444", flexShrink: 0 }}>
+                      {(w.sender as any)?.full_name?.[0]?.toUpperCase() || "?"}
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary, white)" }}>{(w.sender as any)?.full_name || "Someone"}</div>
+                      <div style={{ fontSize: 10, color: "var(--text-muted)" }}>{new Date(w.created_at).toLocaleDateString("en-NG", { month: "short", day: "numeric", year: "numeric" })}</div>
+                    </div>
+                    {!w.is_public && <span style={{ fontSize: 10, padding: "1px 6px", borderRadius: 99, background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.35)", fontWeight: 600 }}>Private</span>}
+                  </div>
+                  <div style={{ fontSize: 13, color: "rgba(255,255,255,0.75)", lineHeight: 1.6, fontStyle: "italic" }}>"{w.message}"</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Sent wishes */}
+            <div>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary, white)", marginBottom: 12 }}>
+                Sent ({wishesSent.length})
+              </div>
+              {wishesSent.length === 0 ? (
+                <div style={{ background: "var(--card-solid, #0A1628)", border: "1px solid var(--border-light, rgba(255,255,255,0.08))", borderRadius: 12, padding: "28px 20px", textAlign: "center", fontSize: 13, color: "var(--text-muted)" }}>
+                  You haven't sent any wishes yet
+                </div>
+              ) : wishesSent.map(w => (
+                <div key={w.id} style={{ background: "var(--card-solid, #0A1628)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12, padding: "14px 16px", marginBottom: 8 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary, white)" }}>To {(w.recipient as any)?.full_name || "—"}</div>
+                      <div style={{ fontSize: 10, color: "var(--text-muted)" }}>{new Date(w.created_at).toLocaleDateString("en-NG", { month: "short", day: "numeric", year: "numeric" })}</div>
+                    </div>
+                    {!w.is_public && <span style={{ fontSize: 10, padding: "1px 6px", borderRadius: 99, background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.35)", fontWeight: 600 }}>Private</span>}
+                  </div>
+                  <div style={{ fontSize: 13, color: "rgba(255,255,255,0.65)", lineHeight: 1.6, fontStyle: "italic" }}>"{w.message}"</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* CONTRIBUTE MODAL */}
       {giftTarget && (

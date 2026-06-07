@@ -18,7 +18,7 @@ type UserResult = {
   role: string;
   tier: string;
   cely_balance: number;
-  account_health_score: number;
+  account_health: number;
   engagement_score: number;
   is_verified: boolean;
   bio?: string;
@@ -29,7 +29,7 @@ type UserResult = {
 
 const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
-  reliable: "#22C55E", champion: "#D4A820", legend: "#8B5CF6",
+  reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
 };
 const TIER_COLORS: Record<string, string> = {
   starter: "#1A8FBF", standard: "#D4A820", premium: "#8B5CF6", elite: "#EF4444",
@@ -210,7 +210,7 @@ function UserCard({
           { label: "Followers", val: (user.followers_count || 0).toLocaleString() },
           { label: "Following",  val: (user.following_count || 0).toLocaleString() },
           { label: "$CELY",      val: (user.cely_balance || 0).toLocaleString(), color: "#F0C93A" },
-          { label: "Health",     val: `${user.account_health_score || 0}`, color: "#22C55E" },
+          { label: "Health",     val: `${user.account_health || 0}`, color: "#22C55E" },
         ].map(s => (
           <div key={s.label}>
             <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: s.color || "white" }}>{s.val}</div>
@@ -477,7 +477,7 @@ const [userTier, setUserTier] = useState<string>("starter");
       // Load suggested users (most active, not yourself)
       const { data } = await supabase
         .from("profiles")
-        .select("id, full_name, username, role, tier, cely_balance, account_health_score, engagement_score, is_verified, bio, date_of_birth, followers_count, following_count")
+        .select("id, full_name, username, role, tier, cely_balance, account_health, engagement_score, is_verified, bio, date_of_birth, followers_count, following_count")
         .neq("id", user?.id || "")
         .order("engagement_score", { ascending: false })
         .limit(12);
@@ -514,7 +514,7 @@ const [userTier, setUserTier] = useState<string>("starter");
 
     let profileQuery = supabase
       .from("user_search")
-      .select("id, full_name, username, role, tier, cely_balance, account_health_score, engagement_score, is_verified, bio, date_of_birth, followers_count, following_count, email")
+      .select("id, full_name, username, role, tier, cely_balance, account_health, engagement_score, is_verified, bio, date_of_birth, followers_count, following_count, email")
       .neq("id", currentUser?.id || "")
       .limit(20);
 
@@ -538,7 +538,7 @@ const [userTier, setUserTier] = useState<string>("starter");
       // Fallback: search profiles table directly (without email)
       const { data: fallback } = await supabase
         .from("profiles")
-        .select("id, full_name, username, role, tier, cely_balance, account_health_score, engagement_score, is_verified, bio, date_of_birth, followers_count, following_count")
+        .select("id, full_name, username, role, tier, cely_balance, account_health, engagement_score, is_verified, bio, date_of_birth, followers_count, following_count")
         .neq("id", currentUser?.id || "")
         .or(`username.ilike.%${q}%,full_name.ilike.%${q}%`)
         .limit(20);
@@ -649,7 +649,7 @@ const [userTier, setUserTier] = useState<string>("starter");
           </div>
           <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
             <span style={{ fontSize: 11, color: "rgba(255,255,255,0.3)", alignSelf: "center", marginRight: 4, textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700 }}>Role</span>
-            {["all","newcomer","contributor","reliable","champion","legend"].map(r => (
+            {["all","newcomer","contributor","reliable","champion","odogwu"].map(r => (
               <button key={r} onClick={() => setFilterRole(r)} style={{
                 padding: "5px 12px", borderRadius: 8, border: "none", cursor: "pointer",
                 fontSize: 11, fontWeight: 700, textTransform: "capitalize", transition: "all 0.2s",

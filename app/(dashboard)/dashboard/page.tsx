@@ -16,7 +16,7 @@ type Profile = {
   role: string;
   cely_balance: number;
   wallet_balance: number;
-  account_health_score: number;
+  account_health: number;
   engagement_score: number;
   date_of_birth: string;
   is_verified: boolean;
@@ -46,11 +46,11 @@ type ContributionProgress = {
 
 const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
-  reliable: "#22C55E", champion: "#D4A820", legend: "#8B5CF6",
+  reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
 };
 const ROLE_MULT: Record<string, string> = {
   newcomer: "×1.00", contributor: "×1.05",
-  reliable: "×1.10", champion: "×1.20", legend: "×1.40",
+  reliable: "×1.10", champion: "×1.20", odogwu: "×1.40",
 };
 
 function isBirthdayToday(dob?: string): boolean {
@@ -365,7 +365,7 @@ export default function DashboardPage() {
             </div>
           </div>
           {[
-            { label: "Account Health", val: profile.account_health_score || 0, color: "#22C55E" },
+            { label: "Account Health", val: profile.account_health || 0, color: "#22C55E" },
             { label: "Engagement",     val: profile.engagement_score || 0,     color: "#1A8FBF" },
           ].map(s => (
             <div key={s.label} style={{ marginBottom: 12 }}>

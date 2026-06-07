@@ -20,7 +20,7 @@ type Task = {
   description: string;
   reward_cely: number;
   reward_es: number;
-  difficulty: "easy" | "medium" | "hard" | "legend";
+  difficulty: "easy" | "medium" | "hard" | "odogwu";
   role_required: string;
   progress: number;
   target: number;
@@ -28,13 +28,13 @@ type Task = {
   icon: string;
 };
 
-const ROLE_ORDER = ["newcomer", "contributor", "reliable", "champion", "legend"];
+const ROLE_ORDER = ["newcomer", "contributor", "reliable", "champion", "odogwu"];
 const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
-  reliable: "#22C55E", champion: "#D4A820", legend: "#8B5CF6",
+  reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
 };
 const DIFF_COLORS: Record<string, string> = {
-  easy: "#22C55E", medium: "#D4A820", hard: "#F97316", legend: "#8B5CF6",
+  easy: "#22C55E", medium: "#D4A820", hard: "#F97316", odogwu: "#8B5CF6",
 };
 
 const ALL_TASKS: Task[] = [
@@ -53,7 +53,7 @@ const ALL_TASKS: Task[] = [
   { id: "t10", category: "Gifting",       icon: "⭐", title: "Gift 5 people at Fair level or above", description: "Send at least 5 voluntary gifts at Fair level (₦1,000+) or higher to different community members.",                                          reward_cely: 500,  reward_es: 8,  difficulty: "easy",   role_required: "newcomer",    progress: 0, target: 5,  completed: false },
   { id: "t11", category: "Gifting",       icon: "✨", title: "Gift 5 people at Impressive level",    description: "Send at least 5 voluntary gifts at Impressive level (₦5,000+) to different community members.",                                               reward_cely: 1500, reward_es: 15, difficulty: "medium", role_required: "contributor", progress: 0, target: 5,  completed: false },
   { id: "t12", category: "Gifting",       icon: "💎", title: "Send a High-level gift",               description: "Send a voluntary gift of ₦10,000 or more to a community member. Counts toward Champion milestone.",                                           reward_cely: 2500, reward_es: 20, difficulty: "hard",   role_required: "reliable",    progress: 0, target: 1,  completed: false },
-  { id: "t13", category: "Gifting",       icon: "👑", title: "Send an Expensive gift",               description: "Send a voluntary gift of ₦25,000 or more. Restricted to Champion and Legend roles. Maximum reputation boost.",                                reward_cely: 5000, reward_es: 30, difficulty: "legend", role_required: "champion",    progress: 0, target: 1,  completed: false },
+  { id: "t13", category: "Gifting",       icon: "👑", title: "Send an Expensive gift",               description: "Send a voluntary gift of ₦25,000 or more. Restricted to Champion and Legend roles. Maximum reputation boost.",                                reward_cely: 5000, reward_es: 30, difficulty: "odogwu", role_required: "champion",    progress: 0, target: 1,  completed: false },
   { id: "t14", category: "Gifting",       icon: "🎯", title: "Be first contributor for 3 birthdays", description: "Be the very first person to make a contribution for 3 different birthdays. Early contributors set the tone for the community.",                 reward_cely: 1000, reward_es: 12, difficulty: "medium", role_required: "contributor", progress: 0, target: 3,  completed: false },
   // Community
   { id: "t15", category: "Community",    icon: "🤝", title: "Refer your first verified friend",      description: "Invite a friend who signs up and completes identity verification. Referral code tracked automatically.",                                       reward_cely: 1000, reward_es: 10, difficulty: "easy",   role_required: "newcomer",    progress: 0, target: 1,  completed: false },
@@ -64,7 +64,7 @@ const ALL_TASKS: Task[] = [
   { id: "t19", category: "Milestones",   icon: "🏆", title: "Reach Contributor role",               description: "Maintain a clean payment record for 3 months and complete your profile. First major role upgrade.",                                            reward_cely: 1000, reward_es: 0,  difficulty: "medium", role_required: "newcomer",    progress: 0, target: 1,  completed: false },
   { id: "t20", category: "Milestones",   icon: "🛡️", title: "Reach Reliable role",                  description: "6 months of clean payments, zero missed contributions, and 5 tasks completed.",                                                                 reward_cely: 2500, reward_es: 0,  difficulty: "hard",   role_required: "contributor", progress: 0, target: 1,  completed: false },
   { id: "t21", category: "Milestones",   icon: "💰", title: "Accumulate 10,000 $CELY",              description: "Earn a total of 10,000 $CELY through any combination of tasks, contributions, referrals, and community engagement.",                            reward_cely: 1000, reward_es: 15, difficulty: "medium", role_required: "newcomer",    progress: 0, target: 10000, completed: false },
-  { id: "t22", category: "Milestones",   icon: "🌟", title: "Accumulate 50,000 $CELY",              description: "Reach a total of 50,000 $CELY earned. Only achievable through sustained, high-quality community participation.",                                 reward_cely: 5000, reward_es: 30, difficulty: "legend", role_required: "reliable",    progress: 0, target: 50000, completed: false },
+  { id: "t22", category: "Milestones",   icon: "🌟", title: "Accumulate 50,000 $CELY",              description: "Reach a total of 50,000 $CELY earned. Only achievable through sustained, high-quality community participation.",                                 reward_cely: 5000, reward_es: 30, difficulty: "odogwu", role_required: "reliable",    progress: 0, target: 50000, completed: false },
   // $CELY
   { id: "t23", category: "$CELY",        icon: "🪙", title: "Stake $CELY for reputation boost",     description: "Stake any amount of $CELY to activate your reputation staking multiplier. Increases your birthday payout.",                                    reward_cely: 300,  reward_es: 5,  difficulty: "easy",   role_required: "contributor", progress: 0, target: 1,  completed: false },
   { id: "t24", category: "$CELY",        icon: "🗳️", title: "Cast your first governance vote",       description: "Vote on a community proposal using $CELY. Governance activates at TGE and is available to all token holders.",                                  reward_cely: 200,  reward_es: 8,  difficulty: "easy",   role_required: "contributor", progress: 0, target: 1,  completed: false },
@@ -268,7 +268,7 @@ export default function TasksPage() {
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           {/* Difficulty filter */}
           <div style={{ display: "flex", gap: 4 }}>
-            {["all","easy","medium","hard","legend"].map(d => (
+            {["all","easy","medium","hard","odogwu"].map(d => (
               <button
                 key={d}
                 onClick={() => setFilterDiff(d)}
