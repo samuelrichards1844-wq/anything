@@ -533,7 +533,7 @@ export default function ProfilePage() {
                 </div>
               </button>
               <div style={{ height: 8, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden" }}>
-                <div style={{ height: "100%", width: ${"$"}{es}%, background: "linear-gradient(90deg,#1A8FBF88,#1A8FBF)", borderRadius: 99, transition: "width 1s" }} />
+                <div style={{ height: "100%", width: ${es}%, background: "linear-gradient(90deg,#1A8FBF88,#1A8FBF)", borderRadius: 99, transition: "width 1s" }} />
               </div>
               {engagementOpen && (() => {
                 const monthsOld = Math.floor((Date.now() - new Date(profile.created_at).getTime()) / (1000 * 60 * 60 * 24 * 30));
@@ -652,13 +652,13 @@ export default function ProfilePage() {
                     <div style={{
                       display: "flex", alignItems: "center", gap: 12,
                       padding: "10px 12px", borderRadius: 10, marginBottom: 4,
-                      background: isCurrent ? ${"$"}{r.color}12 : "transparent",
+                      background: isCurrent ? ${r.color}12 : "transparent",
                       border: 1px solid {isCurrent ? r.color + "33" : "transparent"},
                       transition: "all 0.15s",
                     }}>
                       <div style={{
                         width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
-                        background: isDone ? r.color : isCurrent ? ${"$"}{r.color}33 : "rgba(255,255,255,0.05)",
+                        background: isDone ? r.color : isCurrent ? ${r.color}33 : "rgba(255,255,255,0.05)",
                         display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12,
                         border: 2px solid {isDone || isCurrent ? r.color : "rgba(255,255,255,0.1)"},
                       }}>
@@ -670,7 +670,7 @@ export default function ProfilePage() {
                             {r.label}
                           </span>
                           {isCurrent && (
-                            <span style={{ fontSize: 10, padding: "1px 7px", borderRadius: 99, background: ${"$"}{r.color}22, color: r.color, fontWeight: 700 }}>
+                            <span style={{ fontSize: 10, padding: "1px 7px", borderRadius: 99, background: ${r.color}22, color: r.color, fontWeight: 700 }}>
                               CURRENT
                             </span>
                           )}
