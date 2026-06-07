@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { AlertTriangle, Bell, Cake, CheckCircle, ClipboardList, Gift, Info, MessageCircle, Plus, Search, Settings, Users, Wallet, X, Zap } from "lucide-react";
+import { AlertTriangle, Bell, BookOpen, Cake, CheckCircle, ClipboardList, Gift, Info, MessageCircle, Plus, Search, Settings, Users, Wallet, X, Zap } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 
 
@@ -167,6 +167,7 @@ function DraggableFAB() {
   }, [isActive]);
 
   const actions = [
+    { label: "How It Works",   href: "/dashboard/guide",                 icon: <BookOpen size={14} strokeWidth={2} /> },
     { label: "Txn History",    href: "/dashboard/wallet?tab=history",   icon: <ClipboardList size={14} strokeWidth={2} /> },
     { label: "Settings",       href: "/dashboard/settings",             icon: <Settings size={14} strokeWidth={2} /> },
     { label: "Contribute",     href: "/dashboard/contribute",           icon: <Gift size={14} strokeWidth={2} /> },
