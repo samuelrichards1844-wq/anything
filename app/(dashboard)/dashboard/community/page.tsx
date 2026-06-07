@@ -198,6 +198,14 @@ export default function CommunityPage() {
       const { data: prof } = await supabase.from("profiles").select("*").eq("id", user.id).single();
       if (prof) {
         setProfile(prof as Profile);
+        if (prof.community_id) {
+          const { data: comm } = await supabase
+            .from("sub_communities")
+            .select("name")
+            .eq("id", prof.community_id)
+            .single();
+          if (comm?.name) setCommunityName(comm.name);
+        }
       }
 
       // Load community members (all profiles)
