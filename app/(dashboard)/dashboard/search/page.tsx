@@ -274,6 +274,7 @@ function CommunityDiscovery({
   .order("member_count", { ascending: false });
 
       if (filterTier !== "all") q = q.eq("tier", filterTier);
+      if (searchQuery.trim()) q = q.or(`name.ilike.%${searchQuery.trim()}%,community_code.ilike.%${searchQuery.trim()}%`);
 
       const { data } = await q.limit(20);
       if (data) setCommunities(data);
@@ -334,6 +335,23 @@ function CommunityDiscovery({
 
   return (
     <div>
+      {/* Community search */}
+      <div style={{ position:"relative", marginBottom:14 }}>
+        <Search size={15} color="rgba(255,255,255,0.3)" style={{ position:"absolute", left:13, top:"50%", transform:"translateY(-50%)", pointerEvents:"none" }} />
+        <input
+          value={searchQuery}
+          onChange={e => setSearchQuery(e.target.value)}
+          placeholder="Search by name or community code…"
+          style={{
+            width:"100%", boxSizing:"border-box",
+            paddingLeft:38, paddingRight:14, paddingTop:10, paddingBottom:10,
+            borderRadius:12, border:"1px solid rgba(255,255,255,0.1)",
+            background:"rgba(255,255,255,0.04)", color:"white", fontSize:13,
+            outline:"none", fontFamily:"DM Sans, sans-serif",
+          }}
+        />
+      </div>
+
       {/* Tier filter */}
       <div style={{ display:"flex", gap:6, marginBottom:20, flexWrap:"wrap" }}>
         {["all","starter","standard","premium","elite"].map(t => (
