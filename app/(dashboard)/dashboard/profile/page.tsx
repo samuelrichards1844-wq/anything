@@ -653,14 +653,14 @@ export default function ProfilePage() {
                       display: "flex", alignItems: "center", gap: 12,
                       padding: "10px 12px", borderRadius: 10, marginBottom: 4,
                       background: isCurrent ? `${r.color}12` : "transparent",
-                      border: 1px solid {isCurrent ? r.color + "33" : "transparent"},
+                      border: `1px solid ${isCurrent ? r.color + "33" : "transparent"}`,
                       transition: "all 0.15s",
                     }}>
                       <div style={{
                         width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
                         background: isDone ? r.color : isCurrent ? `${r.color}33` : "rgba(255,255,255,0.05)",
                         display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12,
-                        border: 2px solid {isDone || isCurrent ? r.color : "rgba(255,255,255,0.1)"},
+                        border: `2px solid ${isDone || isCurrent ? r.color : "rgba(255,255,255,0.1)"}` ,
                       }}>
                         {isDone ? "✓" : isCurrent ? ROLE_ICON_MAP[r.role] : "○"}
                       </div>
