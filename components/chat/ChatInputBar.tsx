@@ -1,6 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import EmojiPicker from "./EmojiPicker";
+import CustomKeyboard from "./CustomKeyboard";
 
 interface ChatInputBarProps {
   value: string;
@@ -21,10 +21,11 @@ export default function ChatInputBar({
   giftButton,
 }: ChatInputBarProps) {
   const [showEmoji, setShowEmoji] = useState(false);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const cursorRef   = useRef({ start: 0, end: 0 });
-  const typingRef   = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const wasTypingRef = useRef(false);
+  const containerRef  = useRef<HTMLDivElement>(null);
+  const textareaRef   = useRef<HTMLTextAreaElement>(null);
+  const cursorRef     = useRef({ start: 0, end: 0 });
+  const typingRef     = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wasTypingRef  = useRef(false);
 
   // Auto-resize textarea
   useEffect(() => {
@@ -34,11 +35,21 @@ export default function ChatInputBar({
     el.style.height = Math.min(el.scrollHeight, 120) + "px";
   }, [value]);
 
+  // Close keyboard on outside tap
+  useEffect(() => {
+    if (!showEmoji) return;
+    function handlePointerDown(e: PointerEvent) {
+      if (!containerRef.current?.contains(e.target as Node)) {
+        setShowEmoji(false);
+      }
+    }
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [showEmoji]);
+
   function handleChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
     onChange(e.target.value);
-    if (showEmoji) setShowEmoji(false);
-
-    // Typing presence signals
+    // Typing presence
     if (!wasTypingRef.current) {
       wasTypingRef.current = true;
       onTypingStart?.();
@@ -61,13 +72,16 @@ export default function ChatInputBar({
     if (typingRef.current) clearTimeout(typingRef.current);
     wasTypingRef.current = false;
     onTypingStop?.();
+    setShowEmoji(false);
     onSend();
   }
 
-  function openEmoji() {
+  function toggleEmoji() {
     const ta = textareaRef.current;
-    if (ta) cursorRef.current = { start: ta.selectionStart, end: ta.selectionEnd };
-    setShowEmoji(true);
+    if (ta && !showEmoji) {
+      cursorRef.current = { start: ta.selectionStart, end: ta.selectionEnd };
+    }
+    setShowEmoji(v => !v);
   }
 
   function insertEmoji(emoji: string) {
@@ -88,24 +102,9 @@ export default function ChatInputBar({
   const hasContent = value.trim().length > 0;
 
   return (
-    <div style={{ flexShrink: 0, position: "relative" }}>
-      {/* Emoji picker bottom sheet */}
-      {showEmoji && (
-        <>
-          <div
-            style={{ position: "fixed", inset: 0, zIndex: 99 }}
-            onClick={() => setShowEmoji(false)}
-          />
-          <div style={{
-            position: "absolute", bottom: "100%", left: 0, right: 0, zIndex: 100,
-            animation: "cib-slide-up 0.2s ease",
-          }}>
-            <EmojiPicker onSelect={insertEmoji} />
-          </div>
-        </>
-      )}
+    <div ref={containerRef} style={{ flexShrink: 0 }}>
 
-      {/* Bar */}
+      {/* ── Input bar ── */}
       <div style={{
         display: "flex", alignItems: "flex-end", gap: 8,
         padding: "10px 12px",
@@ -113,24 +112,23 @@ export default function ChatInputBar({
         background: "var(--bg-card, #0A1628)",
         borderTop: "1px solid var(--border-color, rgba(255,255,255,0.08))",
       }}>
-        {/* Gift button slot (DM only) */}
         {giftButton}
 
         {/* Emoji toggle */}
         <button
-          onClick={openEmoji}
+          onClick={toggleEmoji}
           style={{
             flexShrink: 0, width: 36, height: 36, borderRadius: "50%",
-            background: showEmoji ? "rgba(240,201,58,0.15)" : "transparent",
+            background: showEmoji ? "rgba(240,201,58,0.18)" : "transparent",
             border: "none", cursor: "pointer", fontSize: 20,
             display: "flex", alignItems: "center", justifyContent: "center",
             transition: "background 0.15s",
           }}
         >
-          😊
+          {showEmoji ? "⌨️" : "😊"}
         </button>
 
-        {/* Attachment (placeholder) */}
+        {/* Attachment placeholder */}
         <button style={{
           flexShrink: 0, width: 36, height: 36, borderRadius: "50%",
           background: "transparent", border: "none", cursor: "pointer",
@@ -160,7 +158,7 @@ export default function ChatInputBar({
           }}
         />
 
-        {/* Send button */}
+        {/* Send */}
         <button
           onClick={doSend}
           disabled={!hasContent || disabled}
@@ -181,15 +179,19 @@ export default function ChatInputBar({
         </button>
       </div>
 
+      {/* ── Custom keyboard — in-flow, no layout shift ── */}
+      {showEmoji && (
+        <div style={{ animation: "cib-slide-up 0.18s ease" }}>
+          <CustomKeyboard onSelect={insertEmoji} />
+        </div>
+      )}
+
       <style>{`
         @keyframes cib-slide-up {
-          from { transform: translateY(8px); opacity: 0; }
-          to   { transform: translateY(0);   opacity: 1; }
+          from { transform: translateY(12px); opacity: 0; }
+          to   { transform: translateY(0);    opacity: 1; }
         }
-        textarea::placeholder { color: rgba(255,255,255,0.3) !important; }
-        @media (max-width: 768px) {
-          textarea { font-size: 16px !important; }
-        }
+        textarea::placeholder { color: var(--text-placeholder, rgba(255,255,255,0.28)) !important; }
       `}</style>
     </div>
   );

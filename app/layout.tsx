@@ -5,6 +5,8 @@ import { ThemeProvider } from "@/lib/theme/ThemeContext";
 export const viewport = {
   width: "device-width",
   initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
 };
 
 export const metadata: Metadata = {
@@ -32,6 +34,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        {/* Synchronous theme init — prevents flash of wrong theme */}
+        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('celeray-theme')||'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();` }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

@@ -167,9 +167,10 @@ function DraggableFAB() {
   }, [isActive]);
 
   const actions = [
-    { label: "Txn History", href: "/dashboard/wallet?tab=history", icon: <ClipboardList size={14} strokeWidth={2} /> },
-    { label: "Settings",    href: "/dashboard/settings",           icon: <Settings size={14} strokeWidth={2} /> },
-    { label: "Contribute",  href: "/dashboard/contribute",         icon: <Gift size={14} strokeWidth={2} /> },
+    { label: "Txn History",    href: "/dashboard/wallet?tab=history",   icon: <ClipboardList size={14} strokeWidth={2} /> },
+    { label: "Settings",       href: "/dashboard/settings",             icon: <Settings size={14} strokeWidth={2} /> },
+    { label: "Contribute",     href: "/dashboard/contribute",           icon: <Gift size={14} strokeWidth={2} /> },
+    { label: "Find Community", href: "/dashboard/search?tab=communities", icon: <Search size={14} strokeWidth={2} /> },
   ];
 
   return (
@@ -510,25 +511,31 @@ async function markOneRead(id: string) {
           --border: rgba(255,255,255,0.06);
           --border-light: rgba(255,255,255,0.1);
           --card-overlay: rgba(255,255,255,0.03);
+          --input-bg: rgba(255,255,255,0.06);
+          --icon-default: rgba(255,255,255,0.7);
           --gold: #F0C93A;
         }
         [data-theme="light"] {
-          --app-bg: #EEF2FF;
-          --sidebar-bg: #E6ECFB;
-          --topbar-bg: rgba(220,226,250,0.92);
-          --nav-bg: rgba(218,225,252,0.97);
-          --page-bg: #EEF2FF;
-          --section-bg: #E6ECFB;
-          --card-solid: #DDE6FA;
+          --app-bg: #F0F4FA;
+          --sidebar-bg: #E8EEF8;
+          --topbar-bg: rgba(235,241,252,0.95);
+          --nav-bg: rgba(233,239,252,0.98);
+          --page-bg: #F0F4FA;
+          --section-bg: #E8EEF8;
+          --card-solid: #FFFFFF;
           --text-primary: #0D1630;
           --text-muted: rgba(13,22,48,0.55);
           --text-faint: rgba(13,22,48,0.38);
           --text-secondary: rgba(13,22,48,0.5);
           --border: rgba(13,22,48,0.07);
-          --border-light: rgba(13,22,48,0.1);
+          --border-light: rgba(13,22,48,0.12);
           --card-overlay: rgba(0,0,0,0.03);
+          --input-bg: rgba(0,0,0,0.05);
+          --icon-default: rgba(13,22,48,0.65);
           --gold: #D4A820;
         }
+
+        /* ── Structural light mode fixes ── */
         [data-theme="light"] .sidebar-inner {
           background: var(--sidebar-bg) !important;
           border-right-color: var(--border) !important;
@@ -541,78 +548,64 @@ async function markOneRead(id: string) {
           background: var(--nav-bg) !important;
           border-top-color: var(--border) !important;
         }
-        [data-theme="light"] .main-content > div {
-          background: var(--page-bg) !important;
-          color: var(--text-primary) !important;
-        }
+
+        /* ── Typography: force text elements to use vars ── */
         [data-theme="light"] .main-content h1,
         [data-theme="light"] .main-content h2,
         [data-theme="light"] .main-content h3,
-        [data-theme="light"] .main-content h4 {
-          color: var(--text-primary) !important;
-        }
-        /* Light mode: stat cards on dashboard */
-        [data-theme="light"] .stat-card {
-          background: rgba(0,0,0,0.04) !important;
-          border-color: rgba(13,22,48,0.08) !important;
-        }
-        /* Light mode: scrollable tab strips */
-        [data-theme="light"] .tab-strip {
-          background: rgba(0,0,0,0.04) !important;
-        }
-        /* Light mode: FAB action buttons */
-        [data-theme="light"] .fab-action {
-          background: var(--card-solid) !important;
-          border-color: var(--border-light) !important;
-          color: var(--text-primary) !important;
-        }
-        /* Light mode: notification panel */
-        [data-theme="light"] .notif-panel {
-          background: var(--card-solid) !important;
-          border-color: var(--border-light) !important;
-        }
-        /* Light mode: chat bubbles */
-        [data-theme="light"] .chat-bubble-recv {
-          background: rgba(0,0,0,0.06) !important;
-          color: #050D18 !important;
-        }
-        [data-theme="light"] .chat-bubble-recv div {
-          color: #050D18 !important;
-        }
-        /* Light mode: glass cards and section backgrounds */
-        [data-theme="light"] .glass {
-          background: rgba(0,0,0,0.03) !important;
-          border-color: rgba(0,0,0,0.09) !important;
-        }
-        /* Light mode: input fields */
-        [data-theme="light"] input,
-        [data-theme="light"] textarea {
-          color: #050D18 !important;
-        }
-        [data-theme="light"] input::placeholder,
-        [data-theme="light"] textarea::placeholder {
-          color: rgba(5,13,24,0.32) !important;
-        }
-        /* Light mode: scrollbar */
-        [data-theme="light"] ::-webkit-scrollbar-track { background: rgba(0,0,0,0.03); }
-        [data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); }
-        /* Light mode: wallet + profile pages */
+        [data-theme="light"] .main-content h4,
+        [data-theme="light"] .main-content p { color: var(--text-primary) !important; }
+
+        /* ── Cards & containers ── */
+        [data-theme="light"] .stat-card,
         [data-theme="light"] .wallet-card,
-        [data-theme="light"] .profile-card {
+        [data-theme="light"] .profile-card,
+        [data-theme="light"] .lm-card {
           background: rgba(0,0,0,0.04) !important;
           border-color: rgba(13,22,48,0.08) !important;
         }
-        /* Light mode: muted text helpers used across pages */
-        [data-theme="light"] .lm-muted { color: rgba(5,13,24,0.5) !important; }
-        [data-theme="light"] .lm-faint  { color: rgba(5,13,24,0.35) !important; }
-        [data-theme="light"] .lm-text   { color: #050D18 !important; }
-        [data-theme="light"] .lm-card   { background: rgba(0,0,0,0.04) !important; border-color: rgba(13,22,48,0.08) !important; }
-        [data-theme="light"] .lm-input  { background: rgba(0,0,0,0.04) !important; border-color: rgba(13,22,48,0.12) !important; color: #050D18 !important; }
-        /* iOS zoom fix: prevent Safari from zooming when focusing inputs */
+        [data-theme="light"] .glass {
+          background: rgba(0,0,0,0.04) !important;
+          border-color: rgba(13,22,48,0.09) !important;
+        }
+        [data-theme="light"] .tab-strip { background: rgba(0,0,0,0.05) !important; }
+
+        /* ── FAB ── */
+        [data-theme="light"] .fab-action {
+          background: #FFFFFF !important;
+          border-color: rgba(13,22,48,0.12) !important;
+          color: var(--text-primary) !important;
+          box-shadow: 0 2px 12px rgba(0,0,0,0.12) !important;
+        }
+
+        /* ── Notification panel ── */
+        [data-theme="light"] .notif-panel { background: #FFFFFF !important; border-color: rgba(13,22,48,0.1) !important; }
+
+        /* ── Chat bubbles ── */
+        [data-theme="light"] .chat-bubble-recv { background: rgba(0,0,0,0.07) !important; color: #0D1630 !important; }
+        [data-theme="light"] .chat-bubble-recv * { color: #0D1630 !important; }
+
+        /* ── Inputs ── */
+        [data-theme="light"] input, [data-theme="light"] textarea { color: #0D1630 !important; }
+        [data-theme="light"] input::placeholder, [data-theme="light"] textarea::placeholder { color: rgba(13,22,48,0.35) !important; }
+
+        /* ── Scrollbar ── */
+        [data-theme="light"] ::-webkit-scrollbar-track { background: rgba(0,0,0,0.03); }
+        [data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(13,22,48,0.15); }
+
+        /* ── Text helpers ── */
+        [data-theme="light"] .lm-muted { color: rgba(13,22,48,0.5) !important; }
+        [data-theme="light"] .lm-faint  { color: rgba(13,22,48,0.35) !important; }
+        [data-theme="light"] .lm-text   { color: #0D1630 !important; }
+        [data-theme="light"] .lm-input  { background: rgba(0,0,0,0.04) !important; border-color: rgba(13,22,48,0.12) !important; color: #0D1630 !important; }
+
+        /* ── Sidebar nav items in light mode ── */
+        [data-theme="light"] .sidebar-inner a:not([style*="rgba(212"]) { color: var(--text-muted) !important; }
+        [data-theme="light"] .sidebar-inner a span { color: inherit !important; }
+
+        /* iOS zoom fix */
         @media (max-width: 768px) {
-          input, textarea, select {
-            font-size: 16px !important;
-          }
+          input, textarea, select { font-size: 16px !important; }
           .desktop-sidebar { display: none !important; }
           .mobile-hamburger { display: none !important; }
           .mobile-bottom-nav { display: flex !important; }
@@ -658,7 +651,7 @@ async function markOneRead(id: string) {
             <button
               className="mobile-topbar-menu mobile-hamburger"
               onClick={() => setSidebarOpen(true)}
-              style={{ background: "none", border: "none", color: "white", fontSize: 20, cursor: "pointer", padding: 4 }}
+              style={{ background: "none", border: "none", color: "var(--text-primary)", fontSize: 20, cursor: "pointer", padding: 4 }}
             >
               ☰
             </button>
@@ -679,10 +672,13 @@ async function markOneRead(id: string) {
       if (!notifOpen) loadNotifications();
     }}
     style={{
-      position: "relative", background: "rgba(255,255,255,0.06)",
-      border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10,
-      width: 38, height: 38, display: "flex", alignItems: "center",
-      justifyContent: "center", cursor: "pointer", color: "rgba(255,255,255,0.7)",
+      position: "relative",
+      background: "var(--input-bg, rgba(255,255,255,0.06))",
+      border: "1px solid var(--border-light, rgba(255,255,255,0.1))",
+      borderRadius: 10, width: 38, height: 38,
+      display: "flex", alignItems: "center",
+      justifyContent: "center", cursor: "pointer",
+      color: "var(--icon-default, rgba(255,255,255,0.7))",
     }}
   >
     <Bell size={18} strokeWidth={1.8} />
@@ -702,18 +698,20 @@ async function markOneRead(id: string) {
 
   {/* Dropdown */}
   {notifOpen && (
-    <div style={{
+    <div className="notif-panel" style={{
       position: "absolute", top: "calc(100% + 10px)", right: 0,
-      width: 380, maxHeight: 480, background: "#0A1628",
-      border: "1px solid rgba(255,255,255,0.1)", borderRadius: 16,
+      width: 380, maxHeight: 480,
+      background: "var(--bg-card, #0A1628)",
+      border: "1px solid var(--border-strong, rgba(255,255,255,0.1))",
+      borderRadius: 16,
       boxShadow: "0 24px 60px rgba(0,0,0,0.5)", zIndex: 1000,
       display: "flex", flexDirection: "column", overflow: "hidden",
     }}>
 
       {/* Header */}
-      <div style={{ padding: "14px 16px", borderBottom: "1px solid rgba(255,255,255,0.06)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--border-color, rgba(255,255,255,0.06))", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "white" }}>
+          <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--text-primary, white)" }}>
             Notifications
           </span>
           {unreadCount > 0 && (
@@ -816,13 +814,13 @@ async function markOneRead(id: string) {
 
                 {/* Content */}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: n.is_read ? 500 : 700, color: n.is_read ? "rgba(255,255,255,0.7)" : "white", lineHeight: 1.4, marginBottom: 3 }}>
+                  <div style={{ fontSize: 13, fontWeight: n.is_read ? 500 : 700, color: n.is_read ? "var(--text-secondary, rgba(255,255,255,0.7))" : "var(--text-primary, white)", lineHeight: 1.4, marginBottom: 3 }}>
                     {n.title}
                   </div>
-                  <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", lineHeight: 1.5, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const }}>
+                  <div style={{ fontSize: 12, color: "var(--text-muted, rgba(255,255,255,0.4))", lineHeight: 1.5, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const }}>
                     {n.message}
                   </div>
-                  <div style={{ fontSize: 11, color: "rgba(255,255,255,0.25)", marginTop: 4 }}>{timeAgo}</div>
+                  <div style={{ fontSize: 11, color: "var(--text-faint, rgba(255,255,255,0.25))", marginTop: 4 }}>{timeAgo}</div>
                 </div>
 
                 {/* Unread dot */}
@@ -836,7 +834,7 @@ async function markOneRead(id: string) {
       </div>
 
       {/* Footer */}
-      <div style={{ padding: "10px 16px", borderTop: "1px solid rgba(255,255,255,0.06)", textAlign: "center" }}>
+      <div style={{ padding: "10px 16px", borderTop: "1px solid var(--border-color, rgba(255,255,255,0.06))", textAlign: "center" }}>
         <button
           onClick={() => { setNotifOpen(false); router.push("/dashboard/notifications"); }}
           style={{ background: "none", border: "none", cursor: "pointer", fontSize: 12, color: "#D4A820", fontWeight: 600 }}
@@ -856,10 +854,14 @@ async function markOneRead(id: string) {
               href="/dashboard/chat"
               style={{
                 width: 36, height: 36, borderRadius: "50%",
-                background: pathname.startsWith("/dashboard/chat") ? "rgba(212,168,32,0.12)" : "rgba(255,255,255,0.06)",
-                border: `1px solid ${pathname.startsWith("/dashboard/chat") ? "rgba(212,168,32,0.2)" : "rgba(255,255,255,0.1)"}`,
+                background: pathname.startsWith("/dashboard/chat")
+                  ? "rgba(212,168,32,0.12)"
+                  : "var(--input-bg, rgba(255,255,255,0.06))",
+                border: `1px solid ${pathname.startsWith("/dashboard/chat") ? "rgba(212,168,32,0.2)" : "var(--border-light, rgba(255,255,255,0.1))"}`,
                 display: "flex", alignItems: "center", justifyContent: "center",
-                color: pathname.startsWith("/dashboard/chat") ? "#F0C93A" : "rgba(255,255,255,0.7)",
+                color: pathname.startsWith("/dashboard/chat")
+                  ? "#F0C93A"
+                  : "var(--icon-default, rgba(255,255,255,0.7))",
                 flexShrink: 0, textDecoration: "none", transition: "all 0.2s",
               }}
             >
@@ -930,14 +932,14 @@ async function markOneRead(id: string) {
                 }} />
               )}
               <span style={{
-                color: active ? "#D4A820" : "rgba(255,255,255,0.32)",
+                color: active ? "#D4A820" : "var(--text-muted, rgba(255,255,255,0.32))",
                 display: "flex",
                 transition: "color 0.2s",
                 marginTop: active ? 4 : 0,
               }}>{item.icon}</span>
               <span style={{
                 fontSize: 10, fontWeight: active ? 700 : 500,
-                color: active ? "#D4A820" : "rgba(255,255,255,0.32)",
+                color: active ? "#D4A820" : "var(--text-muted, rgba(255,255,255,0.32))",
                 transition: "color 0.2s",
                 overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                 maxWidth: 60,

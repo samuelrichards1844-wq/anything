@@ -368,9 +368,15 @@ export default function CommunityPage() {
           borderBottom: "1px solid rgba(255,255,255,0.08)",
           background: "var(--page-bg, #060E1A)",
         }}>
-          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "white", overflow: "hidden", whiteSpace: "nowrap" }}>
-            Celeray Community
-          </div>
+          <button
+            onClick={() => router.push("/dashboard/community/main")}
+            style={{ background: "none", border: "none", cursor: "pointer", padding: 0, display: "flex", alignItems: "center", gap: 4, maxWidth: "calc(100% - 40px)" }}
+          >
+            <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "var(--text-primary, white)", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
+              Celeray Community
+            </span>
+            <span style={{ fontSize: 11, color: "rgba(255,255,255,0.3)", flexShrink: 0 }}>›</span>
+          </button>
           <button onClick={() => setShowMembers(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.45)", padding: 4, display: "flex", alignItems: "center", flexShrink: 0 }}>
             <Users size={15} />
           </button>
@@ -427,7 +433,9 @@ export default function CommunityPage() {
                   <>
                     <div style={{ padding: "4px 13px", fontSize: 10, color: "rgba(255,255,255,0.25)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>External Communities</div>
                     {commResults.map((c: any, i: number) => (
-                      <div key={c.id} style={{ padding: "9px 13px", cursor: "pointer", borderTop: "1px solid rgba(255,255,255,0.05)" }}
+                      <div key={c.id}
+                        onClick={() => { setCommSearch(""); setSearchFocused(false); router.push(`/dashboard/community/${c.id}`); }}
+                        style={{ padding: "9px 13px", cursor: "pointer", borderTop: "1px solid rgba(255,255,255,0.05)" }}
                         onMouseOver={e => (e.currentTarget.style.background = "rgba(255,255,255,0.05)")}
                         onMouseOut={e => (e.currentTarget.style.background = "transparent")}
                       >
@@ -793,11 +801,9 @@ export default function CommunityPage() {
               )}
 
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 99, background: `${ROLE_COLORS[selectedMember.role]}18`, color: ROLE_COLORS[selectedMember.role], border: `1px solid ${ROLE_COLORS[selectedMember.role]}44`, textTransform: "capitalize" }}>
-                  {ROLE_ICONS[selectedMember.role]} {selectedMember.role}
-                </span>
-                <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 99, background: `${TIER_COLORS[selectedMember.tier]}18`, color: TIER_COLORS[selectedMember.tier], border: `1px solid ${TIER_COLORS[selectedMember.tier]}44`, textTransform: "capitalize" }}>
-                  {TIER_EMOJIS[selectedMember.tier]} {selectedMember.tier}
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 99, background: `${ROLE_COLORS[selectedMember.role]}18`, color: ROLE_COLORS[selectedMember.role], border: `1px solid ${ROLE_COLORS[selectedMember.role]}44`, textTransform: "capitalize" }}>
+                  <span>{ROLE_ICONS[selectedMember.role]}</span>
+                  <span>{selectedMember.role}</span>
                 </span>
               </div>
 
@@ -850,7 +856,6 @@ function MemberItem({ member, isYou, onProfileClick }: { member: Member; isYou: 
             {member.full_name?.split(" ")[0]}
             {isYou && <span style={{ color: "rgba(255,255,255,0.3)", fontWeight: 400 }}> (you)</span>}
           </span>
-          <span style={{ fontSize: 10 }}>{TIER_EMOJIS[member.tier] || "⭐"}</span>
         </div>
         {hover && (
           <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>

@@ -21,8 +21,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // On first load: check localStorage, then system preference
     const stored = localStorage.getItem("celeray-theme") as Theme | null;
-    const preferred: Theme = stored
-      ?? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    const preferred: Theme = stored ?? "dark";
     applyTheme(preferred);
     setThemeState(preferred);
   }, []);

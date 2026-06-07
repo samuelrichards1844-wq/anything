@@ -185,12 +185,11 @@ export default function ProfilePage() {
       username:  editUsername || null,
       phone:     editPhone,
       bio:       editBio,
-      tier:      editTier,
     }).eq("id", profile.id);
 
     if (err) { setError(err.message); setSaving(false); return; }
 
-    setProfile((p) => p ? { ...p, full_name: editName, username: editUsername, phone: editPhone, bio: editBio, tier: editTier } : p);
+    setProfile((p) => p ? { ...p, full_name: editName, username: editUsername, phone: editPhone, bio: editBio } : p);
     setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
@@ -365,24 +364,18 @@ export default function ProfilePage() {
 
             {/* Badges row */}
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {/* Role */}
+              {/* Role — icon and name side by side */}
               <span style={{
+                display: "inline-flex", alignItems: "center", gap: 4,
                 fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 99,
                 background: `${ROLE_COLORS[role]}18`, color: ROLE_COLORS[role],
                 border: `1px solid ${ROLE_COLORS[role]}44`, textTransform: "capitalize",
               }}>
-                {ROLE_ICONS[role]} {role}
+                <span>{ROLE_ICONS[role]}</span>
+                <span>{role}</span>
               </span>
-              {/* Tier */}
-              <span style={{
-                fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 99,
-                background: `${TIER_COLORS[tier]}18`, color: TIER_COLORS[tier],
-                border: `1px solid ${TIER_COLORS[tier]}44`, textTransform: "capitalize",
-              }}>
-                {/* Add this after the role/tier badges */}
-<CommunityBadge communityId={profile.community_id} />
-                {TIER_EMOJIS[tier]} {tier} Tier
-              </span>
+              {/* Community badge */}
+              <CommunityBadge communityId={profile.community_id} />
               {/* Early adopter */}
               {!profile.is_verified && (
                 <span style={{
@@ -716,33 +709,6 @@ export default function ProfilePage() {
                 />
                 <div style={{ fontSize: 11, color: "rgba(255,255,255,0.25)", marginTop: 4, textAlign: "right" }}>
                   {editBio.length}/200
-                </div>
-              </div>
-
-              {/* Tier change */}
-              <div>
-                <label style={LABEL}>Contribution tier</label>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(2,1fr)", gap: 10 }}>
-                  {TIERS.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setEditTier(t.id)}
-                      style={{
-                        padding: "12px 14px", borderRadius: 12, cursor: "pointer",
-                        textAlign: "left", transition: "all 0.2s",
-                        background: editTier === t.id ? `${t.color}14` : "rgba(255,255,255,0.03)",
-                        border: `2px solid ${editTier === t.id ? t.color : "rgba(255,255,255,0.08)"}`,
-                      }}
-                    >
-                      <div style={{ fontSize: 18, marginBottom: 4 }}>{t.emoji}</div>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: editTier === t.id ? t.color : "white" }}>{t.name}</div>
-                      <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)" }}>{t.range}</div>
-                    </button>
-                  ))}
-                </div>
-                <div style={{ marginTop: 8, fontSize: 11, color: "rgba(255,255,255,0.25)", lineHeight: 1.6 }}>
-                  Tier changes take effect at the start of your next quarter.
                 </div>
               </div>
 
