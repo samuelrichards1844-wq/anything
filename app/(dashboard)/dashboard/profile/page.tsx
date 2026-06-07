@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -37,7 +37,7 @@ const ROLE_ICONS: Record<string, string> = {
 };
 const ROLE_MULT: Record<string, string> = {
   newcomer: "×1.00", contributor: "×1.05",
-  reliable: "×1.10", champion: "×1.20", odogwu: "×1.40", odogwu: "×1.40",
+  reliable: "×1.10", champion: "×1.20", odogwu: "×1.40",
 };
 const TIER_COLORS: Record<string, string> = {
   starter: "#1A8FBF", standard: "#D4A820", premium: "#8B5CF6", elite: "#EF4444",
