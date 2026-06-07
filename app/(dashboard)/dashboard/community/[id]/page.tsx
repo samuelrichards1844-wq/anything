@@ -126,7 +126,7 @@ export default function CommunityDetailsPage() {
         if (user) setIsMember(mems.some(m => m.id === user.id));
 
         const celyPool  = mems.reduce((s, m) => s + (m.cely_balance  || 0), 0);
-        const nairaPool = mems.reduce((s, m) => s + (m.naira_balance || 0), 0);
+        const nairaPool = mems.reduce((s, m) => s + (m.wallet_balance || 0), 0);
 
         setCommunity({
           id: "main",
