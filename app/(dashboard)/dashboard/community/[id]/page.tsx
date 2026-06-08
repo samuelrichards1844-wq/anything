@@ -114,6 +114,7 @@ export default function CommunityDetailsPage() {
     setLoading(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
+      console.log("[Community] user:", user?.id, "| community id:", id);
 
       const [commRes, memRes] = await Promise.all([
         supabase.from("sub_communities").select("*").eq("id", id).single(),
@@ -123,6 +124,9 @@ export default function CommunityDetailsPage() {
           .eq("community_id", id)
           .order("engagement_score", { ascending: false }),
       ]);
+
+      console.log("[Community] commRes data:", commRes.data, "| error:", commRes.error);
+      console.log("[Community] memRes count:", memRes.count, "| rows:", memRes.data?.length, "| error:", memRes.error);
 
       const comm     = commRes.data;
       const memData  = (memRes.data || []) as Member[];
@@ -155,13 +159,15 @@ export default function CommunityDetailsPage() {
           mod_id: comm.mod_id,
         });
       } else {
+        console.log("[Community] comm is null — using fallback community info");
         setCommunity({
           id, name: "Community", address: "Nigeria",
           naira_pool: 0, cely_pool: 0, rank: null,
           memberCount: memCount, avatarColor: "#8B5CF6",
         });
       }
-    } catch {
+    } catch (err) {
+      console.error("[Community] load() threw:", err);
       setCommunity({ id, name: "Community", address: "Nigeria", naira_pool: 0, cely_pool: 0, rank: 1, memberCount: 0, avatarColor: "#D4A820" });
     }
     setLoading(false);
