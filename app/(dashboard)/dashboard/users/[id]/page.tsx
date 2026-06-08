@@ -23,18 +23,17 @@ type Profile = {
   created_at: string;
   community_id?: string;
   wallet_balance: number;
-  cely_balance: number;
   followers_count?: number;
   following_count?: number;
 };
 
 // ─── DEMO FALLBACKS (matches chat/page.tsx DEMO_USERS) ───────────
 const DEMO_PROFILES: Record<string, Partial<Profile>> = {
-  "demo-1": { id: "demo-1", full_name: "Kingsley Eze",   username: "kingsley_e",  role: "champion",    tier: "elite",    account_health: 94, engagement_score: 87, is_verified: true,  bio: "Crypto investor and community builder. Web3 since 2019.", date_of_birth: "1993-11-14", created_at: "2024-06-01T00:00:00Z", wallet_balance: 95000, cely_balance: 42800, followers_count: 312, following_count: 89 },
-  "demo-2": { id: "demo-2", full_name: "Emeka Nwosu",    username: "emeka_n",     role: "reliable",    tier: "premium",  account_health: 88, engagement_score: 72, is_verified: true,  bio: "Software engineer at a Lagos fintech. Dad.", date_of_birth: "1990-06-22", created_at: "2024-07-01T00:00:00Z", wallet_balance: 62000, cely_balance: 28400, followers_count: 204, following_count: 61 },
-  "demo-3": { id: "demo-3", full_name: "Adaeze Okonkwo", username: "adaeze_o",    role: "contributor", tier: "standard", account_health: 81, engagement_score: 55, is_verified: true,  bio: "HR professional. Abuja.", date_of_birth: "1996-03-08", created_at: "2024-08-01T00:00:00Z", wallet_balance: 28000, cely_balance: 15600, followers_count: 176, following_count: 143 },
-  "demo-4": { id: "demo-4", full_name: "Fatima Bello",   username: "fatima_b",    role: "newcomer",    tier: "starter",  account_health: 72, engagement_score: 22, is_verified: false, bio: "Student at UniAbuja.", date_of_birth: "2001-09-30", created_at: "2024-09-01T00:00:00Z", wallet_balance: 8000,  cely_balance: 5200,  followers_count: 43,  following_count: 112 },
-  "demo-5": { id: "demo-5", full_name: "Tolu Adeyemi",   username: "tolu_a",      role: "newcomer",    tier: "standard", account_health: 78, engagement_score: 35, is_verified: true,  bio: "Full-stack dev. Lagos.", date_of_birth: "1995-07-04", created_at: "2024-10-01T00:00:00Z", wallet_balance: 19000, cely_balance: 7100,  followers_count: 98,  following_count: 77 },
+  "demo-1": { id: "demo-1", full_name: "Kingsley Eze",   username: "kingsley_e",  role: "champion",    tier: "elite",    account_health: 94, engagement_score: 87, is_verified: true,  bio: "Crypto investor and community builder. Web3 since 2019.", date_of_birth: "1993-11-14", created_at: "2024-06-01T00:00:00Z", wallet_balance: 95000, followers_count: 312, following_count: 89 },
+  "demo-2": { id: "demo-2", full_name: "Emeka Nwosu",    username: "emeka_n",     role: "reliable",    tier: "premium",  account_health: 88, engagement_score: 72, is_verified: true,  bio: "Software engineer at a Lagos fintech. Dad.", date_of_birth: "1990-06-22", created_at: "2024-07-01T00:00:00Z", wallet_balance: 62000, followers_count: 204, following_count: 61 },
+  "demo-3": { id: "demo-3", full_name: "Adaeze Okonkwo", username: "adaeze_o",    role: "contributor", tier: "standard", account_health: 81, engagement_score: 55, is_verified: true,  bio: "HR professional. Abuja.", date_of_birth: "1996-03-08", created_at: "2024-08-01T00:00:00Z", wallet_balance: 28000, followers_count: 176, following_count: 143 },
+  "demo-4": { id: "demo-4", full_name: "Fatima Bello",   username: "fatima_b",    role: "newcomer",    tier: "starter",  account_health: 72, engagement_score: 22, is_verified: false, bio: "Student at UniAbuja.", date_of_birth: "2001-09-30", created_at: "2024-09-01T00:00:00Z", wallet_balance: 8000,  followers_count: 43,  following_count: 112 },
+  "demo-5": { id: "demo-5", full_name: "Tolu Adeyemi",   username: "tolu_a",      role: "newcomer",    tier: "standard", account_health: 78, engagement_score: 35, is_verified: true,  bio: "Full-stack dev. Lagos.", date_of_birth: "1995-07-04", created_at: "2024-10-01T00:00:00Z", wallet_balance: 19000, followers_count: 98,  following_count: 77 },
 };
 
 // ─── CONSTANTS ────────────────────────────────────────────────────
@@ -174,11 +173,13 @@ export default function UserProfilePage() {
         return;
       }
 
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
-        .select("id,full_name,username,role,tier,account_health,engagement_score,is_verified,bio,date_of_birth,created_at,community_id,wallet_balance,cely_balance,followers_count,following_count")
+        .select("id,full_name,username,role,tier,account_health,engagement_score,is_verified,bio,date_of_birth,created_at,community_id,wallet_balance,followers_count,following_count")
         .eq("id", userId)
         .single();
+
+      if (error) console.error("[UserProfile] fetch error:", error);
 
       if (data) {
         setProfile(data as Profile);
