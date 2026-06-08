@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
+import { Spinner } from "@/components/loading/Spinner";
 
 type Stats = {
   totalUsers: number;
@@ -113,9 +114,9 @@ export default function AdminOverview() {
 
   if (loading) {
     return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 16 }}>
-        <div style={{ fontSize: 32 }}>📊</div>
-        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>Loading platform stats…</div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 10 }}>
+        <Spinner size={28} />
+        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading platform stats…</div>
       </div>
     );
   }

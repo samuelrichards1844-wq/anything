@@ -8,6 +8,7 @@ import {
   ArrowRight, Bell, CheckCircle, Users,
   ChevronRight, Zap, BarChart2, Calendar,
 } from "lucide-react";
+import { Spinner } from "@/components/loading/Spinner";
 
 type Profile = {
   id: string;
@@ -151,9 +152,9 @@ export default function DashboardPage() {
   }, []);
 
   if (loading) return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 16 }}>
-      <Cake size={32} color="#D4A820" strokeWidth={1.5} />
-      <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>Loading your dashboard…</div>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 10 }}>
+      <Spinner size={28} />
+      <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading your dashboard…</div>
     </div>
   );
   if (!profile) return null;

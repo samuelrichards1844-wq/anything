@@ -8,6 +8,7 @@ import {
   LayoutGrid, ArrowDownToLine, ArrowUpFromLine, ClipboardList,
   Building2, Trash2, Star, Plus, Check,
 } from "lucide-react";
+import { Spinner } from "@/components/loading/Spinner";
 
 declare global {
   interface Window { PaystackPop: any; }
@@ -259,9 +260,9 @@ export default function WalletPage() {
 
   if (loading) {
     return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 16 }}>
-        <div style={{ fontSize: 32 }}>💳</div>
-        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>Loading wallet…</div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 10 }}>
+        <Spinner size={28} />
+        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading wallet…</div>
       </div>
     );
   }

@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import ChatInputBar from "@/components/chat/ChatInputBar";
+import { Spinner } from "@/components/loading/Spinner";
 
 // ─── TYPES ───────────────────────────────────────────────────────
 type UserProfile = {
@@ -707,7 +708,7 @@ function ConvoItem({
 // ─── MAIN PAGE ───────────────────────────────────────────────────
 export default function ChatPage() {
   return (
-    <Suspense fallback={<div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "rgba(255,255,255,0.4)" }}>Loading…</div>}>
+    <Suspense fallback={<div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", flexDirection: "column", gap: 10 }}><Spinner size={24} /><div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading…</div></div>}>
       <ChatContent />
     </Suspense>
   );

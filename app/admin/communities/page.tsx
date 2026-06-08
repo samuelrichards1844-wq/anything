@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   Plus, Users, Copy, CheckCircle,
-  Eye, EyeOff, Loader, X,
+  Eye, EyeOff, X,
 } from "lucide-react";
+import { Spinner } from "@/components/loading/Spinner";
 
 type Community = {
   id:             string;
@@ -343,7 +344,7 @@ export default function AdminCommunities() {
                 }}
               >
                 {creating
-                  ? <><Loader size={16} style={{ animation: "spin 1s linear infinite" }} /> Creating…</>
+                  ? <><Spinner size={16} color="#050D18" /> Creating…</>
                   : <><Plus size={16} strokeWidth={2.5} /> Create Community</>}
               </button>
             </div>
@@ -374,7 +375,10 @@ export default function AdminCommunities() {
 
           {/* Community cards */}
           {loading ? (
-            <div style={{ textAlign: "center", padding: "60px", color: "rgba(255,255,255,0.3)" }}>Loading communities…</div>
+            <div style={{ padding: "60px", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
+              <Spinner size={16} />
+              <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading communities…</div>
+            </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {communities.map(c => {
@@ -558,7 +562,6 @@ export default function AdminCommunities() {
         )}
       </div>
 
-      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }

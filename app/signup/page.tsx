@@ -7,8 +7,9 @@ import Link from "next/link";
 import {
   Eye, EyeOff, CheckCircle, Sprout,
   Star, Gem, Crown, ArrowRight, Users,
-  Search, Loader,
+  Search,
 } from "lucide-react";
+import { Spinner } from "@/components/loading/Spinner";
 
 const TIERS = [
   { id:"starter",  Icon:Sprout, label:"Starter",  color:"#1A8FBF", range:"₦1,000 – ₦4,999",  min:"₦12k/qtr" },
@@ -174,7 +175,6 @@ export default function SignupPage() {
         input::placeholder { color: rgba(255,255,255,0.25); }
         textarea::placeholder { color: rgba(255,255,255,0.25); }
         input:focus { border-color: #D4A820 !important; }
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
       `}</style>
 
       {/* Nav */}
@@ -403,7 +403,7 @@ export default function SignupPage() {
                           disabled={searching || !communityCode.trim()}
                           style={{ padding:"0 14px", borderRadius:12, border:"none", cursor:"pointer", background:"rgba(26,143,191,0.12)", outline:"1px solid rgba(26,143,191,0.25)", color:"#60C4E8", flexShrink:0 }}
                         >
-                          {searching ? <Loader size={16} style={{ animation:"spin 0.8s linear infinite" }} /> : <Search size={16} />}
+                          {searching ? <Spinner size={16} color="#60C4E8" /> : <Search size={16} />}
                         </button>
                       </div>
                     </div>
@@ -504,7 +504,7 @@ export default function SignupPage() {
                       disabled={loading}
                       style={{ flex:2, padding:"13px", borderRadius:12, border:"none", background:"linear-gradient(135deg,#D4A820,#F0C93A)", color:"#050D18", fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:15, cursor:loading?"not-allowed":"pointer", display:"flex", alignItems:"center", justifyContent:"center", gap:8, opacity:loading?0.7:1 }}
                     >
-                      {loading ? <><Loader size={16} style={{ animation:"spin 1s linear infinite" }} /> Creating account…</> : <>Create Account <ArrowRight size={16} strokeWidth={2.5} /></>}
+                      {loading ? <><Spinner size={16} color="#050D18" /> Creating account…</> : <>Create Account <ArrowRight size={16} strokeWidth={2.5} /></>}
                     </button>
                   </div>
 

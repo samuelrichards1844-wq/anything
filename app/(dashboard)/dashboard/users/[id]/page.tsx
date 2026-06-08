@@ -7,6 +7,7 @@ import {
   ArrowLeft, Cake, Calendar, Users, Star,
   ShieldOff, Flag, Download, ChevronRight, CheckCircle,
 } from "lucide-react";
+import { Spinner } from "@/components/loading/Spinner";
 
 // ─── TYPES ────────────────────────────────────────────────────────
 type Profile = {
@@ -217,8 +218,9 @@ export default function UserProfilePage() {
 
   if (loading) {
     return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh", color: "rgba(255,255,255,0.4)", fontSize: 14 }}>
-        Loading profile…
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh", flexDirection: "column", gap: 10 }}>
+        <Spinner size={28} />
+        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading profile…</div>
       </div>
     );
   }
@@ -329,34 +331,42 @@ export default function UserProfilePage() {
           ))}
         </div>
 
-        {/* Circular progress bars */}
-        <div style={{ display: "flex", justifyContent: "space-around", paddingTop: 20, paddingBottom: 8 }}>
+      </div>
 
-          {/* Role Progress */}
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-            <div style={{ position: "relative", width: 88, height: 88, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <CircularRing value={roleProgress} color="#D4A820" animated={animated} />
-              <div style={{ position: "absolute", textAlign: "center" }}>
-                {isOdogwu
-                  ? <Star size={20} color="#D4A820" strokeWidth={2} />
-                  : <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "white" }}>{roleProgress}%</span>
-                }
-              </div>
+      {/* ── PROGRESS RINGS ── */}
+      <div style={{ display: "flex", gap: 12, marginBottom: 12, marginLeft: 16, marginRight: 16 }}>
+
+        {/* Role Progress */}
+        <div style={{ flex: 1, background: "#0A1628", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+          <div style={{ position: "relative", width: 88, height: 88, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <CircularRing value={roleProgress} color="#D4A820" animated={animated} />
+            <div style={{ position: "absolute", textAlign: "center" }}>
+              {isOdogwu
+                ? <Star size={20} color="#D4A820" strokeWidth={2} />
+                : <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 13, color: "#D4A820", textTransform: "capitalize", lineHeight: 1.2 }}>
+                    {profile.role}
+                  </span>
+              }
             </div>
-            <span style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", textAlign: "center" }}>Role Progress</span>
           </div>
+          <div style={{ textAlign: "center" }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.6)" }}>Role Progress</div>
+            {!isOdogwu && <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", marginTop: 2 }}>{roleProgress}% to next</div>}
+          </div>
+        </div>
 
-          {/* Account Health */}
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-            <div style={{ position: "relative", width: 88, height: 88, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <CircularRing value={profile.account_health || 0} color={ahColor} animated={animated} />
-              <div style={{ position: "absolute", textAlign: "center" }}>
-                <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "white" }}>
-                  {profile.account_health || 0}
-                </span>
-              </div>
+        {/* Account Health */}
+        <div style={{ flex: 1, background: "#0A1628", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+          <div style={{ position: "relative", width: 88, height: 88, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <CircularRing value={profile.account_health || 0} color={ahColor} animated={animated} />
+            <div style={{ position: "absolute", textAlign: "center" }}>
+              <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "white" }}>
+                {profile.account_health || 0}
+              </span>
             </div>
-            <span style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", textAlign: "center" }}>Account Health</span>
+          </div>
+          <div style={{ textAlign: "center" }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.6)" }}>Account Health</div>
           </div>
         </div>
       </div>

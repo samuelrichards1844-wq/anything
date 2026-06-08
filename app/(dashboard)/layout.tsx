@@ -870,7 +870,9 @@ async function markOneRead(id: string) {
 
         {/* Page content */}
         <main className="main-content" style={{ flex: 1, padding: "28px 24px", maxWidth: 1100, width: "100%" }}>
-          {children}
+          <div key={pathname} style={{ animation: "celeray-fade-in 0.25s ease-out forwards" }}>
+            {children}
+          </div>
         </main>
       </div>
 

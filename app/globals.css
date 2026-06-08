@@ -302,3 +302,41 @@ details summary::-webkit-details-marker { display: none; }
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: var(--navy); }
 ::-webkit-scrollbar-thumb { background: rgba(212,168,32,0.3); border-radius: 3px; }
+
+/* ── CELERAY LOADING ANIMATIONS ── */
+@keyframes celeray-shimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position:  400px 0; }
+}
+
+@keyframes celeray-pulse {
+  0%, 100% { opacity: 0.4; transform: scale(0.98); }
+  50%       { opacity: 1;   transform: scale(1.02); }
+}
+
+@keyframes celeray-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes celeray-breathe {
+  0%, 100% { opacity: 0.3; }
+  50%       { opacity: 0.8; }
+}
+
+@keyframes celeray-progress {
+  0%   { width: 0%;   opacity: 1; }
+  60%  { width: 75%;  opacity: 1; }
+  90%  { width: 92%;  opacity: 1; }
+  100% { width: 100%; opacity: 0; }
+}
+
+@keyframes celeray-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes celeray-skeleton {
+  0%, 100% { opacity: 0.4; }
+  50%       { opacity: 0.8; }
+}

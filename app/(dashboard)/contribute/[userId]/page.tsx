@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import RoleBadge from "@/components/RoleBadge";
 import HealthScoreWidget from "@/components/HealthScoreWidget";
 import { ArrowLeft, CheckCircle, AlertCircle } from "lucide-react";
+import { Spinner } from "@/components/loading/Spinner";
 import Link from "next/link";
 
 interface RecipientProfile {
@@ -122,8 +123,9 @@ export default function ContributePage() {
   };
 
   if (loading) return (
-    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: 400, color: "rgba(255,255,255,0.3)" }}>
-      Loading…
+    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: 400, flexDirection: "column", gap: 10 }}>
+      <Spinner size={28} />
+      <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading…</div>
     </div>
   );
 

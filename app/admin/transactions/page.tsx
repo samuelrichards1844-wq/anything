@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { Spinner } from "@/components/loading/Spinner";
 
 type Txn = {
   id: string;
@@ -115,7 +116,10 @@ export default function AdminTransactions() {
           <div>Date</div>
         </div>
         {loading ? (
-          <div style={{ padding: "60px", textAlign: "center", color: "rgba(255,255,255,0.3)", fontSize: 14 }}>Loading transactions…</div>
+          <div style={{ padding: "60px", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
+            <Spinner size={16} />
+            <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading transactions…</div>
+          </div>
         ) : filtered.length === 0 ? (
           <div style={{ padding: "60px", textAlign: "center", color: "rgba(255,255,255,0.3)", fontSize: 14 }}>No transactions found</div>
         ) : filtered.map((t, i) => (

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { Spinner } from "@/components/loading/Spinner";
 
 type Flag = {
   id: string;
@@ -58,7 +59,10 @@ export default function AdminFlags() {
       </div>
 
       {loading ? (
-        <div style={{ textAlign: "center", padding: "60px", color: "rgba(255,255,255,0.3)" }}>Loading flags…</div>
+        <div style={{ padding: "60px", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
+          <Spinner size={16} />
+          <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading flags…</div>
+        </div>
       ) : flags.length === 0 ? (
         <div style={{ textAlign: "center", padding: "80px 20px" }}>
           <div style={{ fontSize: 48, marginBottom: 12 }}>🎉</div>

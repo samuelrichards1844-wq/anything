@@ -5,8 +5,9 @@ import { createClient } from "@/lib/supabase/client";
 import {
   Search, UserPlus, UserCheck, MessageSquare,
   Shield, Star, Gem, Crown, Cake, Users,
-  CheckCircle, TrendingUp, Loader, Building2,
+  CheckCircle, TrendingUp, Building2,
 } from "lucide-react";
+import { Spinner } from "@/components/loading/Spinner";
 import Link from "next/link";
 
 type UserResult = {
@@ -448,7 +449,7 @@ function CommunityDiscovery({
                     display:"flex", alignItems:"center", justifyContent:"center", gap:6,
                   }}
                 >
-                  {joining === c.id ? <><Loader size={14} style={{ animation:"spin 0.8s linear infinite" }} /> Joining…</> :
+                  {joining === c.id ? <><Spinner size={14} color={isUserTier ? "#050D18" : "#D4A820"} /> Joining…</> :
                    hasJoined ? <><CheckCircle size={14} strokeWidth={2.5} /> Joined!</> :
                    spotsLeft === 0 ? "Community full" :
                    <><Users size={14} strokeWidth={2.5} /> Join this community</>}
@@ -647,7 +648,9 @@ const [userTier, setUserTier] = useState<string>("starter");
             onBlur={e => e.target.style.borderColor = "rgba(255,255,255,0.1)"}
           />
           {loading && (
-            <div style={{ position: "absolute", right: 16, top: "50%", transform: "translateY(-50%)", width: 18, height: 18, borderRadius: "50%", border: "2px solid rgba(212,168,32,0.3)", borderTopColor: "#D4A820", animation: "spin 0.8s linear infinite" }} />
+            <div style={{ position: "absolute", right: 16, top: "50%", transform: "translateY(-50%)" }}>
+              <Spinner size={18} />
+            </div>
           )}
         </div>
 
@@ -767,7 +770,6 @@ const [userTier, setUserTier] = useState<string>("starter");
         </div>
       )}
 
-      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }

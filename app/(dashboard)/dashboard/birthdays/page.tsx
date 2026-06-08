@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { Users, Cake, Bookmark, Banknote, Heart, Send, X } from "lucide-react";
+import { Spinner } from "@/components/loading/Spinner";
 
 
 // ─── TYPES ───────────────────────────────────────────────────────
@@ -565,9 +566,9 @@ export default function BirthdaysPage() {
 
   if (loading) {
     return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 16 }}>
-        <div style={{ fontSize: 32 }}>🎂</div>
-        <div style={{ color: "var(--text-muted)", fontSize: 14 }}>Loading birthdays…</div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 10 }}>
+        <Spinner size={28} />
+        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading birthdays…</div>
       </div>
     );
   }

@@ -6,6 +6,7 @@ import BirthdayProgressBar from "@/components/BirthdayProgressBar";
 import RoleBadge from "@/components/RoleBadge";
 import Link from "next/link";
 import { Search, Calendar, Gift, RefreshCw } from "lucide-react";
+import { Spinner } from "@/components/loading/Spinner";
 
 interface BirthdayEntry {
   user_id:         string;
@@ -204,13 +205,16 @@ export default function CommunityBirthdaysPage() {
           padding: "10px 12px", borderRadius: 10, border: "none", cursor: "pointer",
           background: "rgba(255,255,255,0.05)", color: "rgba(255,255,255,0.4)", display: "flex", alignItems: "center", gap: 6,
         }}>
-          <RefreshCw size={14} style={{ animation: loading ? "spin 1s linear infinite" : "none" }} />
+          {loading ? <Spinner size={14} color="rgba(255,255,255,0.5)" /> : <RefreshCw size={14} />}
         </button>
       </div>
 
       {/* List */}
       {loading ? (
-        <div style={{ textAlign: "center", padding: "60px 0", color: "rgba(255,255,255,0.3)" }}>Loading…</div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "60px 0", gap: 10 }}>
+          <Spinner size={16} />
+          <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading…</div>
+        </div>
       ) : filtered.length === 0 ? (
         <div style={{ textAlign: "center", padding: "60px 0" }}>
           <div style={{ fontSize: 48, marginBottom: 12 }}>🎂</div>
@@ -291,7 +295,6 @@ export default function CommunityBirthdaysPage() {
         </div>
       )}
 
-      <style>{`@keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }`}</style>
     </div>
   );
 }

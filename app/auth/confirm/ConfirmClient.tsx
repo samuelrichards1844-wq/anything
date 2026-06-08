@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
+import { Spinner } from "@/components/loading/Spinner";
 
 export default function ConfirmClient() {
   const router       = useRouter();
@@ -56,7 +57,6 @@ export default function ConfirmClient() {
     <div style={{ minHeight: "100vh", background: "#050D18", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px", fontFamily: "DM Sans, sans-serif" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
       `}</style>
 
       <div style={{ width: "100%", maxWidth: 440, textAlign: "center" }}>
@@ -67,7 +67,9 @@ export default function ConfirmClient() {
 
         {status === "loading" && (
           <div>
-            <div style={{ width: 64, height: 64, borderRadius: "50%", border: "3px solid rgba(212,168,32,0.2)", borderTopColor: "#D4A820", animation: "spin 1s linear infinite", margin: "0 auto 24px" }} />
+            <div style={{ display: "flex", justifyContent: "center", margin: "0 auto 24px" }}>
+              <Spinner size={48} thickness={3} />
+            </div>
             <h2 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "white", marginBottom: 8 }}>
               Confirming your email…
             </h2>

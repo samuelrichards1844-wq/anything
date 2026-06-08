@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Link, Users, LayoutGrid, Pencil, ShieldCheck, Lock, Bell } from "lucide-react";
+import { Spinner } from "@/components/loading/Spinner";
 import BirthdayProgressBar from "@/components/BirthdayProgressBar";
 import RoleBadge from "@/components/RoleBadge";
 import HealthScoreWidget from "@/components/HealthScoreWidget";
@@ -261,9 +262,9 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 16 }}>
-        <div style={{ fontSize: 32 }}>👤</div>
-        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>Loading profile…</div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 10 }}>
+        <Spinner size={28} />
+        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading profile…</div>
       </div>
     );
   }
@@ -944,7 +945,9 @@ export default function ProfilePage() {
 
               {verifyStep === "submitted" && (
                 <div style={{ padding: "20px", background: "rgba(26,143,191,0.08)", border: "1px solid rgba(26,143,191,0.2)", borderRadius: 12, textAlign: "center" }}>
-                  <div style={{ fontSize: 28, marginBottom: 8 }}>⏳</div>
+                  <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
+                    <Spinner size={28} color="#1A8FBF" />
+                  </div>
                   <div style={{ fontSize: 14, fontWeight: 700, color: "#60C4E8", marginBottom: 4 }}>Verifying your identity…</div>
                   <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)" }}>This takes a few seconds on the testnet. Real verification takes 2–10 minutes.</div>
                 </div>

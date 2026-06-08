@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { Spinner } from "@/components/loading/Spinner";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -111,7 +112,7 @@ export default function LoginPage() {
             disabled={loading}
             style={{ marginTop: 24, width: "100%", justifyContent: "center", fontSize: 16, opacity: loading ? 0.7 : 1 }}
           >
-            {loading ? "Logging in…" : "Log In →"}
+            {loading ? <><Spinner size={14} color="#050D18" /> Logging in…</> : "Log In →"}
           </button>
 
           <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "24px 0" }}>

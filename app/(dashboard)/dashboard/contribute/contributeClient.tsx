@@ -6,9 +6,10 @@ import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import {
   Gift, User, Wallet, MessageSquare,
-  CheckCircle, AlertCircle, Loader,
+  CheckCircle, AlertCircle,
   ArrowRight, Calendar, Search, Cake
 } from "lucide-react";
+import { Spinner } from "@/components/loading/Spinner";
 
 type Recipient = {
   id: string;
@@ -293,7 +294,7 @@ export default function ContributePage() {
                   disabled={searching || !username.trim()}
                   style={{ padding:"0 16px", borderRadius:12, border:"none", cursor:"pointer", background:"rgba(212,168,32,0.12)", outline:"1px solid rgba(212,168,32,0.25)", color:"#F0C93A", transition:"all 0.2s", flexShrink:0 }}
                 >
-                  {searching ? <Loader size={16} style={{ animation:"spin 0.8s linear infinite" }} /> : <Search size={16} />}
+                  {searching ? <Spinner size={16} color="#F0C93A" /> : <Search size={16} />}
                 </button>
               </div>
               {searchErr && <div style={{ fontSize:12, color:"#EF4444", marginTop:6 }}>{searchErr}</div>}
@@ -420,11 +421,9 @@ export default function ContributePage() {
               }}
             >
               {submitting
-                ? <><Loader size={16} style={{ animation:"spin 1s linear infinite" }} /> Processing…</>
+                ? <><Spinner size={16} color="#050D18" /> Processing…</>
                 : <><Gift size={16} strokeWidth={2.5} /> {isManual ? "Record contribution" : "Send contribution"}</>}
             </button>
-
-            <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
           </div>
 
           {/* Right — Recipient preview */}

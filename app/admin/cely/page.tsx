@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { Spinner } from "@/components/loading/Spinner";
 
 type UserRow = {
   id: string;
@@ -98,7 +99,10 @@ export default function AdminCely() {
           <div>#</div><div>User</div><div>$CELY</div><div>Tier</div><div>Role</div><div>Verified</div>
         </div>
         {loading ? (
-          <div style={{ padding: "60px", textAlign: "center", color: "rgba(255,255,255,0.3)" }}>Loading…</div>
+          <div style={{ padding: "60px", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
+            <Spinner size={16} />
+            <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading…</div>
+          </div>
         ) : (
           users.map((u, i) => (
             <div

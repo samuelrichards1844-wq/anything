@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
-  CheckCircle, XCircle, UserPlus, Loader,
+  CheckCircle, XCircle, UserPlus,
   Shield, Search, ChevronDown,
 } from "lucide-react";
+import { Spinner } from "@/components/loading/Spinner";
 
 type User = {
   id:                   string;
@@ -268,7 +269,10 @@ export default function AdminUsers() {
         {/* Table */}
         <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, overflow: "hidden" }}>
           {loading ? (
-            <div style={{ padding: "60px", textAlign: "center", color: "rgba(255,255,255,0.3)" }}>Loading users…</div>
+            <div style={{ padding: "60px", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
+              <Spinner size={16} />
+              <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading users…</div>
+            </div>
           ) : (
             <>
               {/* Header */}
@@ -370,7 +374,7 @@ export default function AdminUsers() {
                   style={{ padding: "10px 14px", borderRadius: 10, border: "none", cursor: "pointer", background: "rgba(34,197,94,0.1)", outline: "1px solid rgba(34,197,94,0.25)", color: "#86EFAC", fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", gap: 8, justifyContent: "center" }}
                 >
                   {isActing(selected.id + "-verify")
-                    ? <><Loader size={14} style={{ animation: "spin 0.8s linear infinite" }} /> Verifying…</>
+                    ? <><Spinner size={14} color="#86EFAC" /> Verifying…</>
                     : <><CheckCircle size={14} strokeWidth={2.5} /> Verify account — Override KYC</>}
                 </button>
               ) : (
@@ -390,7 +394,7 @@ export default function AdminUsers() {
                   style={{ width: "100%", padding: "10px 14px", borderRadius: 10, border: "none", cursor: "pointer", background: "rgba(26,143,191,0.1)", outline: "1px solid rgba(26,143,191,0.25)", color: "#60C4E8", fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", gap: 8, justifyContent: "center" }}
                 >
                   {isActing(selected.id + "-community")
-                    ? <><Loader size={14} style={{ animation: "spin 0.8s linear infinite" }} /> Adding…</>
+                    ? <><Spinner size={14} color="#60C4E8" /> Adding…</>
                     : <><UserPlus size={14} strokeWidth={2.5} /> {selected.community_id ? "Move to community" : "Add to community"}</>}
                   <ChevronDown size={14} style={{ marginLeft: "auto" }} />
                 </button>
@@ -472,7 +476,6 @@ export default function AdminUsers() {
         )}
       </div>
 
-      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { AlertTriangle, Bell, Cake, CheckCircle, ChevronLeft, Gift, Info, Users } from "lucide-react";
+import { Spinner } from "@/components/loading/Spinner";
 
 type Notification = {
   id: string;
@@ -189,8 +190,9 @@ export default function NotificationsPage() {
         borderRadius: 16, overflow: "hidden",
       }}>
         {loading ? (
-          <div style={{ padding: "48px 20px", textAlign: "center" }}>
-            <div style={{ fontSize: 13, color: "var(--text-muted, rgba(255,255,255,0.4))" }}>Loading…</div>
+          <div style={{ padding: "48px 20px", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
+            <Spinner size={16} />
+            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", fontFamily: "DM Sans, sans-serif" }}>Loading…</div>
           </div>
         ) : filtered.length === 0 ? (
           <div style={{ padding: "64px 20px", textAlign: "center" }}>

@@ -4,8 +4,9 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   Play, RefreshCw, Bell, CreditCard,
-  Gift, CheckCircle, AlertCircle, Loader, Zap, TrendingUp,
+  Gift, CheckCircle, AlertCircle, Zap, TrendingUp,
 } from "lucide-react";
+import { Spinner } from "@/components/loading/Spinner";
 
 type PayoutRecord = {
   id: string;
@@ -144,7 +145,7 @@ export default function AdminPayoutsPage() {
             >
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
                 {running === a.id
-                  ? <Loader size={20} color={a.color} style={{ animation: "spin 1s linear infinite" }} />
+                  ? <Spinner size={20} color={a.color} />
                   : <a.Icon size={20} color={a.color} strokeWidth={1.8} />}
                 <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: a.color }}>
                   {running === a.id ? "Running…" : a.label}
@@ -184,14 +185,16 @@ export default function AdminPayoutsPage() {
             Payout History
           </div>
           <button onClick={loadPayouts} style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: 8, border: "none", cursor: "pointer", background: "rgba(255,255,255,0.05)", color: "rgba(255,255,255,0.5)", fontSize: 12, fontWeight: 600 }}>
-            <RefreshCw size={12} style={{ animation: loading ? "spin 1s linear infinite" : "none" }} />
+            {loading ? <Spinner size={12} color="rgba(255,255,255,0.5)" /> : <RefreshCw size={12} />}
             Refresh
           </button>
         </div>
 
         {payouts.length === 0 ? (
           <div style={{ padding: "60px", textAlign: "center", color: "rgba(255,255,255,0.3)" }}>
-            {loading ? "Loading…" : "No payouts processed yet. The engine runs at midnight WAT."}
+            {loading
+              ? <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><Spinner size={14} />Loading…</span>
+              : "No payouts processed yet. The engine runs at midnight WAT."}
           </div>
         ) : (
           <>
@@ -256,7 +259,6 @@ export default function AdminPayoutsPage() {
         )}
       </div>
 
-      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }
