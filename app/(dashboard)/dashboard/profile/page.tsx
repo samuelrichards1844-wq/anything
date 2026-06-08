@@ -117,6 +117,19 @@ function fmt(d: string) {
   return new Date(d).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" });
 }
 
+function CircularRing({ value, color, size = 120 }: { value: number; color: string; size?: number }) {
+  const r = 38;
+  const circumference = 2 * Math.PI * r;
+  const offset = circumference * (1 - Math.min(value, 100) / 100);
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" style={{ transform: "rotate(-90deg)" }}>
+      <circle cx="50" cy="50" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={7} />
+      <circle cx="50" cy="50" r={r} fill="none" stroke={color} strokeWidth={7} strokeLinecap="round"
+        strokeDasharray={circumference} strokeDashoffset={offset} style={{ transition: "stroke-dashoffset 1s ease" }} />
+    </svg>
+  );
+}
+
 export default function ProfilePage() {
   const supabase = createClient();
 
@@ -290,7 +303,7 @@ export default function ProfilePage() {
     "Notifications": <Bell size={14} />,
   };
 
-  return (
+      return (
     <div style={{ color: "var(--text-primary, white)" }}>
       <style>{`.tab-strip::-webkit-scrollbar { display: none; }`}</style>
 
@@ -482,62 +495,59 @@ export default function ProfilePage() {
           </div>
         )}
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
 
-          {/* Scores */}
+          {/* Account Health Score */}
           <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "22px" }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
-              Reputation Scores
+            <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 16 }}>
+              Account Health
             </div>
-
-            {/* AHS */}
-            <div style={{ marginBottom: 20 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: "white" }}>Account Health Score</div>
-                  <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>Payment consistency, wallet, identity, tenure</div>
+            <div style={{ display: "flex", justifyContent: "center", alignItems: "center", position: "relative", marginBottom: 16 }}>
+              <CircularRing value={ahs} color="#22C55E" size={120} />
+              <div style={{ position: "absolute", textAlign: "center" }}>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "#22C55E" }}>{ahs}</div>
+                <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)" }}>/ 100</div>
+              </div>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+              {[
+                { label: "Payment consistency", pts: 40, earned: profile.is_verified ? 40 : 20 },
+                { label: "Wallet adequacy",     pts: 25, earned: profile.wallet_balance > 0 ? 15 : 0 },
+                { label: "Identity complete",   pts: 20, earned: profile.is_verified ? 20 : 0 },
+                { label: "Account tenure",      pts: 15, earned: 5 },
+              ].map((s) => (
+                <div key={s.label} style={{ padding: "7px 10px", background: "rgba(255,255,255,0.02)", borderRadius: 8 }}>
+                  <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", marginBottom: 3 }}>{s.label}</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: "#22C55E" }}>{s.earned}<span style={{ color: "rgba(255,255,255,0.25)", fontWeight: 400 }}>/{s.pts}</span></div>
                 </div>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 24, color: "#22C55E" }}>{ahs}</div>
-              </div>
-              <div style={{ height: 8, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden" }}>
-                <div style={{ height: "100%", width: `${ahs}%`, background: "linear-gradient(90deg,#22C55E88,#22C55E)", borderRadius: 99, transition: "width 1s" }} />
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 10 }}>
-                {[
-                  { label: "Payment consistency", pts: 40, earned: profile.is_verified ? 40 : 20 },
-                  { label: "Wallet adequacy",     pts: 25, earned: profile.wallet_balance > 0 ? 15 : 0 },
-                  { label: "Identity complete",   pts: 20, earned: profile.is_verified ? 20 : 0 },
-                  { label: "Account tenure",      pts: 15, earned: 5 },
-                ].map((s) => (
-                  <div key={s.label} style={{ padding: "7px 10px", background: "rgba(255,255,255,0.02)", borderRadius: 8 }}>
-                    <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", marginBottom: 3 }}>{s.label}</div>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: "#22C55E" }}>{s.earned}<span style={{ color: "rgba(255,255,255,0.25)", fontWeight: 400 }}>/{s.pts}</span></div>
-                  </div>
-                ))}
-              </div>
+              ))}
             </div>
+          </div>
 
-            {/* ES — expandable */}
-            <div>
+          {/* Engagement Score */}
+          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "22px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                Engagement Score
+              </div>
               <button
                 onClick={() => setEngagementOpen(o => !o)}
-                style={{ width: "100%", background: "none", border: "none", cursor: "pointer", padding: 0, textAlign: "left" }}
+                style={{ background: "none", border: "none", cursor: "pointer", padding: "4px 8px", borderRadius: 6, color: "rgba(255,255,255,0.4)", fontSize: 12 }}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                  <div>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: "white" }}>Engagement Score</div>
-                    <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>Chat, tasks, gifts, birthday activity — tap to expand</div>
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 24, color: "#1A8FBF" }}>{es}</div>
-                    <span style={{ fontSize: 14, color: "rgba(255,255,255,0.3)", display: "inline-block", transform: engagementOpen ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 0.2s" }}>›</span>
-                  </div>
-                </div>
+                {engagementOpen ? "Hide" : "Details"}
               </button>
-              <div style={{ height: 8, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden" }}>
-                <div style={{ height: "100%", width: `${es}%`, background: "linear-gradient(90deg,#1A8FBF88,#1A8FBF)", borderRadius: 99, transition: "width 1s" }} />
+            </div>
+            <div style={{ display: "flex", justifyContent: "center", alignItems: "center", position: "relative", marginBottom: 16 }}>
+              <CircularRing value={es} color="#1A8FBF" size={120} />
+              <div style={{ position: "absolute", textAlign: "center" }}>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "#1A8FBF" }}>{es}</div>
+                <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)" }}>/ 100</div>
               </div>
-              {engagementOpen && (() => {
+            </div>
+            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", textAlign: "center", marginBottom: 10 }}>
+              Chat, tasks, gifts &amp; birthday activity
+            </div>
+            {engagementOpen && (() => {
                 const monthsOld = Math.floor((Date.now() - new Date(profile.created_at).getTime()) / (1000 * 60 * 60 * 24 * 30));
                 const engTasks = [
                   { label: "Create your account", done: true },
@@ -584,7 +594,6 @@ export default function ProfilePage() {
                   </div>
                 );
               })()}
-            </div>
           </div>
 
           {/* Role progress — expandable */}
