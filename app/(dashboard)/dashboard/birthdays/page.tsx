@@ -14,7 +14,7 @@ type Profile = {
   username?: string;
   role: string;
   tier: string;
-  cely_balance: number;
+  cely_balance?: number;
   wallet_balance: number;
   account_health: number;
   engagement_score: number;
@@ -384,7 +384,7 @@ function BirthdayCard({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 14 }}>
             {[
               { label: "Birthday", val: member.date_of_birth ? birthdayDate(member.date_of_birth) : "—", color: urgency },
-              { label: "$CELY",    val: member.cely_balance.toLocaleString(), color: "#F0C93A" },
+              { label: "$CELY",    val: (member.cely_balance || 0).toLocaleString(), color: "#F0C93A" },
             ].map(s => (
               <div key={s.label} style={{ padding: "8px 10px", background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 10, textAlign: "center" }}>
                 <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 13, color: s.color, marginBottom: 2 }}>{s.val}</div>
@@ -462,7 +462,7 @@ export default function BirthdaysPage() {
 
       const { data: schedule } = await supabase
         .from("scheduled_contributions")
-        .select(`*, profiles!recipient_id(id, full_name, username, role, tier, date_of_birth, is_verified, cely_balance, account_health, engagement_score)`)
+        .select(`*, profiles!recipient_id(id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score)`)
         .eq("contributor_id", user.id)
         .gte("due_date", new Date().toISOString().split("T")[0])
         .order("due_date", { ascending: true })
@@ -481,7 +481,7 @@ export default function BirthdaysPage() {
       // Fetch all real community members with birthdays set
       const { data: allProfs } = await supabase
         .from("profiles")
-        .select("id, full_name, username, role, tier, date_of_birth, is_verified, cely_balance, wallet_balance, account_health, engagement_score")
+        .select("id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score")
         .not("date_of_birth", "is", null)
         .neq("id", user.id)
         .order("full_name")
@@ -529,9 +529,8 @@ export default function BirthdaysPage() {
     });
     await supabase.from("profiles").update({
       wallet_balance: Math.max((me.wallet_balance || 0) - amount, 0),
-      cely_balance:   (me.cely_balance || 0) + 50,
     }).eq("id", me.id);
-    setMe(p => p ? { ...p, wallet_balance: Math.max((p.wallet_balance || 0) - amount, 0), cely_balance: (p.cely_balance || 0) + 50 } : p);
+    setMe(p => p ? { ...p, wallet_balance: Math.max((p.wallet_balance || 0) - amount, 0) } : p);
     setGiftedIds(prev => new Set([...prev, recipientId]));
     setGiftTarget(null);
     setSuccessMsg(`${label} contribution sent! +50 $CELY earned.`);
