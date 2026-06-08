@@ -48,6 +48,13 @@
   /* Skeleton */
   --skeleton-bg: rgba(255, 255, 255, 0.07);
 
+  /* Page-level layout tokens (used by community/chat pages) */
+  --page-bg:    var(--bg-primary);
+  --section-bg: var(--bg-secondary);
+  --card-solid: var(--bg-secondary);
+  --border-light: var(--border-strong);
+  --input-border: var(--border-input);
+
   /* Legacy aliases kept for backward compat */
   --navy:         #050D18;
   --navy-2:       #0A1628;
@@ -73,7 +80,7 @@
   /* Text */
   --text-primary:     #0D0F1A;
   --text-secondary:   rgba(13, 15, 26, 0.65);
-  --text-muted:       rgba(13, 15, 26, 0.45);
+  --text-muted:       rgba(13, 15, 26, 0.55);
   --text-placeholder: rgba(13, 15, 26, 0.3);
   --text-disabled:    rgba(13, 15, 26, 0.2);
 
@@ -106,6 +113,11 @@
 
   /* Skeleton */
   --skeleton-bg: rgba(0, 0, 0, 0.08);
+
+  /* Page-level layout tokens — light overrides */
+  --page-bg:    var(--bg-primary);
+  --section-bg: var(--bg-secondary);
+  --card-solid: var(--bg-secondary);
 
   /* Legacy aliases remapped */
   --navy:         #F2F3F7;
@@ -446,6 +458,12 @@ details summary::-webkit-details-marker { display: none; }
 [data-theme="light"] [style*="rgba(255,255,255,0.14)"]  { border-color: var(--border-strong)  !important; }
 [data-theme="light"] [style*="rgba(255,255,255,0.15)"]  { border-color: var(--border-strong)  !important; }
 [data-theme="light"] [style*="rgba(255,255,255,0.2)"]   { border-color: var(--border-strong)  !important; }
+
+/* Online-indicator dot borders that use dark hex bg colours */
+[data-theme="light"] [style*="border: 2px solid #040B16"]  { border-color: var(--bg-primary) !important; }
+[data-theme="light"] [style*="border: 2px solid #060E1A"]  { border-color: var(--bg-primary) !important; }
+[data-theme="light"] [style*="border: 2px solid #0A1628"]  { border-color: var(--bg-secondary) !important; }
+[data-theme="light"] [style*="border: 1.5px solid #080F1C"] { border-color: var(--bg-primary) !important; }
 
 /* Dark rgba backgrounds (topbars, overlays) */
 [data-theme="light"] [style*="background: rgba(5,13,24,0.9)"]   { background: rgba(242,243,247,0.92) !important; }

@@ -35,6 +35,12 @@ const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
   reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
 };
+const AVATAR_PALETTE = ["#D4A820","#1A8FBF","#22C55E","#8B5CF6","#EF4444","#F97316","#EC4899","#14B8A6","#6366F1","#F59E0B"];
+function avatarColor(name: string): string {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h << 5) - h + name.charCodeAt(i);
+  return AVATAR_PALETTE[Math.abs(h) % AVATAR_PALETTE.length];
+}
 const ROLE_ICONS: Record<string, string> = {
   newcomer: "🏷️", contributor: "⚡",
   reliable: "🛡️",  champion: "🏆", odogwu: "👑",
@@ -97,19 +103,20 @@ function fmt(n: number) {
 
 // ─── AVATAR ──────────────────────────────────────────────────────
 function Avatar({ profile, size = 40 }: { profile: Profile; size?: number }) {
+  const ac = avatarColor(profile.full_name || "");
   return (
     <div style={{
       width: size, height: size, borderRadius: "50%", flexShrink: 0,
-      background: `linear-gradient(135deg,${ROLE_COLORS[profile.role]},${ROLE_COLORS[profile.role]}66)`,
+      background: `linear-gradient(135deg,${ac},${ac}bb)`,
       display: "flex", alignItems: "center", justifyContent: "center",
       fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: size * 0.38, color: "white",
-      border: `2px solid ${ROLE_COLORS[profile.role]}44`, position: "relative",
+      border: `2px solid ${ac}55`, position: "relative",
     }}>
       {profile.full_name?.[0]?.toUpperCase()}
       {profile.is_verified && (
         <div style={{
           position: "absolute", bottom: -1, right: -1, width: size * 0.3, height: size * 0.3,
-          borderRadius: "50%", background: "#D4A820", border: `1.5px solid #080F1C`,
+          borderRadius: "50%", background: "#D4A820", border: `1.5px solid var(--bg-primary)`,
           display: "flex", alignItems: "center", justifyContent: "center",
           fontSize: size * 0.13, color: "#050D18", fontWeight: 800,
         }}>✓</div>
@@ -470,19 +477,19 @@ export default function BirthdaysPage() {
 
       if (payouts) setMyPayouts(payouts);
 
-      if (prof?.community_id) {
-        const { data: mems } = await supabase
-          .from("community_members")
-          .select(`profiles(id, full_name, username, role, tier, date_of_birth, is_verified, cely_balance, account_health, engagement_score)`)
-          .eq("community_id", prof.community_id);
+      // Fetch all real community members with birthdays set
+      const { data: allProfs } = await supabase
+        .from("profiles")
+        .select("id, full_name, username, role, tier, date_of_birth, is_verified, cely_balance, wallet_balance, account_health, engagement_score")
+        .not("date_of_birth", "is", null)
+        .neq("id", user.id)
+        .order("full_name")
+        .limit(200);
 
-        const memberProfiles = (mems || [])
-          .map((m: any) => m.profiles)
-          .filter(Boolean)
-          .filter((m: any) => m.id !== user.id);
-
-        setMembers(memberProfiles as Profile[]);
+      if (allProfs && allProfs.length > 0) {
+        setMembers(allProfs as Profile[]);
       } else {
+        // Fall back to demo data if no real members have set their birthday yet
         setMembers(DEMO_MEMBERS);
       }
 
@@ -647,7 +654,7 @@ export default function BirthdaysPage() {
       {/* MY BIRTHDAY CARD */}
       {me?.date_of_birth && (
         <div style={{
-          background: "linear-gradient(135deg,#0A1628,#0F2040)",
+          background: "linear-gradient(135deg,var(--bg-secondary),var(--bg-card-hover))",
           border: "1px solid rgba(212,168,32,0.2)", borderRadius: 20,
           padding: "24px 28px", marginBottom: 24, position: "relative", overflow: "hidden",
         }}>
@@ -926,7 +933,7 @@ export default function BirthdaysPage() {
                         onMouseOver={e => (e.currentTarget.style.background = "rgba(239,68,68,0.07)")}
                         onMouseOut={e => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
                       >
-                        <div style={{ width: 36, height: 36, borderRadius: "50%", background: `linear-gradient(135deg,${ROLE_COLORS[m.role] || "#888"},${ROLE_COLORS[m.role] || "#888"}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "white", flexShrink: 0 }}>
+                        <div style={{ width: 36, height: 36, borderRadius: "50%", background: `linear-gradient(135deg,${avatarColor(m.full_name)},${avatarColor(m.full_name)}bb)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "white", flexShrink: 0 }}>
                           {m.full_name?.[0]?.toUpperCase()}
                         </div>
                         <div>
@@ -947,7 +954,7 @@ export default function BirthdaysPage() {
                 <div>
                   {/* Selected target */}
                   <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", background: "rgba(239,68,68,0.07)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: 10, marginBottom: 12 }}>
-                    <div style={{ width: 36, height: 36, borderRadius: "50%", background: `linear-gradient(135deg,${ROLE_COLORS[wishTarget.role] || "#888"},${ROLE_COLORS[wishTarget.role] || "#888"}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "white", flexShrink: 0 }}>
+                    <div style={{ width: 36, height: 36, borderRadius: "50%", background: `linear-gradient(135deg,${avatarColor(wishTarget.full_name)},${avatarColor(wishTarget.full_name)}bb)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "white", flexShrink: 0 }}>
                       {wishTarget.full_name?.[0]?.toUpperCase()}
                     </div>
                     <div style={{ flex: 1 }}>

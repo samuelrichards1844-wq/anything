@@ -50,6 +50,12 @@ const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
   reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
 };
+const AVATAR_PALETTE = ["#D4A820","#1A8FBF","#22C55E","#8B5CF6","#EF4444","#F97316","#EC4899","#14B8A6","#6366F1","#F59E0B"];
+function avatarColor(name: string): string {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h << 5) - h + name.charCodeAt(i);
+  return AVATAR_PALETTE[Math.abs(h) % AVATAR_PALETTE.length];
+}
 const ROLE_ICONS: Record<string, typeof Tag> = {
   newcomer: Tag, contributor: Zap,
   reliable: Shield, champion: Trophy, odogwu: Crown,
@@ -149,14 +155,15 @@ function timeAgo(dateStr: string): string {
 }
 
 function Avatar({ name, role, size = 36 }: { name: string; role: string; size?: number }) {
+  const ac = avatarColor(name);
   return (
     <div style={{
       width: size, height: size, borderRadius: "50%", flexShrink: 0,
-      background: `linear-gradient(135deg, ${ROLE_COLORS[role] || "#888"}, ${ROLE_COLORS[role] || "#888"}66)`,
+      background: `linear-gradient(135deg, ${ac}, ${ac}bb)`,
       display: "flex", alignItems: "center", justifyContent: "center",
       fontFamily: "Syne, sans-serif", fontWeight: 800,
       fontSize: size * 0.38, color: "white",
-      border: `2px solid ${ROLE_COLORS[role] || "#888"}44`,
+      border: `2px solid ${ac}55`,
     }}>
       {name?.[0]?.toUpperCase() || "?"}
     </div>
@@ -827,7 +834,7 @@ export default function CommunityPage() {
 
               {/* Avatar + action buttons */}
               <div style={{ padding: "0 20px", marginTop: -38, display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginBottom: 14 }}>
-                <div style={{ width: 76, height: 76, borderRadius: "50%", background: `linear-gradient(135deg,${roleColor},${roleColor}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 30, color: "white", border: "4px solid #0A1628", boxShadow: `0 0 24px ${roleColor}44` }}>
+                <div style={{ width: 76, height: 76, borderRadius: "50%", background: `linear-gradient(135deg,${avatarColor(selectedMember.full_name)},${avatarColor(selectedMember.full_name)}bb)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 30, color: "white", border: "4px solid var(--bg-secondary)", boxShadow: `0 0 24px ${roleColor}44` }}>
                   {selectedMember.full_name?.[0]?.toUpperCase()}
                 </div>
                 <div style={{ display: "flex", gap: 8, paddingBottom: 4 }}>

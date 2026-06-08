@@ -72,6 +72,12 @@ const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
   reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
 };
+const AVATAR_PALETTE = ["#D4A820","#1A8FBF","#22C55E","#8B5CF6","#EF4444","#F97316","#EC4899","#14B8A6","#6366F1","#F59E0B"];
+function avatarColor(name: string): string {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h << 5) - h + name.charCodeAt(i);
+  return AVATAR_PALETTE[Math.abs(h) % AVATAR_PALETTE.length];
+}
 const ROLE_ICONS: Record<string, string> = {
   newcomer: "🏷️", contributor: "⚡",
   reliable: "🛡️",  champion: "🏆", odogwu: "👑",
@@ -199,6 +205,7 @@ function Avatar({
   showOnline?: boolean;
 }) {
   const roleColor = ROLE_COLORS[user.role] || "#888";
+  const ac = avatarColor(user.full_name || "");
 
   return (
     <div
@@ -214,11 +221,11 @@ function Avatar({
       <div
         style={{
           width: size, height: size, borderRadius: "50%",
-          background: `linear-gradient(135deg, ${roleColor}, ${roleColor}66)`,
+          background: `linear-gradient(135deg, ${ac}, ${ac}bb)`,
           display: "flex", alignItems: "center", justifyContent: "center",
           fontFamily: "Syne, sans-serif", fontWeight: 800,
           fontSize: size * 0.38, color: "white",
-          border: `2px solid ${roleColor}44`,
+          border: `2px solid ${ac}55`,
           transition: onClick ? "transform 0.15s" : undefined,
         }}
         onMouseOver={e => { if (onClick) e.currentTarget.style.transform = "scale(1.05)"; }}
@@ -351,10 +358,10 @@ function ProfileModal({
           <div style={{ position: "relative" }}>
             <div style={{
               width: 84, height: 84, borderRadius: "50%",
-              background: `linear-gradient(135deg, ${roleColor}, ${roleColor}66)`,
+              background: `linear-gradient(135deg, ${avatarColor(user.full_name || "")}, ${avatarColor(user.full_name || "")}bb)`,
               display: "flex", alignItems: "center", justifyContent: "center",
               fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 34, color: "white",
-              border: "4px solid #0A1628",
+              border: "4px solid var(--bg-secondary)",
               boxShadow: `0 0 28px ${roleColor}44`,
             }}>
               {user.full_name?.[0]?.toUpperCase()}
