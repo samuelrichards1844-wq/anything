@@ -115,21 +115,29 @@ export default function CommunityDetailsPage() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
 
-      const [commRes, memJson] = await Promise.all([
+      const [commRes, memRes] = await Promise.all([
         supabase.from("sub_communities").select("*").eq("id", id).single(),
-        fetch(`/api/community/members?community_id=${id}`).then(r => r.json()),
+        supabase
+          .from("profiles")
+          .select("id,full_name,username,role,tier,is_verified,engagement_score,cely_balance,wallet_balance", { count: "exact" })
+          .eq("community_id", id)
+          .order("engagement_score", { ascending: false }),
       ]);
 
       const comm     = commRes.data;
-      const memData  = (memJson.members || []) as Member[];
-      const memCount = memJson.count ?? memData.length;
+      const memData  = (memRes.data || []) as Member[];
+      const memCount = memRes.count ?? memData.length;
 
       setMembers(memData);
       if (user) setIsMember(memData.some(m => m.id === user.id));
 
       if (comm?.mod_id) {
-        const mod = memData.find(m => m.id === comm.mod_id) as ModProfile | undefined;
-        if (mod) setModProfile(mod);
+        const { data: mod } = await supabase
+          .from("profiles")
+          .select("id,full_name,username,role,tier,is_verified,bio,engagement_score,account_health")
+          .eq("id", comm.mod_id)
+          .single();
+        if (mod) setModProfile(mod as ModProfile);
       }
 
       if (comm) {
