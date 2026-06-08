@@ -18,7 +18,6 @@ type Profile = {
   username?: string;
   role: string;
   tier: string;
-  cely_balance: number;
   engagement_score: number;
   is_verified: boolean;
   community_id?: string;
@@ -244,10 +243,58 @@ export default function CommunityPage() {
 
   // Load messages when channel changes
   useEffect(() => {
-    const seed = SEED_MESSAGES[activeChannel] || [];
-    setMessages(seed);
-    setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
-  }, [activeChannel]);
+    const channelObj = CHANNELS.flatMap(c => c.items).find(c => c.id === activeChannel);
+    if (channelObj?.readonly) {
+      // Readonly channels always show static seed content
+      setMessages(SEED_MESSAGES[activeChannel] || []);
+      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
+      return;
+    }
+
+    if (!profile?.community_id) {
+      setMessages(SEED_MESSAGES[activeChannel] || []);
+      return;
+    }
+
+    // Load real messages from DB
+    supabase
+      .from("community_messages")
+      .select("*")
+      .eq("community_id", profile.community_id)
+      .eq("channel", activeChannel)
+      .order("created_at", { ascending: true })
+      .limit(100)
+      .then(({ data }) => {
+        if (data && data.length > 0) {
+          setMessages(data as Message[]);
+        } else {
+          setMessages(SEED_MESSAGES[activeChannel] || []);
+        }
+        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
+      });
+
+    // Realtime subscription for new messages
+    const sub = supabase
+      .channel(`community-msgs-${profile.community_id}-${activeChannel}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "community_messages",
+          filter: `community_id=eq.${profile.community_id}`,
+        },
+        (payload) => {
+          const msg = payload.new as Message;
+          if (msg.channel === activeChannel) {
+            setMessages(prev => [...prev, msg]);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => { sub.unsubscribe(); };
+  }, [activeChannel, profile?.community_id]);
 
   // Scroll to bottom when new message arrives
   useEffect(() => {
@@ -255,33 +302,31 @@ export default function CommunityPage() {
   }, [messages]);
 
   async function sendMessage() {
-    if (!input.trim() || !profile || sending || !canPost) return;
+    if (!input.trim() || !profile || sending || !canPost || !profile.community_id) return;
     setSending(true);
 
-    const newMsg: Message = {
-      id: `local_${Date.now()}`,
-      channel: activeChannel,
-      user_id: profile.id,
-      author_name: profile.full_name || "You",
-      author_role: profile.role || "newcomer",
-      author_tier: profile.tier || "standard",
-      content: input.trim(),
-      cely_earned: 25,
-      created_at: new Date().toISOString(),
-    };
-
-    setMessages((prev) => [...prev, newMsg]);
+    const content = input.trim();
     setInput("");
 
-    // Award $CELY for sending a message
+    // Persist to DB — realtime subscription will deliver it back to state
+    await supabase.from("community_messages").insert({
+      community_id: profile.community_id,
+      channel:      activeChannel,
+      user_id:      profile.id,
+      author_name:  profile.full_name || "You",
+      author_role:  profile.role || "newcomer",
+      author_tier:  profile.tier || "standard",
+      content,
+      cely_earned:  25,
+    });
+
+    // Bump engagement score
     await supabase.from("profiles").update({
-      cely_balance: (profile.cely_balance || 0) + 25,
       engagement_score: Math.min((profile.engagement_score || 0) + 2, 100),
     }).eq("id", profile.id);
 
     setProfile((p) => p ? {
       ...p,
-      cely_balance: (p.cely_balance || 0) + 25,
       engagement_score: Math.min((p.engagement_score || 0) + 2, 100),
     } : p);
 

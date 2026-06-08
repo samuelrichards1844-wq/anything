@@ -120,7 +120,7 @@ function CircularRing({
   const offset = animated ? CIRC * (1 - pct) : CIRC;
   return (
     <svg width={88} height={88} viewBox="0 0 88 88" style={{ transform: "rotate(-90deg)" }}>
-      <circle cx="44" cy="44" r="38" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={6} />
+      <circle cx="44" cy="44" r="38" fill="none" strokeWidth={6} style={{ stroke: "var(--border-subtle)" }} />
       <circle cx="44" cy="44" r="38" fill="none" stroke={color} strokeWidth={6} strokeLinecap="round"
         strokeDasharray={CIRC} strokeDashoffset={offset}
         style={{ transition: animated ? "stroke-dashoffset 1s ease" : "none" }} />
@@ -131,7 +131,7 @@ function CircularRing({
 // ─── SECTION LABEL ───────────────────────────────────────────────
 function SectionLabel({ children }: { children: string }) {
   return (
-    <div style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.3)", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 12 }}>
+    <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 12 }}>
       {children}
     </div>
   );
@@ -220,17 +220,17 @@ export default function UserProfilePage() {
     return (
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh", flexDirection: "column", gap: 10 }}>
         <Spinner size={28} />
-        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading profile…</div>
+        <div style={{ color: "var(--text-label)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading profile…</div>
       </div>
     );
   }
 
   if (!profile) {
     return (
-      <div style={{ textAlign: "center", padding: "80px 20px", color: "rgba(255,255,255,0.4)" }}>
+      <div style={{ textAlign: "center", padding: "80px 20px", color: "var(--text-label)" }}>
         <div style={{ fontSize: 40, marginBottom: 12 }}>?</div>
-        <div style={{ fontSize: 16, fontWeight: 700, color: "white", marginBottom: 6 }}>User not found</div>
-        <button onClick={() => router.back()} style={{ marginTop: 16, padding: "10px 24px", borderRadius: 10, border: "none", background: "rgba(255,255,255,0.07)", color: "rgba(255,255,255,0.7)", cursor: "pointer", fontSize: 13 }}>Go back</button>
+        <div style={{ fontSize: 16, fontWeight: 700, color: "var(--text-primary)", marginBottom: 6 }}>User not found</div>
+        <button onClick={() => router.back()} style={{ marginTop: 16, padding: "10px 24px", borderRadius: 10, border: "none", background: "var(--bg-card-hover)", color: "var(--text-secondary)", cursor: "pointer", fontSize: 13 }}>Go back</button>
       </div>
     );
   }
@@ -252,17 +252,17 @@ export default function UserProfilePage() {
   const REPORT_CATS = ["Harassment", "Spam", "Fake account", "Inappropriate content", "Other"];
 
   return (
-    <div style={{ color: "white", fontFamily: "DM Sans, sans-serif", paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }}>
+    <div style={{ color: "var(--text-primary)", fontFamily: "DM Sans, sans-serif", paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }}>
 
       {/* ── HEADER BANNER ── */}
-      <div style={{ position: "relative", height: 100, background: "linear-gradient(135deg, #0A1628, #050D18)", overflow: "hidden", borderRadius: "0 0 0 0" }}>
+      <div style={{ position: "relative", height: 100, background: "linear-gradient(135deg, var(--bg-card), var(--page-bg))", overflow: "hidden", borderRadius: "0 0 0 0" }}>
         {/* Dot pattern overlay */}
         <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(rgba(212,168,32,0.04) 1px, transparent 1px)", backgroundSize: "18px 18px" }} />
 
         {/* Back button */}
         <button
           onClick={() => router.back()}
-          style={{ position: "absolute", top: 16, left: 16, width: 36, height: 36, borderRadius: "50%", background: "rgba(255,255,255,0.1)", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2 }}
+          style={{ position: "absolute", top: 16, left: 16, width: 36, height: 36, borderRadius: "50%", background: "var(--bg-card-hover)", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2 }}
         >
           <ArrowLeft size={18} color="white" strokeWidth={2} />
         </button>
@@ -271,7 +271,7 @@ export default function UserProfilePage() {
       {/* ── AVATAR + IDENTITY ── */}
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: -40, marginBottom: 24, paddingTop: 0, position: "relative", zIndex: 1 }}>
         {/* Avatar */}
-        <div style={{ width: 80, height: 80, borderRadius: "50%", background: `linear-gradient(135deg, ${roleColor}, ${roleColor}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 32, color: "white", border: "4px solid #050D18", boxShadow: `0 0 28px ${roleColor}44`, marginBottom: 10 }}>
+        <div style={{ width: 80, height: 80, borderRadius: "50%", background: `linear-gradient(135deg, ${roleColor}, ${roleColor}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 32, color: "white", border: "4px solid var(--page-bg)", boxShadow: `0 0 28px ${roleColor}44`, marginBottom: 10 }}>
           {profile.full_name?.[0]?.toUpperCase() || "?"}
         </div>
 
@@ -282,7 +282,7 @@ export default function UserProfilePage() {
 
         {/* Full name */}
         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-          <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "white", textAlign: "center" }}>
+          <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", textAlign: "center" }}>
             {profile.full_name}
           </span>
           {profile.is_verified && <CheckCircle size={16} color="#F0C93A" strokeWidth={2.5} />}
@@ -290,7 +290,7 @@ export default function UserProfilePage() {
 
         {/* Username + online dot */}
         {profile.username && (
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "rgba(255,255,255,0.4)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text-label)" }}>
             <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#22C55E", flexShrink: 0 }} />
             @{profile.username}
           </div>
@@ -298,7 +298,7 @@ export default function UserProfilePage() {
       </div>
 
       {/* ── SECTION 1: DETAILS + CIRCLES ── */}
-      <div style={{ background: "#0A1628", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: 16, marginBottom: 12, marginLeft: 16, marginRight: 16 }}>
+      <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 16, padding: 16, marginBottom: 12, marginLeft: 16, marginRight: 16 }}>
         <SectionLabel>Details</SectionLabel>
 
         {/* Detail rows */}
@@ -310,7 +310,7 @@ export default function UserProfilePage() {
               value: fmtBirthday(profile.date_of_birth) || "—",
             },
             {
-              icon: <Calendar size={14} color="rgba(255,255,255,0.4)" strokeWidth={2} />,
+              icon: <Calendar size={14} color="var(--icon-muted)" strokeWidth={2} />,
               label: "Member since",
               value: fmtMemberSince(profile.created_at),
             },
@@ -318,15 +318,15 @@ export default function UserProfilePage() {
               icon: <Users size={14} color="#1A8FBF" strokeWidth={2} />,
               label: "Community",
               value: community || "No community",
-              valueColor: community ? "#1A8FBF" : "rgba(255,255,255,0.4)",
+              valueColor: community ? "#1A8FBF" : "var(--text-muted)",
             },
           ].map((row, i, arr) => (
-            <div key={row.label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: i < arr.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none" }}>
+            <div key={row.label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: i < arr.length - 1 ? "1px solid var(--border-subtle)" : "none" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 {row.icon}
-                <span style={{ fontSize: 13, color: "rgba(255,255,255,0.55)" }}>{row.label}</span>
+                <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{row.label}</span>
               </div>
-              <span style={{ fontSize: 13, fontWeight: 600, color: (row as any).valueColor || "white" }}>{row.value}</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: (row as any).valueColor || "var(--text-primary)" }}>{row.value}</span>
             </div>
           ))}
         </div>
@@ -337,7 +337,7 @@ export default function UserProfilePage() {
       <div style={{ display: "flex", gap: 12, marginBottom: 12, marginLeft: 16, marginRight: 16 }}>
 
         {/* Role Progress */}
-        <div style={{ flex: 1, background: "#0A1628", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+        <div style={{ flex: 1, background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
           <div style={{ position: "relative", width: 88, height: 88, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <CircularRing value={roleProgress} color="#D4A820" animated={animated} />
             <div style={{ position: "absolute", textAlign: "center" }}>
@@ -350,40 +350,40 @@ export default function UserProfilePage() {
             </div>
           </div>
           <div style={{ textAlign: "center" }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.6)" }}>Role Progress</div>
-            {!isOdogwu && <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", marginTop: 2 }}>{roleProgress}% to next</div>}
+            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-secondary)" }}>Role Progress</div>
+            {!isOdogwu && <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>{roleProgress}% to next</div>}
           </div>
         </div>
 
         {/* Account Health */}
-        <div style={{ flex: 1, background: "#0A1628", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+        <div style={{ flex: 1, background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
           <div style={{ position: "relative", width: 88, height: 88, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <CircularRing value={profile.account_health || 0} color={ahColor} animated={animated} />
             <div style={{ position: "absolute", textAlign: "center" }}>
-              <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "white" }}>
+              <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)" }}>
                 {profile.account_health || 0}
               </span>
             </div>
           </div>
           <div style={{ textAlign: "center" }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.6)" }}>Account Health</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-secondary)" }}>Account Health</div>
           </div>
         </div>
       </div>
 
       {/* ── SECTION 2: CHAT SETTINGS ── */}
-      <div style={{ background: "#0A1628", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: 16, marginBottom: 12, marginLeft: 16, marginRight: 16 }}>
+      <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 16, padding: 16, marginBottom: 12, marginLeft: 16, marginRight: 16 }}>
         <SectionLabel>Chat Settings</SectionLabel>
 
         {/* Notifications toggle */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 16, borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 16, borderBottom: "1px solid var(--border-subtle)" }}>
           <div>
-            <div style={{ fontSize: 13, fontWeight: 600, color: "white", marginBottom: 2 }}>Notifications for this chat</div>
-            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>Get notified when this person messages you</div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", marginBottom: 2 }}>Notifications for this chat</div>
+            <div style={{ fontSize: 11, color: "var(--text-label)" }}>Get notified when this person messages you</div>
           </div>
           <button
             onClick={() => setNotifOn(v => !v)}
-            style={{ position: "relative", width: 40, height: 22, borderRadius: 99, border: "none", cursor: "pointer", padding: 0, flexShrink: 0, background: notifOn ? "linear-gradient(90deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.15)", transition: "background 0.25s" }}
+            style={{ position: "relative", width: 40, height: 22, borderRadius: 99, border: "none", cursor: "pointer", padding: 0, flexShrink: 0, background: notifOn ? "linear-gradient(90deg,#D4A820,#F0C93A)" : "var(--border-strong)", transition: "background 0.25s" }}
           >
             <div style={{ position: "absolute", top: 2, left: notifOn ? 20 : 2, width: 18, height: 18, borderRadius: "50%", background: "white", transition: "left 0.25s", boxShadow: "0 1px 4px rgba(0,0,0,0.3)" }} />
           </button>
@@ -392,8 +392,8 @@ export default function UserProfilePage() {
         {/* Chat theme */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 14 }}>
           <div>
-            <div style={{ fontSize: 13, fontWeight: 600, color: "white", marginBottom: 2 }}>Chat theme</div>
-            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>Colour of your message bubbles</div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", marginBottom: 2 }}>Chat theme</div>
+            <div style={{ fontSize: 11, color: "var(--text-label)" }}>Colour of your message bubbles</div>
           </div>
           <div style={{ display: "flex", gap: 6 }}>
             {THEME_COLORS.map(({ color, label }) => (
@@ -409,24 +409,24 @@ export default function UserProfilePage() {
       </div>
 
       {/* ── SECTION 3: REGULATIONS ── */}
-      <div style={{ background: "#0A1628", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: 16, marginLeft: 16, marginRight: 16 }}>
+      <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 16, padding: 16, marginLeft: 16, marginRight: 16 }}>
         <SectionLabel>Regulations</SectionLabel>
 
         {[
           {
-            icon: <ShieldOff size={16} color="rgba(255,255,255,0.4)" strokeWidth={1.75} />,
+            icon: <ShieldOff size={16} color="var(--icon-muted)" strokeWidth={1.75} />,
             label: `Block ${profile.full_name?.split(" ")[0]}`,
             sub: "They won't be able to message you",
             onClick: () => setShowBlockSheet(true),
           },
           {
-            icon: <Flag size={16} color="rgba(255,255,255,0.4)" strokeWidth={1.75} />,
+            icon: <Flag size={16} color="var(--icon-muted)" strokeWidth={1.75} />,
             label: `Report ${profile.full_name?.split(" ")[0]}`,
             sub: "Report inappropriate behaviour to admins",
             onClick: () => setShowReportSheet(true),
           },
           {
-            icon: <Download size={16} color="rgba(255,255,255,0.4)" strokeWidth={1.75} />,
+            icon: <Download size={16} color="var(--icon-muted)" strokeWidth={1.75} />,
             label: "Export this chat",
             sub: exported ? "Chat exported successfully" : "Download a copy of your conversation",
             onClick: exportChat,
@@ -435,14 +435,14 @@ export default function UserProfilePage() {
           <button
             key={row.label}
             onClick={row.onClick}
-            style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", padding: "14px 0", background: "none", border: "none", cursor: "pointer", borderBottom: i < arr.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none", textAlign: "left" }}
+            style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", padding: "14px 0", background: "none", border: "none", cursor: "pointer", borderBottom: i < arr.length - 1 ? "1px solid var(--border-subtle)" : "none", textAlign: "left" }}
           >
             <div style={{ flexShrink: 0 }}>{row.icon}</div>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 13, fontWeight: 500, color: "rgba(255,255,255,0.8)" }}>{row.label}</div>
-              <div style={{ fontSize: 11, color: exported && row.label === "Export this chat" ? "#22C55E" : "rgba(255,255,255,0.35)", marginTop: 1 }}>{row.sub}</div>
+              <div style={{ fontSize: 13, fontWeight: 500, color: "var(--text-primary)" }}>{row.label}</div>
+              <div style={{ fontSize: 11, color: exported && row.label === "Export this chat" ? "#22C55E" : "var(--text-muted)", marginTop: 1 }}>{row.sub}</div>
             </div>
-            <ChevronRight size={16} color="rgba(255,255,255,0.2)" strokeWidth={1.75} />
+            <ChevronRight size={16} color="var(--icon-faint)" strokeWidth={1.75} />
           </button>
         ))}
       </div>
@@ -451,13 +451,13 @@ export default function UserProfilePage() {
       {showBlockSheet && (
         <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => setShowBlockSheet(false)}>
           <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(6px)" }} />
-          <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 480, background: "#0A1628", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "20px 20px 0 0", padding: "24px 20px", paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }} onClick={e => e.stopPropagation()}>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "white", marginBottom: 8 }}>Block {profile.full_name}?</div>
-            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", lineHeight: 1.7, marginBottom: 20 }}>
+          <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 480, background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: "20px 20px 0 0", padding: "24px 20px", paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }} onClick={e => e.stopPropagation()}>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 8 }}>Block {profile.full_name}?</div>
+            <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7, marginBottom: 20 }}>
               They will not be able to send you messages or see your profile.
             </div>
             <button onClick={() => { setShowBlockSheet(false); router.back(); }} style={{ width: "100%", padding: "13px", borderRadius: 12, border: "none", background: "#EF4444", color: "white", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, cursor: "pointer", marginBottom: 10 }}>Block</button>
-            <button onClick={() => setShowBlockSheet(false)} style={{ width: "100%", padding: "13px", borderRadius: 12, border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "rgba(255,255,255,0.6)", fontFamily: "DM Sans, sans-serif", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>Cancel</button>
+            <button onClick={() => setShowBlockSheet(false)} style={{ width: "100%", padding: "13px", borderRadius: 12, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-secondary)", fontFamily: "DM Sans, sans-serif", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>Cancel</button>
           </div>
         </div>
       )}
@@ -466,25 +466,25 @@ export default function UserProfilePage() {
       {showReportSheet && (
         <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => { if (!reportSent) setShowReportSheet(false); }}>
           <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(6px)" }} />
-          <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 480, background: "#0A1628", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "20px 20px 0 0", padding: "24px 20px", paddingBottom: "calc(24px + env(safe-area-inset-bottom))", maxHeight: "80vh", overflowY: "auto" }} onClick={e => e.stopPropagation()}>
+          <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 480, background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: "20px 20px 0 0", padding: "24px 20px", paddingBottom: "calc(24px + env(safe-area-inset-bottom))", maxHeight: "80vh", overflowY: "auto" }} onClick={e => e.stopPropagation()}>
             {reportSent ? (
               <div style={{ textAlign: "center", padding: "20px 0" }}>
                 <CheckCircle size={40} color="#22C55E" strokeWidth={1.5} style={{ marginBottom: 12 }} />
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "white", marginBottom: 6 }}>Report submitted</div>
-                <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)" }}>Thank you. Our team will review this.</div>
-                <button onClick={() => { setShowReportSheet(false); setReportSent(false); setReportCategory(null); setReportNote(""); }} style={{ marginTop: 20, padding: "10px 24px", borderRadius: 10, border: "none", background: "rgba(255,255,255,0.07)", color: "rgba(255,255,255,0.7)", cursor: "pointer", fontSize: 13 }}>Close</button>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 6 }}>Report submitted</div>
+                <div style={{ fontSize: 13, color: "var(--text-label)" }}>Thank you. Our team will review this.</div>
+                <button onClick={() => { setShowReportSheet(false); setReportSent(false); setReportCategory(null); setReportNote(""); }} style={{ marginTop: 20, padding: "10px 24px", borderRadius: 10, border: "none", background: "var(--bg-card-hover)", color: "var(--text-secondary)", cursor: "pointer", fontSize: 13 }}>Close</button>
               </div>
             ) : (
               <>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "white", marginBottom: 16 }}>Report {profile.full_name?.split(" ")[0]}</div>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 16 }}>Report {profile.full_name?.split(" ")[0]}</div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 1, marginBottom: 16 }}>
                   {REPORT_CATS.map(cat => (
                     <button
                       key={cat}
                       onClick={() => setReportCategory(cat)}
-                      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "13px 12px", borderRadius: 10, border: `1px solid ${reportCategory === cat ? "rgba(212,168,32,0.3)" : "rgba(255,255,255,0.06)"}`, background: reportCategory === cat ? "rgba(212,168,32,0.07)" : "rgba(255,255,255,0.02)", cursor: "pointer", textAlign: "left", marginBottom: 6 }}
+                      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "13px 12px", borderRadius: 10, border: `1px solid ${reportCategory === cat ? "rgba(212,168,32,0.3)" : "var(--border-subtle)"}`, background: reportCategory === cat ? "rgba(212,168,32,0.07)" : "var(--bg-secondary)", cursor: "pointer", textAlign: "left", marginBottom: 6 }}
                     >
-                      <span style={{ fontSize: 13, color: reportCategory === cat ? "#F0C93A" : "rgba(255,255,255,0.7)", fontWeight: reportCategory === cat ? 600 : 400 }}>{cat}</span>
+                      <span style={{ fontSize: 13, color: reportCategory === cat ? "#F0C93A" : "var(--text-secondary)", fontWeight: reportCategory === cat ? 600 : 400 }}>{cat}</span>
                       {reportCategory === cat && <CheckCircle size={14} color="#F0C93A" strokeWidth={2.5} />}
                     </button>
                   ))}
@@ -495,13 +495,13 @@ export default function UserProfilePage() {
                     value={reportNote}
                     onChange={e => setReportNote(e.target.value)}
                     rows={3}
-                    style={{ width: "100%", boxSizing: "border-box", padding: "11px 13px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.04)", color: "white", fontSize: 13, fontFamily: "DM Sans, sans-serif", resize: "none", marginBottom: 14 }}
+                    style={{ width: "100%", boxSizing: "border-box", padding: "11px 13px", borderRadius: 10, border: "1px solid var(--border-subtle)", background: "var(--bg-input)", color: "var(--text-primary)", fontSize: 13, fontFamily: "DM Sans, sans-serif", resize: "none", marginBottom: 14 }}
                   />
                 )}
                 <button
                   disabled={!reportCategory}
                   onClick={() => setReportSent(true)}
-                  style={{ width: "100%", padding: "13px", borderRadius: 12, border: "none", background: reportCategory ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.06)", color: reportCategory ? "#050D18" : "rgba(255,255,255,0.3)", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, cursor: reportCategory ? "pointer" : "not-allowed" }}
+                  style={{ width: "100%", padding: "13px", borderRadius: 12, border: "none", background: reportCategory ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card)", color: reportCategory ? "#050D18" : "var(--text-muted)", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, cursor: reportCategory ? "pointer" : "not-allowed" }}
                 >
                   Submit Report
                 </button>
