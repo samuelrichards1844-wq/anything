@@ -209,11 +209,15 @@ export default function CommunityPage() {
         }
       }
 
-      // Load community members (all profiles)
-      const { data: mems } = await supabase
-        .from("profiles").select("id,full_name,username,role,tier,is_verified,engagement_score")
-        .order("engagement_score", { ascending: false }).limit(40);
-      if (mems) setMembers(mems as Member[]);
+      // Load members of the user's community only
+      if (prof?.community_id) {
+        const { data: mems } = await supabase
+          .from("profiles")
+          .select("id,full_name,username,role,tier,is_verified,engagement_score")
+          .eq("community_id", prof.community_id)
+          .order("engagement_score", { ascending: false });
+        if (mems) setMembers(mems as Member[]);
+      }
     }
     load();
   }, []);
