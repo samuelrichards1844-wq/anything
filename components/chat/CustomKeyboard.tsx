@@ -172,8 +172,8 @@ export default function CustomKeyboard({ onSelect }: Props) {
       height: 300,
       display: "flex",
       flexDirection: "column",
-      background: "var(--bg-card, #0A1628)",
-      borderTop: "1px solid var(--border-strong, rgba(255,255,255,0.1))",
+      background: "var(--bg-card)",
+      borderTop: "1px solid var(--border-strong)",
       borderRadius: "20px 20px 0 0",
       boxShadow: "0 -8px 40px rgba(0,0,0,0.4)",
       overflow: "hidden",
@@ -183,7 +183,7 @@ export default function CustomKeyboard({ onSelect }: Props) {
         display: "flex",
         gap: 2,
         padding: "8px 10px 6px",
-        borderBottom: "1px solid var(--border-color, rgba(255,255,255,0.07))",
+        borderBottom: "1px solid var(--border-subtle)",
         overflowX: "auto",
         flexShrink: 0,
         scrollbarWidth: "none",
@@ -278,9 +278,9 @@ export default function CustomKeyboard({ onSelect }: Props) {
                     userSelect: "none",
                     WebkitUserSelect: "none",
                   }}
-                  onMouseOver={e => (e.currentTarget.style.background = "rgba(255,255,255,0.08)")}
+                  onMouseOver={e => (e.currentTarget.style.background = "var(--bg-card-hover)")}
                   onMouseOut={e => (e.currentTarget.style.background = "transparent")}
-                  onTouchStart={e => (e.currentTarget.style.background = "rgba(255,255,255,0.08)")}
+                  onTouchStart={e => (e.currentTarget.style.background = "var(--bg-card-hover)")}
                   onTouchEnd={e => (e.currentTarget.style.background = "transparent")}
                 >
                   {emoji}

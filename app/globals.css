@@ -15,8 +15,10 @@
   --text-primary:     #FFFFFF;
   --text-secondary:   rgba(255, 255, 255, 0.65);
   --text-muted:       rgba(255, 255, 255, 0.4);
+  --text-label:       rgba(255, 255, 255, 0.45);
   --text-placeholder: rgba(255, 255, 255, 0.25);
   --text-disabled:    rgba(255, 255, 255, 0.2);
+  --text-faint:       rgba(255, 255, 255, 0.25);
 
   /* Borders */
   --border-subtle:  rgba(255, 255, 255, 0.05);
@@ -81,8 +83,10 @@
   --text-primary:     #0D0F1A;
   --text-secondary:   rgba(13, 15, 26, 0.65);
   --text-muted:       rgba(13, 15, 26, 0.55);
+  --text-label:       rgba(13, 15, 26, 0.6);
   --text-placeholder: rgba(13, 15, 26, 0.3);
-  --text-disabled:    rgba(13, 15, 26, 0.2);
+  --text-disabled:    rgba(13, 15, 26, 0.35);
+  --text-faint:       rgba(13, 15, 26, 0.3);
 
   /* Borders */
   --border-subtle:  rgba(0, 0, 0, 0.05);
@@ -92,8 +96,8 @@
 
   /* Icons */
   --icon-primary: rgba(13, 15, 26, 0.75);
-  --icon-muted:   rgba(13, 15, 26, 0.4);
-  --icon-faint:   rgba(13, 15, 26, 0.2);
+  --icon-muted:   rgba(13, 15, 26, 0.55);
+  --icon-faint:   rgba(13, 15, 26, 0.3);
 
   /* Navigation */
   --nav-bg:          #FFFFFF;
@@ -313,7 +317,7 @@ body {
 /* ── PROGRESS ── */
 .progress-bar {
   height: 6px;
-  background: rgba(255,255,255,0.08);
+  background: var(--border-strong);
   border-radius: 99px;
   overflow: hidden;
 }
@@ -379,6 +383,14 @@ details summary::-webkit-details-marker { display: none; }
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
 ::-webkit-scrollbar-thumb { background: rgba(212,168,32,0.3); border-radius: 3px; }
+
+/* ── LIGHT MODE: stat card and label helpers ── */
+[data-theme="light"] .stat-card,
+[data-theme="light"] .dash-card {
+  background: var(--bg-secondary) !important;
+  border-color: var(--border-default) !important;
+  box-shadow: var(--shadow-card);
+}
 
 /* ── LIGHT MODE: page-level overrides ── */
 [data-theme="light"] body { background-color: var(--bg-primary); color: var(--text-primary); }

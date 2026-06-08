@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { CheckCircle2, Target, Coins, BarChart2, Trophy, Lock } from "lucide-react";
 
 type Profile = {
   id: string;
@@ -170,14 +171,14 @@ export default function TasksPage() {
   };
 
   return (
-    <div style={{ color: "white" }}>
+    <div style={{ color: "var(--text-primary)" }}>
 
       {/* HEADER */}
       <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(24px,4vw,34px)", color: "white", marginBottom: 6 }}>
+        <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(24px,4vw,34px)", color: "var(--text-primary)", marginBottom: 6 }}>
           <span style={goldText}>Tasks</span> & Achievements
         </h1>
-        <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>
+        <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>
           Complete tasks to earn $CELY, boost your Engagement Score, and progress toward your next role.
         </p>
       </div>
@@ -193,25 +194,25 @@ export default function TasksPage() {
       {/* STATS */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, marginBottom: 24 }}>
         {[
-          { icon: "✅", label: "Tasks completed",   val: totalCompleted,          color: "#22C55E" },
-          { icon: "🎯", label: "Tasks available",    val: totalAvailable,          color: "#1A8FBF" },
-          { icon: "🪙", label: "$CELY from tasks",   val: totalCelyFromTasks.toLocaleString(), color: "#F0C93A" },
-          { icon: "📊", label: "Engagement Score",   val: `${profile?.engagement_score || 0}/100`, color: "#8B5CF6" },
-          { icon: "🏆", label: "Tasks claimed",      val: totalClaimed,            color: "#D4A820" },
-          { icon: "🔒", label: "Locked tasks",       val: tasks.length - totalAvailable, color: "#888" },
+          { Icon: CheckCircle2, label: "Tasks completed",  val: totalCompleted,                                   color: "#22C55E" },
+          { Icon: Target,       label: "Tasks available",   val: totalAvailable,                                   color: "#1A8FBF" },
+          { Icon: Coins,        label: "$CELY from tasks",  val: totalCelyFromTasks.toLocaleString(),              color: "#F0C93A" },
+          { Icon: BarChart2,    label: "Engagement Score",  val: `${profile?.engagement_score || 0}/100`,          color: "#8B5CF6" },
+          { Icon: Trophy,       label: "Tasks claimed",     val: totalClaimed,                                     color: "#D4A820" },
+          { Icon: Lock,         label: "Locked tasks",      val: tasks.length - totalAvailable,                    color: "var(--icon-muted)" },
         ].map(s => (
-          <div key={s.label} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 14, padding: "16px" }}>
-            <div style={{ fontSize: 20, marginBottom: 8 }}>{s.icon}</div>
+          <div key={s.label} style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 14, padding: "16px", boxShadow: "var(--shadow-card)" }}>
+            <s.Icon size={22} color={s.color} strokeWidth={1.8} style={{ marginBottom: 8 }} />
             <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: s.color, marginBottom: 2 }}>{s.val}</div>
-            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
+            <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
           </div>
         ))}
       </div>
 
       {/* ROLE PROGRESS */}
       {profile && (
-        <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "20px 22px", marginBottom: 24 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 16 }}>
+        <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "20px 22px", marginBottom: 24, boxShadow: "var(--shadow-card)" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 16 }}>
             Role Ladder — Your Progress
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
@@ -224,18 +225,18 @@ export default function TasksPage() {
                   <div style={{
                     display: "flex", alignItems: "center", gap: 6,
                     padding: "6px 14px", borderRadius: 99,
-                    background: isCurrent ? `${color}18` : isDone ? `${color}0D` : "rgba(255,255,255,0.03)",
-                    border: `1px solid ${isCurrent ? color + "44" : isDone ? color + "22" : "rgba(255,255,255,0.06)"}`,
+                    background: isCurrent ? `${color}18` : isDone ? `${color}0D` : "var(--bg-card)",
+                    border: `1px solid ${isCurrent ? color + "44" : isDone ? color + "22" : "var(--border-default)"}`,
                   }}>
-                    <div style={{ width: 7, height: 7, borderRadius: "50%", background: isDone || isCurrent ? color : "rgba(255,255,255,0.15)" }} />
-                    <span style={{ fontSize: 12, fontWeight: isCurrent ? 700 : 500, color: isCurrent ? color : isDone ? color + "AA" : "rgba(255,255,255,0.3)", textTransform: "capitalize" }}>
+                    <div style={{ width: 7, height: 7, borderRadius: "50%", background: isDone || isCurrent ? color : "var(--border-strong)" }} />
+                    <span style={{ fontSize: 12, fontWeight: isCurrent ? 700 : 500, color: isCurrent ? color : isDone ? color + "AA" : "var(--text-muted)", textTransform: "capitalize" }}>
                       {r}
                     </span>
                     {isCurrent && <span style={{ fontSize: 10, color, fontWeight: 700 }}>← you</span>}
                     {isDone    && <span style={{ fontSize: 11, color }}>✓</span>}
                   </div>
                   {i < ROLE_ORDER.length - 1 && (
-                    <div style={{ width: 24, height: 1, background: i < roleIdx ? ROLE_COLORS[ROLE_ORDER[i]] + "44" : "rgba(255,255,255,0.06)" }} />
+                    <div style={{ width: 24, height: 1, background: i < roleIdx ? ROLE_COLORS[ROLE_ORDER[i]] + "44" : "var(--border-default)" }} />
                   )}
                 </div>
               );
@@ -247,7 +248,7 @@ export default function TasksPage() {
       {/* FILTERS */}
       <div style={{ display: "flex", gap: 12, marginBottom: 20, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
         {/* Category tabs */}
-        <div style={{ display: "flex", gap: 4, flexWrap: "wrap", background: "rgba(255,255,255,0.02)", padding: 4, borderRadius: 12 }}>
+        <div style={{ display: "flex", gap: 4, flexWrap: "wrap", background: "var(--bg-card)", padding: 4, borderRadius: 12 }}>
           {CATEGORIES.map(cat => (
             <button
               key={cat}
@@ -256,7 +257,7 @@ export default function TasksPage() {
                 padding: "7px 14px", borderRadius: 9, border: "none", cursor: "pointer",
                 fontFamily: "DM Sans, sans-serif", fontSize: 12, fontWeight: 600, transition: "all 0.2s",
                 background: activeTab === cat ? "rgba(212,168,32,0.12)" : "transparent",
-                color: activeTab === cat ? "#F0C93A" : "rgba(255,255,255,0.4)",
+                color: activeTab === cat ? "#F0C93A" : "var(--text-muted)",
                 outline: activeTab === cat ? "1px solid rgba(212,168,32,0.2)" : "1px solid transparent",
               }}
             >
@@ -275,9 +276,9 @@ export default function TasksPage() {
                 style={{
                   padding: "5px 10px", borderRadius: 8, border: "none", cursor: "pointer",
                   fontSize: 11, fontWeight: 700, textTransform: "capitalize", transition: "all 0.2s",
-                  background: filterDiff === d ? `${d === "all" ? "rgba(255,255,255" : DIFF_COLORS[d]?.slice(0,-2) || "rgba(212,168,32"},0.12)` : "rgba(255,255,255,0.03)",
-                  color: filterDiff === d ? (d === "all" ? "white" : DIFF_COLORS[d]) : "rgba(255,255,255,0.35)",
-                  outline: filterDiff === d ? `1px solid ${d === "all" ? "rgba(255,255,255,0.15)" : (DIFF_COLORS[d] || "#D4A820") + "44"}` : "1px solid rgba(255,255,255,0.06)",
+                  background: filterDiff === d ? `${d === "all" ? "rgba(212,168,32" : DIFF_COLORS[d]?.slice(0,-2) || "rgba(212,168,32"},0.12)` : "var(--bg-card)",
+                  color: filterDiff === d ? (d === "all" ? "var(--text-primary)" : DIFF_COLORS[d]) : "var(--text-muted)",
+                  outline: filterDiff === d ? `1px solid ${d === "all" ? "var(--border-strong)" : (DIFF_COLORS[d] || "#D4A820") + "44"}` : "1px solid var(--border-subtle)",
                 }}
               >
                 {d === "all" ? "All" : d}
@@ -291,9 +292,9 @@ export default function TasksPage() {
             style={{
               padding: "5px 12px", borderRadius: 8, border: "none", cursor: "pointer",
               fontSize: 11, fontWeight: 700, transition: "all 0.2s",
-              background: showDone ? "rgba(34,197,94,0.12)" : "rgba(255,255,255,0.03)",
-              color: showDone ? "#22C55E" : "rgba(255,255,255,0.35)",
-              outline: showDone ? "1px solid rgba(34,197,94,0.25)" : "1px solid rgba(255,255,255,0.06)",
+              background: showDone ? "rgba(34,197,94,0.12)" : "var(--bg-card)",
+              color: showDone ? "#22C55E" : "var(--text-muted)",
+              outline: showDone ? "1px solid rgba(34,197,94,0.25)" : "1px solid var(--border-subtle)",
             }}
           >
             {showDone ? "✓ Showing done" : "Show done"}
@@ -315,23 +316,26 @@ export default function TasksPage() {
             <div
               key={task.id}
               style={{
-                background: claimed ? "rgba(34,197,94,0.04)" : task.completed ? "rgba(212,168,32,0.05)" : accessible ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.01)",
-                border: `1px solid ${claimed ? "rgba(34,197,94,0.2)" : task.completed ? "rgba(212,168,32,0.2)" : accessible ? "rgba(255,255,255,0.07)" : "rgba(255,255,255,0.04)"}`,
+                background: claimed ? "rgba(34,197,94,0.04)" : task.completed ? "rgba(212,168,32,0.05)" : accessible ? "var(--bg-secondary)" : "var(--bg-card)",
+                border: `1px solid ${claimed ? "rgba(34,197,94,0.2)" : task.completed ? "rgba(212,168,32,0.2)" : accessible ? "var(--border-default)" : "var(--border-subtle)"}`,
                 borderRadius: 16, padding: "18px 20px",
+                boxShadow: accessible ? "var(--shadow-card)" : "none",
                 opacity: accessible ? 1 : 0.5,
                 transition: "all 0.2s", position: "relative",
               }}
             >
               {/* Lock overlay */}
               {!accessible && (
-                <div style={{ position: "absolute", top: 12, right: 12, fontSize: 16 }}>🔒</div>
+                <div style={{ position: "absolute", top: 12, right: 12 }}>
+                  <Lock size={16} color="var(--icon-muted)" strokeWidth={1.8} />
+                </div>
               )}
 
               {/* Header */}
               <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
                 <div style={{ fontSize: 28, flexShrink: 0 }}>{task.icon}</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: claimed ? "#86EFAC" : task.completed ? "#F0C93A" : "white", marginBottom: 4, lineHeight: 1.3 }}>
+                  <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: claimed ? "#86EFAC" : task.completed ? "#F0C93A" : "var(--text-primary)", marginBottom: 4, lineHeight: 1.3 }}>
                     {claimed && "✓ "}{task.title}
                   </div>
                   <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
@@ -346,7 +350,7 @@ export default function TasksPage() {
                       </span>
                     )}
                     {/* Category */}
-                    <span style={{ ...BADGE, background: "rgba(255,255,255,0.05)", color: "rgba(255,255,255,0.35)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                    <span style={{ ...BADGE, background: "var(--bg-card-hover)", color: "var(--text-muted)", border: "1px solid var(--border-default)" }}>
                       {task.category}
                     </span>
                   </div>
@@ -354,18 +358,18 @@ export default function TasksPage() {
               </div>
 
               {/* Description */}
-              <p style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", lineHeight: 1.6, marginBottom: 14 }}>
+              <p style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6, marginBottom: 14 }}>
                 {task.description}
               </p>
 
               {/* Progress bar (only for multi-step tasks) */}
               {task.target > 1 && (
                 <div style={{ marginBottom: 12 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "rgba(255,255,255,0.35)", marginBottom: 5 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--text-label)", marginBottom: 5 }}>
                     <span>Progress</span>
                     <span>{task.progress.toLocaleString()} / {task.target.toLocaleString()}</span>
                   </div>
-                  <div style={{ height: 6, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden" }}>
+                  <div style={{ height: 6, background: "var(--border-strong)", borderRadius: 99, overflow: "hidden" }}>
                     <div style={{ height: "100%", width: `${pct}%`, background: `linear-gradient(90deg,${diffColor}88,${diffColor})`, borderRadius: 99, transition: "width 1s" }} />
                   </div>
                 </div>
@@ -377,21 +381,21 @@ export default function TasksPage() {
                   <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "#F0C93A" }}>
                     +{task.reward_cely.toLocaleString()}
                   </div>
-                  <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.05em" }}>$CELY</div>
+                  <div style={{ fontSize: 10, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em" }}>$CELY</div>
                 </div>
                 {task.reward_es > 0 && (
                   <div style={{ flex: 1, padding: "8px 10px", background: "rgba(26,143,191,0.08)", border: "1px solid rgba(26,143,191,0.15)", borderRadius: 10, textAlign: "center" }}>
                     <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "#1A8FBF" }}>
                       +{task.reward_es}
                     </div>
-                    <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Eng. Score</div>
+                    <div style={{ fontSize: 10, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Eng. Score</div>
                   </div>
                 )}
               </div>
 
               {/* CTA */}
               {!accessible ? (
-                <div style={{ padding: "10px", borderRadius: 10, background: "rgba(255,255,255,0.03)", fontSize: 12, color: "rgba(255,255,255,0.3)", textAlign: "center" }}>
+                <div style={{ padding: "10px", borderRadius: 10, background: "var(--bg-card-hover)", border: "1px solid var(--border-default)", fontSize: 12, color: "var(--text-secondary)", textAlign: "center" }}>
                   Requires <span style={{ color: reqColor, fontWeight: 700, textTransform: "capitalize" }}>{task.role_required}</span> role
                 </div>
               ) : claimed ? (
@@ -412,7 +416,7 @@ export default function TasksPage() {
                   {isClaiming ? "Claiming…" : `Claim +${task.reward_cely.toLocaleString()} $CELY →`}
                 </button>
               ) : (
-                <div style={{ padding: "10px", borderRadius: 10, background: "rgba(255,255,255,0.03)", outline: "1px solid rgba(255,255,255,0.07)", fontSize: 12, color: "rgba(255,255,255,0.4)", textAlign: "center" }}>
+                <div style={{ padding: "10px", borderRadius: 10, background: "var(--bg-card-hover)", border: "1px solid var(--border-default)", fontSize: 12, color: "var(--text-secondary)", textAlign: "center" }}>
                   {task.target === 1 ? "In progress…" : `${task.progress} of ${task.target} completed`}
                 </div>
               )}
@@ -423,9 +427,9 @@ export default function TasksPage() {
 
       {filtered.length === 0 && (
         <div style={{ textAlign: "center", padding: "60px 20px" }}>
-          <div style={{ fontSize: 48, marginBottom: 12 }}>🎯</div>
-          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "white", marginBottom: 8 }}>No tasks found</div>
-          <div style={{ fontSize: 14, color: "rgba(255,255,255,0.4)" }}>Try a different filter or show completed tasks.</div>
+          <Target size={48} color="var(--icon-muted)" strokeWidth={1} style={{ marginBottom: 12 }} />
+          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 8 }}>No tasks found</div>
+          <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>Try a different filter or show completed tasks.</div>
         </div>
       )}
 

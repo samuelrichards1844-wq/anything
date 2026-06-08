@@ -74,8 +74,8 @@ export default function BirthdayProgressBar({ userId, userName, userHealth = 0, 
   return (
     <div style={{
       borderRadius: compact ? 12 : 16,
-      border: isHighStanding ? "1px solid rgba(212,168,32,0.5)" : "1px solid rgba(255,255,255,0.08)",
-      background: isHighStanding ? "rgba(212,168,32,0.06)" : "rgba(255,255,255,0.03)",
+      border: isHighStanding ? "1px solid rgba(212,168,32,0.5)" : "1px solid var(--border-default)",
+      background: isHighStanding ? "rgba(212,168,32,0.06)" : "var(--bg-card)",
       padding: compact ? "14px 16px" : "20px 22px",
       position: "relative", overflow: "hidden",
     }}>
@@ -105,7 +105,7 @@ export default function BirthdayProgressBar({ userId, userName, userHealth = 0, 
               )}
             </div>
             {daysLeft !== null && (
-              <div style={{ fontSize: 12, color: daysLeft === 0 ? "#F0C93A" : "rgba(255,255,255,0.4)", marginTop: 3 }}>
+              <div style={{ fontSize: 12, color: daysLeft === 0 ? "#F0C93A" : "var(--text-muted)", marginTop: 3 }}>
                 {daysLeft === 0 ? "🎉 Today!" : `In ${daysLeft} day${daysLeft === 1 ? "" : "s"}`}
               </div>
             )}
@@ -116,8 +116,8 @@ export default function BirthdayProgressBar({ userId, userName, userHealth = 0, 
             style={{
               display: "inline-flex", alignItems: "center", gap: 6,
               padding: "8px 14px", borderRadius: 99, textDecoration: "none",
-              background: isHighStanding ? "rgba(212,168,32,0.15)" : "rgba(255,255,255,0.08)",
-              border: isHighStanding ? "1px solid rgba(212,168,32,0.35)" : "1px solid rgba(255,255,255,0.12)",
+              background: isHighStanding ? "rgba(212,168,32,0.15)" : "var(--bg-card-hover)",
+              border: isHighStanding ? "1px solid rgba(212,168,32,0.35)" : "1px solid var(--border-default)",
               color: isHighStanding ? "#F0C93A" : "var(--text-primary, white)",
               fontSize: 12, fontWeight: 700, fontFamily: "DM Sans, sans-serif",
               whiteSpace: "nowrap",
@@ -129,7 +129,7 @@ export default function BirthdayProgressBar({ userId, userName, userHealth = 0, 
 
         {/* Progress bar */}
         <div style={{ marginBottom: 10 }}>
-          <div style={{ height: compact ? 8 : 10, background: "rgba(255,255,255,0.07)", borderRadius: 99, overflow: "hidden" }}>
+          <div style={{ height: compact ? 8 : 10, background: "var(--border-strong)", borderRadius: 99, overflow: "hidden" }}>
             <div style={{
               height: "100%",
               width: `${progress.percentage}%`,
@@ -145,21 +145,21 @@ export default function BirthdayProgressBar({ userId, userName, userHealth = 0, 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
           <div style={{ display: "flex", gap: compact ? 12 : 20, flexWrap: "wrap" }}>
             <div>
-              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Collected</div>
+              <div style={{ fontSize: 10, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Collected</div>
               <div style={{ fontSize: compact ? 13 : 15, fontWeight: 700, color: "#22C55E", fontFamily: "Syne, sans-serif" }}>
                 ₦{total.toLocaleString("en-NG")}
               </div>
             </div>
             {progress.voluntary_gifts > 0 && (
               <div>
-                <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Gifts</div>
+                <div style={{ fontSize: 10, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Gifts</div>
                 <div style={{ fontSize: compact ? 13 : 15, fontWeight: 700, color: "#D4A820", fontFamily: "Syne, sans-serif" }}>
                   ₦{Number(progress.voluntary_gifts).toLocaleString("en-NG")}
                 </div>
               </div>
             )}
             <div>
-              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Target</div>
+              <div style={{ fontSize: 10, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Target</div>
               <div style={{ fontSize: compact ? 13 : 15, fontWeight: 700, color: "var(--text-primary, white)", fontFamily: "Syne, sans-serif" }}>
                 ₦{Number(progress.target_amount).toLocaleString("en-NG")}
               </div>

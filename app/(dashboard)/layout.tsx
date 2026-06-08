@@ -190,9 +190,9 @@ function DraggableFAB() {
               style={{
                 display: "flex", alignItems: "center", gap: 8,
                 padding: "8px 14px", borderRadius: 20,
-                background: "#0A1628", border: "1px solid rgba(255,255,255,0.12)",
-                boxShadow: "0 4px 16px rgba(0,0,0,0.5)", cursor: "pointer",
-                color: "white", fontSize: 13, fontWeight: 600,
+                background: "var(--bg-secondary)", border: "1px solid var(--border-default)",
+                boxShadow: "var(--shadow-card)", cursor: "pointer",
+                color: "var(--text-primary)", fontSize: 13, fontWeight: 600,
                 fontFamily: "DM Sans, sans-serif", whiteSpace: "nowrap",
               }}
             >
@@ -208,16 +208,16 @@ function DraggableFAB() {
             style={{ position: "absolute", top: -4, left: -4, width: 58, height: 58, pointerEvents: "none" }}
             viewBox="0 0 58 58"
           >
-            <circle cx={29} cy={29} r={26} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={2.5} />
+            <circle cx={29} cy={29} r={26} fill="none" style={{ stroke: "var(--border-strong)" }} strokeWidth={2.5} />
             <circle
               cx={29} cy={29} r={26} fill="none"
-              stroke={dragReady ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.85)"}
+              stroke={dragReady ? "#F0C93A" : "#D4A820"}
               strokeWidth={2.5}
               strokeDasharray={CIRCUMFERENCE}
               strokeDashoffset={dragReady ? 0 : CIRCUMFERENCE * (1 - holdProgress)}
               strokeLinecap="round"
               transform="rotate(-90 29 29)"
-              style={{ filter: "drop-shadow(0 0 5px rgba(255,255,255,0.7))", transition: "stroke-dashoffset 0.05s linear" }}
+              style={{ filter: "drop-shadow(0 0 5px rgba(212,168,32,0.7))", transition: "stroke-dashoffset 0.05s linear" }}
             />
           </svg>
         )}
@@ -233,7 +233,7 @@ function DraggableFAB() {
             cursor: isDragging ? "grabbing" : dragReady ? "grab" : "pointer",
             display: "flex", alignItems: "center", justifyContent: "center",
             boxShadow: dragReady
-              ? "0 4px 24px rgba(255,255,255,0.4)"
+              ? "0 4px 24px rgba(212,168,32,0.5)"
               : "0 4px 20px rgba(212,168,32,0.45)",
             color: "#050D18",
             transition: isDragging ? "none" : "transform 0.2s, box-shadow 0.2s",
@@ -285,14 +285,33 @@ const notifRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
   loadNotifications();
-  // Close on outside click
+
+  // Close dropdown on outside click
   function handleClick(e: MouseEvent) {
     if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
       setNotifOpen(false);
     }
   }
   document.addEventListener("mousedown", handleClick);
-  return () => document.removeEventListener("mousedown", handleClick);
+
+  // Subscribe to new notifications via Realtime
+  let channel: ReturnType<typeof supabase.channel> | null = null;
+  supabase.auth.getUser().then(({ data: { user } }) => {
+    if (!user) return;
+    channel = supabase
+      .channel(`notifs:${user.id}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
+        () => loadNotifications()
+      )
+      .subscribe();
+  });
+
+  return () => {
+    document.removeEventListener("mousedown", handleClick);
+    if (channel) supabase.removeChannel(channel);
+  };
 }, []);
 
 async function loadNotifications() {
@@ -398,26 +417,26 @@ async function markOneRead(id: string) {
       display: "flex", flexDirection: "column",
     }}>
       {/* Logo */}
-      <div style={{ padding: "24px 20px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+      <div style={{ padding: "24px 20px", borderBottom: "1px solid var(--border-subtle)" }}>
         <Link href="/" style={{ textDecoration: "none" }}>
           <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)" }}>
             Celer<span style={goldText}>ay</span>
           </div>
         </Link>
-        <div style={{ fontSize: 10, color: "var(--text-faint)", marginTop: 2, letterSpacing: "0.08em", textTransform: "uppercase" }}>
+        <div style={{ fontSize: 10, color: "var(--text-label)", marginTop: 2, letterSpacing: "0.08em", textTransform: "uppercase" }}>
           Testnet Active
         </div>
       </div>
 
       {/* Profile mini */}
       {profile && (
-        <div style={{ padding: "16px 20px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+        <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border-subtle)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{
               width: 36, height: 36, borderRadius: "50%",
               background: `linear-gradient(135deg, ${ROLE_COLORS[role]}, ${ROLE_COLORS[role]}88)`,
               display: "flex", alignItems: "center", justifyContent: "center",
-              fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "white",
+              fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "#050D18",
               flexShrink: 0,
             }}>
               {firstName[0]}
@@ -437,7 +456,7 @@ async function markOneRead(id: string) {
             background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.15)",
             borderRadius: 8, display: "flex", justifyContent: "space-between", alignItems: "center",
           }}>
-            <span style={{ fontSize: 11, color: "var(--text-muted)" }}>$CELY Balance</span>
+            <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>$CELY Balance</span>
             <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 13, color: "#F0C93A" }}>
               {Number(profile.cely_balance || 0).toLocaleString()}
             </span>
@@ -475,7 +494,7 @@ async function markOneRead(id: string) {
       </nav>
 
       {/* Logout */}
-      <div style={{ padding: "16px 12px", borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+      <div style={{ padding: "16px 12px", borderTop: "1px solid var(--border-subtle)" }}>
         <button
           onClick={handleLogout}
           style={{
@@ -674,15 +693,15 @@ async function markOneRead(id: string) {
             {/* Notification bell */}
 <div ref={notifRef} style={{ position: "relative" }}>
   <button
-    onClick={() => router.push("/dashboard/notifications")}
+    onClick={() => setNotifOpen(s => !s)}
     style={{
       position: "relative",
-      background: "var(--input-bg, rgba(255,255,255,0.06))",
-      border: "1px solid var(--border-light, rgba(255,255,255,0.1))",
+      background: "var(--bg-input)",
+      border: "1px solid var(--border-strong)",
       borderRadius: 10, width: 38, height: 38,
       display: "flex", alignItems: "center",
       justifyContent: "center", cursor: "pointer",
-      color: "var(--icon-default, rgba(255,255,255,0.7))",
+      color: "var(--icon-primary)",
     }}
   >
     <Bell size={18} strokeWidth={1.8} />
@@ -693,7 +712,7 @@ async function markOneRead(id: string) {
         background: "linear-gradient(135deg,#D4A820,#F0C93A)",
         fontSize: 10, fontWeight: 800, color: "#050D18",
         display: "flex", alignItems: "center", justifyContent: "center",
-        border: "2px solid #07101E",
+        border: "2px solid var(--bg-secondary)",
       }}>
         {unreadCount > 9 ? "9+" : unreadCount}
       </div>
@@ -705,17 +724,17 @@ async function markOneRead(id: string) {
     <div className="notif-panel" style={{
       position: "absolute", top: "calc(100% + 10px)", right: 0,
       width: 380, maxHeight: 480,
-      background: "var(--bg-card, #0A1628)",
-      border: "1px solid var(--border-strong, rgba(255,255,255,0.1))",
+      background: "var(--bg-secondary)",
+      border: "1px solid var(--border-default)",
       borderRadius: 16,
       boxShadow: "0 24px 60px rgba(0,0,0,0.5)", zIndex: 1000,
       display: "flex", flexDirection: "column", overflow: "hidden",
     }}>
 
       {/* Header */}
-      <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--border-color, rgba(255,255,255,0.06))", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--border-subtle)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--text-primary, white)" }}>
+          <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--text-primary)" }}>
             Notifications
           </span>
           {unreadCount > 0 && (
@@ -735,7 +754,7 @@ async function markOneRead(id: string) {
           )}
           <button
             onClick={() => setNotifOpen(false)}
-            style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.4)", padding: "2px" }}
+            style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: "2px" }}
           >
             <X size={16} />
           </button>
@@ -746,9 +765,9 @@ async function markOneRead(id: string) {
       <div style={{ overflowY: "auto", flex: 1 }}>
         {notifications.length === 0 ? (
           <div style={{ padding: "48px 20px", textAlign: "center" }}>
-            <Bell size={32} color="rgba(255,255,255,0.1)" strokeWidth={1} style={{ marginBottom: 10 }} />
-            <div style={{ fontSize: 14, color: "rgba(255,255,255,0.3)" }}>No notifications yet</div>
-            <div style={{ fontSize: 12, color: "rgba(255,255,255,0.2)", marginTop: 4 }}>
+            <Bell size={32} color="var(--icon-faint)" strokeWidth={1} style={{ marginBottom: 10 }} />
+            <div style={{ fontSize: 14, color: "var(--text-muted)" }}>No notifications yet</div>
+            <div style={{ fontSize: 12, color: "var(--text-disabled)", marginTop: 4 }}>
               You'll see contributions, payouts, and follows here
             </div>
           </div>
@@ -801,10 +820,10 @@ async function markOneRead(id: string) {
                   display: "flex", alignItems: "flex-start", gap: 12,
                   padding: "14px 16px", cursor: n.action_url ? "pointer" : "default",
                   background: n.is_read ? "transparent" : "rgba(212,168,32,0.04)",
-                  borderBottom: i < notifications.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
+                  borderBottom: i < notifications.length - 1 ? "1px solid var(--border-subtle)" : "none",
                   transition: "background 0.15s",
                 }}
-                onMouseOver={e => { if (n.action_url) e.currentTarget.style.background = "rgba(255,255,255,0.03)"; }}
+                onMouseOver={e => { if (n.action_url) e.currentTarget.style.background = "var(--bg-card-hover)"; }}
                 onMouseOut={e => { e.currentTarget.style.background = n.is_read ? "transparent" : "rgba(212,168,32,0.04)"; }}
               >
                 {/* Icon */}
@@ -818,13 +837,13 @@ async function markOneRead(id: string) {
 
                 {/* Content */}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: n.is_read ? 500 : 700, color: n.is_read ? "var(--text-secondary, rgba(255,255,255,0.7))" : "var(--text-primary, white)", lineHeight: 1.4, marginBottom: 3 }}>
+                  <div style={{ fontSize: 13, fontWeight: n.is_read ? 500 : 700, color: n.is_read ? "var(--text-secondary)" : "var(--text-primary)", lineHeight: 1.4, marginBottom: 3 }}>
                     {n.title}
                   </div>
-                  <div style={{ fontSize: 12, color: "var(--text-muted, rgba(255,255,255,0.4))", lineHeight: 1.5, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const }}>
+                  <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const }}>
                     {n.message}
                   </div>
-                  <div style={{ fontSize: 11, color: "var(--text-faint, rgba(255,255,255,0.25))", marginTop: 4 }}>{timeAgo}</div>
+                  <div style={{ fontSize: 11, color: "var(--text-disabled)", marginTop: 4 }}>{timeAgo}</div>
                 </div>
 
                 {/* Unread dot */}
@@ -838,7 +857,7 @@ async function markOneRead(id: string) {
       </div>
 
       {/* Footer */}
-      <div style={{ padding: "10px 16px", borderTop: "1px solid var(--border-color, rgba(255,255,255,0.06))", textAlign: "center" }}>
+      <div style={{ padding: "10px 16px", borderTop: "1px solid var(--border-subtle)", textAlign: "center" }}>
         <button
           onClick={() => { setNotifOpen(false); router.push("/dashboard/notifications"); }}
           style={{ background: "none", border: "none", cursor: "pointer", fontSize: 12, color: "#D4A820", fontWeight: 600 }}
@@ -860,12 +879,12 @@ async function markOneRead(id: string) {
                 width: 36, height: 36, borderRadius: "50%",
                 background: pathname.startsWith("/dashboard/chat")
                   ? "rgba(212,168,32,0.12)"
-                  : "var(--input-bg, rgba(255,255,255,0.06))",
-                border: `1px solid ${pathname.startsWith("/dashboard/chat") ? "rgba(212,168,32,0.2)" : "var(--border-light, rgba(255,255,255,0.1))"}`,
+                  : "var(--bg-input)",
+                border: `1px solid ${pathname.startsWith("/dashboard/chat") ? "rgba(212,168,32,0.2)" : "var(--border-strong)"}`,
                 display: "flex", alignItems: "center", justifyContent: "center",
                 color: pathname.startsWith("/dashboard/chat")
                   ? "#F0C93A"
-                  : "var(--icon-default, rgba(255,255,255,0.7))",
+                  : "var(--icon-primary)",
                 flexShrink: 0, textDecoration: "none", transition: "all 0.2s",
               }}
             >
@@ -900,10 +919,10 @@ async function markOneRead(id: string) {
           position: "fixed", bottom: 0, left: 0, right: 0,
           height: "calc(64px + env(safe-area-inset-bottom))",
           paddingBottom: "env(safe-area-inset-bottom)",
-          background: "rgba(5,13,24,0.96)",
+          background: "var(--nav-bg)",
           backdropFilter: "blur(20px)",
           WebkitBackdropFilter: "blur(20px)",
-          borderTop: "1px solid rgba(255,255,255,0.07)",
+          borderTop: "1px solid var(--nav-border)",
           display: "none",
           alignItems: "center",
           justifyContent: "space-around",
@@ -938,14 +957,14 @@ async function markOneRead(id: string) {
                 }} />
               )}
               <span style={{
-                color: active ? "#D4A820" : "var(--text-muted, rgba(255,255,255,0.32))",
+                color: active ? "#D4A820" : "var(--text-muted)",
                 display: "flex",
                 transition: "color 0.2s",
                 marginTop: active ? 4 : 0,
               }}>{item.icon}</span>
               <span style={{
                 fontSize: 10, fontWeight: active ? 700 : 500,
-                color: active ? "#D4A820" : "var(--text-muted, rgba(255,255,255,0.32))",
+                color: active ? "#D4A820" : "var(--text-muted)",
                 transition: "color 0.2s",
                 overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                 maxWidth: 60,

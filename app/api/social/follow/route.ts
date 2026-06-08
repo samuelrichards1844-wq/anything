@@ -36,12 +36,23 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    // Get updated counts for the response
-    const { data: updatedProfile } = await supabaseAdmin
-      .from("profiles")
-      .select("followers_count, following_count")
-      .eq("id", following_id)
-      .single();
+    // Get updated counts + follower's name for the notification
+    const [{ data: updatedProfile }, { data: followerProfile }] = await Promise.all([
+      supabaseAdmin.from("profiles").select("followers_count, following_count").eq("id", following_id).single(),
+      supabaseAdmin.from("profiles").select("full_name, username").eq("id", user.id).single(),
+    ]);
+
+    const displayName = followerProfile?.username
+      ? `@${followerProfile.username}`
+      : followerProfile?.full_name || "Someone";
+
+    await supabaseAdmin.from("notifications").insert({
+      user_id:    following_id,
+      title:      `${displayName} started following you`,
+      message:    `${displayName} is now following you on Celeray.`,
+      type:       "follow",
+      action_url: `/dashboard/users/${user.id}`,
+    });
 
     return NextResponse.json({
       success:        true,

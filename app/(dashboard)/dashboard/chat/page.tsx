@@ -239,7 +239,7 @@ function Avatar({
           position: "absolute", bottom: 1, right: 1,
           width: size * 0.28, height: size * 0.28,
           borderRadius: "50%", background: "#22C55E",
-          border: "2px solid #07101E",
+          border: "2px solid var(--bg-primary)",
         }} />
       )}
 
@@ -247,7 +247,7 @@ function Avatar({
         <div style={{
           position: "absolute", top: -2, right: -2,
           width: size * 0.32, height: size * 0.32, borderRadius: "50%",
-          background: "#D4A820", border: "1.5px solid #07101E",
+          background: "#D4A820", border: "1.5px solid var(--bg-primary)",
           display: "flex", alignItems: "center", justifyContent: "center",
           fontSize: size * 0.14, color: "#050D18", fontWeight: 800,
         }}>✓</div>
@@ -329,8 +329,8 @@ function ProfileModal({
         style={{
           position: "relative", zIndex: 1, width: "100%", maxWidth: 480,
           maxHeight: "92vh", overflowY: "auto",
-          background: "#0A1628", border: "1px solid rgba(255,255,255,0.1)",
-          borderRadius: 20, boxShadow: "0 32px 80px rgba(0,0,0,0.6)",
+          background: "var(--bg-secondary)", border: "1px solid var(--border-default)",
+          borderRadius: 20, boxShadow: "var(--shadow-modal)",
         }}
         onClick={e => e.stopPropagation()}
       >
@@ -370,7 +370,7 @@ function ProfileModal({
               <div style={{
                 position: "absolute", bottom: 3, right: 3,
                 width: 22, height: 22, borderRadius: "50%",
-                background: "#D4A820", border: "2px solid #0A1628",
+                background: "#D4A820", border: "2px solid var(--bg-secondary)",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 fontSize: 11, color: "#050D18", fontWeight: 800,
               }}>✓</div>
@@ -384,9 +384,9 @@ function ProfileModal({
               style={{
                 padding: "8px 18px", borderRadius: 10, border: "none", cursor: "pointer",
                 fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 13,
-                background: following ? "rgba(255,255,255,0.07)" : "linear-gradient(135deg,#D4A820,#F0C93A)",
-                color: following ? "rgba(255,255,255,0.7)" : "#050D18",
-                outline: following ? "1px solid rgba(255,255,255,0.12)" : "none",
+                background: following ? "var(--bg-card-hover)" : "linear-gradient(135deg,#D4A820,#F0C93A)",
+                color: following ? "var(--text-secondary)" : "#050D18",
+                outline: following ? "1px solid var(--border-default)" : "none",
                 transition: "all 0.2s",
               }}
             >
@@ -396,8 +396,8 @@ function ProfileModal({
               onClick={() => { onMessage(); onClose(); }}
               style={{
                 padding: "8px 18px", borderRadius: 10, border: "none", cursor: "pointer",
-                background: "rgba(255,255,255,0.07)", color: "white",
-                outline: "1px solid rgba(255,255,255,0.12)",
+                background: "var(--bg-card-hover)", color: "var(--text-primary)",
+                outline: "1px solid var(--border-default)",
                 fontFamily: "DM Sans, sans-serif", fontWeight: 600, fontSize: 13,
               }}
             >
@@ -409,11 +409,11 @@ function ProfileModal({
         <div style={{ padding: "0 24px 28px" }}>
 
           {/* Name */}
-          <h2 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "white", margin: "0 0 3px" }}>
+          <h2 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", margin: "0 0 3px" }}>
             {user.full_name}
           </h2>
           {user.username && (
-            <div style={{ fontSize: 14, color: "rgba(255,255,255,0.4)", marginBottom: 10 }}>@{user.username}</div>
+            <div style={{ fontSize: 14, color: "var(--text-muted)", marginBottom: 10 }}>@{user.username}</div>
           )}
 
           {/* Badges */}
@@ -433,7 +433,7 @@ function ProfileModal({
 
           {/* Bio */}
           {user.bio && (
-            <p style={{ fontSize: 14, color: "rgba(255,255,255,0.6)", lineHeight: 1.7, marginBottom: 14 }}>
+            <p style={{ fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.7, marginBottom: 14 }}>
               {user.bio}
             </p>
           )}
@@ -441,37 +441,37 @@ function ProfileModal({
           {/* Followers */}
           <div style={{ display: "flex", gap: 20, marginBottom: 16 }}>
             <div>
-              <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 17, color: "white" }}>
+              <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 17, color: "var(--text-primary)" }}>
                 {(user.followers_count || 0).toLocaleString()}
               </span>
-              <span style={{ fontSize: 12, color: "rgba(255,255,255,0.35)", marginLeft: 5 }}>Followers</span>
+              <span style={{ fontSize: 12, color: "var(--text-muted)", marginLeft: 5 }}>Followers</span>
             </div>
             <div>
-              <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 17, color: "white" }}>
+              <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 17, color: "var(--text-primary)" }}>
                 {(user.following_count || 0).toLocaleString()}
               </span>
-              <span style={{ fontSize: 12, color: "rgba(255,255,255,0.35)", marginLeft: 5 }}>Following</span>
+              <span style={{ fontSize: 12, color: "var(--text-muted)", marginLeft: 5 }}>Following</span>
             </div>
           </div>
 
-          <div style={{ height: 1, background: "rgba(255,255,255,0.06)", marginBottom: 14 }} />
+          <div style={{ height: 1, background: "var(--border-subtle)", marginBottom: 14 }} />
 
           {/* Birthday countdown */}
           {days !== null && (
             <div style={{
               display: "flex", alignItems: "center", gap: 12, marginBottom: 14,
               padding: "12px 14px",
-              background: days <= 30 ? "rgba(212,168,32,0.08)" : "rgba(255,255,255,0.03)",
-              border: `1px solid ${days <= 30 ? "rgba(212,168,32,0.2)" : "rgba(255,255,255,0.06)"}`,
+              background: days <= 30 ? "rgba(212,168,32,0.08)" : "var(--bg-card)",
+              border: `1px solid ${days <= 30 ? "rgba(212,168,32,0.2)" : "var(--border-subtle)"}`,
               borderRadius: 12,
             }}>
               <span style={{ fontSize: 22 }}>🎂</span>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: days <= 30 ? "#F0C93A" : "white" }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: days <= 30 ? "#F0C93A" : "var(--text-primary)" }}>
                   {days === 0 ? "Birthday is TODAY! 🎉" : `Birthday in ${days} days`}
                 </div>
                 {user.date_of_birth && (
-                  <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)" }}>
+                  <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>
                     {new Date(user.date_of_birth).toLocaleDateString("en-NG", { day: "numeric", month: "long" })}
                   </div>
                 )}
@@ -488,35 +488,35 @@ function ProfileModal({
 
           {/* Stats grid */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 14 }}>
-            <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
+            <div style={{ padding: "10px 12px", background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 10 }}>
               <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: ROLE_COLORS[user.role], marginBottom: 2 }}>
                 {ROLE_MULT[user.role] || "×1.00"}
               </div>
-              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Payout Multiplier</div>
+              <div style={{ fontSize: 10, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Payout Multiplier</div>
             </div>
 
             {showCely && (
-              <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
+              <div style={{ padding: "10px 12px", background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 10 }}>
                 <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "#F0C93A", marginBottom: 2 }}>
                   {(user.cely_balance || 0).toLocaleString()}
                 </div>
-                <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>$CELY Balance</div>
+                <div style={{ fontSize: 10, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.06em" }}>$CELY Balance</div>
               </div>
             )}
 
             {showScores && (
               <>
-                <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
+                <div style={{ padding: "10px 12px", background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 10 }}>
                   <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "#22C55E", marginBottom: 2 }}>
                     {user.account_health || 0}/100
                   </div>
-                  <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Account Health</div>
+                  <div style={{ fontSize: 10, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Account Health</div>
                 </div>
-                <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
+                <div style={{ padding: "10px 12px", background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 10 }}>
                   <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "#1A8FBF", marginBottom: 2 }}>
                     {user.engagement_score || 0}/100
                   </div>
-                  <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Engagement</div>
+                  <div style={{ fontSize: 10, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Engagement</div>
                 </div>
               </>
             )}
@@ -525,8 +525,8 @@ function ProfileModal({
           {/* Social links */}
           {showSocials && (
             <>
-              <div style={{ height: 1, background: "rgba(255,255,255,0.06)", marginBottom: 14 }} />
-              <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>
+              <div style={{ height: 1, background: "var(--border-subtle)", marginBottom: 14 }} />
+              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>
                 Social Links
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -591,8 +591,8 @@ function GiftModal({
       <div
         style={{
           position: "relative", zIndex: 1, width: "100%", maxWidth: 420,
-          background: "#0A1628", border: "1px solid rgba(255,255,255,0.1)",
-          borderRadius: 20, padding: "28px", boxShadow: "0 32px 80px rgba(0,0,0,0.6)",
+          background: "var(--bg-secondary)", border: "1px solid var(--border-default)",
+          borderRadius: 20, padding: "28px", boxShadow: "var(--shadow-modal)",
         }}
         onClick={e => e.stopPropagation()}
       >
@@ -600,14 +600,14 @@ function GiftModal({
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
           <div style={{ fontSize: 28 }}>🎁</div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "white" }}>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>
               Send a Gift
             </div>
-            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)" }}>
+            <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
               to {recipient.full_name}
             </div>
           </div>
-          <button onClick={onClose} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.4)", fontSize: 20, cursor: "pointer" }}>✕</button>
+          <button onClick={onClose} style={{ background: "none", border: "none", color: "var(--text-muted)", fontSize: 20, cursor: "pointer" }}>✕</button>
         </div>
 
         {/* Gift tier selector */}
@@ -620,18 +620,18 @@ function GiftModal({
                 display: "flex", alignItems: "center", justifyContent: "space-between",
                 padding: "12px 14px", borderRadius: 12, border: "none", cursor: "pointer",
                 textAlign: "left", transition: "all 0.2s",
-                background: selected?.label === g.label ? `${g.color}18` : "rgba(255,255,255,0.03)",
-                outline: `2px solid ${selected?.label === g.label ? g.color : "rgba(255,255,255,0.06)"}`,
+                background: selected?.label === g.label ? `${g.color}18` : "var(--bg-card)",
+                outline: `2px solid ${selected?.label === g.label ? g.color : "var(--border-default)"}`,
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <div style={{ width: 10, height: 10, borderRadius: "50%", background: g.color, flexShrink: 0 }} />
-                <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 14, color: selected?.label === g.label ? g.color : "white" }}>
+                <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 14, color: selected?.label === g.label ? g.color : "var(--text-primary)" }}>
                   {g.label}
                 </span>
               </div>
               <div style={{ textAlign: "right" }}>
-                <div style={{ fontSize: 12, color: "rgba(255,255,255,0.5)" }}>{g.range}</div>
+                <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>{g.range}</div>
                 <div style={{ fontSize: 11, color: "#F0C93A" }}>+{g.cely} $CELY earned</div>
               </div>
             </button>
@@ -643,8 +643,8 @@ function GiftModal({
           disabled={!selected}
           style={{
             width: "100%", padding: "13px", borderRadius: 12, border: "none",
-            background: selected ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.06)",
-            color: selected ? "#050D18" : "rgba(255,255,255,0.3)",
+            background: selected ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card-hover)",
+            color: selected ? "#050D18" : "var(--text-muted)",
             fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15,
             cursor: selected ? "pointer" : "not-allowed", transition: "all 0.2s",
           }}
@@ -676,7 +676,7 @@ function ConvoItem({
       style={{
         display: "flex", alignItems: "center", gap: 10,
         padding: "10px 14px", cursor: "pointer", transition: "background 0.15s",
-        background: isActive ? "rgba(212,168,32,0.08)" : hovered ? "rgba(255,255,255,0.04)" : "transparent",
+        background: isActive ? "rgba(212,168,32,0.08)" : hovered ? "var(--bg-card-hover)" : "transparent",
         borderLeft: `3px solid ${isActive ? "#D4A820" : "transparent"}`,
       }}
     >
@@ -686,17 +686,17 @@ function ConvoItem({
 
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 2 }}>
-          <span style={{ fontSize: 14, fontWeight: 700, color: isActive ? "#F0C93A" : "white", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <span style={{ fontSize: 14, fontWeight: 700, color: isActive ? "#F0C93A" : "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {user.full_name}
           </span>
           {lastMessage && (
-            <span style={{ fontSize: 10, color: "rgba(255,255,255,0.25)", flexShrink: 0, marginLeft: 6 }}>
+            <span style={{ fontSize: 10, color: "var(--text-disabled)", flexShrink: 0, marginLeft: 6 }}>
               {timeAgo(lastMessage.created_at)}
             </span>
           )}
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ fontSize: 12, color: "rgba(255,255,255,0.35)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
+          <div style={{ fontSize: 12, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
             {lastMessage
               ? lastMessage.type === "gift" ? "🎁 Sent a gift" : lastMessage.content
               : user.bio?.slice(0, 38) + "…" || `${TIER_EMOJIS[user.tier]} ${user.tier}`}
@@ -715,7 +715,7 @@ function ConvoItem({
 // ─── MAIN PAGE ───────────────────────────────────────────────────
 export default function ChatPage() {
   return (
-    <Suspense fallback={<div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", flexDirection: "column", gap: 10 }}><Spinner size={24} /><div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading…</div></div>}>
+    <Suspense fallback={<div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", flexDirection: "column", gap: 10 }}><Spinner size={24} /><div style={{ color: "var(--text-muted)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading…</div></div>}>
       <ChatContent />
     </Suspense>
   );
@@ -990,22 +990,22 @@ function ChatContent() {
           ? (activeUser
             ? { display: "none" }
             : { width: "100%", flexShrink: 0, background: "var(--page-bg, #060E1A)", display: "flex", flexDirection: "column", overflow: "hidden" })
-          : { width: sidebarOpen ? 300 : 0, flexShrink: 0, ...sidebarBg, borderRight: sidebarOpen ? "1px solid var(--border, rgba(255,255,255,0.06))" : "none", display: "flex", flexDirection: "column", overflow: "hidden", transition: "width 0.22s ease" }
+          : { width: sidebarOpen ? 300 : 0, flexShrink: 0, ...sidebarBg, borderRight: sidebarOpen ? "1px solid var(--border-subtle)" : "none", display: "flex", flexDirection: "column", overflow: "hidden", transition: "width 0.22s ease" }
       }>
 
         {/* Header */}
-        <div style={{ padding: "16px 14px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+        <div style={{ padding: "16px 14px", borderBottom: "1px solid var(--border-subtle)" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12, minWidth: 272 }}>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "white", whiteSpace: "nowrap" }}>Messages</div>
-            <button onClick={() => setSidebarOpen(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.3)", padding: 4, display: "flex", alignItems: "center", fontSize: 16 }}>✕</button>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)", whiteSpace: "nowrap" }}>Messages</div>
+            <button onClick={() => setSidebarOpen(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: 4, display: "flex", alignItems: "center", fontSize: 16 }}>✕</button>
           </div>
           <div style={{ position: "relative" }}>
-            <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 13, color: "rgba(255,255,255,0.3)", pointerEvents: "none" }}>🔍</span>
+            <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 13, color: "var(--icon-muted)", pointerEvents: "none" }}>🔍</span>
             <input
               style={{
                 width: "100%", padding: "9px 12px 9px 34px",
-                background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)",
-                borderRadius: 10, color: "white", fontSize: 13, outline: "none",
+                background: "var(--bg-input)", border: "1px solid var(--border-default)",
+                borderRadius: 10, color: "var(--text-primary)", fontSize: 13, outline: "none",
                 fontFamily: "DM Sans, sans-serif",
               }}
               placeholder="Search users…"
@@ -1019,11 +1019,11 @@ function ChatContent() {
         <div style={{ flex: 1, overflowY: "auto" }}>
           {search ? (
             <div>
-              <div style={{ padding: "10px 14px 4px", fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.25)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+              <div style={{ padding: "10px 14px 4px", fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
                 Search results
               </div>
               {searchResults.length === 0 ? (
-                <div style={{ padding: "20px 14px", fontSize: 13, color: "rgba(255,255,255,0.3)", textAlign: "center" }}>No users found</div>
+                <div style={{ padding: "20px 14px", fontSize: 13, color: "var(--text-muted)", textAlign: "center" }}>No users found</div>
               ) : searchResults.map(u => (
                 <ConvoItem
                   key={u.id}
@@ -1036,7 +1036,7 @@ function ChatContent() {
             </div>
           ) : (
             <div>
-              <div style={{ padding: "10px 14px 4px", fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.25)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+              <div style={{ padding: "10px 14px 4px", fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
                 Direct Messages
               </div>
               {convos.map(c => (
@@ -1054,13 +1054,13 @@ function ChatContent() {
 
         {/* My strip */}
         {me && (
-          <div style={{ padding: "10px 12px", background: "#040B16", borderTop: "1px solid rgba(255,255,255,0.06)", display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ padding: "10px 12px", background: "var(--bg-secondary)", borderTop: "1px solid var(--border-default)", display: "flex", alignItems: "center", gap: 8 }}>
             <div style={{ position: "relative", flexShrink: 0 }}>
               <Avatar user={me} size={32} />
-              <div style={{ position: "absolute", bottom: 0, right: 0, width: 10, height: 10, borderRadius: "50%", background: "#22C55E", border: "2px solid #040B16" }} />
+              <div style={{ position: "absolute", bottom: 0, right: 0, width: 10, height: 10, borderRadius: "50%", background: "#22C55E", border: "2px solid var(--bg-secondary)" }} />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "white", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {me.full_name?.split(" ")[0]}
               </div>
               <div style={{ fontSize: 11, color: ROLE_COLORS[me.role], fontWeight: 600, textTransform: "capitalize" }}>
@@ -1079,8 +1079,8 @@ function ChatContent() {
         {!activeUser ? (
           <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 16 }}>
             <div style={{ fontSize: 56 }}></div>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "white" }}></div>
-            <div style={{ fontSize: 14, color: "rgba(255,255,255,0.4)", textAlign: "center", maxWidth: 320, lineHeight: 1.7 }}>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)" }}></div>
+            <div style={{ fontSize: 14, color: "var(--text-muted)", textAlign: "center", maxWidth: 320, lineHeight: 1.7 }}>
               
             </div>
           </div>
@@ -1090,24 +1090,24 @@ function ChatContent() {
             <div style={{
               height: 56, padding: "0 16px", flexShrink: 0,
               display: "flex", alignItems: "center", justifyContent: "space-between",
-              borderBottom: "1px solid rgba(255,255,255,0.06)",
+              borderBottom: "1px solid var(--border-subtle)",
             }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 {isMobile ? (
                   <button
                     onClick={() => setActiveUser(null)}
-                    style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.7)", padding: "4px 8px 4px 0", display: "flex", alignItems: "center", fontSize: 20 }}
+                    style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-secondary)", padding: "4px 8px 4px 0", display: "flex", alignItems: "center", fontSize: 20 }}
                   >
                     ←
                   </button>
                 ) : !sidebarOpen && (
-                  <button onClick={() => setSidebarOpen(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.4)", padding: "4px 6px 4px 0", display: "flex", alignItems: "center", fontSize: 18 }}>☰</button>
+                  <button onClick={() => setSidebarOpen(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: "4px 6px 4px 0", display: "flex", alignItems: "center", fontSize: 18 }}>☰</button>
                 )}
                 <Avatar user={activeUser} size={36} onClick={() => openProfile(activeUser)} showOnline />
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                     <span
-                      style={{ fontWeight: 700, fontSize: 15, color: "white", cursor: "pointer" }}
+                      style={{ fontWeight: 700, fontSize: 15, color: "var(--text-primary)", cursor: "pointer" }}
                       onClick={() => openProfile(activeUser)}
                     >
                       {activeUser.full_name}
@@ -1126,10 +1126,10 @@ function ChatContent() {
                   <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
                     <Avatar user={activeUser} size={60} />
                   </div>
-                  <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "white", marginBottom: 4 }}>
+                  <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 4 }}>
                     {activeUser.full_name}
                   </div>
-                  <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginBottom: 12 }}>
+                  <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 12 }}>
                     This is the beginning of your conversation.
                   </div>
                   {days !== null && (
@@ -1181,7 +1181,7 @@ function ChatContent() {
                           <div style={{ fontSize: 20, marginBottom: 4 }}>🎁</div>
                           <div style={{ fontSize: 13, fontWeight: 700, color: "#F0C93A" }}>{msg.content}</div>
                           {msg.gift_cely > 0 && (
-                            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", marginTop: 2 }}>
+                            <div style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: 2 }}>
                               +{msg.gift_cely} $CELY earned
                             </div>
                           )}
@@ -1203,7 +1203,7 @@ function ChatContent() {
                       )}
 
                       {showTime && (
-                        <div style={{ fontSize: 10, color: "rgba(255,255,255,0.22)", marginTop: 3, paddingLeft: 4, paddingRight: 4 }}>
+                        <div style={{ fontSize: 10, color: "var(--text-disabled)", marginTop: 3, paddingLeft: 4, paddingRight: 4 }}>
                           {fullTime(msg.created_at)}{isMe && " · Sent"}
                         </div>
                       )}
@@ -1219,9 +1219,9 @@ function ChatContent() {
                     <Avatar user={activeUser!} size={32} />
                   </div>
                   <div>
-                    <div style={{ padding: "10px 14px", background: "rgba(255,255,255,0.07)", borderRadius: "18px 18px 18px 4px", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                    <div style={{ padding: "10px 14px", background: "var(--bg-card-hover)", borderRadius: "18px 18px 18px 4px", display: "inline-flex", alignItems: "center", gap: 4 }}>
                       {[0, 1, 2].map(i => (
-                        <div key={i} style={{ width: 7, height: 7, borderRadius: "50%", background: "rgba(255,255,255,0.5)", animation: "dm-bounce 1.2s ease infinite", animationDelay: `${i * 0.2}s` }} />
+                        <div key={i} style={{ width: 7, height: 7, borderRadius: "50%", background: "var(--text-muted)", animation: "dm-bounce 1.2s ease infinite", animationDelay: `${i * 0.2}s` }} />
                       ))}
                     </div>
                   </div>
@@ -1268,17 +1268,17 @@ function ChatContent() {
 
       {/* ── RIGHT PANEL ── */}
       {activeUser && (
-        <div className="chat-right-panel" style={{ width: 250, flexShrink: 0, ...sidebarBg, borderLeft: "1px solid rgba(255,255,255,0.06)", overflowY: "auto", padding: "20px 14px" }}>
+        <div className="chat-right-panel" style={{ width: 250, flexShrink: 0, ...sidebarBg, borderLeft: "1px solid var(--border-subtle)", overflowY: "auto", padding: "20px 14px" }}>
 
           <div style={{ textAlign: "center", marginBottom: 16 }}>
             <div style={{ display: "flex", justifyContent: "center", marginBottom: 10, cursor: "pointer" }} onClick={() => openProfile(activeUser)}>
               <Avatar user={activeUser} size={64} showOnline />
             </div>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "white", cursor: "pointer", marginBottom: 2 }} onClick={() => openProfile(activeUser)}>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)", cursor: "pointer", marginBottom: 2 }} onClick={() => openProfile(activeUser)}>
               {activeUser.full_name}
             </div>
             {activeUser.username && (
-              <div style={{ fontSize: 12, color: "rgba(255,255,255,0.35)", marginBottom: 8 }}>@{activeUser.username}</div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 8 }}>@{activeUser.username}</div>
             )}
             <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap" }}>
               <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: `${ROLE_COLORS[activeUser.role]}18`, color: ROLE_COLORS[activeUser.role], border: `1px solid ${ROLE_COLORS[activeUser.role]}44`, textTransform: "capitalize" }}>
@@ -1292,12 +1292,12 @@ function ChatContent() {
 
           {/* Birthday */}
           {days !== null && (
-            <div style={{ padding: "12px", marginBottom: 12, background: days <= 30 ? "rgba(212,168,32,0.08)" : "rgba(255,255,255,0.03)", border: `1px solid ${days <= 30 ? "rgba(212,168,32,0.2)" : "rgba(255,255,255,0.06)"}`, borderRadius: 12, textAlign: "center" }}>
+            <div style={{ padding: "12px", marginBottom: 12, background: days <= 30 ? "rgba(212,168,32,0.08)" : "var(--bg-card)", border: `1px solid ${days <= 30 ? "rgba(212,168,32,0.2)" : "var(--border-subtle)"}`, borderRadius: 12, textAlign: "center" }}>
               <div style={{ fontSize: 20, marginBottom: 4 }}>🎂</div>
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: days <= 30 ? "#F0C93A" : "white" }}>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: days <= 30 ? "#F0C93A" : "var(--text-primary)" }}>
                 {days === 0 ? "Today!" : `${days} days`}
               </div>
-              <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginBottom: 8 }}>until their birthday</div>
+              <div style={{ fontSize: 11, color: "var(--text-secondary)", marginBottom: 8 }}>until their birthday</div>
               <button style={{ width: "100%", padding: "7px", borderRadius: 8, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 11, cursor: "pointer" }}>
                 Save Birthday 📅
               </button>
@@ -1309,26 +1309,26 @@ function ChatContent() {
             <button onClick={() => setShowGift(true)} style={{ width: "100%", padding: "9px", borderRadius: 10, border: "none", background: "rgba(212,168,32,0.1)", outline: "1px solid rgba(212,168,32,0.2)", color: "#F0C93A", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
               🎁 Send Gift
             </button>
-            <button onClick={() => openProfile(activeUser)} style={{ width: "100%", padding: "9px", borderRadius: 10, border: "none", background: "rgba(255,255,255,0.04)", outline: "1px solid rgba(255,255,255,0.08)", color: "rgba(255,255,255,0.6)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+            <button onClick={() => openProfile(activeUser)} style={{ width: "100%", padding: "9px", borderRadius: 10, border: "none", background: "var(--bg-card)", outline: "1px solid var(--border-default)", color: "var(--text-secondary)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
               👤 View Full Profile
             </button>
           </div>
 
-          <div style={{ height: 1, background: "rgba(255,255,255,0.06)", marginBottom: 12 }} />
+          <div style={{ height: 1, background: "var(--border-subtle)", marginBottom: 12 }} />
 
           {/* Stats */}
-          <div style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.25)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>
             Stats
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
             {[
-              { label: "Followers",  val: (activeUser.followers_count || 0).toLocaleString(), color: "white",   show: true },
+              { label: "Followers",  val: (activeUser.followers_count || 0).toLocaleString(), color: "var(--text-primary)",   show: true },
               { label: "$CELY",      val: (activeUser.cely_balance || 0).toLocaleString(),    color: "#F0C93A", show: activeUser.privacy_cely !== "private" },
               { label: "Health",     val: `${activeUser.account_health || 0}/100`,      color: "#22C55E", show: activeUser.privacy_scores !== "private" },
               { label: "Engagement", val: `${activeUser.engagement_score || 0}/100`,          color: "#1A8FBF", show: activeUser.privacy_scores !== "private" },
             ].filter(s => s.show).map(s => (
-              <div key={s.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 10px", background: "rgba(255,255,255,0.02)", borderRadius: 8 }}>
-                <span style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>{s.label}</span>
+              <div key={s.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 10px", background: "var(--bg-card)", borderRadius: 8 }}>
+                <span style={{ fontSize: 11, color: "var(--text-label)" }}>{s.label}</span>
                 <span style={{ fontSize: 12, fontWeight: 700, color: s.color }}>{s.val}</span>
               </div>
             ))}
@@ -1339,8 +1339,8 @@ function ChatContent() {
             activeUser.instagram_handle || activeUser.twitter_handle || activeUser.tiktok_handle || activeUser.snapchat_handle
           ) && (
             <>
-              <div style={{ height: 1, background: "rgba(255,255,255,0.06)", margin: "12px 0 10px" }} />
-              <div style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.25)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>
+              <div style={{ height: 1, background: "var(--border-subtle)", margin: "12px 0 10px" }} />
+              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>
                 Socials
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
@@ -1352,10 +1352,10 @@ function ChatContent() {
                 ] as { handle?: string; icon: string; color: string; label: string }[])
                   .filter(s => !!s.handle)
                   .map(s => (
-                    <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 8px", background: "rgba(255,255,255,0.02)", borderRadius: 8 }}>
+                    <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 8px", background: "var(--bg-card)", borderRadius: 8 }}>
                       <span style={{ fontSize: 14, flexShrink: 0 }}>{s.icon}</span>
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)" }}>{s.label}</div>
+                        <div style={{ fontSize: 10, color: "var(--text-label)" }}>{s.label}</div>
                         <div style={{ fontSize: 12, color: s.color, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           @{s.handle}
                         </div>

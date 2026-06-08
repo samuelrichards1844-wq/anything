@@ -88,11 +88,11 @@ function CommunityCodeDisplay({ communityId }: { communityId: string }) {
   if (!code) return null;
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-      <div style={{ padding: "6px 14px", borderRadius: 8, background: "rgba(255,255,255,0.06)", fontFamily: "monospace", fontSize: 15, fontWeight: 700, color: "#60C4E8", letterSpacing: "0.08em" }}>
+      <div style={{ padding: "6px 14px", borderRadius: 8, background: "var(--bg-input)", fontFamily: "monospace", fontSize: 15, fontWeight: 700, color: "#60C4E8", letterSpacing: "0.08em" }}>
         {code}
       </div>
       <button onClick={() => { navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
-        style={{ padding: "6px 12px", borderRadius: 8, border: "none", cursor: "pointer", background: copied ? "rgba(34,197,94,0.12)" : "rgba(255,255,255,0.06)", color: copied ? "#22C55E" : "rgba(255,255,255,0.6)", fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
+        style={{ padding: "6px 12px", borderRadius: 8, border: "none", cursor: "pointer", background: copied ? "rgba(34,197,94,0.12)" : "var(--bg-input)", color: copied ? "#22C55E" : "var(--text-secondary)", fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
         {copied ? <><CheckCircle size={12} /> Copied!</> : "Copy"}
       </button>
     </div>
@@ -154,7 +154,7 @@ export default function DashboardPage() {
   if (loading) return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 10 }}>
       <Spinner size={28} />
-      <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading your dashboard…</div>
+      <div style={{ color: "var(--text-muted)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading your dashboard…</div>
     </div>
   );
   if (!profile) return null;
@@ -231,10 +231,10 @@ export default function DashboardPage() {
       {/* ── HEADER ── */}
       {!isBirthday && (
         <div style={{ marginBottom: 20 }}>
-          <h1 style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: "clamp(15px,3.5vw,20px)", color: "white", marginBottom: 4, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          <h1 style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: "clamp(15px,3.5vw,20px)", color: "var(--text-primary)", marginBottom: 4, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             Welcome back, <span style={goldText}>{firstName}</span> 👋
           </h1>
-          <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 13, fontFamily: "DM Sans, sans-serif", lineHeight: 1.5 }}>Here's your Celeray overview.</p>
+          <p style={{ color: "var(--text-secondary)", fontSize: 13, fontFamily: "DM Sans, sans-serif", lineHeight: 1.5 }}>Here's your Celeray overview.</p>
         </div>
       )}
 
@@ -245,7 +245,7 @@ export default function DashboardPage() {
             <Zap size={16} color="#F0C93A" strokeWidth={2} />
             <div>
               <div style={{ fontSize: 13, fontWeight: 700, color: "#F0C93A" }}>Verify identity — earn 800 $CELY</div>
-              <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>Required to receive birthday payouts.</div>
+              <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>Required to receive birthday payouts.</div>
             </div>
           </div>
           <Link href="/dashboard/profile" style={{ padding: "7px 14px", borderRadius: 8, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontSize: 12, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>
@@ -259,7 +259,7 @@ export default function DashboardPage() {
             <Users size={16} color="#60C4E8" strokeWidth={2} />
             <div>
               <div style={{ fontSize: 13, fontWeight: 700, color: "#60C4E8" }}>No community yet</div>
-              <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>Join one to start contributing and earning.</div>
+              <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>Join one to start contributing and earning.</div>
             </div>
           </div>
           <Link href="/dashboard/search?tab=communities" style={{ padding: "7px 14px", borderRadius: 8, background: "rgba(26,143,191,0.2)", outline: "1px solid rgba(26,143,191,0.4)", color: "#60C4E8", fontSize: 12, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>
@@ -277,21 +277,21 @@ export default function DashboardPage() {
           border: `1px solid ${daysLeft <= 30 ? "rgba(212,168,32,0.25)" : "rgba(255,255,255,0.07)"}`,
           borderRadius: 16, padding: "18px",
         }}>
-          <Cake size={18} color={daysLeft <= 7 ? "#D4A820" : "rgba(255,255,255,0.35)"} strokeWidth={1.8} style={{ marginBottom: 10 }} />
-          <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: daysLeft === 0 ? "#F0C93A" : "white", marginBottom: 2 }}>
+          <Cake size={18} color={daysLeft <= 7 ? "#D4A820" : "var(--icon-muted)"} strokeWidth={1.8} style={{ marginBottom: 10 }} />
+          <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: daysLeft === 0 ? "#F0C93A" : "var(--text-primary)", marginBottom: 2 }}>
             {daysLeft === 0 ? "🎉" : `${daysLeft}d`}
           </div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>Birthday</div>
-          <div style={{ fontSize: 11, color: "rgba(255,255,255,0.28)" }}>{daysLeft === 0 ? "Payout processing!" : `${daysLeft} days away`}</div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>Birthday</div>
+          <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{daysLeft === 0 ? "Payout processing!" : `${daysLeft} days away`}</div>
         </div>
 
         {/* Wallet balance */}
         <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px" }}>
           <Wallet size={18} color="#22C55E" strokeWidth={1.8} style={{ marginBottom: 10 }} />
-          <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "white", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             ₦{(profile.wallet_balance || 0).toLocaleString("en-NG")}
           </div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>Wallet</div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>Wallet</div>
           <Link href="/dashboard/wallet" style={{ fontSize: 11, color: "#D4A820", textDecoration: "none", fontWeight: 600 }}>Manage →</Link>
         </div>
 
@@ -301,18 +301,18 @@ export default function DashboardPage() {
           <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "#F0C93A", marginBottom: 2 }}>
             {(profile.cely_balance || 0).toLocaleString()}
           </div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>$CELY</div>
-          <div style={{ fontSize: 11, color: "rgba(255,255,255,0.28)" }}>Converts at TGE</div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>$CELY</div>
+          <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>Converts at TGE</div>
         </div>
 
         {/* Quarterly projection */}
         <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px" }}>
           <TrendingUp size={18} color="#8B5CF6" strokeWidth={1.8} style={{ marginBottom: 10 }} />
-          <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "white", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             ₦{qSpend.toLocaleString("en-NG")}
           </div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 6 }}>Quarter</div>
-          <div style={{ height: 4, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden" }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 6 }}>Quarter</div>
+          <div style={{ height: 4, background: "var(--border-strong)", borderRadius: 99, overflow: "hidden" }}>
             <div style={{ height: "100%", width: `${Math.min((qSpend / getQuarterlyMax(tier)) * 100, 100)}%`, background: "linear-gradient(90deg,#8B5CF688,#8B5CF6)", borderRadius: 99 }} />
           </div>
         </div>
@@ -331,8 +331,8 @@ export default function DashboardPage() {
                 display: "flex", alignItems: "center", gap: 6,
                 padding: "9px 16px", borderRadius: 10, border: "none", cursor: "pointer",
                 whiteSpace: "nowrap", flexShrink: 0,
-                background: active ? "rgba(212,168,32,0.12)" : "rgba(255,255,255,0.04)",
-                color: active ? "#F0C93A" : "rgba(255,255,255,0.4)",
+                background: active ? "rgba(212,168,32,0.12)" : "var(--bg-card-hover)",
+                color: active ? "#F0C93A" : "var(--text-muted)",
                 outline: active ? "1px solid rgba(212,168,32,0.25)" : "1px solid transparent",
                 fontFamily: "DM Sans, sans-serif", fontSize: 13, fontWeight: active ? 700 : 500,
                 transition: "all 0.18s",
@@ -353,14 +353,14 @@ export default function DashboardPage() {
       {/* ── TAB: OVERVIEW (Role & Reputation) ── */}
       {activeTab === "overview" && (
         <div className="dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "20px" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 16 }}>Role & Reputation</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 16 }}>Role & Reputation</div>
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 18 }}>
             <div style={{ width: 44, height: 44, borderRadius: "50%", background: `linear-gradient(135deg,${ROLE_COLORS[role]},${ROLE_COLORS[role]}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, border: `2px solid ${ROLE_COLORS[role]}44`, flexShrink: 0 }}>
               {role === "newcomer" ? "🏷️" : role === "contributor" ? "⚡" : role === "reliable" ? "🛡️" : role === "champion" ? "🏆" : "👑"}
             </div>
             <div>
               <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: ROLE_COLORS[role], textTransform: "capitalize" }}>{role}</div>
-              <div style={{ fontSize: 13, color: "rgba(255,255,255,0.45)" }}>
+              <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
                 Payout multiplier: <span style={{ color: ROLE_COLORS[role], fontWeight: 700 }}>{ROLE_MULT[role]}</span>
               </div>
             </div>
@@ -371,10 +371,10 @@ export default function DashboardPage() {
           ].map(s => (
             <div key={s.label} style={{ marginBottom: 12 }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 5 }}>
-                <span style={{ color: "rgba(255,255,255,0.45)" }}>{s.label}</span>
+                <span style={{ color: "var(--text-label)" }}>{s.label}</span>
                 <span style={{ color: s.color, fontWeight: 700 }}>{s.val}/100</span>
               </div>
-              <div style={{ height: 5, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden" }}>
+              <div style={{ height: 5, background: "var(--border-strong)", borderRadius: 99, overflow: "hidden" }}>
                 <div style={{ height: "100%", width: `${s.val}%`, background: `linear-gradient(90deg,${s.color}88,${s.color})`, borderRadius: 99 }} />
               </div>
             </div>
@@ -386,7 +386,7 @@ export default function DashboardPage() {
       {/* ── TAB: ACTIONS ── */}
       {activeTab === "actions" && (
         <div className="dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "20px" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 14 }}>Quick Actions</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 14 }}>Quick Actions</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {[
               { href: "/dashboard/contribute",               Icon: Gift,        color: "#D4A820", label: "Contribute for a birthday",  desc: "Pay for a community member"       },
@@ -397,16 +397,16 @@ export default function DashboardPage() {
             ].map(a => (
               <Link
                 key={a.href} href={a.href}
-                style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10, textDecoration: "none", transition: "all 0.2s" }}
+                style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 10, textDecoration: "none", transition: "all 0.2s" }}
                 onMouseOver={e => { e.currentTarget.style.borderColor = `${a.color}33`; e.currentTarget.style.background = `${a.color}0A`; }}
-                onMouseOut={e => { e.currentTarget.style.borderColor = "rgba(255,255,255,0.06)"; e.currentTarget.style.background = "rgba(255,255,255,0.02)"; }}
+                onMouseOut={e => { e.currentTarget.style.borderColor = "var(--border-subtle)"; e.currentTarget.style.background = "var(--bg-card)"; }}
               >
                 <a.Icon size={18} color={a.color} strokeWidth={1.8} style={{ flexShrink: 0 }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: "white" }}>{a.label}</div>
-                  <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)" }}>{a.desc}</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{a.label}</div>
+                  <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{a.desc}</div>
                 </div>
-                <ChevronRight size={14} color="rgba(255,255,255,0.2)" strokeWidth={2} />
+                <ChevronRight size={14} color="var(--icon-faint)" strokeWidth={2} />
               </Link>
             ))}
           </div>
@@ -417,25 +417,25 @@ export default function DashboardPage() {
       {activeTab === "activity" && (
         <div className="dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "20px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Recent Activity</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Recent Activity</div>
             <Link href="/dashboard/wallet" style={{ fontSize: 12, color: "#D4A820", textDecoration: "none", fontWeight: 600 }}>View all</Link>
           </div>
           {txns.length === 0 ? (
             <div style={{ textAlign: "center", padding: "36px 0" }}>
-              <Wallet size={32} color="rgba(255,255,255,0.1)" strokeWidth={1} style={{ marginBottom: 8 }} />
-              <div style={{ fontSize: 13, color: "rgba(255,255,255,0.3)" }}>No transactions yet</div>
+              <Wallet size={32} color="var(--icon-faint)" strokeWidth={1} style={{ marginBottom: 8 }} />
+              <div style={{ fontSize: 13, color: "var(--text-muted)" }}>No transactions yet</div>
             </div>
           ) : txns.map((t, i) => {
             const TxIcon = TX_ICONS[t.type] || Wallet;
             const isIn = ["credit", "gift_received"].includes(t.type);
             return (
-              <div key={t.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 0", borderBottom: i < txns.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none" }}>
+              <div key={t.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 0", borderBottom: i < txns.length - 1 ? "1px solid var(--border-subtle)" : "none" }}>
                 <div style={{ width: 34, height: 34, borderRadius: "50%", background: `${TX_COLORS[t.type] || "#888"}18`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                   <TxIcon size={14} color={TX_COLORS[t.type] || "#888"} strokeWidth={2} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: "white", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.description || t.type}</div>
-                  <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)" }}>{new Date(t.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.description || t.type}</div>
+                  <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{new Date(t.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}</div>
                 </div>
                 <div style={{ textAlign: "right", flexShrink: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: 700, color: isIn ? "#22C55E" : "#EF4444" }}>
@@ -456,17 +456,17 @@ export default function DashboardPage() {
           {/* Community code */}
           {profile.community_id ? (
             <div style={{ background: "rgba(26,143,191,0.06)", border: "1px solid rgba(26,143,191,0.15)", borderRadius: 16, padding: "20px" }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 12 }}>Your Community Code</div>
-              <div style={{ fontSize: 13, color: "rgba(255,255,255,0.45)", marginBottom: 12, lineHeight: 1.6 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 12 }}>Your Community Code</div>
+              <div style={{ fontSize: 13, color: "var(--text-secondary)", marginBottom: 12, lineHeight: 1.6 }}>
                 Share this code with friends to invite them into your community.
               </div>
               <CommunityCodeDisplay communityId={profile.community_id} />
             </div>
           ) : (
-            <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "24px", textAlign: "center" }}>
-              <Users size={36} color="rgba(255,255,255,0.1)" strokeWidth={1} style={{ marginBottom: 12 }} />
-              <div style={{ fontSize: 15, fontWeight: 700, color: "white", marginBottom: 6 }}>No community yet</div>
-              <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginBottom: 16, lineHeight: 1.6 }}>Join a community to start contributing and receiving birthday payouts.</div>
+            <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "24px", textAlign: "center" }}>
+              <Users size={36} color="var(--icon-faint)" strokeWidth={1} style={{ marginBottom: 12 }} />
+              <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 6 }}>No community yet</div>
+              <div style={{ fontSize: 13, color: "var(--text-secondary)", marginBottom: 16, lineHeight: 1.6 }}>Join a community to start contributing and receiving birthday payouts.</div>
               <Link href="/dashboard/search?tab=communities" style={{ display: "inline-flex", padding: "10px 20px", borderRadius: 10, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}>
                 Find a community →
               </Link>
@@ -488,13 +488,13 @@ export default function DashboardPage() {
                   const daysToGo = Math.ceil((new Date(c.due_date).getTime() - Date.now()) / 86400000);
                   const recipient = c.profiles;
                   return (
-                    <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", background: "rgba(255,255,255,0.03)", borderRadius: 10 }}>
+                    <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", background: "var(--bg-card-hover)", borderRadius: 10 }}>
                       <div style={{ width: 32, height: 32, borderRadius: "50%", background: "rgba(212,168,32,0.15)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 13, color: "#D4A820", flexShrink: 0 }}>
                         {recipient?.full_name?.[0]?.toUpperCase() || "?"}
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: "white", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{recipient?.full_name || "Community member"}</div>
-                        <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>{daysToGo === 0 ? "Due today" : daysToGo === 1 ? "Due tomorrow" : `In ${daysToGo} days`}</div>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{recipient?.full_name || "Community member"}</div>
+                        <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{daysToGo === 0 ? "Due today" : daysToGo === 1 ? "Due tomorrow" : `In ${daysToGo} days`}</div>
                       </div>
                       <div style={{ textAlign: "right", flexShrink: 0, marginRight: 8 }}>
                         <div style={{ fontSize: 13, fontWeight: 700, color: "#22C55E" }}>₦{Number(c.amount).toLocaleString("en-NG")}</div>
@@ -513,7 +513,7 @@ export default function DashboardPage() {
           {upcomingContribs.length === 0 && profile.community_id && (
             <div style={{ padding: "20px", background: "rgba(34,197,94,0.05)", border: "1px solid rgba(34,197,94,0.12)", borderRadius: 14, display: "flex", alignItems: "center", gap: 12 }}>
               <CheckCircle size={18} color="#22C55E" strokeWidth={2} style={{ flexShrink: 0 }} />
-              <div style={{ fontSize: 13, color: "rgba(255,255,255,0.55)" }}>You're all caught up — no contributions due in the next 7 days.</div>
+              <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>You're all caught up — no contributions due in the next 7 days.</div>
             </div>
           )}
         </div>

@@ -182,7 +182,9 @@ export async function POST(req: NextRequest) {
 
   } catch (err: any) {
     console.error("[contribute]", err);
-    // Attempt to refund wallet if contribution insert failed after deduction
+    await admin.from("profiles")
+      .update({ wallet_balance: walletBalance })
+      .eq("id", user.id);
     return NextResponse.json({ error: err?.message || "Contribution failed" }, { status: 500 });
   }
 }

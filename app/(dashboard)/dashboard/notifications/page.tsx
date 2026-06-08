@@ -118,11 +118,11 @@ export default function NotificationsPage() {
         <button
           onClick={() => router.back()}
           style={{
-            background: "var(--input-bg, rgba(255,255,255,0.06))",
-            border: "1px solid var(--border-light, rgba(255,255,255,0.1))",
+            background: "var(--bg-input)",
+            border: "1px solid var(--border-strong)",
             borderRadius: 10, width: 36, height: 36,
             display: "flex", alignItems: "center", justifyContent: "center",
-            cursor: "pointer", color: "var(--text-muted, rgba(255,255,255,0.55))",
+            cursor: "pointer", color: "var(--text-muted)",
             flexShrink: 0,
           }}
         >
@@ -162,7 +162,7 @@ export default function NotificationsPage() {
       {/* Filter tabs */}
       <div style={{
         display: "flex", gap: 6, marginBottom: 20,
-        background: "var(--input-bg, rgba(255,255,255,0.05))",
+        background: "var(--bg-input)",
         borderRadius: 10, padding: 4,
       }}>
         {(["all", "unread"] as const).map(f => (
@@ -172,8 +172,8 @@ export default function NotificationsPage() {
             style={{
               flex: 1, padding: "7px 0", borderRadius: 8, border: "none",
               cursor: "pointer", fontSize: 13, fontWeight: 700,
-              background: filter === f ? "var(--card-solid, #0A1628)" : "transparent",
-              color: filter === f ? "var(--text-primary, white)" : "var(--text-muted, rgba(255,255,255,0.5))",
+              background: filter === f ? "var(--bg-secondary)" : "transparent",
+              color: filter === f ? "var(--text-primary)" : "var(--text-muted)",
               boxShadow: filter === f ? "0 1px 6px rgba(0,0,0,0.3)" : "none",
               transition: "all 0.2s", textTransform: "capitalize",
             }}
@@ -185,8 +185,8 @@ export default function NotificationsPage() {
 
       {/* List */}
       <div style={{
-        background: "var(--card-solid, #0A1628)",
-        border: "1px solid var(--border, rgba(255,255,255,0.06))",
+        background: "var(--bg-secondary)",
+        border: "1px solid var(--border-default)",
         borderRadius: 16, overflow: "hidden",
       }}>
         {loading ? (
@@ -219,7 +219,7 @@ export default function NotificationsPage() {
                   padding: "16px 18px",
                   cursor: n.action_url ? "pointer" : "default",
                   background: n.is_read ? "transparent" : "rgba(212,168,32,0.04)",
-                  borderBottom: i < filtered.length - 1 ? "1px solid var(--border, rgba(255,255,255,0.05))" : "none",
+                  borderBottom: i < filtered.length - 1 ? "1px solid var(--border-subtle)" : "none",
                   transition: "background 0.15s",
                 }}
                 onMouseOver={e => {
@@ -250,7 +250,7 @@ export default function NotificationsPage() {
                       {n.title}
                     </div>
                     <div style={{
-                      fontSize: 11, color: "var(--text-faint, rgba(255,255,255,0.3))",
+                      fontSize: 11, color: "var(--text-disabled)",
                       whiteSpace: "nowrap", flexShrink: 0,
                     }}>
                       {timeAgo(n.created_at)}

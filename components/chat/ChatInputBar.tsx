@@ -109,8 +109,8 @@ export default function ChatInputBar({
         display: "flex", alignItems: "flex-end", gap: 8,
         padding: "10px 12px",
         paddingBottom: "max(10px, calc(10px + env(safe-area-inset-bottom, 0px)))",
-        background: "var(--bg-card, #0A1628)",
-        borderTop: "1px solid var(--border-color, rgba(255,255,255,0.08))",
+        background: "var(--bg-card)",
+        borderTop: "1px solid var(--border-subtle)",
       }}>
         {giftButton}
 
@@ -149,9 +149,9 @@ export default function ChatInputBar({
           rows={1}
           style={{
             flex: 1, padding: "9px 14px",
-            background: "var(--input-bg, rgba(255,255,255,0.06))",
-            border: "1px solid var(--input-border, rgba(255,255,255,0.1))",
-            borderRadius: 24, color: "var(--text-primary, white)", fontSize: 14,
+            background: "var(--bg-input)",
+            border: "1px solid var(--border-default)",
+            borderRadius: 24, color: "var(--text-primary)", fontSize: 14,
             resize: "none", fontFamily: "DM Sans, sans-serif",
             lineHeight: 1.5, maxHeight: 120, overflowY: "auto",
             outline: "none",
@@ -168,8 +168,8 @@ export default function ChatInputBar({
             cursor: hasContent && !disabled ? "pointer" : "default",
             background: hasContent && !disabled
               ? "linear-gradient(135deg,#D4A820,#F0C93A)"
-              : "rgba(255,255,255,0.08)",
-            color: hasContent && !disabled ? "#050D18" : "rgba(255,255,255,0.25)",
+              : "var(--bg-card-hover)",
+            color: hasContent && !disabled ? "#050D18" : "var(--text-disabled)",
             display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: 15, transition: "all 0.18s",
             transform: hasContent && !disabled ? "scale(1.05)" : "scale(1)",

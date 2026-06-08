@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
     action:      `MANUAL_TRIGGER_${action.toUpperCase()}`,
     target_type: "payout_engine",
     details:     `Manual trigger of ${action} by ${profile.full_name}`,
-  }).match(() => null);
+  });
 
   try {
     switch (action) {
