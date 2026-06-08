@@ -606,7 +606,7 @@ export default function CommunityPage() {
                 {profile.full_name?.split(" ")[0]}
               </div>
               <div style={{ fontSize: 11, color: ROLE_COLORS[profile.role], fontWeight: 600, textTransform: "capitalize" }}>
-                {profile.role} · {(profile.cely_balance || 0).toLocaleString()} $CELY
+                {profile.role}
               </div>
             </div>
             <div style={{ display: "flex", gap: 4 }}>
