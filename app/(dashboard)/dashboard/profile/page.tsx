@@ -1,8 +1,8 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Link, Users, LayoutGrid, Pencil, ShieldCheck, Lock, Bell } from "lucide-react";
+import { Camera, Link, Users, LayoutGrid, Pencil, ShieldCheck, Lock, Bell, X } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
 import BirthdayProgressBar from "@/components/BirthdayProgressBar";
 import RoleBadge from "@/components/RoleBadge";
@@ -150,6 +150,11 @@ export default function ProfilePage() {
   const [editBio, setEditBio]           = useState("");
   const [editTier, setEditTier]         = useState("");
 
+  // Avatar upload
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarError, setAvatarError]         = useState("");
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+
   // Security
   const [currentPass, setCurrentPass] = useState("");
   const [newPass, setNewPass]         = useState("");
@@ -196,10 +201,10 @@ export default function ProfilePage() {
     setSaving(true);
     setError("");
     const { error: err } = await supabase.from("profiles").update({
-      full_name: editName,
-      username:  editUsername || null,
-      phone:     editPhone,
-      bio:       editBio,
+      full_name:  editName,
+      username:   editUsername || null,
+      phone:      editPhone,
+      bio:        editBio,
     }).eq("id", profile.id);
 
     if (err) { setError(err.message); setSaving(false); return; }
@@ -208,6 +213,26 @@ export default function ProfilePage() {
     setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
+  }
+
+  async function uploadAvatar(file: File) {
+    setAvatarUploading(true);
+    setAvatarError("");
+    const form = new FormData();
+    form.append("avatar", file);
+    const res  = await fetch("/api/profile/avatar", { method: "POST", body: form });
+    const json = await res.json();
+    if (!res.ok) { setAvatarError(json.error || "Upload failed"); }
+    else { setProfile(p => p ? { ...p, avatar_url: json.avatar_url } : p); }
+    setAvatarUploading(false);
+  }
+
+  async function removeAvatar() {
+    setAvatarUploading(true);
+    setAvatarError("");
+    const res = await fetch("/api/profile/avatar", { method: "DELETE" });
+    if (res.ok) setProfile(p => p ? { ...p, avatar_url: "" } : p);
+    setAvatarUploading(false);
   }
 
   async function changePassword() {
@@ -328,13 +353,18 @@ export default function ProfilePage() {
           <div style={{ position: "relative", flexShrink: 0 }}>
             <div style={{
               width: 88, height: 88, borderRadius: "50%",
-              background: `linear-gradient(135deg, ${ROLE_COLORS[role]}, ${ROLE_COLORS[role]}66)`,
+              background: profile.avatar_url
+                ? "transparent"
+                : `linear-gradient(135deg, ${ROLE_COLORS[role]}, ${ROLE_COLORS[role]}66)`,
               display: "flex", alignItems: "center", justifyContent: "center",
               fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 36, color: "var(--text-primary)",
               border: `3px solid ${ROLE_COLORS[role]}66`,
               boxShadow: `0 0 32px ${ROLE_COLORS[role]}33`,
+              overflow: "hidden",
             }}>
-              {profile.full_name?.[0]?.toUpperCase() || "?"}
+              {profile.avatar_url
+                ? <img src={profile.avatar_url} alt={profile.full_name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                : profile.full_name?.[0]?.toUpperCase() || "?"}
             </div>
             {/* Online dot */}
             <div style={{
@@ -817,6 +847,69 @@ export default function ProfilePage() {
             )}
 
             <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+
+              {/* Avatar upload */}
+              <div>
+                <label style={LABEL}>Profile picture</label>
+                <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                  <div style={{
+                    width: 72, height: 72, borderRadius: "50%", flexShrink: 0,
+                    background: profile.avatar_url ? "transparent" : `linear-gradient(135deg,${ROLE_COLORS[role]},${ROLE_COLORS[role]}66)`,
+                    border: `2px solid ${ROLE_COLORS[role]}66`,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 28,
+                    color: "var(--text-primary)", overflow: "hidden",
+                  }}>
+                    {profile.avatar_url
+                      ? <img src={profile.avatar_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      : profile.full_name?.[0]?.toUpperCase() || "?"}
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <input
+                      ref={avatarInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      style={{ display: "none" }}
+                      onChange={e => { const f = e.target.files?.[0]; if (f) uploadAvatar(f); e.target.value = ""; }}
+                    />
+                    <button
+                      onClick={() => avatarInputRef.current?.click()}
+                      disabled={avatarUploading}
+                      style={{
+                        display: "flex", alignItems: "center", gap: 7,
+                        padding: "8px 14px", borderRadius: 10, cursor: avatarUploading ? "not-allowed" : "pointer",
+                        background: "var(--bg-input)", border: "1px solid var(--border-input)",
+                        color: "var(--text-primary)", fontSize: 13, fontWeight: 600,
+                        opacity: avatarUploading ? 0.6 : 1,
+                      }}
+                    >
+                      <Camera size={14} />
+                      {avatarUploading ? "Uploading…" : "Upload photo"}
+                    </button>
+                    {profile.avatar_url && (
+                      <button
+                        onClick={removeAvatar}
+                        disabled={avatarUploading}
+                        style={{
+                          display: "flex", alignItems: "center", gap: 7,
+                          padding: "6px 14px", borderRadius: 10, cursor: "pointer",
+                          background: "transparent", border: "1px solid var(--border-subtle)",
+                          color: "var(--text-muted)", fontSize: 12, fontWeight: 600,
+                        }}
+                      >
+                        <X size={12} /> Remove photo
+                      </button>
+                    )}
+                    <div style={{ fontSize: 11, color: "var(--text-disabled)" }}>
+                      JPEG, PNG, WebP or GIF — max 2 MB
+                    </div>
+                  </div>
+                </div>
+                {avatarError && (
+                  <div style={{ marginTop: 8, fontSize: 12, color: "#FCA5A5" }}>{avatarError}</div>
+                )}
+              </div>
+
               <div>
                 <label style={LABEL}>Full legal name</label>
                 <input style={INPUT} type="text" value={editName} onChange={(e) => setEditName(e.target.value)} />

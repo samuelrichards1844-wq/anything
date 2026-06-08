@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { AlertTriangle, Bell, BookOpen, Cake, CheckCircle, ClipboardList, Gift, Info, MessageCircle, Plus, Search, Settings, Users, Wallet, X, Zap } from "lucide-react";
+import { AlertTriangle, Bell, BookOpen, Cake, CheckCircle, ClipboardList, Clock, Gift, Heart, Info, MessageCircle, Plus, Search, Settings, Star, Users, Wallet, X, Zap } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import PushPermissionPrompt from "@/components/PushPermissionPrompt";
 
 
 const NAV_ITEMS = [
@@ -272,8 +273,10 @@ const [unreadCount, setUnreadCount] = useState<number>(0);
 const [sidebarOpen, setSidebarOpen] = useState(false);
 
 const [notifOpen, setNotifOpen] = useState(false);
+const [notifHasMore, setNotifHasMore] = useState(false);
 
 const notifRef = useRef<HTMLDivElement>(null);
+const markReadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 
 
@@ -283,6 +286,16 @@ const notifRef = useRef<HTMLDivElement>(null);
       if (stored) document.documentElement.setAttribute("data-theme", stored);
     } catch {}
   }, []);
+
+  // 2-second delayed mark-as-read when dropdown opens
+  useEffect(() => {
+    if (notifOpen && unreadCount > 0) {
+      markReadTimer.current = setTimeout(markAllRead, 2000);
+    }
+    return () => {
+      if (markReadTimer.current) clearTimeout(markReadTimer.current);
+    };
+  }, [notifOpen]);
 
   useEffect(() => {
   loadNotifications();
@@ -323,11 +336,26 @@ async function loadNotifications() {
     .select("*")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
-    .limit(20);
+    .limit(30);
   if (data) {
     setNotifications(data);
-    setUnreadCount(data.filter(n => !n.is_read).length);
-    (data.filter(n => !n.is_read).length);
+    setUnreadCount(data.filter((n: NotificationItem) => !n.is_read).length);
+    setNotifHasMore(data.length === 30);
+  }
+}
+
+async function loadMoreNotifications() {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+  const { data } = await supabase
+    .from("notifications")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .range(notifications.length, notifications.length + 29);
+  if (data) {
+    setNotifications(prev => [...prev, ...data]);
+    setNotifHasMore(data.length === 30);
   }
 }
 
@@ -435,12 +463,14 @@ async function markOneRead(id: string) {
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{
               width: 36, height: 36, borderRadius: "50%",
-              background: `linear-gradient(135deg, ${ROLE_COLORS[role]}, ${ROLE_COLORS[role]}88)`,
+              background: profile.avatar_url ? "transparent" : `linear-gradient(135deg, ${ROLE_COLORS[role]}, ${ROLE_COLORS[role]}88)`,
               display: "flex", alignItems: "center", justifyContent: "center",
               fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "#050D18",
-              flexShrink: 0,
+              flexShrink: 0, overflow: "hidden",
             }}>
-              {firstName[0]}
+              {profile.avatar_url
+                ? <img src={profile.avatar_url} alt={firstName} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                : firstName[0]}
             </div>
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -630,6 +660,11 @@ async function markOneRead(id: string) {
 
         /* Global inline-color overrides for light mode are in globals.css */
 
+        @keyframes notif-pop {
+          from { transform: scale(0.5); opacity: 0; }
+          to   { transform: scale(1);   opacity: 1; }
+        }
+
         /* iOS zoom fix */
         @media (max-width: 768px) {
           input, textarea, select { font-size: 16px !important; }
@@ -715,13 +750,15 @@ async function markOneRead(id: string) {
     {unreadCount > 0 && (
       <div style={{
         position: "absolute", top: -4, right: -4,
-        width: 18, height: 18, borderRadius: "50%",
+        minWidth: 18, height: 18, borderRadius: 9,
+        padding: "0 4px",
         background: "linear-gradient(135deg,#D4A820,#F0C93A)",
         fontSize: 10, fontWeight: 800, color: "#050D18",
         display: "flex", alignItems: "center", justifyContent: "center",
         border: "2px solid var(--bg-secondary)",
+        animation: "notif-pop 0.2s cubic-bezier(0.34,1.56,0.64,1)",
       }}>
-        {unreadCount > 9 ? "9+" : unreadCount}
+        {unreadCount > 99 ? "99+" : unreadCount}
       </div>
     )}
   </button>
@@ -781,24 +818,36 @@ async function markOneRead(id: string) {
         ) : (
           notifications.map((n: NotificationItem, i: number) => {
             const NOTIF_ICONS: Record<string, React.ElementType> = {
-              birthday: Cake,
-              payment:  Gift,
-              gift:     Gift,
-              follow:   Users,
-              success:  CheckCircle,
-              warning:  AlertTriangle,
-              info:     Info,
-              system:   Info,
+              birthday:     Cake,
+              contribution: Gift,
+              payment:      Wallet,
+              community:    Users,
+              health:       Heart,
+              role:         Star,
+              gift:         Gift,
+              chat:         MessageCircle,
+              system:       Bell,
+              reminder:     Clock,
+              follow:       Users,
+              success:      CheckCircle,
+              warning:      AlertTriangle,
+              info:         Info,
             };
             const NOTIF_COLORS: Record<string, string> = {
-              birthday: "#D4A820",
-              payment:  "#22C55E",
-              gift:     "#8B5CF6",
-              follow:   "#1A8FBF",
-              success:  "#22C55E",
-              warning:  "#F97316",
-              info:     "#1A8FBF",
-              system:   "#888",
+              birthday:     "#D4A820",
+              contribution: "#22C55E",
+              payment:      "#22C55E",
+              community:    "#1A8FBF",
+              health:       "#EF4444",
+              role:         "#8B5CF6",
+              gift:         "#F97316",
+              chat:         "#1A8FBF",
+              system:       "#888888",
+              reminder:     "#F97316",
+              follow:       "#1A8FBF",
+              success:      "#22C55E",
+              warning:      "#F97316",
+              info:         "#1A8FBF",
             };
             const Icon  = NOTIF_ICONS[n.type] || Info;
             const color = NOTIF_COLORS[n.type] || "#888";
@@ -864,12 +913,20 @@ async function markOneRead(id: string) {
       </div>
 
       {/* Footer */}
-      <div style={{ padding: "10px 16px", borderTop: "1px solid var(--border-subtle)", textAlign: "center" }}>
+      <div style={{ padding: "10px 16px", borderTop: "1px solid var(--border-subtle)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        {notifHasMore ? (
+          <button
+            onClick={loadMoreNotifications}
+            style={{ background: "none", border: "none", cursor: "pointer", fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}
+          >
+            Load more
+          </button>
+        ) : <span />}
         <button
           onClick={() => { setNotifOpen(false); router.push("/dashboard/notifications"); }}
           style={{ background: "none", border: "none", cursor: "pointer", fontSize: 12, color: "#D4A820", fontWeight: 600 }}
         >
-          View all notifications →
+          View all →
         </button>
       </div>
     </div>
@@ -915,6 +972,9 @@ async function markOneRead(id: string) {
           onClick={() => setNotifOpen(false)}
         />
       )}
+
+      {/* ── PUSH PERMISSION PROMPT ── */}
+      <PushPermissionPrompt />
 
       {/* ── FLOATING ACTION BUTTON ── */}
       <DraggableFAB />

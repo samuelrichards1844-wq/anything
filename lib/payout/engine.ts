@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { sendNotification } from "@/lib/notifications/send";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -403,6 +404,19 @@ export async function processTodayPayouts(): Promise<{
         target_type: "profile",
         details:     `Birthday payout of ₦${Number(data.total || 0).toLocaleString("en-NG")} processed for ${person.full_name}`,
       }).match(() => null);
+
+      const payoutAmount = Number(data.total || 0);
+      const contribCount = Number(data.contributor_count || 0);
+
+      // Notify birthday person
+      await sendNotification({
+        userId:    person.id,
+        title:     `Birthday payout received — ₦${payoutAmount.toLocaleString("en-NG")}`,
+        message:   `Happy Birthday! ₦${payoutAmount.toLocaleString("en-NG")} from your community has been credited to your wallet. ${contribCount} ${contribCount === 1 ? "person" : "people"} contributed for you.`,
+        type:      "birthday",
+        actionUrl: `/dashboard/birthdays/${person.id}`,
+        metadata:  { total_payout: payoutAmount, contributor_count: contribCount },
+      });
     }
   }
 

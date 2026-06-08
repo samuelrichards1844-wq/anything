@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { sendNotification } from "@/lib/notifications/send";
 
 const admin = createServiceClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -163,12 +164,32 @@ export async function POST(req: NextRequest) {
       community_id:  recipient.community_id,
     });
 
-    // 8. Notify recipient
-    await admin.from("notifications").insert({
-      user_id: recipient_id,
-      title:   "🎁 Birthday contribution received!",
-      message: `Someone contributed ₦${amount.toLocaleString("en-NG")} to your birthday payout${message ? `: "${message}"` : "."}`,
-      type:    "birthday",
+    // Load contributor name for notifications
+    const { data: contributorProfile } = await admin
+      .from("profiles")
+      .select("full_name")
+      .eq("id", user.id)
+      .single();
+    const contributorName = contributorProfile?.full_name || "Someone";
+
+    // 8. Notify contributor (confirmation)
+    await sendNotification({
+      userId:    user.id,
+      title:     `Contribution sent for ${recipient.full_name}`,
+      message:   `₦${amount.toLocaleString("en-NG")} contributed for ${recipient.full_name}'s birthday. Thank you for showing up.`,
+      type:      "contribution",
+      actionUrl: "/dashboard/birthdays",
+      metadata:  { recipient_id: recipient_id, amount },
+    });
+
+    // 9. Notify recipient
+    await sendNotification({
+      userId:    recipient_id,
+      title:     `${contributorName} contributed for your birthday`,
+      message:   `${contributorName} contributed ₦${amount.toLocaleString("en-NG")} toward your birthday payout.${message ? ` They said: "${message}"` : ""}`,
+      type:      "birthday",
+      actionUrl: `/dashboard/birthdays/${recipient_id}`,
+      metadata:  { contributor_id: user.id, amount },
     });
 
     return NextResponse.json({

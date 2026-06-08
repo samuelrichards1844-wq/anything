@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { sendNotification } from "@/lib/notifications/send";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -8,13 +9,10 @@ const supabaseAdmin = createClient(
 );
 
 export async function POST(req: NextRequest) {
-  // Verify the caller is an admin
   const supabase = await createServerSupabaseClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-  }
+  if (!user) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 
   const { data: adminProfile } = await supabaseAdmin
     .from("profiles")
@@ -27,40 +25,38 @@ export async function POST(req: NextRequest) {
   }
 
   const { user_id, action } = await req.json();
+  if (!user_id) return NextResponse.json({ error: "user_id required" }, { status: 400 });
 
-  if (!user_id) {
-    return NextResponse.json({ error: "user_id required" }, { status: 400 });
-  }
-
-  // Get current user state
   const { data: targetUser } = await supabaseAdmin
     .from("profiles")
     .select("full_name, is_verified, tier, community_id")
     .eq("id", user_id)
     .single();
 
-  if (!targetUser) {
-    return NextResponse.json({ error: "User not found" }, { status: 404 });
-  }
+  if (!targetUser) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
   if (action === "verify") {
-    // Update is_verified — this fires the trigger which assigns community + schedule
     const { error } = await supabaseAdmin
       .from("profiles")
       .update({ is_verified: true })
       .eq("id", user_id);
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-    // Log admin action
     await supabaseAdmin.from("admin_logs").insert({
       admin_id:    user.id,
       action:      "USER_VERIFIED",
       target_id:   user_id,
       target_type: "profile",
       details:     `${adminProfile.full_name} verified ${targetUser.full_name}`,
+    });
+
+    await sendNotification({
+      userId:    user_id,
+      title:     "Identity verified",
+      message:   "Your identity has been verified. You can now join a community and participate in birthday contributions.",
+      type:      "system",
+      actionUrl: "/dashboard",
     });
 
     return NextResponse.json({
@@ -75,9 +71,7 @@ export async function POST(req: NextRequest) {
       .update({ is_verified: false })
       .eq("id", user_id);
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
     await supabaseAdmin.from("admin_logs").insert({
       admin_id:    user.id,

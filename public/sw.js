@@ -57,18 +57,25 @@ self.addEventListener("push", (event) => {
   const data = event.data?.json() ?? {};
   event.waitUntil(
     self.registration.showNotification(data.title || "Celeray", {
-      body:    data.body || "",
+      body:    data.message || data.body || "",
       icon:    "/icons/icon-192.png",
       badge:   "/icons/icon-72.png",
-      data:    { url: data.url || "/" },
+      data:    { url: data.actionUrl || data.url || "/" },
       vibrate: [200, 100, 200],
+      tag:     data.type || "default",
     })
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const url = event.notification.data?.url || "/";
   event.waitUntil(
-    clients.openWindow(event.notification.data?.url || "/")
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if (client.url === url && "focus" in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow(url);
+    })
   );
 });
