@@ -115,77 +115,51 @@ export default function CommunityDetailsPage() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
 
-      if (id === "main") {
-        const { data: profiles, count } = await supabase
+      const [commRes, memRes] = await Promise.all([
+        supabase.from("sub_communities").select("*").eq("id", id).single(),
+        supabase
           .from("profiles")
           .select("id,full_name,username,role,tier,is_verified,engagement_score,cely_balance,wallet_balance", { count: "exact" })
-          .order("engagement_score", { ascending: false });
+          .eq("community_id", id)
+          .order("engagement_score", { ascending: false }),
+      ]);
 
-        const mems = (profiles || []) as Member[];
-        setMembers(mems);
-        if (user) setIsMember(mems.some(m => m.id === user.id));
+      const comm     = commRes.data;
+      const memData  = (memRes.data || []) as Member[];
+      const memCount = memRes.count ?? memData.length;
 
-        const celyPool  = mems.reduce((s, m) => s + (m.cely_balance  || 0), 0);
-        const nairaPool = mems.reduce((s, m) => s + (m.wallet_balance || 0), 0);
+      setMembers(memData);
+      if (user) setIsMember(memData.some(m => m.id === user.id));
 
+      if (comm?.mod_id) {
+        const { data: mod } = await supabase
+          .from("profiles")
+          .select("id,full_name,username,role,tier,is_verified,bio,engagement_score,account_health")
+          .eq("id", comm.mod_id)
+          .single();
+        if (mod) setModProfile(mod as ModProfile);
+      }
+
+      if (comm) {
         setCommunity({
-          id: "main",
-          name: "Celeray Community",
-          description: "Nigeria's community birthday rewards platform — testnet phase.",
-          address: "Lagos, Nigeria",
-          naira_pool: nairaPool,
-          cely_pool: celyPool,
-          rank: 1,
-          memberCount: count ?? mems.length,
-          avatarColor: "#D4A820",
+          id: comm.id,
+          name: comm.community_name || comm.name || "Community",
+          code: comm.community_code,
+          description: comm.description,
+          address: comm.address || comm.location || "Nigeria",
+          naira_pool: comm.naira_pool || comm.pool_balance || 0,
+          cely_pool: comm.cely_pool || 0,
+          rank: comm.rank ?? null,
+          memberCount: memCount,
+          avatarColor: comm.banner_color || "#1A8FBF",
+          mod_id: comm.mod_id,
         });
       } else {
-        const [commRes, memRes] = await Promise.all([
-          supabase.from("sub_communities").select("*").eq("id", id).single(),
-          supabase
-            .from("profiles")
-            .select("id,full_name,username,role,tier,is_verified,engagement_score,cely_balance,wallet_balance", { count: "exact" })
-            .eq("community_id", id)
-            .order("engagement_score", { ascending: false }),
-        ]);
-
-        const comm     = commRes.data;
-        const memData  = (memRes.data || []) as Member[];
-        const memCount = memRes.count ?? memData.length;
-
-        setMembers(memData);
-        if (user) setIsMember(memData.some(m => m.id === user.id));
-
-        if (comm?.mod_id) {
-          const { data: mod } = await supabase
-            .from("profiles")
-            .select("id,full_name,username,role,tier,is_verified,bio,engagement_score,account_health")
-            .eq("id", comm.mod_id)
-            .single();
-          if (mod) setModProfile(mod as ModProfile);
-        }
-
-        if (comm) {
-          setCommunity({
-            id: comm.id,
-            name: comm.community_name || comm.name || "Community",
-            code: comm.community_code,
-            description: comm.description,
-            address: comm.address || comm.location || "Nigeria",
-            naira_pool: comm.naira_pool || comm.pool_balance || 0,
-            cely_pool: comm.cely_pool || 0,
-            rank: comm.rank ?? null,
-            memberCount: memCount,
-            avatarColor: comm.banner_color || "#1A8FBF",
-            mod_id: comm.mod_id,
-          });
-        } else {
-          setCommunity({
-            id, name: "Community", address: "Nigeria",
-            naira_pool: 0, cely_pool: 0, rank: null,
-            memberCount: memCount, avatarColor: "#8B5CF6",
-          });
-        }
+        setCommunity({
+          id, name: "Community", address: "Nigeria",
+          naira_pool: 0, cely_pool: 0, rank: null,
+          memberCount: memCount, avatarColor: "#8B5CF6",
+        });
       }
     } catch {
       setCommunity({ id, name: "Community", address: "Nigeria", naira_pool: 0, cely_pool: 0, rank: 1, memberCount: 0, avatarColor: "#D4A820" });
@@ -434,7 +408,7 @@ export default function CommunityDetailsPage() {
         )}
 
         {/* Leave button */}
-        {isMember && id !== "main" && (
+        {isMember && (
           <button
             onClick={leaveCommunity}
             disabled={leavingComm}

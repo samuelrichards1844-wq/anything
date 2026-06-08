@@ -15,6 +15,7 @@ type Profile = {
   cely_balance: number;
   engagement_score: number;
   is_verified: boolean;
+  community_id?: string;
 };
 
 type Message = {
@@ -390,7 +391,7 @@ export default function CommunityPage() {
           background: "var(--page-bg, #060E1A)",
         }}>
           <button
-            onClick={() => router.push("/dashboard/community/main")}
+            onClick={() => router.push(profile?.community_id ? `/dashboard/community/${profile.community_id}` : "/dashboard/search?tab=communities")}
             style={{ background: "none", border: "none", cursor: "pointer", padding: 0, display: "flex", alignItems: "center", gap: 4, maxWidth: "calc(100% - 40px)" }}
           >
             <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "var(--text-primary, white)", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
