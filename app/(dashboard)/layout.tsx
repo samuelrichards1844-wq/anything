@@ -167,7 +167,8 @@ function DraggableFAB() {
   }, [isActive]);
 
   const actions = [
-    { label: "How It Works",   href: "/dashboard/guide",                 icon: <BookOpen size={14} strokeWidth={2} /> },
+    { label: "Tasks",          href: "/dashboard/tasks",                icon: <CheckCircle size={14} strokeWidth={2} /> },
+    { label: "How It Works",   href: "/dashboard/guide",                icon: <BookOpen size={14} strokeWidth={2} /> },
     { label: "Txn History",    href: "/dashboard/wallet?tab=history",   icon: <ClipboardList size={14} strokeWidth={2} /> },
     { label: "Settings",       href: "/dashboard/settings",             icon: <Settings size={14} strokeWidth={2} /> },
     { label: "Contribute",     href: "/dashboard/contribute",           icon: <Gift size={14} strokeWidth={2} /> },
@@ -693,7 +694,13 @@ async function markOneRead(id: string) {
             {/* Notification bell */}
 <div ref={notifRef} style={{ position: "relative" }}>
   <button
-    onClick={() => setNotifOpen(s => !s)}
+    onClick={() => {
+          if (typeof window !== "undefined" && window.innerWidth <= 768) {
+            router.push("/dashboard/notifications");
+          } else {
+            setNotifOpen(s => !s);
+          }
+        }}
     style={{
       position: "relative",
       background: "var(--bg-input)",

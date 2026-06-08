@@ -224,22 +224,22 @@ export default function ContributePage() {
   };
   const INPUT: React.CSSProperties = {
     width:"100%", padding:"13px 16px",
-    background:"rgba(255,255,255,0.05)", border:"1px solid rgba(255,255,255,0.1)",
-    borderRadius:12, fontSize:15, color:"white", outline:"none",
+    background:"var(--bg-input)", border:"1px solid var(--border-strong)",
+    borderRadius:12, fontSize:15, color:"var(--text-primary)", outline:"none",
     fontFamily:"DM Sans, sans-serif", transition:"border-color 0.2s",
   };
   const LABEL: React.CSSProperties = {
-    fontSize:12, fontWeight:700, color:"rgba(255,255,255,0.45)",
+    fontSize:12, fontWeight:700, color:"var(--text-muted)",
     display:"block", marginBottom:8, textTransform:"uppercase", letterSpacing:"0.08em",
   };
 
   return (
-    <div style={{ color:"white" }}>
+    <div style={{ color:"var(--text-primary)" }}>
       <div style={{ marginBottom:28 }}>
-        <h1 style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:"clamp(22px,4vw,32px)", color:"white", marginBottom:6 }}>
+        <h1 style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:"clamp(22px,4vw,32px)", color:"var(--text-primary)", marginBottom:6 }}>
           <span style={goldText}>Contribute</span> for a Birthday
         </h1>
-        <p style={{ color:"rgba(255,255,255,0.4)", fontSize:14 }}>
+        <p style={{ color:"var(--text-muted)", fontSize:14 }}>
           Send a birthday contribution to a community member. Both wallet address and username are required for verification.
         </p>
       </div>
@@ -247,8 +247,8 @@ export default function ContributePage() {
       {success ? (
         <div style={{ maxWidth:520, background:"rgba(34,197,94,0.06)", border:"1px solid rgba(34,197,94,0.2)", borderRadius:20, padding:"48px 32px", textAlign:"center" }}>
           <CheckCircle size={56} color="#22C55E" strokeWidth={1.5} style={{ marginBottom:16 }} />
-          <h2 style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:24, color:"white", marginBottom:8 }}>Contribution sent! 🎉</h2>
-          <p style={{ color:"rgba(255,255,255,0.5)", fontSize:15, lineHeight:1.7, marginBottom:8 }}>
+          <h2 style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:24, color:"var(--text-primary)", marginBottom:8 }}>Contribution sent! 🎉</h2>
+          <p style={{ color:"var(--text-muted)", fontSize:15, lineHeight:1.7, marginBottom:8 }}>
             You contributed {currency === "ngn" ? `₦${Number(amount).toLocaleString("en-NG")}` : `${amount} ${currency.toUpperCase()}`} for {recipient?.full_name}'s birthday.
           </p>
           <p style={{ color:"#F0C93A", fontSize:13, fontWeight:700, marginBottom:28 }}>+100 $CELY earned</p>
@@ -256,7 +256,7 @@ export default function ContributePage() {
             <Link href="/dashboard/birthdays" style={{ padding:"11px 24px", borderRadius:12, background:"linear-gradient(135deg,#D4A820,#F0C93A)", color:"#050D18", fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:14, textDecoration:"none" }}>
               View birthdays
             </Link>
-            <button onClick={() => { setSuccess(false); setAmount(""); setMessage(""); }} style={{ padding:"11px 24px", borderRadius:12, background:"rgba(255,255,255,0.06)", outline:"1px solid rgba(255,255,255,0.1)", color:"rgba(255,255,255,0.7)", fontSize:14, fontWeight:600, border:"none", cursor:"pointer" }}>
+            <button onClick={() => { setSuccess(false); setAmount(""); setMessage(""); }} style={{ padding:"11px 24px", borderRadius:12, background:"var(--bg-card)", outline:"1px solid var(--border-strong)", color:"var(--text-secondary)", fontSize:14, fontWeight:600, border:"none", cursor:"pointer" }}>
               Contribute again
             </button>
           </div>
@@ -265,7 +265,7 @@ export default function ContributePage() {
         <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(300px, 1fr))", gap:20 }}>
 
           {/* Left — Form */}
-          <div style={{ background:"rgba(255,255,255,0.03)", border:"1px solid rgba(255,255,255,0.07)", borderRadius:16, padding:"28px" }}>
+          <div style={{ background:"var(--bg-card)", border:"1px solid var(--border-default)", borderRadius:16, padding:"28px" }}>
 
             {error && (
               <div style={{ marginBottom:16, padding:"12px 16px", background:"rgba(239,68,68,0.1)", border:"1px solid rgba(239,68,68,0.25)", borderRadius:10, fontSize:13, color:"#FCA5A5", display:"flex", gap:8, alignItems:"flex-start" }}>
@@ -279,7 +279,7 @@ export default function ContributePage() {
               <label style={LABEL}>Username <span style={{ color:"#EF4444" }}>*</span></label>
               <div style={{ display:"flex", gap:8 }}>
                 <div style={{ position:"relative", flex:1 }}>
-                  <span style={{ position:"absolute", left:14, top:"50%", transform:"translateY(-50%)", color:"rgba(255,255,255,0.3)", fontSize:15, pointerEvents:"none" }}>@</span>
+                  <span style={{ position:"absolute", left:14, top:"50%", transform:"translateY(-50%)", color:"var(--text-disabled)", fontSize:15, pointerEvents:"none" }}>@</span>
                   <input
                     style={{ ...INPUT, paddingLeft:28 }}
                     type="text"
@@ -310,7 +310,7 @@ export default function ContributePage() {
                 value={walletAddr}
                 onChange={e => setWalletAddr(e.target.value)}
               />
-              <div style={{ fontSize:11, color:"rgba(255,255,255,0.3)", marginTop:5 }}>
+              <div style={{ fontSize:11, color:"var(--text-disabled)", marginTop:5 }}>
                 This must match the wallet address registered on the recipient's profile.
               </div>
             </div>
@@ -325,8 +325,8 @@ export default function ContributePage() {
                     onClick={() => setCurrency(c.id)}
                     style={{
                       flex:1, padding:"10px 8px", borderRadius:10, border:"none", cursor:"pointer",
-                      background: currency === c.id ? `${c.color}18` : "rgba(255,255,255,0.03)",
-                      outline: `2px solid ${currency === c.id ? c.color : "rgba(255,255,255,0.07)"}`,
+                      background: currency === c.id ? `${c.color}18` : "var(--bg-card)",
+                      outline: `2px solid ${currency === c.id ? c.color : "var(--border-default)"}`,
                       transition:"all 0.2s",
                     }}
                   >
@@ -346,7 +346,7 @@ export default function ContributePage() {
             <div style={{ marginBottom:18 }}>
               <label style={LABEL}>Amount</label>
               <div style={{ position:"relative" }}>
-                <span style={{ position:"absolute", left:14, top:"50%", transform:"translateY(-50%)", color:"rgba(255,255,255,0.4)", fontSize:15, pointerEvents:"none" }}>
+                <span style={{ position:"absolute", left:14, top:"50%", transform:"translateY(-50%)", color:"var(--text-muted)", fontSize:15, pointerEvents:"none" }}>
                   {CURRENCIES.find(c => c.id === currency)?.symbol}
                 </span>
                 <input
@@ -364,9 +364,9 @@ export default function ContributePage() {
                 {[tierMin, Math.round((tierMin+tierMax)/2), tierMax].map(n => (
                   <button key={n} onClick={() => setAmount(n.toString())} style={{
                     padding:"4px 10px", borderRadius:8, border:"none", cursor:"pointer", fontSize:11, fontWeight:700,
-                    background: amount === n.toString() ? "rgba(212,168,32,0.12)" : "rgba(255,255,255,0.04)",
-                    color: amount === n.toString() ? "#F0C93A" : "rgba(255,255,255,0.4)",
-                    outline: amount === n.toString() ? "1px solid rgba(212,168,32,0.25)" : "1px solid rgba(255,255,255,0.07)",
+                    background: amount === n.toString() ? "rgba(212,168,32,0.12)" : "var(--bg-card)",
+                    color: amount === n.toString() ? "#F0C93A" : "var(--text-muted)",
+                    outline: amount === n.toString() ? "1px solid rgba(212,168,32,0.25)" : "1px solid var(--border-default)",
                   }}>
                     {currency === "ngn" ? "₦" : ""}{n.toLocaleString("en-NG")}
                   </button>
@@ -374,7 +374,7 @@ export default function ContributePage() {
               </div>
 
               {me && (
-                <div style={{ fontSize:11, color:"rgba(255,255,255,0.3)", marginTop:6 }}>
+                <div style={{ fontSize:11, color:"var(--text-disabled)", marginTop:6 }}>
                   Your {me.tier} tier range: ₦{tierMin.toLocaleString("en-NG")} – ₦{tierMax.toLocaleString("en-NG")} per birthday
                 </div>
               )}
@@ -390,18 +390,18 @@ export default function ContributePage() {
                 onChange={e => setMessage(e.target.value)}
                 maxLength={200}
               />
-              <div style={{ fontSize:11, color:"rgba(255,255,255,0.25)", textAlign:"right", marginTop:3 }}>{message.length}/200</div>
+              <div style={{ fontSize:11, color:"var(--text-disabled)", textAlign:"right", marginTop:3 }}>{message.length}/200</div>
             </div>
 
             {/* Manual toggle */}
-            <div style={{ marginBottom:20, padding:"12px 14px", background:"rgba(255,255,255,0.03)", border:"1px solid rgba(255,255,255,0.07)", borderRadius:12, display:"flex", alignItems:"center", justifyContent:"space-between" }}>
+            <div style={{ marginBottom:20, padding:"12px 14px", background:"var(--bg-card)", border:"1px solid var(--border-default)", borderRadius:12, display:"flex", alignItems:"center", justifyContent:"space-between" }}>
               <div>
-                <div style={{ fontSize:13, fontWeight:600, color:"white" }}>Manual payment</div>
-                <div style={{ fontSize:11, color:"rgba(255,255,255,0.35)" }}>Pay outside the platform and record here</div>
+                <div style={{ fontSize:13, fontWeight:600, color:"var(--text-primary)" }}>Manual payment</div>
+                <div style={{ fontSize:11, color:"var(--text-label)" }}>Pay outside the platform and record here</div>
               </div>
               <div
                 onClick={() => setIsManual(m => !m)}
-                style={{ width:40, height:22, borderRadius:99, cursor:"pointer", background: isManual ? "linear-gradient(90deg,#D4A82088,#D4A820)" : "rgba(255,255,255,0.1)", position:"relative", transition:"all 0.3s" }}
+                style={{ width:40, height:22, borderRadius:99, cursor:"pointer", background: isManual ? "linear-gradient(90deg,#D4A82088,#D4A820)" : "var(--bg-input)", position:"relative", transition:"all 0.3s" }}
               >
                 <div style={{ position:"absolute", top:3, width:16, height:16, borderRadius:"50%", background:"white", left: isManual ? 21 : 3, transition:"left 0.3s" }} />
               </div>
@@ -413,8 +413,8 @@ export default function ContributePage() {
               style={{
                 width:"100%", padding:"14px", borderRadius:12, border:"none",
                 background: recipient && walletAddr && amount && Number(amount) > 0
-                  ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.06)",
-                color: recipient && walletAddr && amount && Number(amount) > 0 ? "#050D18" : "rgba(255,255,255,0.3)",
+                  ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card)",
+                color: recipient && walletAddr && amount && Number(amount) > 0 ? "#050D18" : "var(--text-disabled)",
                 fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:15,
                 cursor: submitting ? "not-allowed" : "pointer",
                 display:"flex", alignItems:"center", justifyContent:"center", gap:8,
@@ -429,9 +429,9 @@ export default function ContributePage() {
           {/* Right — Recipient preview */}
           <div>
             {!recipient ? (
-              <div style={{ background:"rgba(255,255,255,0.02)", border:"1px dashed rgba(255,255,255,0.1)", borderRadius:16, padding:"40px 24px", textAlign:"center" }}>
-                <User size={40} color="rgba(255,255,255,0.1)" strokeWidth={1} style={{ marginBottom:12 }} />
-                <div style={{ fontSize:14, color:"rgba(255,255,255,0.3)", lineHeight:1.7 }}>
+              <div style={{ background:"var(--bg-card)", border:"1px dashed var(--border-strong)", borderRadius:16, padding:"40px 24px", textAlign:"center" }}>
+                <User size={40} color="var(--icon-faint)" strokeWidth={1} style={{ marginBottom:12 }} />
+                <div style={{ fontSize:14, color:"var(--text-disabled)", lineHeight:1.7 }}>
                   Enter a username above and click search to find a community member to contribute for.
                 </div>
               </div>
@@ -440,8 +440,8 @@ export default function ContributePage() {
 
                 {/* Recipient card */}
                 <div style={{
-                  background: isBDay ? "rgba(212,168,32,0.08)" : "rgba(255,255,255,0.03)",
-                  border: `1px solid ${isBDay ? "rgba(212,168,32,0.3)" : inWindow ? "rgba(249,115,22,0.2)" : "rgba(255,255,255,0.07)"}`,
+                  background: isBDay ? "rgba(212,168,32,0.08)" : "var(--bg-card)",
+                  border: `1px solid ${isBDay ? "rgba(212,168,32,0.3)" : inWindow ? "rgba(249,115,22,0.2)" : "var(--border-default)"}`,
                   borderRadius:16, padding:"22px",
                 }}>
                   {isBDay && (
@@ -458,15 +458,15 @@ export default function ContributePage() {
                   )}
 
                   <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:16 }}>
-                    <div style={{ width:52, height:52, borderRadius:"50%", background:`linear-gradient(135deg,${({ newcomer:"#888",contributor:"#1A8FBF",reliable:"#22C55E",champion:"#D4A820",odogwu:"#8B5CF6" } as any)[recipient.role] || "#888"},rgba(0,0,0,0.3))`, display:"flex", alignItems:"center", justifyContent:"center", fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:20, color:"white", flexShrink:0 }}>
+                    <div style={{ width:52, height:52, borderRadius:"50%", background:`linear-gradient(135deg,${({ newcomer:"#888",contributor:"#1A8FBF",reliable:"#22C55E",champion:"#D4A820",odogwu:"#8B5CF6" } as any)[recipient.role] || "#888"},rgba(0,0,0,0.3))`, display:"flex", alignItems:"center", justifyContent:"center", fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:20, color:"var(--text-primary)", flexShrink:0 }}>
                       {recipient.full_name?.[0]?.toUpperCase()}
                     </div>
                     <div>
-                      <div style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:18, color:"white", marginBottom:2 }}>
+                      <div style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:18, color:"var(--text-primary)", marginBottom:2 }}>
                         {recipient.full_name}
                         {recipient.is_verified && <span style={{ marginLeft:6, fontSize:12, color:"#F0C93A" }}>✓</span>}
                       </div>
-                      <div style={{ fontSize:13, color:"rgba(255,255,255,0.45)" }}>@{recipient.username || "no handle"}</div>
+                      <div style={{ fontSize:13, color:"var(--text-muted)" }}>@{recipient.username || "no handle"}</div>
                     </div>
                   </div>
 
@@ -476,14 +476,14 @@ export default function ContributePage() {
                     { label:"Birthday", val: days === 0 ? "Today 🎉" : days !== null ? `${days} days away` : "Not set" },
                     { label:"Community", val: recipient.community_id ? "Same community ✓" : "Different community ✗" },
                   ].map(r => (
-                    <div key={r.label} style={{ display:"flex", justifyContent:"space-between", padding:"8px 0", borderBottom:"1px solid rgba(255,255,255,0.05)", fontSize:13 }}>
-                      <span style={{ color:"rgba(255,255,255,0.4)" }}>{r.label}</span>
-                      <span style={{ color:"white", fontWeight:600, textTransform: r.capitalize ? "capitalize" : "none" }}>{r.val}</span>
+                    <div key={r.label} style={{ display:"flex", justifyContent:"space-between", padding:"8px 0", borderBottom:"1px solid var(--border-subtle)", fontSize:13 }}>
+                      <span style={{ color:"var(--text-muted)" }}>{r.label}</span>
+                      <span style={{ color:"var(--text-primary)", fontWeight:600, textTransform: r.capitalize ? "capitalize" : "none" }}>{r.val}</span>
                     </div>
                   ))}
 
                   {!inWindow && !isBDay && (
-                    <div style={{ marginTop:12, padding:"10px 12px", background:"rgba(255,255,255,0.04)", borderRadius:10, fontSize:12, color:"rgba(255,255,255,0.4)", lineHeight:1.6 }}>
+                    <div style={{ marginTop:12, padding:"10px 12px", background:"var(--bg-card)", borderRadius:10, fontSize:12, color:"var(--text-muted)", lineHeight:1.6 }}>
                       The contribution window opens 3 days before this person's birthday. You can still send a voluntary gift at any time.
                     </div>
                   )}
@@ -500,8 +500,8 @@ export default function ContributePage() {
                       { label:"$CELY",     val:"+100 $CELY reward" },
                     ].map(r => (
                       <div key={r.label} style={{ display:"flex", justifyContent:"space-between", fontSize:13, marginBottom:6 }}>
-                        <span style={{ color:"rgba(255,255,255,0.45)" }}>{r.label}</span>
-                        <span style={{ color:"white", fontWeight:600 }}>{r.val}</span>
+                        <span style={{ color:"var(--text-muted)" }}>{r.label}</span>
+                        <span style={{ color:"var(--text-primary)", fontWeight:600 }}>{r.val}</span>
                       </div>
                     ))}
                   </div>

@@ -162,7 +162,7 @@ function Avatar({ name, role, size = 36 }: { name: string; role: string; size?: 
       background: `linear-gradient(135deg, ${ac}, ${ac}bb)`,
       display: "flex", alignItems: "center", justifyContent: "center",
       fontFamily: "Syne, sans-serif", fontWeight: 800,
-      fontSize: size * 0.38, color: "white",
+      fontSize: size * 0.38, color: "var(--text-primary)",
       border: `2px solid ${ac}55`,
     }}>
       {name?.[0]?.toUpperCase() || "?"}
@@ -381,13 +381,13 @@ export default function CommunityPage() {
   return (
     <div style={{ color: "var(--text-primary, white)", height: "calc(100vh - 88px)", display: "flex", overflow: "hidden", margin: "-28px -24px", background: "var(--page-bg, #050D18)", borderRadius: 0, position: "relative" }}>
       <style>{`
-        .msg-hover:hover { background: rgba(255,255,255,0.02) !important; }
-        .channel-item:hover { background: rgba(255,255,255,0.05) !important; color: rgba(255,255,255,0.8) !important; }
-        .member-item:hover { background: rgba(255,255,255,0.05) !important; }
+        .msg-hover:hover { background: var(--bg-card) !important; }
+        .channel-item:hover { background: var(--bg-card-hover) !important; color: var(--text-primary) !important; }
+        .member-item:hover { background: var(--bg-card-hover) !important; }
         textarea:focus { outline: none; }
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
+        ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 2px; }
         .msg-content { white-space: pre-wrap; word-break: break-word; }
         @keyframes typing-bounce {
           0%, 80%, 100% { transform: translateY(0); }
@@ -409,14 +409,14 @@ export default function CommunityPage() {
           ? (mobileShowChat
             ? { display: "none" }
             : { width: "100%", flexShrink: 0, background: "var(--page-bg, #060E1A)", display: "flex", flexDirection: "column", overflow: "hidden" })
-          : { width: channelOpen ? 240 : 0, flexShrink: 0, background: "var(--page-bg, #060E1A)", borderRight: channelOpen ? "1px solid rgba(255,255,255,0.06)" : "none", display: "flex", flexDirection: "column", overflow: "hidden", transition: "width 0.22s ease" }
+          : { width: channelOpen ? 240 : 0, flexShrink: 0, background: "var(--page-bg, #060E1A)", borderRight: channelOpen ? "1px solid var(--border-subtle)" : "none", display: "flex", flexDirection: "column", overflow: "hidden", transition: "width 0.22s ease" }
       }>
 
         {/* Server header */}
         <div style={{
           padding: "0 10px 0 16px", height: 48, minWidth: 240,
           display: "flex", alignItems: "center", justifyContent: "space-between",
-          borderBottom: "1px solid rgba(255,255,255,0.08)",
+          borderBottom: "1px solid var(--border-default)",
           background: "var(--page-bg, #060E1A)",
         }}>
           <button
@@ -426,26 +426,26 @@ export default function CommunityPage() {
             <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "var(--text-primary, white)", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
               {communityName}
             </span>
-            <span style={{ fontSize: 11, color: "rgba(255,255,255,0.3)", flexShrink: 0 }}>›</span>
+            <span style={{ fontSize: 11, color: "var(--text-disabled)", flexShrink: 0 }}>›</span>
           </button>
           <div style={{ display: "flex", alignItems: "center", gap: 2, flexShrink: 0 }}>
-            <button onClick={() => setShowMembers(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.45)", padding: 4, display: "flex", alignItems: "center" }}>
+            <button onClick={() => setShowMembers(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: 4, display: "flex", alignItems: "center" }}>
               <Users size={15} />
             </button>
           </div>
         </div>
 
         {/* Community search */}
-        <div style={{ padding: "8px 10px", borderBottom: "1px solid rgba(255,255,255,0.05)", flexShrink: 0, minWidth: 240, position: "relative" }}>
+        <div style={{ padding: "8px 10px", borderBottom: "1px solid var(--border-subtle)", flexShrink: 0, minWidth: 240, position: "relative" }}>
           <div style={{ position: "relative" }}>
-            <Search size={12} color="rgba(255,255,255,0.3)" style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+            <Search size={12} color="var(--icon-muted)" style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
             <input
               value={commSearch}
               onChange={e => setCommSearch(e.target.value)}
               onFocus={() => setSearchFocused(true)}
               onBlur={() => setTimeout(() => setSearchFocused(false), 150)}
               placeholder="Find channels…"
-              style={{ width: "100%", padding: "6px 10px 6px 28px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, color: "white", fontSize: 12, outline: "none", fontFamily: "DM Sans, sans-serif" }}
+              style={{ width: "100%", padding: "6px 10px 6px 28px", background: "var(--bg-input)", border: "1px solid var(--border-default)", borderRadius: 8, color: "var(--text-primary)", fontSize: 12, outline: "none", fontFamily: "DM Sans, sans-serif" }}
             />
           </div>
           {/* Channel search dropdown */}
@@ -454,7 +454,7 @@ export default function CommunityPage() {
             const allChannels = CHANNELS.flatMap(cat => cat.items.map(ch => ({ ...ch, category: cat.category })));
             const filtered = q ? allChannels.filter(ch => ch.label.includes(q) || ch.desc.toLowerCase().includes(q)) : allChannels;
             return filtered.length > 0 ? (
-              <div style={{ position: "absolute", top: "calc(100% + 2px)", left: 10, right: 10, background: "#0D1B2E", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, zIndex: 60, overflow: "hidden", boxShadow: "0 8px 24px rgba(0,0,0,0.5)", maxHeight: 220, overflowY: "auto" }}>
+              <div style={{ position: "absolute", top: "calc(100% + 2px)", left: 10, right: 10, background: "var(--bg-secondary)", border: "1px solid var(--border-strong)", borderRadius: 10, zIndex: 60, overflow: "hidden", boxShadow: "0 8px 24px rgba(0,0,0,0.5)", maxHeight: 220, overflowY: "auto" }}>
                 {filtered.map((ch, i) => (
                   <button
                     key={ch.id}
@@ -468,39 +468,39 @@ export default function CommunityPage() {
                       display: "flex", alignItems: "center", gap: 10, width: "100%",
                       padding: "9px 13px", cursor: "pointer", textAlign: "left",
                       background: "transparent", border: "none",
-                      borderBottom: i < filtered.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none",
-                      color: "white", fontFamily: "DM Sans, sans-serif",
+                      borderBottom: i < filtered.length - 1 ? "1px solid var(--border-subtle)" : "none",
+                      color: "var(--text-primary)", fontFamily: "DM Sans, sans-serif",
                     }}
-                    onMouseOver={e => (e.currentTarget.style.background = "rgba(255,255,255,0.06)")}
+                    onMouseOver={e => (e.currentTarget.style.background = "var(--bg-card-hover)")}
                     onMouseOut={e => (e.currentTarget.style.background = "transparent")}
                   >
                     <span style={{ flexShrink: 0, display: "flex", alignItems: "center" }}><ChanIcon id={ch.id} size={15} /></span>
                     <div>
                       <div style={{ fontSize: 13, fontWeight: 600 }}>#{ch.label}</div>
-                      <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 1 }}>{ch.desc}</div>
+                      <div style={{ fontSize: 11, color: "var(--text-label)", marginTop: 1 }}>{ch.desc}</div>
                     </div>
-                    {ch.readonly && <span style={{ marginLeft: "auto", fontSize: 10, color: "rgba(255,255,255,0.25)" }}>🔒</span>}
+                    {ch.readonly && <span style={{ marginLeft: "auto", fontSize: 10, color: "var(--text-disabled)" }}>🔒</span>}
                   </button>
                 ))}
                 {commResults.length > 0 && (
                   <>
-                    <div style={{ padding: "4px 13px", fontSize: 10, color: "rgba(255,255,255,0.25)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>External Communities</div>
+                    <div style={{ padding: "4px 13px", fontSize: 10, color: "var(--text-disabled)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>External Communities</div>
                     {commResults.map((c: any, i: number) => (
                       <div key={c.id}
                         onClick={() => { setCommSearch(""); setSearchFocused(false); router.push(`/dashboard/community/${c.id}`); }}
-                        style={{ padding: "9px 13px", cursor: "pointer", borderTop: "1px solid rgba(255,255,255,0.05)" }}
-                        onMouseOver={e => (e.currentTarget.style.background = "rgba(255,255,255,0.05)")}
+                        style={{ padding: "9px 13px", cursor: "pointer", borderTop: "1px solid var(--border-subtle)" }}
+                        onMouseOver={e => (e.currentTarget.style.background = "var(--bg-card-hover)")}
                         onMouseOut={e => (e.currentTarget.style.background = "transparent")}
                       >
                         <div style={{ fontSize: 13, fontWeight: 600 }}>{c.community_name || c.name}</div>
-                        {c.community_code && <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)" }}>Code: {c.community_code}</div>}
+                        {c.community_code && <div style={{ fontSize: 11, color: "var(--text-label)" }}>Code: {c.community_code}</div>}
                       </div>
                     ))}
                   </>
                 )}
               </div>
             ) : commSearch.trim() ? (
-              <div style={{ position: "absolute", top: "calc(100% + 2px)", left: 10, right: 10, background: "#0D1B2E", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, zIndex: 60, padding: "12px 13px", fontSize: 12, color: "rgba(255,255,255,0.3)" }}>
+              <div style={{ position: "absolute", top: "calc(100% + 2px)", left: 10, right: 10, background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 10, zIndex: 60, padding: "12px 13px", fontSize: 12, color: "var(--text-disabled)" }}>
                 No channels found for "{commSearch}"
               </div>
             ) : null;
@@ -511,7 +511,7 @@ export default function CommunityPage() {
         <div style={{ flex: 1, overflowY: "auto", padding: "8px 0", minWidth: 240 }}>
           {CHANNELS.map((cat) => (
             <div key={cat.category} style={{ marginBottom: 4 }}>
-              <div style={{ padding: "16px 16px 4px", fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.25)", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+              <div style={{ padding: "16px 16px 4px", fontSize: 11, fontWeight: 700, color: "var(--text-disabled)", letterSpacing: "0.08em", textTransform: "uppercase" }}>
                 {cat.category}
               </div>
               {cat.items.map((ch) => {
@@ -527,7 +527,7 @@ export default function CommunityPage() {
                       padding: "5px 8px 5px 12px", margin: "1px 8px", width: "calc(100% - 16px)",
                       borderRadius: 6,
                       background: active ? "rgba(212,168,32,0.1)" : "transparent",
-                      color: active ? "white" : "rgba(255,255,255,0.4)",
+                      color: active ? "var(--text-primary)" : "var(--text-muted)",
                       transition: "all 0.15s",
                     }}
                   >
@@ -536,7 +536,7 @@ export default function CommunityPage() {
                       #{ch.label}
                     </span>
                     {ch.readonly && (
-                      <span style={{ marginLeft: "auto", fontSize: 10, color: "rgba(255,255,255,0.2)", flexShrink: 0 }}>🔒</span>
+                      <span style={{ marginLeft: "auto", fontSize: 10, color: "var(--text-disabled)", flexShrink: 0 }}>🔒</span>
                     )}
                   </button>
                 );
@@ -548,16 +548,16 @@ export default function CommunityPage() {
         {/* Self user strip */}
         {profile && (
           <div style={{
-            padding: "8px 12px", background: "#040B16",
-            borderTop: "1px solid rgba(255,255,255,0.06)",
+            padding: "8px 12px", background: "var(--bg-primary)",
+            borderTop: "1px solid var(--border-subtle)",
             display: "flex", alignItems: "center", gap: 8,
           }}>
             <div style={{ position: "relative", flexShrink: 0 }}>
               <Avatar name={profile.full_name} role={profile.role} size={32} />
-              <div style={{ position: "absolute", bottom: -1, right: -1, width: 10, height: 10, borderRadius: "50%", background: "#22C55E", border: "2px solid #040B16" }} />
+              <div style={{ position: "absolute", bottom: -1, right: -1, width: 10, height: 10, borderRadius: "50%", background: "#22C55E", border: "2px solid var(--page-bg)" }} />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "white", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {profile.full_name?.split(" ")[0]}
               </div>
               <div style={{ fontSize: 11, color: ROLE_COLORS[profile.role], fontWeight: 600, textTransform: "capitalize" }}>
@@ -574,29 +574,29 @@ export default function CommunityPage() {
       </div>
 
       {/* ── MAIN CHAT AREA ── */}
-      <div style={{ flex: 1, display: isMobile && !mobileShowChat ? "none" : "flex", flexDirection: "column", minWidth: 0, background: "#080F1C" }}>
+      <div style={{ flex: 1, display: isMobile && !mobileShowChat ? "none" : "flex", flexDirection: "column", minWidth: 0, background: "var(--bg-primary)" }}>
 
         {/* Channel header */}
         <div style={{
           height: 48, flexShrink: 0,
           padding: "0 16px",
           display: "flex", alignItems: "center", justifyContent: "space-between",
-          borderBottom: "1px solid rgba(255,255,255,0.06)",
-          background: "#080F1C",
+          borderBottom: "1px solid var(--border-subtle)",
+          background: "var(--bg-primary)",
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             {isMobile && (
               <button
                 onClick={() => setMobileShowChat(false)}
-                style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.7)", padding: "4px 8px 4px 0", display: "flex", alignItems: "center", fontSize: 20 }}
+                style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-secondary)", padding: "4px 8px 4px 0", display: "flex", alignItems: "center", fontSize: 20 }}
               >
                 ←
               </button>
             )}
-            <span style={{ display: "flex", alignItems: "center", color: "rgba(255,255,255,0.7)" }}>{activeChannelObj && <ChanIcon id={activeChannelObj.id} size={18} />}</span>
-            <span style={{ fontWeight: 700, fontSize: 15, color: "white" }}>#{activeChannelObj?.label}</span>
-            <div style={{ width: 1, height: 18, background: "rgba(255,255,255,0.1)", margin: "0 4px" }} />
-            <span style={{ fontSize: 12, color: "rgba(255,255,255,0.35)" }}>{activeChannelObj?.desc}</span>
+            <span style={{ display: "flex", alignItems: "center", color: "var(--text-secondary)" }}>{activeChannelObj && <ChanIcon id={activeChannelObj.id} size={18} />}</span>
+            <span style={{ fontWeight: 700, fontSize: 15, color: "var(--text-primary)" }}>#{activeChannelObj?.label}</span>
+            <div style={{ width: 1, height: 18, background: "var(--border-strong)", margin: "0 4px" }} />
+            <span style={{ fontSize: 12, color: "var(--text-label)" }}>{activeChannelObj?.desc}</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             {isReadonly && (
@@ -607,10 +607,10 @@ export default function CommunityPage() {
             <button
               onClick={() => setShowMembers(!showMembers)}
               style={{
-                background: showMembers ? "rgba(212,168,32,0.1)" : "rgba(255,255,255,0.04)",
-                border: `1px solid ${showMembers ? "rgba(212,168,32,0.2)" : "rgba(255,255,255,0.06)"}`,
+                background: showMembers ? "rgba(212,168,32,0.1)" : "var(--bg-card)",
+                border: `1px solid ${showMembers ? "rgba(212,168,32,0.2)" : "var(--border-subtle)"}`,
                 borderRadius: 6, padding: "4px 10px", cursor: "pointer",
-                color: showMembers ? "#F0C93A" : "rgba(255,255,255,0.4)", fontSize: 12, fontWeight: 600,
+                color: showMembers ? "#F0C93A" : "var(--text-muted)", fontSize: 12, fontWeight: 600,
               }}
             >
               <Users size={14} strokeWidth={2} style={{ marginRight: 5 }} />{members.length + (selfInList ? 0 : 1)}
@@ -622,12 +622,12 @@ export default function CommunityPage() {
         <div style={{ flex: 1, overflowY: "auto", padding: "16px 0" }}>
 
           {/* Channel intro */}
-          <div style={{ padding: "0 16px 24px", borderBottom: "1px solid rgba(255,255,255,0.05)", marginBottom: 16 }}>
-            <div style={{ marginBottom: 12, color: "rgba(255,255,255,0.25)" }}>{activeChannelObj && <ChanIcon id={activeChannelObj.id} size={48} />}</div>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "white", marginBottom: 6 }}>
+          <div style={{ padding: "0 16px 24px", borderBottom: "1px solid var(--border-subtle)", marginBottom: 16 }}>
+            <div style={{ marginBottom: 12, color: "var(--text-disabled)" }}>{activeChannelObj && <ChanIcon id={activeChannelObj.id} size={48} />}</div>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", marginBottom: 6 }}>
               Welcome to #{activeChannelObj?.label}
             </div>
-            <div style={{ fontSize: 14, color: "rgba(255,255,255,0.4)" }}>{activeChannelObj?.desc}</div>
+            <div style={{ fontSize: 14, color: "var(--text-muted)" }}>{activeChannelObj?.desc}</div>
             {isReadonly && (
               <div style={{ marginTop: 10, fontSize: 12, color: "#F97316", display: "flex", alignItems: "center", gap: 6 }}>
                 🔒 Only Celeray Team can post in this channel
@@ -684,8 +684,8 @@ export default function CommunityPage() {
                       padding: "10px 14px",
                       background: isMe
                         ? "linear-gradient(135deg,#D4A820,#F0C93A)"
-                        : "rgba(255,255,255,0.08)",
-                      color: isMe ? "#050D18" : "white",
+                        : "var(--bg-card)",
+                      color: isMe ? "#050D18" : "var(--text-primary)",
                       borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
                       fontSize: 14, lineHeight: 1.55,
                       wordBreak: "break-word", whiteSpace: "pre-wrap",
@@ -696,7 +696,7 @@ export default function CommunityPage() {
                   {/* Timestamp + $CELY */}
                   {isLast && (
                     <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 3, paddingLeft: 4, paddingRight: 4 }}>
-                      <span style={{ fontSize: 10, color: "rgba(255,255,255,0.25)" }}>{timeAgo(msg.created_at)}</span>
+                      <span style={{ fontSize: 10, color: "var(--text-disabled)" }}>{timeAgo(msg.created_at)}</span>
                       {msg.cely_earned > 0 && (
                         <span style={{ fontSize: 10, color: "#F0C93A" }}>🪙 +{msg.cely_earned}</span>
                       )}
@@ -712,12 +712,12 @@ export default function CommunityPage() {
             <div style={{ display: "flex", alignItems: "flex-end", gap: 8, marginTop: 4, padding: "0 16px" }}>
               <div style={{ width: 32, flexShrink: 0 }} />
               <div>
-                <div style={{ padding: "10px 14px", background: "rgba(255,255,255,0.07)", borderRadius: "18px 18px 18px 4px", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <div style={{ padding: "10px 14px", background: "var(--bg-card)", borderRadius: "18px 18px 18px 4px", display: "inline-flex", alignItems: "center", gap: 4 }}>
                   {[0, 1, 2].map(i => (
-                    <div key={i} style={{ width: 7, height: 7, borderRadius: "50%", background: "rgba(255,255,255,0.5)", animation: "typing-bounce 1.2s ease infinite", animationDelay: `${i * 0.2}s` }} />
+                    <div key={i} style={{ width: 7, height: 7, borderRadius: "50%", background: "var(--icon-muted)", animation: "typing-bounce 1.2s ease infinite", animationDelay: `${i * 0.2}s` }} />
                   ))}
                 </div>
-                <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", marginTop: 2, paddingLeft: 4 }}>
+                <div style={{ fontSize: 10, color: "var(--text-disabled)", marginTop: 2, paddingLeft: 4 }}>
                   {typingUsers.join(", ")} {typingUsers.length === 1 ? "is" : "are"} typing…
                 </div>
               </div>
@@ -730,7 +730,7 @@ export default function CommunityPage() {
         {/* Input area */}
         {isReadonly ? (
           <div style={{ padding: "12px 16px", flexShrink: 0 }}>
-            <div style={{ padding: "14px 16px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 12, fontSize: 13, color: "rgba(255,255,255,0.3)", display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ padding: "14px 16px", background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 12, fontSize: 13, color: "var(--text-disabled)", display: "flex", alignItems: "center", gap: 8 }}>
               🔒 This channel is read-only
             </div>
           </div>
@@ -761,20 +761,20 @@ export default function CommunityPage() {
       {showMembers && (
         <>
           <div style={{ position: "absolute", inset: 0, zIndex: 30 }} onClick={() => setShowMembers(false)} />
-          <div style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: 240, zIndex: 31, background: "var(--page-bg, #060E1A)", borderLeft: "1px solid rgba(255,255,255,0.08)", display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "-6px 0 32px rgba(0,0,0,0.5)" }}>
+          <div style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: 240, zIndex: 31, background: "var(--page-bg, #060E1A)", borderLeft: "1px solid var(--border-default)", display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "-6px 0 32px rgba(0,0,0,0.5)" }}>
             {/* Panel header */}
-            <div style={{ padding: "0 12px", height: 48, display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid rgba(255,255,255,0.06)", flexShrink: 0 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Members — {members.length || 5}</span>
-              <button onClick={() => setShowMembers(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.4)", display: "flex", alignItems: "center" }}>
+            <div style={{ padding: "0 12px", height: 48, display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--border-subtle)", flexShrink: 0 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Members — {members.length || 5}</span>
+              <button onClick={() => setShowMembers(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", display: "flex", alignItems: "center" }}>
                 <X size={14} />
               </button>
             </div>
             {/* Search */}
-            <div style={{ padding: "8px 10px", borderBottom: "1px solid rgba(255,255,255,0.06)", flexShrink: 0 }}>
+            <div style={{ padding: "8px 10px", borderBottom: "1px solid var(--border-subtle)", flexShrink: 0 }}>
               <div style={{ position: "relative" }}>
-                <Search size={12} color="rgba(255,255,255,0.3)" style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+                <Search size={12} color="var(--icon-muted)" style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
                 <input value={memberSearch} onChange={e => setMemberSearch(e.target.value)} placeholder="Search members…"
-                  style={{ width: "100%", padding: "7px 10px 7px 28px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, color: "white", fontSize: 12, outline: "none", fontFamily: "DM Sans, sans-serif" }} />
+                  style={{ width: "100%", padding: "7px 10px 7px 28px", background: "var(--bg-input)", border: "1px solid var(--border-default)", borderRadius: 8, color: "var(--text-primary)", fontSize: 12, outline: "none", fontFamily: "DM Sans, sans-serif" }} />
               </div>
             </div>
             {/* Member list */}
@@ -793,7 +793,7 @@ export default function CommunityPage() {
                 if (q) {
                   const filtered = allMems.filter(m => m.full_name.toLowerCase().includes(q) || (m.username || "").toLowerCase().includes(q));
                   return filtered.length === 0
-                    ? <div style={{ padding: "20px 14px", fontSize: 12, color: "rgba(255,255,255,0.3)", textAlign: "center" }}>No members found</div>
+                    ? <div style={{ padding: "20px 14px", fontSize: 12, color: "var(--text-disabled)", textAlign: "center" }}>No members found</div>
                     : <div style={{ padding: "0 10px" }}>{filtered.map(m => <MemberItem key={m.id} member={m} isYou={m.id === profile?.id} onProfileClick={() => { setShowMembers(false); setSelectedMember(m); }} />)}</div>;
                 }
                 if (memberGroups.length === 0) {
@@ -801,7 +801,7 @@ export default function CommunityPage() {
                 }
                 return memberGroups.map(group => (
                   <div key={group.label} style={{ marginBottom: 16, padding: "0 10px" }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.25)", letterSpacing: "0.08em", textTransform: "uppercase", padding: "0 6px 8px" }}>{group.label}</div>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-disabled)", letterSpacing: "0.08em", textTransform: "uppercase", padding: "0 6px 8px" }}>{group.label}</div>
                     {group.members.map(m => <MemberItem key={m.id} member={m} isYou={m.id === profile?.id} onProfileClick={() => { setShowMembers(false); setSelectedMember(m); }} />)}
                   </div>
                 ));
@@ -822,25 +822,25 @@ export default function CommunityPage() {
           >
             <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }} />
             <div
-              style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 440, background: "#0A1628", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "20px 20px 0 0", boxShadow: "0 -24px 80px rgba(0,0,0,0.6)", maxHeight: "92vh", overflowY: "auto" }}
+              style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 440, background: "var(--bg-secondary)", border: "1px solid var(--border-strong)", borderRadius: "20px 20px 0 0", boxShadow: "0 -24px 80px rgba(0,0,0,0.6)", maxHeight: "92vh", overflowY: "auto" }}
               onClick={e => e.stopPropagation()}
             >
               {/* Banner */}
               <div style={{ height: 80, background: `linear-gradient(135deg,${roleColor}44,${tierColor}22)`, position: "relative", borderRadius: "20px 20px 0 0" }}>
-                <button onClick={() => setSelectedMember(null)} style={{ position: "absolute", top: 12, right: 12, width: 28, height: 28, borderRadius: "50%", background: "rgba(0,0,0,0.45)", border: "none", cursor: "pointer", color: "white", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <button onClick={() => setSelectedMember(null)} style={{ position: "absolute", top: 12, right: 12, width: 28, height: 28, borderRadius: "50%", background: "rgba(0,0,0,0.45)", border: "none", cursor: "pointer", color: "var(--text-primary)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <X size={14} />
                 </button>
               </div>
 
               {/* Avatar + action buttons */}
               <div style={{ padding: "0 20px", marginTop: -38, display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginBottom: 14 }}>
-                <div style={{ width: 76, height: 76, borderRadius: "50%", background: `linear-gradient(135deg,${avatarColor(selectedMember.full_name)},${avatarColor(selectedMember.full_name)}bb)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 30, color: "white", border: "4px solid var(--bg-secondary)", boxShadow: `0 0 24px ${roleColor}44` }}>
+                <div style={{ width: 76, height: 76, borderRadius: "50%", background: `linear-gradient(135deg,${avatarColor(selectedMember.full_name)},${avatarColor(selectedMember.full_name)}bb)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 30, color: "var(--text-primary)", border: "4px solid var(--bg-secondary)", boxShadow: `0 0 24px ${roleColor}44` }}>
                   {selectedMember.full_name?.[0]?.toUpperCase()}
                 </div>
                 <div style={{ display: "flex", gap: 8, paddingBottom: 4 }}>
                   <button
                     onClick={() => { setSelectedMember(null); router.push(`/dashboard/chat?user=${selectedMember.id}`); }}
-                    style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", borderRadius: 10, border: "none", cursor: "pointer", background: "rgba(255,255,255,0.08)", outline: "1px solid rgba(255,255,255,0.12)", color: "white", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13 }}
+                    style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", borderRadius: 10, border: "none", cursor: "pointer", background: "var(--bg-card)", outline: "1px solid var(--border-default)", color: "var(--text-primary)", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13 }}
                   >
                     <MessageCircle size={14} strokeWidth={2} /> Message
                   </button>
@@ -856,13 +856,13 @@ export default function CommunityPage() {
               {/* Name + username */}
               <div style={{ padding: "0 20px 14px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
-                  <span style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 20, color: "white" }}>
+                  <span style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 20, color: "var(--text-primary)" }}>
                     {selectedMember.full_name}
                   </span>
                   {selectedMember.is_verified && <CheckCircle size={16} color="#F0C93A" strokeWidth={2.5} />}
                 </div>
                 {selectedMember.username && (
-                  <div style={{ fontSize: 13, color: "rgba(255,255,255,0.35)", marginBottom: 12 }}>@{selectedMember.username}</div>
+                  <div style={{ fontSize: 13, color: "var(--text-label)", marginBottom: 12 }}>@{selectedMember.username}</div>
                 )}
 
                 {/* Role + tier badges */}
@@ -878,19 +878,19 @@ export default function CommunityPage() {
 
                 {/* Stats */}
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                  <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
-                    <div style={{ fontSize: 18, fontWeight: 800, color: "#1A8FBF", fontFamily: "Syne, sans-serif", marginBottom: 2 }}>{selectedMember.engagement_score || 0}<span style={{ fontSize: 12, color: "rgba(255,255,255,0.3)" }}>/100</span></div>
-                    <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Engagement</div>
+                  <div style={{ padding: "10px 12px", background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 10 }}>
+                    <div style={{ fontSize: 18, fontWeight: 800, color: "#1A8FBF", fontFamily: "Syne, sans-serif", marginBottom: 2 }}>{selectedMember.engagement_score || 0}<span style={{ fontSize: 12, color: "var(--text-disabled)" }}>/100</span></div>
+                    <div style={{ fontSize: 10, color: "var(--text-disabled)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Engagement</div>
                   </div>
-                  <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
+                  <div style={{ padding: "10px 12px", background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 10 }}>
                     <div style={{ fontSize: 18, fontWeight: 800, color: selectedMember.is_verified ? "#22C55E" : "#888", fontFamily: "Syne, sans-serif", marginBottom: 2 }}>{selectedMember.is_verified ? "Verified" : "Unverified"}</div>
-                    <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Identity</div>
+                    <div style={{ fontSize: 10, color: "var(--text-disabled)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Identity</div>
                   </div>
                 </div>
               </div>
 
               {/* Divider */}
-              <div style={{ height: 1, background: "rgba(255,255,255,0.06)" }} />
+              <div style={{ height: 1, background: "var(--border-subtle)" }} />
 
               {/* Action list */}
               <div style={{ padding: "4px 20px 32px" }}>
@@ -903,7 +903,7 @@ export default function CommunityPage() {
                   <button
                     key={label}
                     onClick={action}
-                    style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", padding: "13px 0", background: "none", border: "none", cursor: "pointer", borderBottom: "1px solid rgba(255,255,255,0.04)", color: danger ? "#EF4444" : "rgba(255,255,255,0.65)", fontSize: 14, fontWeight: 500, fontFamily: "DM Sans, sans-serif", textAlign: "left" }}
+                    style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", padding: "13px 0", background: "none", border: "none", cursor: "pointer", borderBottom: "1px solid var(--border-subtle)", color: danger ? "#EF4444" : "var(--text-secondary)", fontSize: 14, fontWeight: 500, fontFamily: "DM Sans, sans-serif", textAlign: "left" }}
                   >
                     <Icon size={17} strokeWidth={1.75} />
                     {label}
@@ -930,7 +930,7 @@ function MemberItem({ member, isYou, onProfileClick }: { member: Member; isYou: 
       style={{
         display: "flex", alignItems: "center", gap: 8,
         padding: "5px 6px", borderRadius: 6, cursor: "pointer",
-        background: hover ? "rgba(255,255,255,0.05)" : "transparent",
+        background: hover ? "var(--bg-input)" : "transparent",
         transition: "background 0.15s", marginBottom: 1,
         opacity: member.is_verified ? 1 : 0.6,
       }}
@@ -939,7 +939,7 @@ function MemberItem({ member, isYou, onProfileClick }: { member: Member; isYou: 
         <Avatar name={member.full_name} role={member.role} size={32} />
         <div style={{
           position: "absolute", bottom: -1, right: -1, width: 10, height: 10,
-          borderRadius: "50%", border: "2px solid #060E1A",
+          borderRadius: "50%", border: "2px solid var(--page-bg)",
           background: member.is_verified ? "#22C55E" : "#888",
         }} />
       </div>
@@ -947,11 +947,11 @@ function MemberItem({ member, isYou, onProfileClick }: { member: Member; isYou: 
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
           <span style={{ fontSize: 12, fontWeight: 600, color: ROLE_COLORS[member.role] || "white", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {member.full_name?.split(" ")[0]}
-            {isYou && <span style={{ color: "rgba(255,255,255,0.3)", fontWeight: 400 }}> (you)</span>}
+            {isYou && <span style={{ color: "var(--text-disabled)", fontWeight: 400 }}> (you)</span>}
           </span>
         </div>
         {hover && (
-          <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <div style={{ fontSize: 10, color: "var(--text-label)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             ES: {member.engagement_score || 0} · {member.tier}
           </div>
         )}

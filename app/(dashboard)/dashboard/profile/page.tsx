@@ -84,8 +84,8 @@ function CommunityBadge({ communityId }: { communityId?: string }) {
       style={{
         display: "inline-flex", alignItems: "center", gap: 6,
         fontSize: 12, padding: "3px 10px", borderRadius: 99,
-        background: "rgba(255,255,255,0.05)", border: "1px dashed rgba(255,255,255,0.15)",
-        color: "rgba(255,255,255,0.4)", textDecoration: "none",
+        background: "var(--bg-input)", border: "1px dashed var(--border-strong)",
+        color: "var(--text-muted)", textDecoration: "none",
         fontWeight: 600, transition: "all 0.2s",
       }}
     >
@@ -124,7 +124,7 @@ function CircularRing({ value, color, size = 120 }: { value: number; color: stri
   const offset = circumference * (1 - Math.min(value, 100) / 100);
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" style={{ transform: "rotate(-90deg)" }}>
-      <circle cx="50" cy="50" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={7} />
+      <circle cx="50" cy="50" r={r} fill="none" style={{ stroke: "var(--border-strong)" }} strokeWidth={7} />
       <circle cx="50" cy="50" r={r} fill="none" stroke={color} strokeWidth={7} strokeLinecap="round"
         strokeDasharray={circumference} strokeDashoffset={offset} style={{ transition: "stroke-dashoffset 1s ease" }} />
     </svg>
@@ -264,7 +264,7 @@ export default function ProfilePage() {
     return (
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 10 }}>
         <Spinner size={28} />
-        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading profile…</div>
+        <div style={{ color: "var(--text-muted)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading profile…</div>
       </div>
     );
   }
@@ -286,13 +286,13 @@ export default function ProfilePage() {
 
   const INPUT: React.CSSProperties = {
     width: "100%", padding: "13px 16px",
-    background: "rgba(255,255,255,0.05)",
-    border: "1px solid rgba(255,255,255,0.1)",
-    borderRadius: 12, fontSize: 15, color: "white", outline: "none",
+    background: "var(--bg-input)",
+    border: "1px solid var(--border-strong)",
+    borderRadius: 12, fontSize: 15, color: "var(--text-primary)", outline: "none",
     fontFamily: "DM Sans, sans-serif", transition: "border-color 0.2s",
   };
   const LABEL: React.CSSProperties = {
-    fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.45)",
+    fontSize: 12, fontWeight: 700, color: "var(--text-muted)",
     display: "block", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.08em",
   };
 
@@ -305,13 +305,16 @@ export default function ProfilePage() {
   };
 
       return (
-    <div style={{ color: "var(--text-primary, white)" }}>
-      <style>{`.tab-strip::-webkit-scrollbar { display: none; }`}</style>
+    <div style={{ color: "var(--text-primary)" }}>
+      <style>{`
+        .tab-strip::-webkit-scrollbar { display: none; }
+        [data-theme="light"] .profile-hero { background: linear-gradient(135deg, var(--bg-secondary), #C8D8F8) !important; }
+      `}</style>
 
       {/* ── PROFILE HERO ── */}
-      <div style={{
+      <div className="profile-hero" style={{
         background: "linear-gradient(135deg,#0A1628,#0F2040)",
-        border: "1px solid rgba(255,255,255,0.07)",
+        border: "1px solid var(--border-default)",
         borderRadius: 20, padding: "28px", marginBottom: 24,
         position: "relative", overflow: "hidden",
       }}>
@@ -327,7 +330,7 @@ export default function ProfilePage() {
               width: 88, height: 88, borderRadius: "50%",
               background: `linear-gradient(135deg, ${ROLE_COLORS[role]}, ${ROLE_COLORS[role]}66)`,
               display: "flex", alignItems: "center", justifyContent: "center",
-              fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 36, color: "white",
+              fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 36, color: "var(--text-primary)",
               border: `3px solid ${ROLE_COLORS[role]}66`,
               boxShadow: `0 0 32px ${ROLE_COLORS[role]}33`,
             }}>
@@ -337,7 +340,7 @@ export default function ProfilePage() {
             <div style={{
               position: "absolute", bottom: 4, right: 4,
               width: 16, height: 16, borderRadius: "50%",
-              background: "#22C55E", border: "3px solid #0A1628",
+              background: "#22C55E", border: "3px solid var(--bg-secondary)",
             }} />
             {/* Verified badge */}
             {profile.is_verified && (
@@ -345,7 +348,7 @@ export default function ProfilePage() {
                 position: "absolute", top: -4, right: -4,
                 width: 24, height: 24, borderRadius: "50%",
                 background: "#D4A820", display: "flex", alignItems: "center",
-                justifyContent: "center", fontSize: 12, border: "2px solid #0A1628",
+                justifyContent: "center", fontSize: 12, border: "2px solid var(--bg-secondary)",
               }}>
                 ✓
               </div>
@@ -355,7 +358,7 @@ export default function ProfilePage() {
           {/* Info */}
           <div style={{ flex: 1, minWidth: 200 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
-              <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(20px,3vw,28px)", color: "white", margin: 0 }}>
+              <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(20px,3vw,28px)", color: "var(--text-primary)", margin: 0 }}>
                 {profile.full_name}
               </h1>
               {profile.is_verified && (
@@ -367,11 +370,11 @@ export default function ProfilePage() {
             </div>
 
             {profile.username && (
-              <div style={{ fontSize: 14, color: "rgba(255,255,255,0.45)", marginBottom: 8 }}>@{profile.username}</div>
+              <div style={{ fontSize: 14, color: "var(--text-muted)", marginBottom: 8 }}>@{profile.username}</div>
             )}
 
             {profile.bio && (
-              <div style={{ fontSize: 14, color: "rgba(255,255,255,0.6)", marginBottom: 12, lineHeight: 1.6, maxWidth: 500 }}>
+              <div style={{ fontSize: 14, color: "var(--text-secondary)", marginBottom: 12, lineHeight: 1.6, maxWidth: 500 }}>
                 {profile.bio}
               </div>
             )}
@@ -412,8 +415,8 @@ export default function ProfilePage() {
               {/* Member since */}
               <span style={{
                 fontSize: 12, fontWeight: 600, padding: "4px 12px", borderRadius: 99,
-                background: "rgba(255,255,255,0.05)", color: "rgba(255,255,255,0.4)",
-                border: "1px solid rgba(255,255,255,0.08)",
+                background: "var(--bg-input)", color: "var(--text-muted)",
+                border: "1px solid var(--border-default)",
               }}>
                 📅 Since {memberSince}
               </span>
@@ -429,13 +432,13 @@ export default function ProfilePage() {
               { label: "Wallet Balance",     val: `₦${(profile.wallet_balance || 0).toLocaleString()}`, color: "#22C55E" },
             ].map((s) => (
               <div key={s.label} style={{
-                padding: "12px 14px", background: "rgba(255,255,255,0.04)",
-                border: "1px solid rgba(255,255,255,0.06)", borderRadius: 12, textAlign: "center",
+                padding: "12px 14px", background: "var(--bg-card)",
+                border: "1px solid var(--border-subtle)", borderRadius: 12, textAlign: "center",
               }}>
                 <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: s.color, marginBottom: 3 }}>
                   {s.val}
                 </div>
-                <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                <div style={{ fontSize: 10, color: "var(--text-disabled)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
                   {s.label}
                 </div>
               </div>
@@ -445,7 +448,7 @@ export default function ProfilePage() {
       </div>
 
       {/* ── TABS ── */}
-      <div className="tab-strip" style={{ display: "flex", gap: 2, marginBottom: 24, background: "rgba(255,255,255,0.02)", padding: 4, borderRadius: 14, overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
+      <div className="tab-strip" style={{ display: "flex", gap: 2, marginBottom: 24, background: "var(--bg-card)", padding: 4, borderRadius: 14, overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
         {TABS.map((tab) => (
           <button
             key={tab}
@@ -454,7 +457,7 @@ export default function ProfilePage() {
               padding: "9px 18px", borderRadius: 10, border: "none", cursor: "pointer",
               fontFamily: "DM Sans, sans-serif", fontSize: 13, fontWeight: 600, transition: "all 0.2s",
               background: activeTab === tab ? "rgba(212,168,32,0.12)" : "transparent",
-              color: activeTab === tab ? "#F0C93A" : "var(--text-muted, rgba(255,255,255,0.4))",
+              color: activeTab === tab ? "#F0C93A" : "var(--text-muted)",
               outline: activeTab === tab ? "1px solid rgba(212,168,32,0.2)" : "1px solid transparent",
               display: "flex", alignItems: "center", gap: 7, whiteSpace: "nowrap" as const,
             }}
@@ -479,11 +482,11 @@ export default function ProfilePage() {
 
         {/* New health score widget alongside the grid */}
         {ahs !== 60 && (
-          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "20px", display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "20px", display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
             <HealthScoreWidget score={ahs} size={110} />
             <div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>Account Health (New System)</div>
-              <div style={{ fontSize: 13, color: "rgba(255,255,255,0.55)", lineHeight: 1.8, maxWidth: 340 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>Account Health (New System)</div>
+              <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.8, maxWidth: 340 }}>
                 Your health score determines contribution window timing, role upgrades, and community standing.
                 Starts at 60 and changes based on contribution behaviour.
               </div>
@@ -499,15 +502,15 @@ export default function ProfilePage() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
 
           {/* Account Health Score */}
-          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "22px" }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 16 }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "22px" }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 16 }}>
               Account Health
             </div>
             <div style={{ display: "flex", justifyContent: "center", alignItems: "center", position: "relative", marginBottom: 16 }}>
               <CircularRing value={ahs} color="#22C55E" size={120} />
               <div style={{ position: "absolute", textAlign: "center" }}>
                 <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "#22C55E" }}>{ahs}</div>
-                <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)" }}>/ 100</div>
+                <div style={{ fontSize: 10, color: "var(--text-label)" }}>/ 100</div>
               </div>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
@@ -517,23 +520,23 @@ export default function ProfilePage() {
                 { label: "Identity complete",   pts: 20, earned: profile.is_verified ? 20 : 0 },
                 { label: "Account tenure",      pts: 15, earned: 5 },
               ].map((s) => (
-                <div key={s.label} style={{ padding: "7px 10px", background: "rgba(255,255,255,0.02)", borderRadius: 8 }}>
-                  <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", marginBottom: 3 }}>{s.label}</div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: "#22C55E" }}>{s.earned}<span style={{ color: "rgba(255,255,255,0.25)", fontWeight: 400 }}>/{s.pts}</span></div>
+                <div key={s.label} style={{ padding: "7px 10px", background: "var(--bg-card)", borderRadius: 8 }}>
+                  <div style={{ fontSize: 10, color: "var(--text-label)", marginBottom: 3 }}>{s.label}</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: "#22C55E" }}>{s.earned}<span style={{ color: "var(--text-disabled)", fontWeight: 400 }}>/{s.pts}</span></div>
                 </div>
               ))}
             </div>
           </div>
 
           {/* Engagement Score */}
-          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "22px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "22px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
                 Engagement Score
               </div>
               <button
                 onClick={() => setEngagementOpen(o => !o)}
-                style={{ background: "none", border: "none", cursor: "pointer", padding: "4px 8px", borderRadius: 6, color: "rgba(255,255,255,0.4)", fontSize: 12 }}
+                style={{ background: "none", border: "none", cursor: "pointer", padding: "4px 8px", borderRadius: 6, color: "var(--text-muted)", fontSize: 12 }}
               >
                 {engagementOpen ? "Hide" : "Details"}
               </button>
@@ -542,10 +545,10 @@ export default function ProfilePage() {
               <CircularRing value={es} color="#1A8FBF" size={120} />
               <div style={{ position: "absolute", textAlign: "center" }}>
                 <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "#1A8FBF" }}>{es}</div>
-                <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)" }}>/ 100</div>
+                <div style={{ fontSize: 10, color: "var(--text-label)" }}>/ 100</div>
               </div>
             </div>
-            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", textAlign: "center", marginBottom: 10 }}>
+            <div style={{ fontSize: 11, color: "var(--text-label)", textAlign: "center", marginBottom: 10 }}>
               Chat, tasks, gifts &amp; birthday activity
             </div>
             {engagementOpen && (() => {
@@ -565,17 +568,17 @@ export default function ProfilePage() {
                 const pendingTasks = engTasks.filter(t => !t.done);
                 const doneTasks = engTasks.filter(t => t.done);
                 return (
-                  <div style={{ marginTop: 14, borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: 14 }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 10 }}>
+                  <div style={{ marginTop: 14, borderTop: "1px solid var(--border-subtle)", paddingTop: 14 }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 10 }}>
                       {doneTasks.length}/{engTasks.length} tasks complete
                     </div>
                     {pendingTasks.length > 0 && (
                       <>
-                        <div style={{ fontSize: 10, color: "rgba(255,255,255,0.25)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Pending</div>
+                        <div style={{ fontSize: 10, color: "var(--text-disabled)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Pending</div>
                         {pendingTasks.map(t => (
-                          <div key={t.label} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 0", borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
-                            <div style={{ width: 18, height: 18, borderRadius: "50%", border: "1.5px solid rgba(255,255,255,0.18)", flexShrink: 0 }} />
-                            <span style={{ fontSize: 12, color: "rgba(255,255,255,0.4)" }}>{t.label}</span>
+                          <div key={t.label} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 0", borderBottom: "1px solid var(--border-subtle)" }}>
+                            <div style={{ width: 18, height: 18, borderRadius: "50%", border: "1.5px solid var(--border-strong)", flexShrink: 0 }} />
+                            <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{t.label}</span>
                           </div>
                         ))}
                         <div style={{ marginTop: 8 }} />
@@ -585,9 +588,9 @@ export default function ProfilePage() {
                       <>
                         <div style={{ fontSize: 10, color: "rgba(34,197,94,0.55)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Completed</div>
                         {doneTasks.map(t => (
-                          <div key={t.label} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 0", borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                          <div key={t.label} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 0", borderBottom: "1px solid var(--border-subtle)" }}>
                             <div style={{ width: 18, height: 18, borderRadius: "50%", background: "rgba(34,197,94,0.12)", border: "1.5px solid #22C55E44", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, color: "#22C55E" }}>✓</div>
-                            <span style={{ fontSize: 12, color: "rgba(255,255,255,0.6)" }}>{t.label}</span>
+                            <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>{t.label}</span>
                           </div>
                         ))}
                       </>
@@ -598,8 +601,8 @@ export default function ProfilePage() {
           </div>
 
           {/* Role progress — expandable */}
-          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "22px" }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "22px" }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
               Role Ladder
             </div>
             {[
@@ -670,15 +673,15 @@ export default function ProfilePage() {
                     }}>
                       <div style={{
                         width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
-                        background: isDone ? r.color : isCurrent ? `${r.color}33` : "rgba(255,255,255,0.05)",
+                        background: isDone ? r.color : isCurrent ? `${r.color}33` : "var(--bg-input)",
                         display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12,
-                        border: `2px solid ${isDone || isCurrent ? r.color : "rgba(255,255,255,0.1)"}` ,
+                        border: `2px solid ${isDone || isCurrent ? r.color : "var(--border-strong)"}` ,
                       }}>
                         {isDone ? "✓" : isCurrent ? ROLE_ICON_MAP[r.role] : "○"}
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <span style={{ fontSize: 13, fontWeight: 700, color: isCurrent || isDone ? r.color : "rgba(255,255,255,0.3)" }}>
+                          <span style={{ fontSize: 13, fontWeight: 700, color: isCurrent || isDone ? r.color : "var(--text-disabled)" }}>
                             {r.label}
                           </span>
                           {isCurrent && (
@@ -687,30 +690,30 @@ export default function ProfilePage() {
                             </span>
                           )}
                         </div>
-                        <div style={{ fontSize: 11, color: "rgba(255,255,255,0.3)" }}>{r.requirements.length} requirements</div>
+                        <div style={{ fontSize: 11, color: "var(--text-disabled)" }}>{r.requirements.length} requirements</div>
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <div style={{ fontSize: 13, fontWeight: 800, color: isDone || isCurrent ? r.color : "rgba(255,255,255,0.2)", fontFamily: "Syne, sans-serif" }}>
+                        <div style={{ fontSize: 13, fontWeight: 800, color: isDone || isCurrent ? r.color : "var(--text-disabled)", fontFamily: "Syne, sans-serif" }}>
                           {r.mult}
                         </div>
-                        <span style={{ fontSize: 14, color: "rgba(255,255,255,0.25)", transition: "transform 0.2s", display: "inline-block", transform: isOpen ? "rotate(90deg)" : "rotate(0deg)" }}>›</span>
+                        <span style={{ fontSize: 14, color: "var(--text-disabled)", transition: "transform 0.2s", display: "inline-block", transform: isOpen ? "rotate(90deg)" : "rotate(0deg)" }}>›</span>
                       </div>
                     </div>
                   </button>
                   {isOpen && (
-                    <div style={{ margin: "0 12px 8px 52px", padding: "10px 14px", background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)", borderRadius: 10 }}>
+                    <div style={{ margin: "0 12px 8px 52px", padding: "10px 14px", background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 10 }}>
                       {r.requirements.map(req => {
                         const met = req.check();
                         return (
-                          <div key={req.text} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 0", borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                          <div key={req.text} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 0", borderBottom: "1px solid var(--border-subtle)" }}>
                             <div style={{ width: 16, height: 16, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9,
-                              background: met ? "rgba(34,197,94,0.15)" : "rgba(255,255,255,0.04)",
-                              border: `1.5px solid ${met ? "#22C55E55" : "rgba(255,255,255,0.12)"}`,
-                              color: met ? "#22C55E" : "rgba(255,255,255,0.2)",
+                              background: met ? "rgba(34,197,94,0.15)" : "var(--bg-card)",
+                              border: `1.5px solid ${met ? "#22C55E55" : "var(--border-strong)"}`,
+                              color: met ? "#22C55E" : "var(--text-disabled)",
                             }}>
                               {met ? "✓" : ""}
                             </div>
-                            <span style={{ fontSize: 12, color: met ? "rgba(255,255,255,0.7)" : "rgba(255,255,255,0.35)" }}>{req.text}</span>
+                            <span style={{ fontSize: 12, color: met ? "var(--text-secondary)" : "var(--text-label)" }}>{req.text}</span>
                           </div>
                         );
                       })}
@@ -722,8 +725,8 @@ export default function ProfilePage() {
           </div>
 
           {/* Account details */}
-          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "22px" }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "22px" }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
               Account Details
             </div>
             {[
@@ -738,10 +741,10 @@ export default function ProfilePage() {
             ].map((r) => (
               <div key={r.label} style={{
                 display: "flex", justifyContent: "space-between", alignItems: "center",
-                padding: "10px 0", borderBottom: "1px solid rgba(255,255,255,0.05)", fontSize: 13,
+                padding: "10px 0", borderBottom: "1px solid var(--border-subtle)", fontSize: 13,
               }}>
-                <span style={{ color: "rgba(255,255,255,0.4)" }}>{r.label}</span>
-                <span style={{ color: "white", fontWeight: 600, textAlign: "right", maxWidth: "60%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <span style={{ color: "var(--text-muted)" }}>{r.label}</span>
+                <span style={{ color: "var(--text-primary)", fontWeight: 600, textAlign: "right", maxWidth: "60%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {r.val}
                 </span>
               </div>
@@ -760,13 +763,13 @@ export default function ProfilePage() {
 
           {/* $CELY summary */}
           <div style={{ background: "rgba(212,168,32,0.05)", border: "1px solid rgba(212,168,32,0.15)", borderRadius: 16, padding: "22px" }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
               🪙 $CELY Summary
             </div>
             <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 40, color: "#F0C93A", marginBottom: 4 }}>
               {(profile.cely_balance || 0).toLocaleString()}
             </div>
-            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginBottom: 20 }}>Total $CELY earned (testnet)</div>
+            <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 20 }}>Total $CELY earned (testnet)</div>
 
             {[
               { label: "Signup bonus",         val: "500 $CELY",   done: true },
@@ -778,17 +781,17 @@ export default function ProfilePage() {
             ].map((s) => (
               <div key={s.label} style={{
                 display: "flex", justifyContent: "space-between", alignItems: "center",
-                padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,0.05)", fontSize: 13,
+                padding: "8px 0", borderBottom: "1px solid var(--border-subtle)", fontSize: 13,
               }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <span style={{ fontSize: 14 }}>{s.done ? "✅" : "⭕"}</span>
-                  <span style={{ color: s.done ? "rgba(255,255,255,0.7)" : "rgba(255,255,255,0.3)" }}>{s.label}</span>
+                  <span style={{ color: s.done ? "var(--text-secondary)" : "var(--text-disabled)" }}>{s.label}</span>
                 </div>
-                <span style={{ color: s.done ? "#F0C93A" : "rgba(255,255,255,0.2)", fontWeight: 700 }}>{s.val}</span>
+                <span style={{ color: s.done ? "#F0C93A" : "var(--text-disabled)", fontWeight: 700 }}>{s.val}</span>
               </div>
             ))}
 
-            <div style={{ marginTop: 16, padding: "12px 14px", background: "rgba(255,255,255,0.03)", borderRadius: 10, fontSize: 12, color: "rgba(255,255,255,0.35)", lineHeight: 1.7 }}>
+            <div style={{ marginTop: 16, padding: "12px 14px", background: "var(--bg-card)", borderRadius: 10, fontSize: 12, color: "var(--text-label)", lineHeight: 1.7 }}>
               $CELY converts to real tokens at TGE (Q2 2026) at 1:1 ratio with 12-month linear vesting. Early Adopter ×1.5 multiplier applied retroactively.
             </div>
           </div>
@@ -799,8 +802,8 @@ export default function ProfilePage() {
       {/* ══ TAB: EDIT PROFILE ══ */}
       {activeTab === "Edit Profile" && (
         <div style={{ maxWidth: 600 }}>
-          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "28px" }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "white", marginBottom: 24 }}>Edit your profile</div>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "28px" }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 24 }}>Edit your profile</div>
 
             {saved && (
               <div style={{ marginBottom: 20, padding: "13px 16px", background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.25)", borderRadius: 10, fontSize: 13, color: "#86EFAC", display: "flex", gap: 8, alignItems: "center" }}>
@@ -822,7 +825,7 @@ export default function ProfilePage() {
               <div>
                 <label style={LABEL}>Username</label>
                 <div style={{ position: "relative" }}>
-                  <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "rgba(255,255,255,0.3)", fontSize: 15, pointerEvents: "none" }}>@</span>
+                  <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "var(--text-disabled)", fontSize: 15, pointerEvents: "none" }}>@</span>
                   <input style={{ ...INPUT, paddingLeft: 30 }} type="text" value={editUsername}
                     onChange={(e) => setEditUsername(e.target.value.toLowerCase().replace(/\s/g, "_"))}
                     placeholder="your_handle" />
@@ -843,7 +846,7 @@ export default function ProfilePage() {
                   placeholder="Tell your community about yourself…"
                   maxLength={200}
                 />
-                <div style={{ fontSize: 11, color: "rgba(255,255,255,0.25)", marginTop: 4, textAlign: "right" }}>
+                <div style={{ fontSize: 11, color: "var(--text-disabled)", marginTop: 4, textAlign: "right" }}>
                   {editBio.length}/200
                 </div>
               </div>
@@ -871,10 +874,10 @@ export default function ProfilePage() {
           {profile.is_verified ? (
             <div style={{ background: "rgba(34,197,94,0.06)", border: "1px solid rgba(34,197,94,0.2)", borderRadius: 16, padding: "32px", textAlign: "center" }}>
               <div style={{ fontSize: 56, marginBottom: 16 }}>✅</div>
-              <h2 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 24, color: "white", marginBottom: 8 }}>
+              <h2 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--text-primary)", marginBottom: 8 }}>
                 Identity Verified
               </h2>
-              <p style={{ color: "rgba(255,255,255,0.5)", fontSize: 14, lineHeight: 1.7, marginBottom: 20 }}>
+              <p style={{ color: "var(--text-muted)", fontSize: 14, lineHeight: 1.7, marginBottom: 20 }}>
                 Your identity has been verified. Your Early Adopter badge is active and you are earning $CELY at the 1.5× multiplier.
               </p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
@@ -885,15 +888,15 @@ export default function ProfilePage() {
                 ].map((s) => (
                   <div key={s.label} style={{ padding: "12px", background: "rgba(34,197,94,0.08)", borderRadius: 10, textAlign: "center" }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: "#22C55E" }}>{s.val}</div>
-                    <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>{s.label}</div>
+                    <div style={{ fontSize: 11, color: "var(--text-label)", marginTop: 2 }}>{s.label}</div>
                   </div>
                 ))}
               </div>
             </div>
           ) : (
-            <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "28px" }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: "white", marginBottom: 6 }}>Verify your identity</div>
-              <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 13, lineHeight: 1.7, marginBottom: 24 }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "28px" }}>
+              <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 6 }}>Verify your identity</div>
+              <p style={{ color: "var(--text-muted)", fontSize: 13, lineHeight: 1.7, marginBottom: 24 }}>
                 Verifying your identity unlocks your Early Adopter badge, confirms your birthday payout date, and earns you 800 $CELY immediately.
               </p>
 
@@ -908,7 +911,7 @@ export default function ProfilePage() {
                   <div key={b.title} style={{ padding: "14px", background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.12)", borderRadius: 12 }}>
                     <div style={{ fontSize: 20, marginBottom: 6 }}>{b.icon}</div>
                     <div style={{ fontSize: 13, fontWeight: 700, color: "#F0C93A", marginBottom: 3 }}>{b.title}</div>
-                    <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", lineHeight: 1.5 }}>{b.desc}</div>
+                    <div style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.5 }}>{b.desc}</div>
                   </div>
                 ))}
               </div>
@@ -920,11 +923,11 @@ export default function ProfilePage() {
                   { n: "02", title: "Government ID Upload",     desc: "Upload a clear photo of your NIN slip, international passport, or driver's licence." },
                   { n: "03", title: "DOB Cross-reference",      desc: "Your date of birth is matched across both documents. This becomes your locked birthday payout trigger date." },
                 ].map((s) => (
-                  <div key={s.n} style={{ display: "flex", gap: 14, padding: "14px 16px", background: "rgba(255,255,255,0.02)", borderRadius: 12 }}>
+                  <div key={s.n} style={{ display: "flex", gap: 14, padding: "14px 16px", background: "var(--bg-card)", borderRadius: 12 }}>
                     <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "rgba(212,168,32,0.4)", flexShrink: 0, lineHeight: 1 }}>{s.n}</div>
                     <div>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: "white", marginBottom: 4 }}>{s.title}</div>
-                      <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", lineHeight: 1.6 }}>{s.desc}</div>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", marginBottom: 4 }}>{s.title}</div>
+                      <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.6 }}>{s.desc}</div>
                     </div>
                   </div>
                 ))}
@@ -949,7 +952,7 @@ export default function ProfilePage() {
                     <Spinner size={28} color="#1A8FBF" />
                   </div>
                   <div style={{ fontSize: 14, fontWeight: 700, color: "#60C4E8", marginBottom: 4 }}>Verifying your identity…</div>
-                  <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)" }}>This takes a few seconds on the testnet. Real verification takes 2–10 minutes.</div>
+                  <div style={{ fontSize: 12, color: "var(--text-muted)" }}>This takes a few seconds on the testnet. Real verification takes 2–10 minutes.</div>
                 </div>
               )}
 
@@ -957,11 +960,11 @@ export default function ProfilePage() {
                 <div style={{ padding: "20px", background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)", borderRadius: 12, textAlign: "center" }}>
                   <div style={{ fontSize: 28, marginBottom: 8 }}>✅</div>
                   <div style={{ fontSize: 14, fontWeight: 700, color: "#22C55E", marginBottom: 4 }}>Verified! +800 $CELY added</div>
-                  <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)" }}>Your Early Adopter badge is now active. Reload the page to see your updated profile.</div>
+                  <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Your Early Adopter badge is now active. Reload the page to see your updated profile.</div>
                 </div>
               )}
 
-              <p style={{ marginTop: 14, fontSize: 11, color: "rgba(255,255,255,0.25)", lineHeight: 1.7, textAlign: "center" }}>
+              <p style={{ marginTop: 14, fontSize: 11, color: "var(--text-disabled)", lineHeight: 1.7, textAlign: "center" }}>
                 Verification is simulated on testnet. Real KYC uses Youverify or Smile Identity on mainnet. Your data is protected under NDPR.
               </p>
             </div>
@@ -975,8 +978,8 @@ export default function ProfilePage() {
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 
             {/* Change password */}
-            <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "24px" }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: "white", marginBottom: 20 }}>Change Password</div>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "24px" }}>
+              <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 20 }}>Change Password</div>
 
               {passMsg && (
                 <div style={{
@@ -1019,8 +1022,8 @@ export default function ProfilePage() {
             </div>
 
             {/* Security info */}
-            <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "24px" }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: "white", marginBottom: 16 }}>Account Security</div>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "24px" }}>
+              <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 16 }}>Account Security</div>
               {[
                 { icon: "🔐", label: "BVN Linked",          val: profile.is_verified ? "Yes" : "Not yet", ok: profile.is_verified },
                 { icon: "📧", label: "Email",               val: email, ok: true },
@@ -1028,12 +1031,12 @@ export default function ProfilePage() {
                 { icon: "🛡️", label: "Identity verified",   val: profile.is_verified ? "Verified" : "Pending", ok: profile.is_verified },
                 { icon: "🔒", label: "Two-factor auth",     val: "Coming soon", ok: false },
               ].map((s) => (
-                <div key={s.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 0", borderBottom: "1px solid rgba(255,255,255,0.05)", fontSize: 13 }}>
+                <div key={s.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 0", borderBottom: "1px solid var(--border-subtle)", fontSize: 13 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     <span style={{ fontSize: 16 }}>{s.icon}</span>
-                    <span style={{ color: "rgba(255,255,255,0.55)" }}>{s.label}</span>
+                    <span style={{ color: "var(--text-secondary)" }}>{s.label}</span>
                   </div>
-                  <span style={{ color: s.ok ? "#22C55E" : "rgba(255,255,255,0.3)", fontWeight: 600 }}>{s.val}</span>
+                  <span style={{ color: s.ok ? "#22C55E" : "var(--text-disabled)", fontWeight: 600 }}>{s.val}</span>
                 </div>
               ))}
             </div>
@@ -1041,7 +1044,7 @@ export default function ProfilePage() {
             {/* Danger zone */}
             <div style={{ background: "rgba(239,68,68,0.04)", border: "1px solid rgba(239,68,68,0.15)", borderRadius: 16, padding: "24px" }}>
               <div style={{ fontSize: 15, fontWeight: 700, color: "#FCA5A5", marginBottom: 6 }}>⚠️ Danger Zone</div>
-              <p style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", lineHeight: 1.7, marginBottom: 16 }}>
+              <p style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7, marginBottom: 16 }}>
                 Account closure requires a 30-day notice period. All pending contributions will be honoured and any upcoming birthday payout will be paid before closure. Outstanding defaults must be settled first.
               </p>
               <button style={{
@@ -1060,8 +1063,8 @@ export default function ProfilePage() {
       {/* ══ TAB: NOTIFICATIONS ══ */}
       {activeTab === "Notifications" && (
         <div style={{ maxWidth: 560 }}>
-          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "24px" }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "white", marginBottom: 20 }}>Notification Preferences</div>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "24px" }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 20 }}>Notification Preferences</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {[
                 { icon: "🎂", title: "Birthday contribution reminders",  desc: "48h and 24h before a contribution is due",        on: true,  color: "#D4A820" },
@@ -1076,17 +1079,17 @@ export default function ProfilePage() {
               ].map((n) => (
                 <div key={n.title} style={{
                   display: "flex", alignItems: "center", gap: 14, padding: "14px 16px",
-                  background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)",
+                  background: "var(--bg-card)", border: "1px solid var(--border-subtle)",
                   borderRadius: 12,
                 }}>
                   <span style={{ fontSize: 20, flexShrink: 0 }}>{n.icon}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: "white", marginBottom: 2 }}>{n.title}</div>
-                    <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", lineHeight: 1.5 }}>{n.desc}</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", marginBottom: 2 }}>{n.title}</div>
+                    <div style={{ fontSize: 11, color: "var(--text-label)", lineHeight: 1.5 }}>{n.desc}</div>
                   </div>
                   <div style={{
                     width: 40, height: 22, borderRadius: 99, flexShrink: 0,
-                    background: n.on ? `linear-gradient(90deg,${n.color}88,${n.color})` : "rgba(255,255,255,0.08)",
+                    background: n.on ? `linear-gradient(90deg,${n.color}88,${n.color})` : "var(--border-default)",
                     position: "relative", cursor: "pointer", transition: "all 0.3s",
                   }}>
                     <div style={{
@@ -1099,7 +1102,7 @@ export default function ProfilePage() {
                 </div>
               ))}
             </div>
-            <p style={{ marginTop: 16, fontSize: 12, color: "rgba(255,255,255,0.25)", lineHeight: 1.7, textAlign: "center" }}>
+            <p style={{ marginTop: 16, fontSize: 12, color: "var(--text-disabled)", lineHeight: 1.7, textAlign: "center" }}>
               Full notification customisation with push, SMS, and email channel selection comes in the next update.
             </p>
           </div>

@@ -262,7 +262,7 @@ export default function WalletPage() {
     return (
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 10 }}>
         <Spinner size={28} />
-        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading wallet…</div>
+        <div style={{ color: "var(--text-muted)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading wallet…</div>
       </div>
     );
   }
@@ -294,7 +294,7 @@ export default function WalletPage() {
     padding: "10px 18px", borderRadius: 10, cursor: "pointer",
     fontFamily: "DM Sans, sans-serif", fontSize: 13, fontWeight: 600,
     background: active ? "rgba(212,168,32,0.12)" : "transparent",
-    color: active ? "#F0C93A" : "var(--text-muted, rgba(255,255,255,0.4))",
+    color: active ? "#F0C93A" : "var(--text-muted)",
     border: active ? "1px solid rgba(212,168,32,0.2)" : "1px solid transparent",
     transition: "all 0.2s",
     display: "flex", alignItems: "center", gap: 7, whiteSpace: "nowrap" as const,
@@ -302,19 +302,19 @@ export default function WalletPage() {
 
   const INPUT = {
     width: "100%", padding: "13px 16px",
-    background: "var(--card-overlay, rgba(255,255,255,0.05))",
-    border: "1px solid var(--border-light, rgba(255,255,255,0.1))",
-    borderRadius: 12, fontSize: 16, color: "var(--text-primary, white)", outline: "none",
+    background: "var(--bg-input)",
+    border: "1px solid var(--border-input)",
+    borderRadius: 12, fontSize: 16, color: "var(--text-primary)", outline: "none",
     fontFamily: "DM Sans, sans-serif", transition: "border-color 0.2s",
   };
 
   const LABEL = {
-    fontSize: 12, fontWeight: 700, color: "var(--text-muted, rgba(255,255,255,0.45))",
+    fontSize: 12, fontWeight: 700, color: "var(--text-muted)",
     display: "block", marginBottom: 8, textTransform: "uppercase" as const, letterSpacing: "0.08em",
   };
 
   return (
-    <div style={{ color: "var(--text-primary, white)" }}>
+    <div style={{ color: "var(--text-primary)" }}>
       <style>{`
         .tab-strip::-webkit-scrollbar { display: none; }
         [data-theme="light"] .wallet-card {
@@ -337,10 +337,10 @@ export default function WalletPage() {
 
       {/* HEADER */}
       <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(24px,4vw,34px)", color: "white", marginBottom: 6 }}>
+        <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(24px,4vw,34px)", color: "var(--text-primary)", marginBottom: 6 }}>
           My <span style={goldText}>Wallet</span>
         </h1>
-        <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>
+        <p style={{ color: "var(--text-muted)", fontSize: 14 }}>
           Manage your NGN balance, stablecoins, and $CELY earnings.
         </p>
       </div>
@@ -361,9 +361,9 @@ export default function WalletPage() {
             <div style={{ position: "relative", zIndex: 1 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
                 <WalletIcon size={13} color="rgba(255,255,255,0.4)" strokeWidth={2} />
-                <span style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em" }}>NGN Balance</span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>NGN Balance</span>
               </div>
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(18px,4vw,32px)", color: "white", marginBottom: 10, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(18px,4vw,32px)", color: "var(--text-primary)", marginBottom: 10, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 ₦{fmt(walletBal)}
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
@@ -383,30 +383,30 @@ export default function WalletPage() {
           }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
               <Coins size={13} color="#F0C93A" strokeWidth={2} />
-              <span style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em" }}>$CELY</span>
+              <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>$CELY</span>
             </div>
             <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(18px,4vw,32px)", color: "#F0C93A", marginBottom: 10, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {fmtShort(celyBal)}
             </div>
-            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", lineHeight: 1.3 }}>Testnet · Converts at TGE</div>
+            <div style={{ fontSize: 11, color: "var(--text-label)", lineHeight: 1.3 }}>Testnet · Converts at TGE</div>
           </div>
         </div>
 
         {/* Row 2: Full-width projection */}
         <div style={{
-          background: "rgba(255,255,255,0.03)",
-          border: "1px solid rgba(255,255,255,0.07)", borderRadius: 18,
+          background: "var(--bg-card)",
+          border: "1px solid var(--border-default)", borderRadius: 18,
           padding: "20px",
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 14 }}>
             <Calendar size={13} color="rgba(255,255,255,0.4)" strokeWidth={2} />
-            <span style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em" }}>This Month's Projection</span>
+            <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>This Month's Projection</span>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 12 }}>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(22px,4vw,34px)", color: "white" }}>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(22px,4vw,34px)", color: "var(--text-primary)" }}>
               ₦{fmtShort(projSpend)}
             </div>
-            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)" }}>
+            <div style={{ fontSize: 13, color: "var(--text-muted)" }}>
               ₦{fmt(walletBal)} available
             </div>
           </div>
@@ -421,10 +421,10 @@ export default function WalletPage() {
             {[
               { label: "Total in",     val: `₦${fmt(totalIn)}`,        color: "#22C55E" },
               { label: "Total out",    val: `₦${fmt(totalOut)}`,       color: "#EF4444" },
-              { label: "Transactions", val: txns.length.toString(),     color: "white"   },
+              { label: "Transactions", val: txns.length.toString(),     color: "var(--text-primary)"   },
             ].map(s => (
-              <div key={s.label} style={{ background: "rgba(255,255,255,0.03)", borderRadius: 10, padding: "10px 12px" }}>
-                <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginBottom: 3 }}>{s.label}</div>
+              <div key={s.label} style={{ background: "var(--bg-card)", borderRadius: 10, padding: "10px 12px" }}>
+                <div style={{ fontSize: 11, color: "var(--text-label)", marginBottom: 3 }}>{s.label}</div>
                 <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 13, color: s.color, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.val}</div>
               </div>
             ))}
@@ -433,7 +433,7 @@ export default function WalletPage() {
       </div>
 
       {/* TABS */}
-      <div className="tab-strip" style={{ display: "flex", gap: 6, marginBottom: 24, background: "rgba(255,255,255,0.02)", padding: 6, borderRadius: 14, overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
+      <div className="tab-strip" style={{ display: "flex", gap: 6, marginBottom: 24, background: "var(--bg-card)", padding: 6, borderRadius: 14, overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
         {(["overview","topup","withdraw","history","bank-accounts"] as const).map((tab) => (
           <button key={tab} onClick={() => setActiveTab(tab)} style={TAB_STYLE(activeTab === tab)}>
             {tab === "overview" && <LayoutGrid size={14} />}
@@ -451,8 +451,8 @@ export default function WalletPage() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
 
           {/* Wallet health */}
-          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "22px" }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "22px" }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
               Wallet Health
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }}>
@@ -463,7 +463,7 @@ export default function WalletPage() {
                 <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: healthColor, marginBottom: 2, textTransform: "capitalize" }}>
                   {balanceHealth === "good" ? "Good" : balanceHealth === "warning" ? "Needs attention" : "Low — act now"}
                 </div>
-                <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)" }}>
+                <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
                   Your balance covers {projSpend > 0 ? Math.round((walletBal / projSpend) * 100) : 0}% of this month's projected spend
                 </div>
               </div>
@@ -475,9 +475,9 @@ export default function WalletPage() {
               { label: "Shortfall",            val: walletBal >= projSpend ? "None" : `₦${fmt(projSpend - walletBal)}`, color: walletBal >= projSpend ? "#22C55E" : "#EF4444" },
               { label: "Reserve fund (4%)",    val: "Auto-withheld per contribution" },
             ].map((r) => (
-              <div key={r.label} style={{ display: "flex", justifyContent: "space-between", padding: "9px 0", borderBottom: "1px solid rgba(255,255,255,0.05)", fontSize: 13 }}>
-                <span style={{ color: "rgba(255,255,255,0.45)" }}>{r.label}</span>
-                <span style={{ color: r.color || "white", fontWeight: 600 }}>{r.val}</span>
+              <div key={r.label} style={{ display: "flex", justifyContent: "space-between", padding: "9px 0", borderBottom: "1px solid var(--border-subtle)", fontSize: 13 }}>
+                <span style={{ color: "var(--text-muted)" }}>{r.label}</span>
+                <span style={{ color: r.color || "var(--text-primary)", fontWeight: 600 }}>{r.val}</span>
               </div>
             ))}
 
@@ -491,8 +491,8 @@ export default function WalletPage() {
           </div>
 
           {/* Alerts & preset withdrawals */}
-          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "22px" }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "22px" }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
               Smart Alerts
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -504,16 +504,16 @@ export default function WalletPage() {
               ].map((a) => (
                 <div key={a.title} style={{
                   display: "flex", alignItems: "center", gap: 12, padding: "12px 14px",
-                  background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)", borderRadius: 10,
+                  background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 10,
                 }}>
                   <div style={{ flexShrink: 0, color: a.color, display: "flex" }}>{a.icon}</div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: "white", marginBottom: 1 }}>{a.title}</div>
-                    <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", lineHeight: 1.5 }}>{a.desc}</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", marginBottom: 1 }}>{a.title}</div>
+                    <div style={{ fontSize: 11, color: "var(--text-label)", lineHeight: 1.5 }}>{a.desc}</div>
                   </div>
                   <div style={{
                     width: 36, height: 20, borderRadius: 99, cursor: "pointer", flexShrink: 0,
-                    background: a.active ? `linear-gradient(90deg,${a.color}88,${a.color})` : "rgba(255,255,255,0.1)",
+                    background: a.active ? `linear-gradient(90deg,${a.color}88,${a.color})` : "var(--border-strong)",
                     position: "relative", transition: "all 0.3s",
                   }}>
                     <div style={{
@@ -524,7 +524,7 @@ export default function WalletPage() {
                 </div>
               ))}
             </div>
-            <div style={{ marginTop: 14, padding: "10px 14px", background: "rgba(26,143,191,0.08)", border: "1px solid rgba(26,143,191,0.15)", borderRadius: 10, fontSize: 12, color: "rgba(255,255,255,0.45)", lineHeight: 1.6 }}>
+            <div style={{ marginTop: 14, padding: "10px 14px", background: "rgba(26,143,191,0.08)", border: "1px solid rgba(26,143,191,0.15)", borderRadius: 10, fontSize: 12, color: "var(--text-muted)", lineHeight: 1.6 }}>
               Full alert customisation and preset withdrawal scheduling coming in the next update.
             </div>
           </div>
@@ -535,8 +535,8 @@ export default function WalletPage() {
       {/* ── TAB: TOP UP ── */}
       {activeTab === "topup" && (
         <div style={{ maxWidth: 520 }}>
-          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "28px" }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "white", marginBottom: 24 }}>Fund Your Wallet</div>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "28px" }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 24 }}>Fund Your Wallet</div>
 
             {topupSuccess && (
               <div style={{ marginBottom: 20, padding: "14px 16px", background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.25)", borderRadius: 10, fontSize: 13, color: "#86EFAC", display: "flex", gap: 10, alignItems: "center" }}>
@@ -556,13 +556,13 @@ export default function WalletPage() {
                       type="button"
                       onClick={() => setTopupCurrency(c.id)}
                       style={{
-                        padding: "10px 6px", borderRadius: 10, border: `2px solid ${topupCurrency === c.id ? c.color : "rgba(255,255,255,0.08)"}`,
-                        background: topupCurrency === c.id ? `${c.color}18` : "rgba(255,255,255,0.03)",
+                        padding: "10px 6px", borderRadius: 10, border: `2px solid ${topupCurrency === c.id ? c.color : "var(--border-default)"}`,
+                        background: topupCurrency === c.id ? `${c.color}18` : "var(--bg-card)",
                         cursor: "pointer", transition: "all 0.2s", textAlign: "center",
                       }}
                     >
                       <div style={{ fontSize: 18, marginBottom: 3 }}>{c.icon}</div>
-                      <div style={{ fontSize: 10, color: topupCurrency === c.id ? c.color : "rgba(255,255,255,0.4)", fontWeight: 700 }}>{c.label}</div>
+                      <div style={{ fontSize: 10, color: topupCurrency === c.id ? c.color : "var(--text-muted)", fontWeight: 700 }}>{c.label}</div>
                     </button>
                   ))}
                 </div>
@@ -572,7 +572,7 @@ export default function WalletPage() {
               <div>
                 <label style={LABEL}>Amount</label>
                 <div style={{ position: "relative" }}>
-                  <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "rgba(255,255,255,0.4)", fontSize: 15, pointerEvents: "none" }}>
+                  <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)", fontSize: 15, pointerEvents: "none" }}>
                     {topupCurrency === "ngn" || topupCurrency === "cngn" ? "₦" : topupCurrency === "cely" ? "$CELY" : "$"}
                   </span>
                   <input
@@ -591,9 +591,9 @@ export default function WalletPage() {
                       type="button"
                       onClick={() => setTopupAmount(a)}
                       style={{
-                        padding: "5px 12px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)",
-                        background: topupAmount === a ? "rgba(212,168,32,0.12)" : "rgba(255,255,255,0.03)",
-                        color: topupAmount === a ? "#F0C93A" : "rgba(255,255,255,0.45)",
+                        padding: "5px 12px", borderRadius: 8, border: "1px solid var(--border-strong)",
+                        background: topupAmount === a ? "rgba(212,168,32,0.12)" : "var(--bg-card)",
+                        color: topupAmount === a ? "#F0C93A" : "var(--text-muted)",
                         cursor: "pointer", fontSize: 12, fontWeight: 600, transition: "all 0.2s",
                       }}
                     >
@@ -619,15 +619,15 @@ export default function WalletPage() {
                       onClick={() => setTopupMethod(m.id)}
                       style={{
                         display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 12,
-                        border: `2px solid ${topupMethod === m.id ? "rgba(212,168,32,0.4)" : "rgba(255,255,255,0.06)"}`,
-                        background: topupMethod === m.id ? "rgba(212,168,32,0.06)" : "rgba(255,255,255,0.02)",
+                        border: `2px solid ${topupMethod === m.id ? "rgba(212,168,32,0.4)" : "var(--border-subtle)"}`,
+                        background: topupMethod === m.id ? "rgba(212,168,32,0.06)" : "var(--bg-card)",
                         cursor: "pointer", transition: "all 0.2s", textAlign: "left",
                       }}
                     >
                       <span style={{ fontSize: 20, flexShrink: 0 }}>{m.icon}</span>
                       <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: "white" }}>{m.label}</div>
-                        <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)" }}>{m.desc}</div>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{m.label}</div>
+                        <div style={{ fontSize: 11, color: "var(--text-label)" }}>{m.desc}</div>
                       </div>
                       {topupMethod === m.id && <span style={{ color: "#D4A820", fontSize: 16, flexShrink: 0 }}>✓</span>}
                     </button>
@@ -638,7 +638,7 @@ export default function WalletPage() {
               {/* Summary */}
               {topupAmount && Number(topupAmount) > 0 && (
                 <div style={{ background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.15)", borderRadius: 12, padding: "14px 16px" }}>
-                  <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10, fontWeight: 700 }}>Summary</div>
+                  <div style={{ fontSize: 12, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10, fontWeight: 700 }}>Summary</div>
                   {[
                     { label: "Amount",      val: `₦${fmt(Number(topupAmount))}` },
                     { label: "Method",      val: topupMethod === "bank" ? "Bank Transfer" : topupMethod === "card" ? "Card" : topupMethod === "ussd" ? "USSD" : "Crypto" },
@@ -646,8 +646,8 @@ export default function WalletPage() {
                     { label: "You receive", val: `₦${fmt(Number(topupAmount))}` },
                   ].map((r) => (
                     <div key={r.label} style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 6 }}>
-                      <span style={{ color: "rgba(255,255,255,0.45)" }}>{r.label}</span>
-                      <span style={{ color: "white", fontWeight: 600 }}>{r.val}</span>
+                      <span style={{ color: "var(--text-muted)" }}>{r.label}</span>
+                      <span style={{ color: "var(--text-primary)", fontWeight: 600 }}>{r.val}</span>
                     </div>
                   ))}
                 </div>
@@ -668,7 +668,7 @@ export default function WalletPage() {
                 {topupLoading ? "Processing…" : `Top Up ₦${topupAmount ? fmt(Number(topupAmount)) : "0.00"} →`}
               </button>
 
-              <p style={{ fontSize: 11, color: "rgba(255,255,255,0.25)", textAlign: "center", lineHeight: 1.6 }}>
+              <p style={{ fontSize: 11, color: "var(--text-disabled)", textAlign: "center", lineHeight: 1.6 }}>
                 Payments are simulated on the testnet. Real payment rails (Paystack / Bitnob) activate on mainnet launch.
               </p>
             </div>
@@ -679,9 +679,9 @@ export default function WalletPage() {
       {/* ── TAB: WITHDRAW ── */}
       {activeTab === "withdraw" && (
         <div style={{ maxWidth: 520 }}>
-          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "28px" }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "white", marginBottom: 6 }}>Withdraw Funds</div>
-            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginBottom: 24 }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "28px" }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 6 }}>Withdraw Funds</div>
+            <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 24 }}>
               Available: <span style={{ color: "#22C55E", fontWeight: 700 }}>₦{fmt(walletBal)}</span>
             </div>
 
@@ -701,7 +701,7 @@ export default function WalletPage() {
               <div>
                 <label style={LABEL}>Amount to withdraw</label>
                 <div style={{ position: "relative" }}>
-                  <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "rgba(255,255,255,0.4)", fontSize: 15, pointerEvents: "none" }}>₦</span>
+                  <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)", fontSize: 15, pointerEvents: "none" }}>₦</span>
                   <input
                     style={{ ...INPUT, paddingLeft: 28 }}
                     type="number"
@@ -721,8 +721,8 @@ export default function WalletPage() {
                         (walletBal * parseInt(pct) / 100).toFixed(2)
                       )}
                       style={{
-                        padding: "5px 12px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)",
-                        background: "rgba(255,255,255,0.03)", color: "rgba(255,255,255,0.45)",
+                        padding: "5px 12px", borderRadius: 8, border: "1px solid var(--border-strong)",
+                        background: "var(--bg-card)", color: "var(--text-muted)",
                         cursor: "pointer", fontSize: 12, fontWeight: 600, transition: "all 0.2s",
                       }}
                     >
@@ -771,7 +771,7 @@ export default function WalletPage() {
 
               {withdrawAmount && Number(withdrawAmount) > 0 && Number(withdrawAmount) <= walletBal && (
                 <div style={{ background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.15)", borderRadius: 12, padding: "14px 16px" }}>
-                  <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10, fontWeight: 700 }}>
+                  <div style={{ fontSize: 12, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10, fontWeight: 700 }}>
                     Withdrawal summary
                   </div>
                   {[
@@ -781,8 +781,8 @@ export default function WalletPage() {
                     { label: "Destination",         val: withdrawBank ? `${withdrawBank} — ${withdrawAccount}` : "Not set" },
                   ].map((r) => (
                     <div key={r.label} style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 6 }}>
-                      <span style={{ color: "rgba(255,255,255,0.45)" }}>{r.label}</span>
-                      <span style={{ color: "white", fontWeight: 600 }}>{r.val}</span>
+                      <span style={{ color: "var(--text-muted)" }}>{r.label}</span>
+                      <span style={{ color: "var(--text-primary)", fontWeight: 600 }}>{r.val}</span>
                     </div>
                   ))}
                 </div>
@@ -807,7 +807,7 @@ export default function WalletPage() {
                 {withdrawLoading ? "Processing…" : "Withdraw Funds →"}
               </button>
 
-              <p style={{ fontSize: 11, color: "rgba(255,255,255,0.25)", textAlign: "center", lineHeight: 1.6 }}>
+              <p style={{ fontSize: 11, color: "var(--text-disabled)", textAlign: "center", lineHeight: 1.6 }}>
                 Withdrawals are simulated on testnet. Real bank transfers via Paystack activate on mainnet.
               </p>
             </div>
@@ -834,9 +834,9 @@ export default function WalletPage() {
                 onClick={() => setFilterType(f.val)}
                 style={{
                   padding: "7px 14px", borderRadius: 99, cursor: "pointer", fontSize: 12, fontWeight: 600,
-                  background: filterType === f.val ? "rgba(212,168,32,0.15)" : "rgba(255,255,255,0.04)",
-                  color: filterType === f.val ? "#F0C93A" : "rgba(255,255,255,0.4)",
-                  border: filterType === f.val ? "1px solid rgba(212,168,32,0.25)" : "1px solid rgba(255,255,255,0.06)",
+                  background: filterType === f.val ? "rgba(212,168,32,0.15)" : "var(--bg-card)",
+                  color: filterType === f.val ? "#F0C93A" : "var(--text-muted)",
+                  border: filterType === f.val ? "1px solid rgba(212,168,32,0.25)" : "1px solid var(--border-subtle)",
                   transition: "all 0.2s",
                 }}
               >
@@ -845,11 +845,11 @@ export default function WalletPage() {
             ))}
           </div>
 
-          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, overflow: "hidden" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, overflow: "hidden" }}>
             {filteredTxns.length === 0 ? (
               <div style={{ textAlign: "center", padding: "60px 24px" }}>
                 <div style={{ fontSize: 40, marginBottom: 12 }}>📭</div>
-                <div style={{ fontSize: 14, color: "rgba(255,255,255,0.35)" }}>No transactions found</div>
+                <div style={{ fontSize: 14, color: "var(--text-label)" }}>No transactions found</div>
               </div>
             ) : (
               filteredTxns.map((t, i) => {
@@ -860,7 +860,7 @@ export default function WalletPage() {
                     style={{
                       display: "flex", alignItems: "center", gap: 14,
                       padding: "16px 20px",
-                      borderBottom: i < filteredTxns.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
+                      borderBottom: i < filteredTxns.length - 1 ? "1px solid var(--border-subtle)" : "none",
                       transition: "background 0.15s",
                     }}
                     onMouseOver={(e) => e.currentTarget.style.background = "rgba(255,255,255,0.02)"}
@@ -876,10 +876,10 @@ export default function WalletPage() {
                     </div>
 
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 600, color: "white", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {t.description || TX_LABELS[t.type] || t.type}
                       </div>
-                      <div style={{ fontSize: 12, color: "rgba(255,255,255,0.35)" }}>
+                      <div style={{ fontSize: 12, color: "var(--text-label)" }}>
                         {new Date(t.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
                         {" · "}
                         <span style={{ color: t.status === "completed" ? "#22C55E" : t.status === "pending" ? "#F97316" : "#EF4444", fontWeight: 600, textTransform: "capitalize" }}>
@@ -937,25 +937,25 @@ export default function WalletPage() {
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
                 <div>
                   <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "var(--text-faint, rgba(255,255,255,0.3))", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>Bank Name</label>
-                  <input value={bankName} onChange={e => setBankName(e.target.value)} placeholder="e.g. GTBank" style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, color: "white", fontSize: 14, outline: "none", fontFamily: "DM Sans, sans-serif" }} onFocus={e => (e.target.style.borderColor = "#D4A820")} onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")} />
+                  <input value={bankName} onChange={e => setBankName(e.target.value)} placeholder="e.g. GTBank" style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid var(--border-strong)", borderRadius: 10, color: "var(--text-primary)", fontSize: 14, outline: "none", fontFamily: "DM Sans, sans-serif" }} onFocus={e => (e.target.style.borderColor = "#D4A820")} onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")} />
                 </div>
                 <div>
                   <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "var(--text-faint, rgba(255,255,255,0.3))", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>Bank Code</label>
-                  <input value={bankCode} onChange={e => setBankCode(e.target.value)} placeholder="e.g. 058" style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, color: "white", fontSize: 14, outline: "none", fontFamily: "DM Sans, sans-serif" }} onFocus={e => (e.target.style.borderColor = "#D4A820")} onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")} />
+                  <input value={bankCode} onChange={e => setBankCode(e.target.value)} placeholder="e.g. 058" style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid var(--border-strong)", borderRadius: 10, color: "var(--text-primary)", fontSize: 14, outline: "none", fontFamily: "DM Sans, sans-serif" }} onFocus={e => (e.target.style.borderColor = "#D4A820")} onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")} />
                 </div>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 20 }}>
                 <div>
                   <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "var(--text-faint, rgba(255,255,255,0.3))", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>Account Number</label>
-                  <input value={bankNumber} onChange={e => setBankNumber(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="10-digit number" style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, color: "white", fontSize: 14, outline: "none", fontFamily: "DM Mono, monospace" }} onFocus={e => (e.target.style.borderColor = "#D4A820")} onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")} />
+                  <input value={bankNumber} onChange={e => setBankNumber(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="10-digit number" style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid var(--border-strong)", borderRadius: 10, color: "var(--text-primary)", fontSize: 14, outline: "none", fontFamily: "DM Mono, monospace" }} onFocus={e => (e.target.style.borderColor = "#D4A820")} onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")} />
                 </div>
                 <div>
                   <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "var(--text-faint, rgba(255,255,255,0.3))", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>Account Name</label>
-                  <input value={bankAcctName} onChange={e => setBankAcctName(e.target.value)} placeholder="Name on account" style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, color: "white", fontSize: 14, outline: "none", fontFamily: "DM Sans, sans-serif" }} onFocus={e => (e.target.style.borderColor = "#D4A820")} onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")} />
+                  <input value={bankAcctName} onChange={e => setBankAcctName(e.target.value)} placeholder="Name on account" style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid var(--border-strong)", borderRadius: 10, color: "var(--text-primary)", fontSize: 14, outline: "none", fontFamily: "DM Sans, sans-serif" }} onFocus={e => (e.target.style.borderColor = "#D4A820")} onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")} />
                 </div>
               </div>
               <div style={{ display: "flex", gap: 10 }}>
-                <button onClick={() => { setAddingBank(false); setBankName(""); setBankCode(""); setBankNumber(""); setBankAcctName(""); }} style={{ flex: 1, padding: "11px", borderRadius: 10, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", color: "var(--text-muted)", cursor: "pointer", fontFamily: "DM Sans, sans-serif", fontWeight: 600, fontSize: 14 }}>Cancel</button>
+                <button onClick={() => { setAddingBank(false); setBankName(""); setBankCode(""); setBankNumber(""); setBankAcctName(""); }} style={{ flex: 1, padding: "11px", borderRadius: 10, background: "rgba(255,255,255,0.05)", border: "1px solid var(--border-strong)", color: "var(--text-muted)", cursor: "pointer", fontFamily: "DM Sans, sans-serif", fontWeight: 600, fontSize: 14 }}>Cancel</button>
                 <button onClick={saveBankAccount} disabled={savingBank || !bankName || !bankNumber || !bankAcctName} style={{ flex: 2, padding: "11px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", cursor: savingBank ? "not-allowed" : "pointer", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14, opacity: (!bankName || !bankNumber || !bankAcctName) ? 0.5 : 1 }}>
                   {savingBank ? "Saving…" : "Save Account →"}
                 </button>
@@ -977,8 +977,8 @@ export default function WalletPage() {
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {bankAccounts.map((acct) => (
                 <div key={acct.id} style={{ background: "var(--card-solid, #0A1628)", border: `1px solid ${acct.is_default ? "rgba(212,168,32,0.35)" : "var(--border-light, rgba(255,255,255,0.1))"}`, borderRadius: 14, padding: "16px 18px", display: "flex", alignItems: "center", gap: 14, transition: "border-color 0.2s" }}>
-                  <div style={{ width: 44, height: 44, borderRadius: 12, background: acct.is_default ? "rgba(212,168,32,0.12)" : "rgba(255,255,255,0.04)", border: `1px solid ${acct.is_default ? "rgba(212,168,32,0.25)" : "rgba(255,255,255,0.08)"}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                    <Building2 size={20} color={acct.is_default ? "#D4A820" : "rgba(255,255,255,0.4)"} strokeWidth={1.5} />
+                  <div style={{ width: 44, height: 44, borderRadius: 12, background: acct.is_default ? "rgba(212,168,32,0.12)" : "var(--bg-card)", border: `1px solid ${acct.is_default ? "rgba(212,168,32,0.25)" : "var(--border-default)"}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <Building2 size={20} color={acct.is_default ? "#D4A820" : "var(--icon-muted)"} strokeWidth={1.5} />
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>

@@ -10,7 +10,7 @@ export default function ContributePage() {
         minHeight: 400, flexDirection: "column", gap: 10,
       }}>
         <Spinner size={28} />
-        <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", fontFamily: "DM Sans, sans-serif" }}>
+        <div style={{ fontSize: 13, color: "var(--text-muted)", fontFamily: "DM Sans, sans-serif" }}>
           Loading contribution form…
         </div>
       </div>
