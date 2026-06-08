@@ -1,0 +1,487 @@
+"use client";
+
+import { useEffect, useState, useRef } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import {
+  ArrowLeft, Cake, Calendar, Users, Star,
+  ShieldOff, Flag, Download, ChevronRight, CheckCircle,
+} from "lucide-react";
+
+// ─── TYPES ────────────────────────────────────────────────────────
+type Profile = {
+  id: string;
+  full_name: string;
+  username?: string;
+  role: string;
+  tier: string;
+  account_health: number;
+  engagement_score: number;
+  is_verified: boolean;
+  bio?: string;
+  date_of_birth?: string;
+  created_at: string;
+  community_id?: string;
+  wallet_balance: number;
+  cely_balance: number;
+  followers_count?: number;
+  following_count?: number;
+};
+
+// ─── CONSTANTS ────────────────────────────────────────────────────
+const ROLE_COLORS: Record<string, string> = {
+  newcomer: "#888888", contributor: "#1A8FBF",
+  reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
+};
+const TIER_COLORS: Record<string, string> = {
+  starter: "#1A8FBF", standard: "#D4A820", premium: "#8B5CF6", elite: "#EF4444",
+};
+const ROLES = ["newcomer", "contributor", "reliable", "champion", "odogwu"];
+
+// ─── HELPERS ──────────────────────────────────────────────────────
+function monthsOld(created_at: string) {
+  return Math.floor((Date.now() - new Date(created_at).getTime()) / (1000 * 60 * 60 * 24 * 30));
+}
+
+function fmtBirthday(dob?: string) {
+  if (!dob) return null;
+  return new Date(dob).toLocaleDateString("en-NG", { day: "numeric", month: "long" });
+}
+
+function fmtMemberSince(created_at: string) {
+  return new Date(created_at).toLocaleDateString("en-NG", { month: "long", year: "numeric" });
+}
+
+function healthColor(score: number) {
+  if (score >= 95) return "#D4A820";
+  if (score >= 75) return "#22C55E";
+  if (score >= 50) return "#F97316";
+  return "#EF4444";
+}
+
+function calcRoleProgress(profile: Profile): number {
+  const idx = ROLES.indexOf(profile.role);
+  if (idx === ROLES.length - 1) return 100; // Odogwu — max
+  const months = monthsOld(profile.created_at);
+  const es = profile.engagement_score || 0;
+  const ah = profile.account_health || 0;
+
+  const nextCriteria: Record<string, (() => boolean)[]> = {
+    newcomer: [
+      () => months >= 3,
+      () => !!profile.username,
+      () => !!profile.bio,
+      () => profile.is_verified,
+    ],
+    contributor: [
+      () => months >= 6,
+      () => es >= 40,
+      () => !!profile.community_id,
+      () => ah >= 70,
+    ],
+    reliable: [
+      () => months >= 12,
+      () => es >= 70,
+      () => ah >= 80,
+      () => false, // "Be at Reliable for 6+ months" — cannot verify from snapshot
+    ],
+    champion: [
+      () => false, // "Be at Champion for 12+ months"
+      () => ah >= 90,
+      () => es >= 90,
+      () => ah >= 95,
+    ],
+  };
+
+  const criteria = nextCriteria[profile.role] || [];
+  if (criteria.length === 0) return 100;
+  const met = criteria.filter(c => c()).length;
+  return Math.round((met / criteria.length) * 100);
+}
+
+// ─── CIRCULAR RING ────────────────────────────────────────────────
+const CIRC = 2 * Math.PI * 38; // ≈ 238.76
+
+function CircularRing({
+  value, max = 100, color, animated,
+}: {
+  value: number; max?: number; color: string; animated: boolean;
+}) {
+  const pct    = Math.min(value, max) / max;
+  const offset = animated ? CIRC * (1 - pct) : CIRC;
+  return (
+    <svg width={88} height={88} viewBox="0 0 88 88" style={{ transform: "rotate(-90deg)" }}>
+      <circle cx="44" cy="44" r="38" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={6} />
+      <circle cx="44" cy="44" r="38" fill="none" stroke={color} strokeWidth={6} strokeLinecap="round"
+        strokeDasharray={CIRC} strokeDashoffset={offset}
+        style={{ transition: animated ? "stroke-dashoffset 1s ease" : "none" }} />
+    </svg>
+  );
+}
+
+// ─── SECTION LABEL ───────────────────────────────────────────────
+function SectionLabel({ children }: { children: string }) {
+  return (
+    <div style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.3)", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 12 }}>
+      {children}
+    </div>
+  );
+}
+
+// ─── MAIN PAGE ───────────────────────────────────────────────────
+export default function UserProfilePage() {
+  const params  = useParams();
+  const router  = useRouter();
+  const supabase = createClient();
+
+  const userId = Array.isArray(params.id) ? params.id[0] : params.id as string;
+
+  const [profile, setProfile]     = useState<Profile | null>(null);
+  const [community, setCommunity] = useState<string | null>(null);
+  const [loading, setLoading]     = useState(true);
+  const [animated, setAnimated]   = useState(false);
+
+  // Chat settings (local state)
+  const [notifOn, setNotifOn]     = useState(true);
+  const [chatColor, setChatColor] = useState("#D4A820");
+
+  // Regulation bottom sheets
+  const [showBlockSheet, setShowBlockSheet]   = useState(false);
+  const [showReportSheet, setShowReportSheet] = useState(false);
+  const [reportCategory, setReportCategory]  = useState<string | null>(null);
+  const [reportNote, setReportNote]           = useState("");
+  const [reportSent, setReportSent]           = useState(false);
+  const [exported, setExported]               = useState(false);
+
+  // Fetch profile
+  useEffect(() => {
+    if (!userId) return;
+    (async () => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("id,full_name,username,role,tier,account_health,engagement_score,is_verified,bio,date_of_birth,created_at,community_id,wallet_balance,cely_balance,followers_count,following_count")
+        .eq("id", userId)
+        .single();
+
+      if (data) {
+        setProfile(data as Profile);
+        if (data.community_id) {
+          const { data: comm } = await supabase
+            .from("sub_communities")
+            .select("name")
+            .eq("id", data.community_id)
+            .single();
+          if (comm) setCommunity(comm.name);
+        }
+      }
+      setLoading(false);
+    })();
+  }, [userId]);
+
+  // Trigger animation after first paint
+  useEffect(() => {
+    const t = setTimeout(() => setAnimated(true), 80);
+    return () => clearTimeout(t);
+  }, []);
+
+  function exportChat() {
+    const lines = ["[Celeray Chat Export]", `User: ${profile?.full_name}`, `Date: ${new Date().toLocaleDateString()}`, "─".repeat(40)];
+    const blob  = new Blob([lines.join("\n")], { type: "text/plain" });
+    const url   = URL.createObjectURL(blob);
+    const a     = document.createElement("a");
+    a.href      = url;
+    a.download  = `celeray-chat-${profile?.username || userId}-${new Date().toISOString().slice(0, 10)}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setExported(true);
+    setTimeout(() => setExported(false), 3000);
+  }
+
+  if (loading) {
+    return (
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh", color: "rgba(255,255,255,0.4)", fontSize: 14 }}>
+        Loading profile…
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div style={{ textAlign: "center", padding: "80px 20px", color: "rgba(255,255,255,0.4)" }}>
+        <div style={{ fontSize: 40, marginBottom: 12 }}>?</div>
+        <div style={{ fontSize: 16, fontWeight: 700, color: "white", marginBottom: 6 }}>User not found</div>
+        <button onClick={() => router.back()} style={{ marginTop: 16, padding: "10px 24px", borderRadius: 10, border: "none", background: "rgba(255,255,255,0.07)", color: "rgba(255,255,255,0.7)", cursor: "pointer", fontSize: 13 }}>Go back</button>
+      </div>
+    );
+  }
+
+  const roleColor  = ROLE_COLORS[profile.role] || "#888";
+  const tierColor  = TIER_COLORS[profile.tier] || "#D4A820";
+  const ahColor    = healthColor(profile.account_health || 0);
+  const roleProgress = calcRoleProgress(profile);
+  const isOdogwu   = profile.role === "odogwu";
+
+  const THEME_COLORS = [
+    { color: "#D4A820", label: "Gold"    },
+    { color: "#1A8FBF", label: "Blue"    },
+    { color: "#22C55E", label: "Green"   },
+    { color: "#8B5CF6", label: "Purple"  },
+    { color: "rgba(255,255,255,0.08)", label: "Default" },
+  ];
+
+  const REPORT_CATS = ["Harassment", "Spam", "Fake account", "Inappropriate content", "Other"];
+
+  return (
+    <div style={{ color: "white", fontFamily: "DM Sans, sans-serif", paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }}>
+
+      {/* ── HEADER BANNER ── */}
+      <div style={{ position: "relative", height: 100, background: "linear-gradient(135deg, #0A1628, #050D18)", overflow: "hidden", borderRadius: "0 0 0 0" }}>
+        {/* Dot pattern overlay */}
+        <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(rgba(212,168,32,0.04) 1px, transparent 1px)", backgroundSize: "18px 18px" }} />
+
+        {/* Back button */}
+        <button
+          onClick={() => router.back()}
+          style={{ position: "absolute", top: 16, left: 16, width: 36, height: 36, borderRadius: "50%", background: "rgba(255,255,255,0.1)", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2 }}
+        >
+          <ArrowLeft size={18} color="white" strokeWidth={2} />
+        </button>
+      </div>
+
+      {/* ── AVATAR + IDENTITY ── */}
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: -40, marginBottom: 24, paddingTop: 0, position: "relative", zIndex: 1 }}>
+        {/* Avatar */}
+        <div style={{ width: 80, height: 80, borderRadius: "50%", background: `linear-gradient(135deg, ${roleColor}, ${roleColor}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 32, color: "white", border: "4px solid #050D18", boxShadow: `0 0 28px ${roleColor}44`, marginBottom: 10 }}>
+          {profile.full_name?.[0]?.toUpperCase() || "?"}
+        </div>
+
+        {/* Role badge */}
+        <span style={{ fontSize: 10, fontWeight: 800, padding: "3px 10px", borderRadius: 99, background: `${roleColor}18`, color: roleColor, border: `1px solid ${roleColor}44`, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10 }}>
+          {profile.role}
+        </span>
+
+        {/* Full name */}
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+          <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "white", textAlign: "center" }}>
+            {profile.full_name}
+          </span>
+          {profile.is_verified && <CheckCircle size={16} color="#F0C93A" strokeWidth={2.5} />}
+        </div>
+
+        {/* Username + online dot */}
+        {profile.username && (
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "rgba(255,255,255,0.4)" }}>
+            <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#22C55E", flexShrink: 0 }} />
+            @{profile.username}
+          </div>
+        )}
+      </div>
+
+      {/* ── SECTION 1: DETAILS + CIRCLES ── */}
+      <div style={{ background: "#0A1628", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: 16, marginBottom: 12, marginLeft: 16, marginRight: 16 }}>
+        <SectionLabel>Details</SectionLabel>
+
+        {/* Detail rows */}
+        <div>
+          {[
+            {
+              icon: <Cake size={14} color="#D4A820" strokeWidth={2} />,
+              label: "Birthday",
+              value: fmtBirthday(profile.date_of_birth) || "—",
+            },
+            {
+              icon: <Calendar size={14} color="rgba(255,255,255,0.4)" strokeWidth={2} />,
+              label: "Member since",
+              value: fmtMemberSince(profile.created_at),
+            },
+            {
+              icon: <Users size={14} color="#1A8FBF" strokeWidth={2} />,
+              label: "Community",
+              value: community || "No community",
+              valueColor: community ? "#1A8FBF" : "rgba(255,255,255,0.4)",
+            },
+          ].map((row, i, arr) => (
+            <div key={row.label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: i < arr.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                {row.icon}
+                <span style={{ fontSize: 13, color: "rgba(255,255,255,0.55)" }}>{row.label}</span>
+              </div>
+              <span style={{ fontSize: 13, fontWeight: 600, color: (row as any).valueColor || "white" }}>{row.value}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Circular progress bars */}
+        <div style={{ display: "flex", justifyContent: "space-around", paddingTop: 20, paddingBottom: 8 }}>
+
+          {/* Role Progress */}
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+            <div style={{ position: "relative", width: 88, height: 88, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <CircularRing value={roleProgress} color="#D4A820" animated={animated} />
+              <div style={{ position: "absolute", textAlign: "center" }}>
+                {isOdogwu
+                  ? <Star size={20} color="#D4A820" strokeWidth={2} />
+                  : <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "white" }}>{roleProgress}%</span>
+                }
+              </div>
+            </div>
+            <span style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", textAlign: "center" }}>Role Progress</span>
+          </div>
+
+          {/* Account Health */}
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+            <div style={{ position: "relative", width: 88, height: 88, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <CircularRing value={profile.account_health || 0} color={ahColor} animated={animated} />
+              <div style={{ position: "absolute", textAlign: "center" }}>
+                <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "white" }}>
+                  {profile.account_health || 0}
+                </span>
+              </div>
+            </div>
+            <span style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", textAlign: "center" }}>Account Health</span>
+          </div>
+        </div>
+      </div>
+
+      {/* ── SECTION 2: CHAT SETTINGS ── */}
+      <div style={{ background: "#0A1628", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: 16, marginBottom: 12, marginLeft: 16, marginRight: 16 }}>
+        <SectionLabel>Chat Settings</SectionLabel>
+
+        {/* Notifications toggle */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 16, borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: "white", marginBottom: 2 }}>Notifications for this chat</div>
+            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>Get notified when this person messages you</div>
+          </div>
+          <button
+            onClick={() => setNotifOn(v => !v)}
+            style={{ position: "relative", width: 40, height: 22, borderRadius: 99, border: "none", cursor: "pointer", padding: 0, flexShrink: 0, background: notifOn ? "linear-gradient(90deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.15)", transition: "background 0.25s" }}
+          >
+            <div style={{ position: "absolute", top: 2, left: notifOn ? 20 : 2, width: 18, height: 18, borderRadius: "50%", background: "white", transition: "left 0.25s", boxShadow: "0 1px 4px rgba(0,0,0,0.3)" }} />
+          </button>
+        </div>
+
+        {/* Chat theme */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 14 }}>
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: "white", marginBottom: 2 }}>Chat theme</div>
+            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>Colour of your message bubbles</div>
+          </div>
+          <div style={{ display: "flex", gap: 6 }}>
+            {THEME_COLORS.map(({ color, label }) => (
+              <button
+                key={label}
+                onClick={() => setChatColor(color)}
+                title={label}
+                style={{ width: 22, height: 22, borderRadius: "50%", border: "none", cursor: "pointer", background: color, outline: chatColor === color ? "2px solid white" : "2px solid transparent", outlineOffset: 2, transition: "outline 0.15s", flexShrink: 0 }}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ── SECTION 3: REGULATIONS ── */}
+      <div style={{ background: "#0A1628", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: 16, marginLeft: 16, marginRight: 16 }}>
+        <SectionLabel>Regulations</SectionLabel>
+
+        {[
+          {
+            icon: <ShieldOff size={16} color="rgba(255,255,255,0.4)" strokeWidth={1.75} />,
+            label: `Block ${profile.full_name?.split(" ")[0]}`,
+            sub: "They won't be able to message you",
+            onClick: () => setShowBlockSheet(true),
+          },
+          {
+            icon: <Flag size={16} color="rgba(255,255,255,0.4)" strokeWidth={1.75} />,
+            label: `Report ${profile.full_name?.split(" ")[0]}`,
+            sub: "Report inappropriate behaviour to admins",
+            onClick: () => setShowReportSheet(true),
+          },
+          {
+            icon: <Download size={16} color="rgba(255,255,255,0.4)" strokeWidth={1.75} />,
+            label: "Export this chat",
+            sub: exported ? "Chat exported successfully" : "Download a copy of your conversation",
+            onClick: exportChat,
+          },
+        ].map((row, i, arr) => (
+          <button
+            key={row.label}
+            onClick={row.onClick}
+            style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", padding: "14px 0", background: "none", border: "none", cursor: "pointer", borderBottom: i < arr.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none", textAlign: "left" }}
+          >
+            <div style={{ flexShrink: 0 }}>{row.icon}</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 13, fontWeight: 500, color: "rgba(255,255,255,0.8)" }}>{row.label}</div>
+              <div style={{ fontSize: 11, color: exported && row.label === "Export this chat" ? "#22C55E" : "rgba(255,255,255,0.35)", marginTop: 1 }}>{row.sub}</div>
+            </div>
+            <ChevronRight size={16} color="rgba(255,255,255,0.2)" strokeWidth={1.75} />
+          </button>
+        ))}
+      </div>
+
+      {/* ── BLOCK BOTTOM SHEET ── */}
+      {showBlockSheet && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => setShowBlockSheet(false)}>
+          <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(6px)" }} />
+          <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 480, background: "#0A1628", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "20px 20px 0 0", padding: "24px 20px", paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }} onClick={e => e.stopPropagation()}>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "white", marginBottom: 8 }}>Block {profile.full_name}?</div>
+            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", lineHeight: 1.7, marginBottom: 20 }}>
+              They will not be able to send you messages or see your profile.
+            </div>
+            <button onClick={() => { setShowBlockSheet(false); router.back(); }} style={{ width: "100%", padding: "13px", borderRadius: 12, border: "none", background: "#EF4444", color: "white", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, cursor: "pointer", marginBottom: 10 }}>Block</button>
+            <button onClick={() => setShowBlockSheet(false)} style={{ width: "100%", padding: "13px", borderRadius: 12, border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "rgba(255,255,255,0.6)", fontFamily: "DM Sans, sans-serif", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>Cancel</button>
+          </div>
+        </div>
+      )}
+
+      {/* ── REPORT BOTTOM SHEET ── */}
+      {showReportSheet && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => { if (!reportSent) setShowReportSheet(false); }}>
+          <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(6px)" }} />
+          <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 480, background: "#0A1628", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "20px 20px 0 0", padding: "24px 20px", paddingBottom: "calc(24px + env(safe-area-inset-bottom))", maxHeight: "80vh", overflowY: "auto" }} onClick={e => e.stopPropagation()}>
+            {reportSent ? (
+              <div style={{ textAlign: "center", padding: "20px 0" }}>
+                <CheckCircle size={40} color="#22C55E" strokeWidth={1.5} style={{ marginBottom: 12 }} />
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "white", marginBottom: 6 }}>Report submitted</div>
+                <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)" }}>Thank you. Our team will review this.</div>
+                <button onClick={() => { setShowReportSheet(false); setReportSent(false); setReportCategory(null); setReportNote(""); }} style={{ marginTop: 20, padding: "10px 24px", borderRadius: 10, border: "none", background: "rgba(255,255,255,0.07)", color: "rgba(255,255,255,0.7)", cursor: "pointer", fontSize: 13 }}>Close</button>
+              </div>
+            ) : (
+              <>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "white", marginBottom: 16 }}>Report {profile.full_name?.split(" ")[0]}</div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 1, marginBottom: 16 }}>
+                  {REPORT_CATS.map(cat => (
+                    <button
+                      key={cat}
+                      onClick={() => setReportCategory(cat)}
+                      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "13px 12px", borderRadius: 10, border: `1px solid ${reportCategory === cat ? "rgba(212,168,32,0.3)" : "rgba(255,255,255,0.06)"}`, background: reportCategory === cat ? "rgba(212,168,32,0.07)" : "rgba(255,255,255,0.02)", cursor: "pointer", textAlign: "left", marginBottom: 6 }}
+                    >
+                      <span style={{ fontSize: 13, color: reportCategory === cat ? "#F0C93A" : "rgba(255,255,255,0.7)", fontWeight: reportCategory === cat ? 600 : 400 }}>{cat}</span>
+                      {reportCategory === cat && <CheckCircle size={14} color="#F0C93A" strokeWidth={2.5} />}
+                    </button>
+                  ))}
+                </div>
+                {reportCategory && (
+                  <textarea
+                    placeholder="Add details… (optional)"
+                    value={reportNote}
+                    onChange={e => setReportNote(e.target.value)}
+                    rows={3}
+                    style={{ width: "100%", boxSizing: "border-box", padding: "11px 13px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.04)", color: "white", fontSize: 13, fontFamily: "DM Sans, sans-serif", resize: "none", marginBottom: 14 }}
+                  />
+                )}
+                <button
+                  disabled={!reportCategory}
+                  onClick={() => setReportSent(true)}
+                  style={{ width: "100%", padding: "13px", borderRadius: 12, border: "none", background: reportCategory ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.06)", color: reportCategory ? "#050D18" : "rgba(255,255,255,0.3)", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, cursor: reportCategory ? "pointer" : "not-allowed" }}
+                >
+                  Submit Report
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
