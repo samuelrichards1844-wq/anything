@@ -200,20 +200,13 @@ export default function CommunityPage() {
       if (prof) {
         setProfile(prof as Profile);
         if (prof.community_id) {
-          const { data: comm } = await supabase
-            .from("sub_communities")
-            .select("name")
-            .eq("id", prof.community_id)
-            .single();
-          if (comm?.name) setCommunityName(comm.name);
+          // Use admin-backed API to bypass RLS for community data
+          const res = await fetch(`/api/community/members?community_id=${prof.community_id}`).catch(() => null);
+          const json = res ? await res.json().catch(() => null) : null;
+          if (json?.community?.name) setCommunityName(json.community.name);
+          if (json?.members?.length) setMembers(json.members as Member[]);
         }
       }
-
-      // Load community members (all profiles)
-      const { data: mems } = await supabase
-        .from("profiles").select("id,full_name,username,role,tier,is_verified,engagement_score")
-        .order("engagement_score", { ascending: false }).limit(40);
-      if (mems) setMembers(mems as Member[]);
     }
     load();
   }, []);

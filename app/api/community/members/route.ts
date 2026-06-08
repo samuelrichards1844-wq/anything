@@ -15,13 +15,22 @@ export async function GET(req: NextRequest) {
   const communityId = req.nextUrl.searchParams.get("community_id");
   if (!communityId) return NextResponse.json({ error: "community_id required" }, { status: 400 });
 
-  const { data, count, error } = await admin
-    .from("profiles")
-    .select("id,full_name,username,role,tier,is_verified,engagement_score,cely_balance,wallet_balance", { count: "exact" })
-    .eq("community_id", communityId)
-    .order("engagement_score", { ascending: false });
+  const [membersRes, commRes] = await Promise.all([
+    admin
+      .from("profiles")
+      .select("id,full_name,username,role,tier,is_verified,engagement_score,account_health,bio,cely_balance,wallet_balance", { count: "exact" })
+      .eq("community_id", communityId)
+      .order("engagement_score", { ascending: false }),
+    admin
+      .from("sub_communities")
+      .select("*")
+      .eq("id", communityId)
+      .single(),
+  ]);
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-  return NextResponse.json({ members: data || [], count: count ?? (data?.length || 0) });
+  return NextResponse.json({
+    members: membersRes.data || [],
+    count: membersRes.count ?? (membersRes.data?.length || 0),
+    community: commRes.data || null,
+  });
 }
