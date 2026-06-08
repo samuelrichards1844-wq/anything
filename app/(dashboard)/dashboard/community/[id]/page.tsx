@@ -120,7 +120,7 @@ export default function CommunityDetailsPage() {
         supabase.from("sub_communities").select("*").eq("id", id).single(),
         supabase
           .from("profiles")
-          .select("id,full_name,username,role,tier,is_verified,engagement_score,cely_balance,wallet_balance", { count: "exact" })
+          .select("id,full_name,username,role,tier,is_verified,engagement_score,wallet_balance", { count: "exact" })
           .eq("community_id", id)
           .order("engagement_score", { ascending: false }),
       ]);
