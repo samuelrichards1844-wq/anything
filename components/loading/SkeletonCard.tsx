@@ -3,8 +3,8 @@ import { Skeleton } from "./Skeleton";
 export function SkeletonCard() {
   return (
     <div style={{
-      background: "rgba(255,255,255,0.02)",
-      border: "1px solid rgba(255,255,255,0.06)",
+      background: "var(--bg-card, rgba(255,255,255,0.02))",
+      border: "1px solid var(--border-subtle, rgba(255,255,255,0.06))",
       borderRadius: 16,
       padding: 16,
       display: "flex",

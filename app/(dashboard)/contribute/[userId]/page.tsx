@@ -154,8 +154,8 @@ export default function ContributePage() {
   return (
     <div style={{ maxWidth: 540, margin: "0 auto", color: "var(--text-primary, white)" }}>
       <style>{`
-        [data-theme="light"] .contrib-card { background: rgba(0,0,0,0.02) !important; border-color: rgba(13,22,48,0.08) !important; }
-        [data-theme="light"] .contrib-input { background: rgba(0,0,0,0.04) !important; border-color: rgba(13,22,48,0.1) !important; }
+        [data-theme="light"] .contrib-card { background: var(--bg-card) !important; border-color: var(--border-default) !important; }
+        [data-theme="light"] .contrib-input { background: var(--bg-input) !important; border-color: var(--border-input) !important; }
         @media (max-width: 768px) { input, textarea { font-size: 16px !important; } }
       `}</style>
 

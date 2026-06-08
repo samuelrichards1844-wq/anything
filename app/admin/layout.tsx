@@ -64,6 +64,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
         .nav-link:hover { background: rgba(255,255,255,0.05) !important; color: rgba(255,255,255,0.8) !important; }
+        [data-theme="light"] .nav-link:hover { background: var(--bg-card-hover) !important; color: var(--text-primary) !important; }
+        [data-theme="light"] ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); }
       `}</style>
 
       {/* Sidebar */}

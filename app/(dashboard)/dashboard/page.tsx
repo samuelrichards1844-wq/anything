@@ -185,18 +185,18 @@ export default function DashboardPage() {
         .tab-strip::-webkit-scrollbar { display: none; }
         /* light mode overrides for dashboard */
         [data-theme="light"] .dash-card {
-          background: rgba(0,0,0,0.04) !important;
-          border-color: rgba(13,22,48,0.08) !important;
+          background: var(--bg-card) !important;
+          border-color: var(--border-default) !important;
         }
         [data-theme="light"] .dash-muted { color: var(--text-muted) !important; }
-        [data-theme="light"] .dash-faint { color: var(--text-faint) !important; }
+        [data-theme="light"] .dash-faint { color: var(--text-muted) !important; }
         [data-theme="light"] .tab-strip button {
-          background: rgba(0,0,0,0.04) !important;
+          background: var(--bg-input) !important;
           color: var(--text-muted) !important;
         }
         [data-theme="light"] .tab-strip button[data-active="true"] {
           background: rgba(212,168,32,0.12) !important;
-          color: #D4A820 !important;
+          color: var(--gold) !important;
         }
       `}</style>
 

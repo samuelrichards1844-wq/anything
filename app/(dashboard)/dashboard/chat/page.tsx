@@ -971,6 +971,10 @@ function ChatContent() {
         @media (max-width: 768px) {
           .chat-right-panel { display: none !important; }
         }
+        [data-theme="light"] ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); }
+        [data-theme="light"] .chat-bubble-sent { background: linear-gradient(135deg,#D4A820,#F0C93A) !important; color: #050D18 !important; }
+        [data-theme="light"] .chat-bubble-recv { background: var(--bg-card-hover) !important; color: var(--text-primary) !important; }
+        [data-theme="light"] .chat-bubble-recv * { color: var(--text-primary) !important; }
       `}</style>
 
       {/* ── LEFT SIDEBAR ── */}

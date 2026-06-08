@@ -318,19 +318,19 @@ export default function WalletPage() {
       <style>{`
         .tab-strip::-webkit-scrollbar { display: none; }
         [data-theme="light"] .wallet-card {
-          background: rgba(0,0,0,0.04) !important;
-          border-color: rgba(13,22,48,0.09) !important;
+          background: var(--bg-card) !important;
+          border-color: var(--border-default) !important;
         }
         [data-theme="light"] .wallet-balance-card {
-          background: linear-gradient(135deg, var(--card-solid), #C8D8F8) !important;
-          border-color: rgba(13,22,48,0.12) !important;
+          background: linear-gradient(135deg, var(--bg-secondary), #C8D8F8) !important;
+          border-color: var(--border-strong) !important;
         }
         [data-theme="light"] .wallet-cely-card {
           background: rgba(212,168,32,0.08) !important;
         }
         [data-theme="light"] .wallet-currency-btn {
-          background: rgba(0,0,0,0.04) !important;
-          border-color: rgba(13,22,48,0.08) !important;
+          background: var(--bg-input) !important;
+          border-color: var(--border-default) !important;
           color: var(--text-primary) !important;
         }
       `}</style>

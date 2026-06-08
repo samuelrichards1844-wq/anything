@@ -497,43 +497,31 @@ async function markOneRead(id: string) {
     <div style={{ minHeight: "100vh", background: "var(--app-bg)", display: "flex", fontFamily: "DM Sans, sans-serif" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+        /* Layout-specific vars — reference global design tokens */
         :root {
-          --app-bg: #050D18;
-          --sidebar-bg: #070F1C;
+          --app-bg: var(--bg-primary);
+          --sidebar-bg: var(--bg-secondary);
           --topbar-bg: rgba(5,13,24,0.9);
           --nav-bg: rgba(5,13,24,0.96);
-          --page-bg: #050D18;
-          --section-bg: #080F1C;
-          --card-solid: #0A1628;
-          --text-primary: #ffffff;
-          --text-muted: rgba(255,255,255,0.55);
-          --text-faint: rgba(255,255,255,0.35);
-          --text-secondary: rgba(255,255,255,0.45);
-          --border: rgba(255,255,255,0.06);
-          --border-light: rgba(255,255,255,0.1);
-          --card-overlay: rgba(255,255,255,0.03);
-          --input-bg: rgba(255,255,255,0.06);
-          --icon-default: rgba(255,255,255,0.7);
-          --gold: #F0C93A;
+          --page-bg: var(--bg-primary);
+          --section-bg: var(--bg-secondary);
+          --card-solid: var(--bg-secondary);
+          --border: var(--border-default);
+          --border-light: var(--border-strong);
+          --card-overlay: var(--bg-card);
+          --input-bg: var(--bg-input);
+          --icon-default: var(--icon-primary);
+          --text-faint: var(--text-muted);
         }
         [data-theme="light"] {
-          --app-bg: #F0F4FA;
-          --sidebar-bg: #E8EEF8;
-          --topbar-bg: rgba(235,241,252,0.95);
-          --nav-bg: rgba(233,239,252,0.98);
-          --page-bg: #F0F4FA;
-          --section-bg: #E8EEF8;
-          --card-solid: #FFFFFF;
-          --text-primary: #0D1630;
-          --text-muted: rgba(13,22,48,0.55);
-          --text-faint: rgba(13,22,48,0.38);
-          --text-secondary: rgba(13,22,48,0.5);
-          --border: rgba(13,22,48,0.07);
-          --border-light: rgba(13,22,48,0.12);
-          --card-overlay: rgba(0,0,0,0.03);
-          --input-bg: rgba(0,0,0,0.05);
-          --icon-default: rgba(13,22,48,0.65);
-          --gold: #D4A820;
+          --app-bg: var(--bg-primary);
+          --sidebar-bg: var(--bg-secondary);
+          --topbar-bg: rgba(242,243,247,0.92);
+          --nav-bg: rgba(255,255,255,0.98);
+          --page-bg: var(--bg-primary);
+          --section-bg: var(--bg-secondary);
+          --card-solid: var(--bg-secondary);
         }
 
         /* ── Structural light mode fixes ── */
@@ -562,47 +550,65 @@ async function markOneRead(id: string) {
         [data-theme="light"] .wallet-card,
         [data-theme="light"] .profile-card,
         [data-theme="light"] .lm-card {
-          background: rgba(0,0,0,0.04) !important;
-          border-color: rgba(13,22,48,0.08) !important;
+          background: var(--bg-card) !important;
+          border-color: var(--border-default) !important;
         }
         [data-theme="light"] .glass {
-          background: rgba(0,0,0,0.04) !important;
-          border-color: rgba(13,22,48,0.09) !important;
+          background: var(--bg-card) !important;
+          border-color: var(--border-default) !important;
         }
-        [data-theme="light"] .tab-strip { background: rgba(0,0,0,0.05) !important; }
+        [data-theme="light"] .tab-strip { background: var(--bg-input) !important; }
 
         /* ── FAB ── */
         [data-theme="light"] .fab-action {
-          background: #FFFFFF !important;
-          border-color: rgba(13,22,48,0.12) !important;
+          background: var(--bg-secondary) !important;
+          border-color: var(--border-default) !important;
           color: var(--text-primary) !important;
           box-shadow: 0 2px 12px rgba(0,0,0,0.12) !important;
         }
 
         /* ── Notification panel ── */
-        [data-theme="light"] .notif-panel { background: #FFFFFF !important; border-color: rgba(13,22,48,0.1) !important; }
+        [data-theme="light"] .notif-panel {
+          background: var(--bg-secondary) !important;
+          border-color: var(--border-default) !important;
+        }
 
         /* ── Chat bubbles ── */
-        [data-theme="light"] .chat-bubble-recv { background: rgba(0,0,0,0.07) !important; color: #0D1630 !important; }
-        [data-theme="light"] .chat-bubble-recv * { color: #0D1630 !important; }
+        [data-theme="light"] .chat-bubble-recv {
+          background: var(--bg-card) !important;
+          color: var(--text-primary) !important;
+        }
+        [data-theme="light"] .chat-bubble-recv * { color: var(--text-primary) !important; }
 
         /* ── Inputs ── */
-        [data-theme="light"] input, [data-theme="light"] textarea { color: #0D1630 !important; }
-        [data-theme="light"] input::placeholder, [data-theme="light"] textarea::placeholder { color: rgba(13,22,48,0.35) !important; }
+        [data-theme="light"] input, [data-theme="light"] textarea {
+          color: var(--text-primary) !important;
+          background: var(--bg-input) !important;
+          border-color: var(--border-input) !important;
+        }
+        [data-theme="light"] input::placeholder, [data-theme="light"] textarea::placeholder {
+          color: var(--text-placeholder) !important;
+        }
 
         /* ── Scrollbar ── */
-        [data-theme="light"] ::-webkit-scrollbar-track { background: rgba(0,0,0,0.03); }
-        [data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(13,22,48,0.15); }
+        [data-theme="light"] ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+        [data-theme="light"] ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); }
 
         /* ── Text helpers ── */
-        [data-theme="light"] .lm-muted { color: rgba(13,22,48,0.5) !important; }
-        [data-theme="light"] .lm-faint  { color: rgba(13,22,48,0.35) !important; }
-        [data-theme="light"] .lm-text   { color: #0D1630 !important; }
-        [data-theme="light"] .lm-input  { background: rgba(0,0,0,0.04) !important; border-color: rgba(13,22,48,0.12) !important; color: #0D1630 !important; }
+        [data-theme="light"] .lm-muted  { color: var(--text-muted) !important; }
+        [data-theme="light"] .lm-faint  { color: var(--text-muted) !important; }
+        [data-theme="light"] .lm-text   { color: var(--text-primary) !important; }
+        [data-theme="light"] .lm-input  {
+          background: var(--bg-input) !important;
+          border-color: var(--border-input) !important;
+          color: var(--text-primary) !important;
+        }
 
         /* ── Sidebar nav items in light mode ── */
         [data-theme="light"] .sidebar-inner a:not([style*="rgba(212"]) { color: var(--text-muted) !important; }
         [data-theme="light"] .sidebar-inner a span { color: inherit !important; }
+
+        /* Global inline-color overrides for light mode are in globals.css */
 
         /* iOS zoom fix */
         @media (max-width: 768px) {

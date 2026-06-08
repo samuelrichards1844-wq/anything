@@ -389,6 +389,11 @@ export default function CommunityPage() {
         @media (max-width: 768px) {
           .channel-item { padding: 10px 14px 10px 16px !important; margin: 2px 10px !important; }
         }
+        [data-theme="light"] .msg-hover:hover   { background: var(--bg-card-hover) !important; }
+        [data-theme="light"] .channel-item:hover { background: var(--bg-card-hover) !important; color: var(--text-primary) !important; }
+        [data-theme="light"] .member-item:hover  { background: var(--bg-card-hover) !important; }
+        [data-theme="light"] ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); }
+        [data-theme="light"] .channel-item[data-active="true"] { color: var(--gold) !important; }
       `}</style>
 
       {/* ── CHANNEL SIDEBAR ── */}

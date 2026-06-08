@@ -131,9 +131,10 @@ export default function CommunityBirthdaysPage() {
       <style>{`
         .bday-card { transition: background 0.2s; }
         .bday-card:hover { background: rgba(255,255,255,0.025) !important; }
-        [data-theme="light"] .bday-card { border-color: rgba(13,22,48,0.08) !important; background: rgba(0,0,0,0.02) !important; }
-        [data-theme="light"] .bday-search { background: rgba(0,0,0,0.04) !important; border-color: rgba(13,22,48,0.1) !important; color: var(--text-primary) !important; }
-        [data-theme="light"] .bday-filter-btn { background: rgba(0,0,0,0.04) !important; color: var(--text-muted) !important; }
+        [data-theme="light"] .bday-card { border-color: var(--border-default) !important; background: var(--bg-card) !important; }
+        [data-theme="light"] .bday-card:hover { background: var(--bg-card-hover) !important; }
+        [data-theme="light"] .bday-search { background: var(--bg-input) !important; border-color: var(--border-input) !important; color: var(--text-primary) !important; }
+        [data-theme="light"] .bday-filter-btn { background: var(--bg-input) !important; color: var(--text-muted) !important; }
       `}</style>
 
       {/* Header */}
