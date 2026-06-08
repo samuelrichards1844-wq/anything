@@ -3,7 +3,13 @@
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Search, MessageCircle, X, Users } from "lucide-react";
+import {
+  Search, MessageCircle, X, Users, CheckCircle,
+  Tag, Zap, Shield, Trophy, Crown,
+  Gift, Share2, Ban, Flag, BellOff,
+  Megaphone, ClipboardList, Map as MapIcon, MessageSquare,
+  Cake, Hand, Leaf, Star, Gem, Headphones, CreditCard, Scale,
+} from "lucide-react";
 import ChatInputBar from "@/components/chat/ChatInputBar";
 
 type Profile = {
@@ -44,16 +50,23 @@ const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
   reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
 };
-const ROLE_ICONS: Record<string, string> = {
-  newcomer: "🏷️", contributor: "⚡",
-  reliable: "🛡️", champion: "🏆", odogwu: "👑",
+const ROLE_ICONS: Record<string, typeof Tag> = {
+  newcomer: Tag, contributor: Zap,
+  reliable: Shield, champion: Trophy, odogwu: Crown,
 };
 const TIER_COLORS: Record<string, string> = {
   starter: "#1A8FBF", standard: "#D4A820", premium: "#8B5CF6", elite: "#EF4444",
 };
-const TIER_EMOJIS: Record<string, string> = {
-  starter: "🌱", standard: "⭐", premium: "💎", elite: "👑",
+const CHANNEL_ICONS = {
+  announcements: Megaphone, rules: ClipboardList, roadmap: MapIcon,
+  general: MessageSquare, "birthday-shoutouts": Cake, introductions: Hand,
+  "tier-starter": Leaf, "tier-standard": Star, "tier-premium": Gem, "tier-elite": Crown,
+  "help-desk": Headphones, "wallet-issues": CreditCard, disputes: Scale,
 };
+function ChanIcon({ id, size = 15 }: { id: string; size?: number }) {
+  const Icon = CHANNEL_ICONS[id as keyof typeof CHANNEL_ICONS];
+  return Icon ? <Icon size={size} strokeWidth={1.75} /> : null;
+}
 
 const CHANNELS = [
   {
@@ -449,7 +462,7 @@ export default function CommunityPage() {
                     onMouseOver={e => (e.currentTarget.style.background = "rgba(255,255,255,0.06)")}
                     onMouseOut={e => (e.currentTarget.style.background = "transparent")}
                   >
-                    <span style={{ fontSize: 15, flexShrink: 0 }}>{ch.icon}</span>
+                    <span style={{ flexShrink: 0, display: "flex", alignItems: "center" }}><ChanIcon id={ch.id} size={15} /></span>
                     <div>
                       <div style={{ fontSize: 13, fontWeight: 600 }}>#{ch.label}</div>
                       <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 1 }}>{ch.desc}</div>
@@ -506,7 +519,7 @@ export default function CommunityPage() {
                       transition: "all 0.15s",
                     }}
                   >
-                    <span style={{ fontSize: 14, flexShrink: 0, opacity: active ? 1 : 0.6 }}>{ch.icon}</span>
+                    <span style={{ flexShrink: 0, opacity: active ? 1 : 0.5, display: "flex", alignItems: "center" }}><ChanIcon id={ch.id} size={14} /></span>
                     <span style={{ fontSize: 14, fontWeight: active ? 600 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       #{ch.label}
                     </span>
@@ -568,7 +581,7 @@ export default function CommunityPage() {
                 ←
               </button>
             )}
-            <span style={{ fontSize: 18 }}>{activeChannelObj?.icon}</span>
+            <span style={{ display: "flex", alignItems: "center", color: "rgba(255,255,255,0.7)" }}>{activeChannelObj && <ChanIcon id={activeChannelObj.id} size={18} />}</span>
             <span style={{ fontWeight: 700, fontSize: 15, color: "white" }}>#{activeChannelObj?.label}</span>
             <div style={{ width: 1, height: 18, background: "rgba(255,255,255,0.1)", margin: "0 4px" }} />
             <span style={{ fontSize: 12, color: "rgba(255,255,255,0.35)" }}>{activeChannelObj?.desc}</span>
@@ -588,7 +601,7 @@ export default function CommunityPage() {
                 color: showMembers ? "#F0C93A" : "rgba(255,255,255,0.4)", fontSize: 12, fontWeight: 600,
               }}
             >
-              👥 {members.length + (selfInList ? 0 : 1)}
+              <Users size={14} strokeWidth={2} style={{ marginRight: 5 }} />{members.length + (selfInList ? 0 : 1)}
             </button>
           </div>
         </div>
@@ -598,7 +611,7 @@ export default function CommunityPage() {
 
           {/* Channel intro */}
           <div style={{ padding: "0 16px 24px", borderBottom: "1px solid rgba(255,255,255,0.05)", marginBottom: 16 }}>
-            <div style={{ fontSize: 48, marginBottom: 8 }}>{activeChannelObj?.icon}</div>
+            <div style={{ marginBottom: 12, color: "rgba(255,255,255,0.25)" }}>{activeChannelObj && <ChanIcon id={activeChannelObj.id} size={48} />}</div>
             <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "white", marginBottom: 6 }}>
               Welcome to #{activeChannelObj?.label}
             </div>
@@ -786,69 +799,109 @@ export default function CommunityPage() {
         </>
       )}
       {/* ── MEMBER PROFILE POPUP ── */}
-      {selectedMember && (
-        <div
-          style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center" }}
-          onClick={() => setSelectedMember(null)}
-        >
-          <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(8px)" }} />
+      {selectedMember && (() => {
+        const roleColor = ROLE_COLORS[selectedMember.role] || "#888";
+        const tierColor = TIER_COLORS[selectedMember.tier] || "#D4A820";
+        const RoleIcon  = ROLE_ICONS[selectedMember.role];
+        return (
           <div
-            style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 340, background: "#0A1628", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 20, overflow: "hidden", boxShadow: "0 32px 80px rgba(0,0,0,0.6)" }}
-            onClick={e => e.stopPropagation()}
+            style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "flex-end", justifyContent: "center" }}
+            onClick={() => setSelectedMember(null)}
           >
-            {/* Banner */}
-            <div style={{ height: 80, background: `linear-gradient(135deg, ${ROLE_COLORS[selectedMember.role] || "#888"}44, ${TIER_COLORS[selectedMember.tier] || "#D4A820"}22)`, position: "relative" }}>
-              <button onClick={() => setSelectedMember(null)} style={{ position: "absolute", top: 10, right: 10, width: 26, height: 26, borderRadius: "50%", background: "rgba(0,0,0,0.4)", border: "none", cursor: "pointer", color: "white", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <X size={13} />
-              </button>
-            </div>
-
-            {/* Avatar + actions row */}
-            <div style={{ padding: "0 20px", marginTop: -36, display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginBottom: 14 }}>
-              <div style={{ width: 72, height: 72, borderRadius: "50%", background: `linear-gradient(135deg, ${ROLE_COLORS[selectedMember.role]}, ${ROLE_COLORS[selectedMember.role]}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 28, color: "white", border: "4px solid #0A1628", boxShadow: `0 0 20px ${ROLE_COLORS[selectedMember.role]}44` }}>
-                {selectedMember.full_name?.[0]?.toUpperCase()}
-              </div>
-              <div style={{ display: "flex", gap: 8, paddingBottom: 4 }}>
-                <button
-                  onClick={() => { setSelectedMember(null); router.push(`/dashboard/chat?user=${selectedMember.id}`); }}
-                  style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 10, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13 }}
-                >
-                  <MessageCircle size={14} strokeWidth={2} /> Message
+            <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }} />
+            <div
+              style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 440, background: "#0A1628", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "20px 20px 0 0", boxShadow: "0 -24px 80px rgba(0,0,0,0.6)", maxHeight: "92vh", overflowY: "auto" }}
+              onClick={e => e.stopPropagation()}
+            >
+              {/* Banner */}
+              <div style={{ height: 80, background: `linear-gradient(135deg,${roleColor}44,${tierColor}22)`, position: "relative", borderRadius: "20px 20px 0 0" }}>
+                <button onClick={() => setSelectedMember(null)} style={{ position: "absolute", top: 12, right: 12, width: 28, height: 28, borderRadius: "50%", background: "rgba(0,0,0,0.45)", border: "none", cursor: "pointer", color: "white", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <X size={14} />
                 </button>
               </div>
-            </div>
 
-            {/* Info */}
-            <div style={{ padding: "0 20px 24px" }}>
-              <div style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 18, color: "white", marginBottom: 2 }}>
-                {selectedMember.full_name}
-                {selectedMember.is_verified && <span style={{ marginLeft: 8, fontSize: 12, color: "#F0C93A" }}>✓</span>}
-              </div>
-              {selectedMember.username && (
-                <div style={{ fontSize: 13, color: "rgba(255,255,255,0.35)", marginBottom: 10 }}>@{selectedMember.username}</div>
-              )}
-
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 99, background: `${ROLE_COLORS[selectedMember.role]}18`, color: ROLE_COLORS[selectedMember.role], border: `1px solid ${ROLE_COLORS[selectedMember.role]}44`, textTransform: "capitalize" }}>
-                  <span>{ROLE_ICONS[selectedMember.role]}</span>
-                  <span>{selectedMember.role}</span>
-                </span>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
-                  <div style={{ fontSize: 16, fontWeight: 800, color: "#1A8FBF", fontFamily: "Syne, sans-serif", marginBottom: 2 }}>{selectedMember.engagement_score || 0}/100</div>
-                  <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Engagement</div>
+              {/* Avatar + action buttons */}
+              <div style={{ padding: "0 20px", marginTop: -38, display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginBottom: 14 }}>
+                <div style={{ width: 76, height: 76, borderRadius: "50%", background: `linear-gradient(135deg,${roleColor},${roleColor}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 30, color: "white", border: "4px solid #0A1628", boxShadow: `0 0 24px ${roleColor}44` }}>
+                  {selectedMember.full_name?.[0]?.toUpperCase()}
                 </div>
-                <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
-                  <div style={{ fontSize: 16, fontWeight: 800, color: selectedMember.is_verified ? "#22C55E" : "#888", fontFamily: "Syne, sans-serif", marginBottom: 2 }}>{selectedMember.is_verified ? "Verified" : "Unverified"}</div>
-                  <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Identity</div>
+                <div style={{ display: "flex", gap: 8, paddingBottom: 4 }}>
+                  <button
+                    onClick={() => { setSelectedMember(null); router.push(`/dashboard/chat?user=${selectedMember.id}`); }}
+                    style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", borderRadius: 10, border: "none", cursor: "pointer", background: "rgba(255,255,255,0.08)", outline: "1px solid rgba(255,255,255,0.12)", color: "white", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13 }}
+                  >
+                    <MessageCircle size={14} strokeWidth={2} /> Message
+                  </button>
+                  <button
+                    onClick={() => { setSelectedMember(null); router.push(`/dashboard/chat?user=${selectedMember.id}`); }}
+                    style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", borderRadius: 10, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13 }}
+                  >
+                    <Gift size={14} strokeWidth={2} /> Gift
+                  </button>
                 </div>
+              </div>
+
+              {/* Name + username */}
+              <div style={{ padding: "0 20px 14px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
+                  <span style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 20, color: "white" }}>
+                    {selectedMember.full_name}
+                  </span>
+                  {selectedMember.is_verified && <CheckCircle size={16} color="#F0C93A" strokeWidth={2.5} />}
+                </div>
+                {selectedMember.username && (
+                  <div style={{ fontSize: 13, color: "rgba(255,255,255,0.35)", marginBottom: 12 }}>@{selectedMember.username}</div>
+                )}
+
+                {/* Role + tier badges */}
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 99, background: `${roleColor}18`, color: roleColor, border: `1px solid ${roleColor}44`, textTransform: "capitalize" }}>
+                    {RoleIcon && <RoleIcon size={10} strokeWidth={2} />}
+                    {selectedMember.role}
+                  </span>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 99, background: `${tierColor}18`, color: tierColor, border: `1px solid ${tierColor}44`, textTransform: "capitalize" }}>
+                    {selectedMember.tier}
+                  </span>
+                </div>
+
+                {/* Stats */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
+                    <div style={{ fontSize: 18, fontWeight: 800, color: "#1A8FBF", fontFamily: "Syne, sans-serif", marginBottom: 2 }}>{selectedMember.engagement_score || 0}<span style={{ fontSize: 12, color: "rgba(255,255,255,0.3)" }}>/100</span></div>
+                    <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Engagement</div>
+                  </div>
+                  <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
+                    <div style={{ fontSize: 18, fontWeight: 800, color: selectedMember.is_verified ? "#22C55E" : "#888", fontFamily: "Syne, sans-serif", marginBottom: 2 }}>{selectedMember.is_verified ? "Verified" : "Unverified"}</div>
+                    <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Identity</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Divider */}
+              <div style={{ height: 1, background: "rgba(255,255,255,0.06)" }} />
+
+              {/* Action list */}
+              <div style={{ padding: "4px 20px 32px" }}>
+                {([
+                  { icon: Share2, label: "Share contact",      action: () => { navigator.clipboard?.writeText(`https://celeray.com/u/${selectedMember.username || selectedMember.id}`); } },
+                  { icon: BellOff, label: "Mute notifications", action: () => {} },
+                  { icon: Ban,    label: "Block user",          action: () => { if (window.confirm(`Block ${selectedMember.full_name}?`)) setSelectedMember(null); }, danger: true },
+                  { icon: Flag,   label: "Report",              action: () => { setSelectedMember(null); }, danger: true },
+                ] as { icon: typeof Share2; label: string; action: () => void; danger?: boolean }[]).map(({ icon: Icon, label, action, danger }) => (
+                  <button
+                    key={label}
+                    onClick={action}
+                    style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", padding: "13px 0", background: "none", border: "none", cursor: "pointer", borderBottom: "1px solid rgba(255,255,255,0.04)", color: danger ? "#EF4444" : "rgba(255,255,255,0.65)", fontSize: 14, fontWeight: 500, fontFamily: "DM Sans, sans-serif", textAlign: "left" }}
+                  >
+                    <Icon size={17} strokeWidth={1.75} />
+                    {label}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

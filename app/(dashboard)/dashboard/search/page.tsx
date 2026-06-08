@@ -5,8 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   Search, UserPlus, UserCheck, MessageSquare,
   Shield, Star, Gem, Crown, Cake, Users,
-  CheckCircle, TrendingUp,
-  Loader,
+  CheckCircle, TrendingUp, Loader, Building2,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -603,14 +602,15 @@ const [userTier, setUserTier] = useState<string>("starter");
       </div>
       {/* Section tabs */}
 <div style={{ display: "flex", gap: 4, marginBottom: 20, background: "rgba(255,255,255,0.02)", padding: 4, borderRadius: 12, width: "fit-content" }}>
-  {[
-    { id: "people",      label: "👥 Find People"       },
-    { id: "communities", label: "🏘️ Find Communities"  },
-  ].map(t => (
+  {([
+    { id: "people",      label: "Find People",       icon: Users     },
+    { id: "communities", label: "Find Communities",  icon: Building2 },
+  ] as { id: string; label: string; icon: React.ElementType }[]).map(t => (
     <button
       key={t.id}
       onClick={() => setActiveSection(t.id as "people" | "communities")}
       style={{
+        display: "flex", alignItems: "center", gap: 6,
         padding: "8px 18px", borderRadius: 9, border: "none", cursor: "pointer",
         fontFamily: "DM Sans, sans-serif", fontSize: 13, fontWeight: 600,
         background: activeSection === t.id ? "rgba(212,168,32,0.12)" : "transparent",
@@ -619,6 +619,7 @@ const [userTier, setUserTier] = useState<string>("starter");
         transition: "all 0.2s",
       }}
     >
+      <t.icon size={14} strokeWidth={2} />
       {t.label}
     </button>
   ))}
