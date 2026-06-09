@@ -521,9 +521,15 @@ export default function CommunityPage() {
           display: "flex", flexDirection: "column", justifyContent: "center",
           borderBottom: "1px solid var(--border-default)", background: "var(--comm-panel-bg)",
         }}>
-          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {commName}
-          </div>
+          <button
+            onClick={() => me?.community_id && router.push(`/dashboard/community/${me.community_id}`)}
+            style={{ background: "none", border: "none", cursor: "pointer", padding: 0, textAlign: "left", display: "flex", alignItems: "center", gap: 5 }}
+          >
+            <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {commName}
+            </span>
+            <ChevronRight size={13} color="var(--text-muted)" strokeWidth={2.5} style={{ flexShrink: 0 }} />
+          </button>
           <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 1 }}>{totalMembers} members</div>
           <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 2, background: "linear-gradient(90deg,#D4A820,#F0C93A,transparent)" }} />
         </div>
