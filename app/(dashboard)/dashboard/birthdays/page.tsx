@@ -458,16 +458,23 @@ export default function BirthdaysPage() {
 
       const { data: prof } = await supabase
         .from("profiles")
-        .select("*, sub_communities(*)")
+        .select("*")
         .eq("id", user.id)
         .single();
 
-      if (prof) {
-        setMe(prof as Profile);
-        if (prof.sub_communities) setCommunityInfo(prof.sub_communities);
-      }
+      if (prof) setMe(prof as Profile);
 
-      const communityId = prof?.community_id ?? null;
+      const communityId: string | null = prof?.community_id ?? null;
+
+      // Fetch community info separately to avoid join ambiguity
+      if (communityId) {
+        const { data: comm } = await supabase
+          .from("sub_communities")
+          .select("*")
+          .eq("id", communityId)
+          .single();
+        if (comm) setCommunityInfo(comm);
+      }
 
       if (!communityId) {
         setNoCommunity(true);
