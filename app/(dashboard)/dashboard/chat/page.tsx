@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import ChatInputBar from "@/components/chat/ChatInputBar";
 import { Spinner } from "@/components/loading/Spinner";
+import { Copy, MapPin } from "lucide-react";
 
 // ─── TYPES ───────────────────────────────────────────────────────
 type UserProfile = {
@@ -31,6 +32,11 @@ type UserProfile = {
   privacy_cely?: string;
   privacy_scores?: string;
   privacy_socials?: string;
+  wallet_address?: string;
+  location?: string;
+  community_id?: string;
+  community_name?: string;
+  community_code?: string;
 };
 
 type DM = {
@@ -739,6 +745,7 @@ function ChatContent() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [isMobile,    setIsMobile]    = useState(false);
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
+  const [copyToast,   setCopyToast]   = useState("");
 
   const bottomRef       = useRef<HTMLDivElement>(null);
   const inputRef        = useRef<HTMLTextAreaElement>(null);
@@ -758,11 +765,24 @@ function ChatContent() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const { data: prof } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-      if (prof) setMe(prof as UserProfile);
+      const { data: prof } = await supabase
+        .from("profiles")
+        .select("*, sub_communities!community_id(name, community_code)")
+        .eq("id", user.id)
+        .single();
+      if (prof) {
+        const comm = (prof as any).sub_communities;
+        setMe({ ...prof, community_name: comm?.name, community_code: comm?.community_code } as UserProfile);
+      }
 
-      const { data: others } = await supabase.from("profiles").select("*").neq("id", user.id);
-      const realUsers = (others || []) as UserProfile[];
+      const { data: others } = await supabase
+        .from("profiles")
+        .select("*, sub_communities!community_id(name, community_code)")
+        .neq("id", user.id);
+      const realUsers = (others || []).map((p: any) => {
+        const comm = p.sub_communities;
+        return { ...p, community_name: comm?.name, community_code: comm?.community_code } as UserProfile;
+      });
       const realIds   = new Set(realUsers.map(u => u.id));
       const demoFill  = DEMO_USERS.filter(d => !realIds.has(d.id));
       const allU      = [...realUsers, ...demoFill];
@@ -1333,6 +1353,83 @@ function ChatContent() {
                 <span style={{ fontSize: 12, fontWeight: 700, color: s.color }}>{s.val}</span>
               </div>
             ))}
+          </div>
+
+          {/* Copy toast */}
+          {copyToast && (
+            <div style={{ margin: "8px 0", padding: "7px 10px", background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.2)", borderRadius: 8, fontSize: 11, color: "#86EFAC", textAlign: "center" }}>
+              ✓ {copyToast}
+            </div>
+          )}
+
+          <div style={{ height: 1, background: "var(--border-subtle)", margin: "12px 0 10px" }} />
+
+          {/* Wallet address */}
+          <div style={{ marginBottom: 8 }}>
+            <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 5 }}>Wallet Address</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "7px 10px", background: "var(--bg-card)", borderRadius: 8 }}>
+              {activeUser.wallet_address ? (
+                <>
+                  <span style={{ fontSize: 11, color: "var(--text-secondary)", fontFamily: "monospace", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {activeUser.wallet_address}
+                  </span>
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(activeUser.wallet_address!);
+                      setCopyToast("Wallet address copied");
+                      setTimeout(() => setCopyToast(""), 2000);
+                    }}
+                    style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: 2, display: "flex", flexShrink: 0 }}
+                  >
+                    <Copy size={12} />
+                  </button>
+                </>
+              ) : (
+                <span style={{ fontSize: 11, color: "var(--text-disabled)", fontStyle: "italic" }}>Not set</span>
+              )}
+            </div>
+          </div>
+
+          {/* Community */}
+          <div style={{ marginBottom: 8 }}>
+            <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 5 }}>Community</div>
+            <div style={{ padding: "7px 10px", background: "var(--bg-card)", borderRadius: 8 }}>
+              {activeUser.community_name ? (
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+                  <span style={{ fontSize: 11, color: "var(--text-secondary)", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {activeUser.community_name}
+                    {activeUser.community_code && (
+                      <span style={{ fontFamily: "monospace", color: "var(--text-muted)", marginLeft: 4 }}>· {activeUser.community_code}</span>
+                    )}
+                  </span>
+                  {activeUser.community_code && (
+                    <button
+                      onClick={() => {
+                        navigator.clipboard.writeText(activeUser.community_code!);
+                        setCopyToast("Community code copied");
+                        setTimeout(() => setCopyToast(""), 2000);
+                      }}
+                      style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: 2, display: "flex", flexShrink: 0 }}
+                    >
+                      <Copy size={12} />
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <span style={{ fontSize: 11, color: "var(--text-disabled)", fontStyle: "italic" }}>No community</span>
+              )}
+            </div>
+          </div>
+
+          {/* Location */}
+          <div style={{ marginBottom: 8 }}>
+            <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 5 }}>Location</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "7px 10px", background: "var(--bg-card)", borderRadius: 8 }}>
+              <MapPin size={11} color="var(--icon-muted)" style={{ flexShrink: 0 }} />
+              <span style={{ fontSize: 11, color: activeUser.location ? "var(--text-secondary)" : "var(--text-disabled)", fontStyle: activeUser.location ? "normal" : "italic" }}>
+                {activeUser.location ?? "Location not set"}
+              </span>
+            </div>
           </div>
 
           {/* Socials in right panel */}

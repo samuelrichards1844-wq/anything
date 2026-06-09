@@ -7,7 +7,7 @@ import Link from "next/link";
 import {
   Eye, EyeOff, CheckCircle, Sprout,
   Star, Gem, Crown, ArrowRight, Users,
-  Search,
+  Search, MapPin,
 } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
 
@@ -43,6 +43,9 @@ export default function SignupPage() {
   const [dob,          setDob]          = useState("");
   const [phone,        setPhone]        = useState("");
   const [tier,         setTier]         = useState("standard");
+  const [location,     setLocation]     = useState("");
+  const [geoLoading,   setGeoLoading]   = useState(false);
+  const [geoError,     setGeoError]     = useState(false);
   const [communityCode,setCommunityCode]= useState("");
   const [commPreview,  setCommPreview]  = useState<CommunityPreview | null>(null);
   const [commSearch,   setCommSearch]   = useState("");
@@ -67,6 +70,34 @@ export default function SignupPage() {
     display:"block", marginBottom:8,
     textTransform:"uppercase", letterSpacing:"0.08em",
   };
+
+  // Geolocation + reverse geocode
+  async function detectLocation() {
+    if (!navigator.geolocation) { setGeoError(true); return; }
+    setGeoLoading(true);
+    setGeoError(false);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const { latitude: lat, longitude: lon } = pos.coords;
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`,
+            { headers: { "Accept-Language": "en" } }
+          );
+          const json = await res.json();
+          const addr = json.address || {};
+          const city    = addr.city || addr.town || addr.state_district || addr.county || "";
+          const country = addr.country || "";
+          const formatted = [city, country].filter(Boolean).join(", ");
+          setLocation(formatted);
+        } catch {
+          setGeoError(true);
+        }
+        setGeoLoading(false);
+      },
+      () => { setGeoError(true); setGeoLoading(false); }
+    );
+  }
 
   // Community lookup by code
   async function lookupByCode(code: string) {
@@ -145,6 +176,7 @@ export default function SignupPage() {
         await supabase.from("profiles").update({
           phone:    phone || null,
           username: username?.trim().replace("@","") || null,
+          location: location.trim() || null,
         }).eq("id", data.user.id);
 
         // Join community if code provided
@@ -328,6 +360,32 @@ export default function SignupPage() {
                   <div>
                     <label style={LABEL}>Phone number</label>
                     <input style={INPUT} type="tel" placeholder="+234 800 000 0000" value={phone} onChange={e => setPhone(e.target.value)} />
+                  </div>
+
+                  <div>
+                    <label style={LABEL}>Your location <span style={{ color:"rgba(255,255,255,0.25)", fontWeight:400, textTransform:"none", letterSpacing:0 }}>— optional</span></label>
+                    <button
+                      type="button"
+                      onClick={detectLocation}
+                      disabled={geoLoading}
+                      style={{ display:"flex", alignItems:"center", gap:8, padding:"10px 14px", marginBottom:8, borderRadius:10, border:"1px solid rgba(255,255,255,0.1)", background:"rgba(255,255,255,0.04)", color:"rgba(255,255,255,0.6)", fontSize:13, fontFamily:"DM Sans, sans-serif", cursor:"pointer", width:"100%", transition:"all 0.15s" }}
+                    >
+                      <MapPin size={14} color={geoLoading ? "#D4A820" : "rgba(255,255,255,0.4)"} />
+                      {geoLoading ? "Detecting your location…" : "Use my location"}
+                    </button>
+                    {geoError && (
+                      <p style={{ fontSize:11, color:"rgba(255,100,100,0.8)", marginBottom:6 }}>
+                        Could not detect location. Enter it manually below.
+                      </p>
+                    )}
+                    <input
+                      style={INPUT}
+                      type="text"
+                      placeholder="City, Country  e.g. Lagos, Nigeria"
+                      value={location}
+                      onChange={e => setLocation(e.target.value.slice(0, 60))}
+                      maxLength={60}
+                    />
                   </div>
 
                   <div style={{ display:"flex", gap:10, marginTop:4 }}>

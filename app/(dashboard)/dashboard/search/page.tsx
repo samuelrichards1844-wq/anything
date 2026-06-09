@@ -25,6 +25,9 @@ type UserResult = {
   date_of_birth?: string;
   followers_count: number;
   following_count: number;
+  community_id?: string;
+  community_label?: string;
+  community_pill?: "same" | "other" | "none";
 };
 
 const ROLE_COLORS: Record<string, string> = {
@@ -165,6 +168,21 @@ function UserCard({
             <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: `${tierColor}18`, color: tierColor, border: `1px solid ${tierColor}33`, textTransform: "capitalize" }}>
               {user.tier}
             </span>
+            {user.community_pill === "same" && (
+              <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: "rgba(34,197,94,0.12)", color: "#22C55E", border: "1px solid rgba(34,197,94,0.25)" }}>
+                ● Your community
+              </span>
+            )}
+            {user.community_pill === "other" && user.community_label && (
+              <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: "rgba(26,143,191,0.12)", color: "#60C4E8", border: "1px solid rgba(26,143,191,0.25)", maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                🏘 {user.community_label}
+              </span>
+            )}
+            {user.community_pill === "none" && (
+              <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: "rgba(136,136,136,0.12)", color: "#888", border: "1px solid rgba(136,136,136,0.2)" }}>
+                No community
+              </span>
+            )}
             {days !== null && days <= 14 && (
               <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: "rgba(212,168,32,0.12)", color: "#F0C93A", border: "1px solid rgba(212,168,32,0.25)", display: "flex", alignItems: "center", gap: 3 }}>
                 <Cake size={9} strokeWidth={2.5} />
@@ -526,44 +544,30 @@ const [userTier, setUserTier] = useState<string>("starter");
   }, [query, filterTier, filterRole]);
 
   async function performSearch(q: string) {
+    if (q.length < 2) { setResults([]); setSearched(false); return; }
     setLoading(true);
     setSearched(true);
 
-    const isEmail = q.includes("@") && q.includes(".");
-
-    let profileQuery = supabase
-      .from("user_search")
-      .select("id, full_name, username, role, tier, cely_balance, account_health, engagement_score, is_verified, bio, date_of_birth, followers_count, following_count, email")
-      .neq("id", currentUser?.id || "")
-      .limit(20);
-
-    if (isEmail) {
-      // Search by email
-      profileQuery = profileQuery.ilike("email", `%${q}%`);
-    } else {
-      // Search by name or username
-      profileQuery = profileQuery.or(
-        `username.ilike.%${q}%,full_name.ilike.%${q}%`
-      );
-    }
-
-    if (filterTier !== "all") profileQuery = profileQuery.eq("tier", filterTier);
-    if (filterRole !== "all") profileQuery = profileQuery.eq("role", filterRole);
-
-    const { data, error } = await profileQuery;
-
-    if (error) {
-      console.error("Search error:", error);
-      // Fallback: search profiles table directly (without email)
-      const { data: fallback } = await supabase
-        .from("profiles")
-        .select("id, full_name, username, role, tier, cely_balance, account_health, engagement_score, is_verified, bio, date_of_birth, followers_count, following_count")
-        .neq("id", currentUser?.id || "")
-        .or(`username.ilike.%${q}%,full_name.ilike.%${q}%`)
-        .limit(20);
-      if (fallback) setResults(fallback as UserResult[]);
-    } else {
-      setResults((data || []) as UserResult[]);
+    try {
+      const res = await fetch(`/api/search/people?q=${encodeURIComponent(q)}`);
+      if (res.ok) {
+        const { results: apiResults } = await res.json();
+        let filtered = (apiResults || []) as UserResult[];
+        if (filterTier !== "all") filtered = filtered.filter(u => u.tier === filterTier);
+        if (filterRole !== "all") filtered = filtered.filter(u => u.role === filterRole);
+        setResults(filtered);
+      } else {
+        // Fallback: search profiles directly
+        const { data } = await supabase
+          .from("profiles")
+          .select("id, full_name, username, role, tier, cely_balance, account_health, engagement_score, is_verified, bio, date_of_birth, followers_count, following_count")
+          .neq("id", currentUser?.id || "")
+          .or(`username.ilike.%${q}%,full_name.ilike.%${q}%`)
+          .limit(30);
+        if (data) setResults(data as UserResult[]);
+      }
+    } catch {
+      setResults([]);
     }
 
     setLoading(false);

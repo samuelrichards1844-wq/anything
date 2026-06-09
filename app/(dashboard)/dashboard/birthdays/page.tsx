@@ -467,6 +467,15 @@ export default function BirthdaysPage() {
         if (prof.sub_communities) setCommunityInfo(prof.sub_communities);
       }
 
+      const communityId = prof?.community_id ?? null;
+
+      if (!communityId) {
+        setNoCommunity(true);
+        setLoading(false);
+        return;
+      }
+
+      // Fetch scheduled contributions
       const { data: schedule } = await supabase
         .from("scheduled_contributions")
         .select(`*, profiles!recipient_id(id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score)`)
@@ -474,7 +483,6 @@ export default function BirthdaysPage() {
         .gte("due_date", new Date().toISOString().split("T")[0])
         .order("due_date", { ascending: true })
         .limit(50);
-
       if (schedule) setMySchedule(schedule);
 
       const { data: payouts } = await supabase
@@ -482,23 +490,38 @@ export default function BirthdaysPage() {
         .select("*")
         .eq("recipient_id", user.id)
         .order("birthday_date", { ascending: false });
-
       if (payouts) setMyPayouts(payouts);
 
-      // Fetch all real community members with birthdays set
-      const { data: allProfs } = await supabase
+      // Fetch community members only (filtered by community_id)
+      const { data: commMembers } = await supabase
         .from("profiles")
-        .select("id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score")
+        .select("id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score, cely_balance")
+        .eq("community_id", communityId)
         .not("date_of_birth", "is", null)
         .neq("id", user.id)
         .order("full_name")
         .limit(200);
 
-      if (allProfs && allProfs.length > 0) {
-        setMembers(allProfs as Profile[]);
+      if (commMembers && commMembers.length > 0) {
+        setMembers(commMembers as Profile[]);
       } else {
-        // Fall back to demo data if no real members have set their birthday yet
         setMembers(DEMO_MEMBERS);
+      }
+
+      // Load saved birthdays from DB
+      const { data: saved } = await supabase
+        .from("saved_birthdays")
+        .select(`saved_user_id, profiles!saved_user_id(id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score, cely_balance)`)
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+
+      if (saved) {
+        const ids = new Set(saved.map((s: any) => s.saved_user_id as string));
+        setSavedIds(ids);
+        const profs = saved
+          .map((s: any) => s.profiles)
+          .filter(Boolean) as Profile[];
+        setSavedMembers(profs);
       }
 
       setLoading(false);
@@ -508,10 +531,12 @@ export default function BirthdaysPage() {
 
   const [me,          setMe]          = useState<Profile | null>(null);
   const [members,     setMembers]     = useState<Profile[]>([]);
+  const [noCommunity, setNoCommunity] = useState(false);
   const [activeTab,   setActiveTab]   = useState<TabType>("upcoming");
   const [giftTarget,  setGiftTarget]  = useState<Profile | null>(null);
   const [giftedIds,   setGiftedIds]   = useState<Set<string>>(new Set());
   const [savedIds,    setSavedIds]    = useState<Set<string>>(new Set());
+  const [savedMembers,setSavedMembers]= useState<Profile[]>([]);
   const [search,      setSearch]      = useState("");
   const [loading,     setLoading]     = useState(true);
   const [successMsg,  setSuccessMsg]  = useState("");
@@ -526,6 +551,23 @@ export default function BirthdaysPage() {
   const [wishSent,        setWishSent]        = useState(false);
   const [wishSearch,      setWishSearch]      = useState("");
   const [wishesLoaded,    setWishesLoaded]    = useState(false);
+
+  async function handleSaveBirthday(member: Profile) {
+    if (!me) return;
+    if (savedIds.has(member.id)) {
+      // Unsave
+      await supabase.from("saved_birthdays").delete().eq("user_id", me.id).eq("saved_user_id", member.id);
+      setSavedIds(prev => { const n = new Set(prev); n.delete(member.id); return n; });
+      setSavedMembers(prev => prev.filter(m => m.id !== member.id));
+    } else {
+      // Save
+      const { error } = await supabase.from("saved_birthdays").insert({ user_id: me.id, saved_user_id: member.id });
+      if (!error) {
+        setSavedIds(prev => new Set([...prev, member.id]));
+        setSavedMembers(prev => [member, ...prev]);
+      }
+    }
+  }
 
   async function handleGift(recipientId: string, amount: number, label: string) {
     if (!me) return;
@@ -583,6 +625,30 @@ export default function BirthdaysPage() {
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 10 }}>
         <Spinner size={28} />
         <div style={{ color: "var(--text-muted)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading birthdays…</div>
+      </div>
+    );
+  }
+
+  if (noCommunity) {
+    return (
+      <div style={{ color: "var(--text-primary)" }}>
+        <div style={{ marginBottom: 28 }}>
+          <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(24px,4vw,34px)", color: "var(--text-primary)", marginBottom: 6 }}>
+            <span style={{ background: "linear-gradient(135deg,#D4A820,#F0C93A)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>Birthdays</span>
+          </h1>
+        </div>
+        <div style={{ textAlign: "center", padding: "80px 20px" }}>
+          <div style={{ fontSize: 52, marginBottom: 16 }}>🎂</div>
+          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", marginBottom: 10 }}>
+            Join a community first
+          </div>
+          <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.8, maxWidth: 400, margin: "0 auto 24px" }}>
+            You need to be in a community to see member birthdays, track upcoming events, and contribute to birthday pools.
+          </div>
+          <a href="/dashboard/search?tab=communities" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "12px 24px", borderRadius: 12, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}>
+            Find a community →
+          </a>
+        </div>
       </div>
     );
   }
@@ -726,7 +792,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(239,68,68,0.15)", color: "#EF4444", fontSize: 11, fontWeight: 700 }}>{today.length}</div>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-                {today.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={m2 => setSavedIds(prev => new Set([...prev, m2.id]))} isSaved={savedIds.has(m.id)} />)}
+                {today.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} />)}
               </div>
             </div>
           )}
@@ -739,7 +805,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(249,115,22,0.15)", color: "#F97316", fontSize: 11, fontWeight: 700 }}>{thisWeek.length}</div>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-                {thisWeek.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={m2 => setSavedIds(prev => new Set([...prev, m2.id]))} isSaved={savedIds.has(m.id)} />)}
+                {thisWeek.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} />)}
               </div>
             </div>
           )}
@@ -752,7 +818,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(212,168,32,0.15)", color: "#D4A820", fontSize: 11, fontWeight: 700 }}>{thisMonth.length}</div>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-                {thisMonth.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={m2 => setSavedIds(prev => new Set([...prev, m2.id]))} isSaved={savedIds.has(m.id)} />)}
+                {thisMonth.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} />)}
               </div>
             </div>
           )}
@@ -795,7 +861,7 @@ export default function BirthdaysPage() {
             </div>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-            {filtered.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={m2 => setSavedIds(prev => new Set([...prev, m2.id]))} isSaved={savedIds.has(m.id)} />)}
+            {filtered.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} />)}
           </div>
           {filtered.length === 0 && (
             <div style={{ textAlign: "center", padding: "40px 0", color: "var(--text-muted)", fontSize: 14 }}>No members match your search.</div>
@@ -806,12 +872,12 @@ export default function BirthdaysPage() {
       {/* ══ TAB: SAVED ══ */}
       {activeTab === "saved" && (
         <div>
-          {savedIds.size === 0 ? (
+          {savedMembers.length === 0 ? (
             <div style={{ textAlign: "center", padding: "60px 20px" }}>
               <div style={{ fontSize: 48, marginBottom: 12 }}>📅</div>
               <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 8 }}>No saved birthdays yet</div>
               <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.7, maxWidth: 400, margin: "0 auto" }}>
-                Tap "Save" on any birthday card to bookmark it here.
+                Tap "Save" on any birthday card to bookmark it here. Saved birthdays persist across sessions.
               </div>
               <button onClick={() => setActiveTab("upcoming")} style={{ marginTop: 20, padding: "11px 24px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>
                 Browse upcoming birthdays →
@@ -819,8 +885,8 @@ export default function BirthdaysPage() {
             </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-              {withDays.filter(m => savedIds.has(m.id)).map(m => (
-                <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={m2 => setSavedIds(prev => { const n = new Set(prev); n.delete(m2.id); return n; })} isSaved />
+              {savedMembers.map(m => (
+                <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved />
               ))}
             </div>
           )}

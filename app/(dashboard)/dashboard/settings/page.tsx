@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useTheme } from "@/lib/theme";
-import { Moon, Sun, Bell, Shield, User, ChevronRight, LogOut, Palette } from "lucide-react";
+import { Moon, Sun, Bell, Shield, User, ChevronRight, LogOut, Zap } from "lucide-react";
 
 const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
@@ -19,16 +19,51 @@ export default function SettingsPage() {
   const [notifs, setNotifs] = useState({
     messages: true, gifts: true, birthdays: true, system: false,
   });
+  const [automation, setAutomation] = useState({
+    contributions: false, wishes: false,
+  });
+  const [defaultMsg,   setDefaultMsg]   = useState("");
+  const [autoToast,    setAutoToast]    = useState("");
+  const [savingMsg,    setSavingMsg]    = useState(false);
 
   useEffect(() => {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-      if (data) setProfile(data);
+      if (data) {
+        setProfile(data);
+        setAutomation({
+          contributions: data.automate_contributions ?? false,
+          wishes:        data.automate_wishes ?? false,
+        });
+        setDefaultMsg(data.default_birthday_message ?? "");
+      }
     }
     load();
   }, []);
+
+  async function toggleAutomation(field: "contributions" | "wishes") {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const newVal = !automation[field];
+    setAutomation(prev => ({ ...prev, [field]: newVal }));
+    await supabase.from("profiles").update({
+      [field === "contributions" ? "automate_contributions" : "automate_wishes"]: newVal,
+    }).eq("id", user.id);
+    setAutoToast("Preference saved");
+    setTimeout(() => setAutoToast(""), 2500);
+  }
+
+  async function saveDefaultMessage() {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    setSavingMsg(true);
+    await supabase.from("profiles").update({ default_birthday_message: defaultMsg }).eq("id", user.id);
+    setSavingMsg(false);
+    setAutoToast("Message saved");
+    setTimeout(() => setAutoToast(""), 2500);
+  }
 
   async function handleLogout() {
     await supabase.auth.signOut();
@@ -237,6 +272,92 @@ export default function SettingsPage() {
             />
           }
         />
+      </Section>
+
+      {/* Automation toast */}
+      {autoToast && (
+        <div style={{ marginBottom: 16, padding: "10px 16px", background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.25)", borderRadius: 10, fontSize: 13, color: "#86EFAC", display: "flex", alignItems: "center", gap: 8 }}>
+          ✅ {autoToast}
+        </div>
+      )}
+
+      {/* Automation */}
+      <Section title="Automation">
+        <div style={{ padding: "12px 16px 6px", borderBottom: `1px solid ${divider}` }}>
+          <div style={{ fontSize: 13, color: textMuted, lineHeight: 1.7, marginBottom: 4 }}>
+            Set up automatic actions so you never miss a community birthday.
+          </div>
+        </div>
+
+        {/* Toggle 1 — Automate contributions */}
+        <div style={{ borderBottom: `1px solid ${divider}` }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 16px" }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, background: iconBg, display: "flex", alignItems: "center", justifyContent: "center", color: iconColor }}>
+              <span style={{ fontSize: 16 }}>🎂</span>
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 14, fontWeight: 600, color: text, lineHeight: 1.3 }}>Automate birthday contributions</div>
+              <div style={{ fontSize: 12, color: textMuted, marginTop: 2, lineHeight: 1.5 }}>
+                Automatically contribute for community birthdays when a window opens. Uses your default contribution amount.
+              </div>
+              <div style={{ fontSize: 11, color: textMuted, marginTop: 4, fontStyle: "italic" }}>
+                Coming soon — your preference is saved and will activate automatically.
+              </div>
+            </div>
+            <Toggle on={automation.contributions} onChange={() => toggleAutomation("contributions")} />
+          </div>
+        </div>
+
+        {/* Toggle 2 — Automate wishes */}
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", paddingBottom: automation.wishes ? 6 : 14 }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, background: iconBg, display: "flex", alignItems: "center", justifyContent: "center", color: iconColor }}>
+              <span style={{ fontSize: 16 }}>💌</span>
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 14, fontWeight: 600, color: text, lineHeight: 1.3 }}>Automate birthday wishes</div>
+              <div style={{ fontSize: 12, color: textMuted, marginTop: 2, lineHeight: 1.5 }}>
+                Automatically send a birthday message when you contribute for someone.
+              </div>
+              <div style={{ fontSize: 11, color: textMuted, marginTop: 4, fontStyle: "italic" }}>
+                Coming soon — your preference is saved and will activate automatically.
+              </div>
+            </div>
+            <Toggle on={automation.wishes} onChange={() => toggleAutomation("wishes")} />
+          </div>
+
+          {automation.wishes && (
+            <div style={{ padding: "0 16px 16px 66px" }}>
+              <label style={{ fontSize: 11, fontWeight: 700, color: textMuted, display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.07em" }}>
+                Default birthday message
+              </label>
+              <textarea
+                value={defaultMsg}
+                onChange={e => setDefaultMsg(e.target.value.slice(0, 120))}
+                placeholder="Happy birthday! Wishing you a wonderful day 🎂"
+                maxLength={120}
+                rows={3}
+                style={{
+                  width: "100%", padding: "10px 12px", borderRadius: 10, resize: "vertical",
+                  background: isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.04)",
+                  border: `1px solid ${cardBorder}`,
+                  color: text, fontSize: 13, fontFamily: "DM Sans, sans-serif", outline: "none",
+                  lineHeight: 1.6,
+                }}
+              />
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6 }}>
+                <span style={{ fontSize: 11, color: textMuted }}>{defaultMsg.length}/120</span>
+                <button
+                  onClick={saveDefaultMessage}
+                  disabled={savingMsg}
+                  style={{ padding: "6px 16px", borderRadius: 8, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 12, opacity: savingMsg ? 0.6 : 1 }}
+                >
+                  {savingMsg ? "Saving…" : "Save message"}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </Section>
 
       {/* Account */}
