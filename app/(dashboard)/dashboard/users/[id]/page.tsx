@@ -243,16 +243,17 @@ export default function UserProfilePage() {
   async function toggleFollow() {
     if (!myId || myId === userId) return;
     setFollowLoading(true);
-    if (following) {
-      await supabase.from("follows").delete().eq("follower_id", myId).eq("following_id", userId);
-      await supabase.from("profiles").update({ followers_count: Math.max(0, (profile?.followers_count || 1) - 1) }).eq("id", userId);
-      setProfile(p => p ? { ...p, followers_count: Math.max(0, (p.followers_count || 1) - 1) } : p);
-    } else {
-      await supabase.from("follows").insert({ follower_id: myId, following_id: userId });
-      await supabase.from("profiles").update({ followers_count: (profile?.followers_count || 0) + 1 }).eq("id", userId);
-      setProfile(p => p ? { ...p, followers_count: (p.followers_count || 0) + 1 } : p);
+    const action = following ? "unfollow" : "follow";
+    const res = await fetch("/api/social/follow", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ following_id: userId, action }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setFollowing(f => !f);
+      setProfile(p => p ? { ...p, followers_count: data.followers_count } : p);
     }
-    setFollowing(f => !f);
     setFollowLoading(false);
   }
 
