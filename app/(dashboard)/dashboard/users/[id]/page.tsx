@@ -155,6 +155,11 @@ export default function UserProfilePage() {
   const [loading, setLoading]       = useState(true);
   const [animated, setAnimated]     = useState(false);
 
+  // Follow state
+  const [myId,          setMyId]          = useState<string | null>(null);
+  const [following,     setFollowing]     = useState(false);
+  const [followLoading, setFollowLoading] = useState(false);
+
   // Chat settings (local state)
   const [notifOn, setNotifOn]     = useState(true);
   const [chatColor, setChatColor] = useState("#D4A820");
@@ -165,9 +170,10 @@ export default function UserProfilePage() {
   const [reportCategory, setReportCategory]  = useState<string | null>(null);
   const [reportNote, setReportNote]           = useState("");
   const [reportSent, setReportSent]           = useState(false);
+  const [blockDone, setBlockDone]             = useState(false);
   const [exported, setExported]               = useState(false);
 
-  // Fetch profile
+  // Fetch profile + current user
   useEffect(() => {
     if (!userId) return;
     (async () => {
@@ -179,13 +185,29 @@ export default function UserProfilePage() {
         return;
       }
 
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id,full_name,username,role,tier,account_health,engagement_score,is_verified,bio,date_of_birth,created_at,community_id,wallet_balance,wallet_address,location,followers_count,following_count")
-        .eq("id", userId)
-        .single();
+      const [{ data: { user: authUser } }, { data, error }] = await Promise.all([
+        supabase.auth.getUser(),
+        supabase
+          .from("profiles")
+          .select("id,full_name,username,role,tier,account_health,engagement_score,is_verified,bio,date_of_birth,created_at,community_id,wallet_balance,wallet_address,location,followers_count,following_count")
+          .eq("id", userId)
+          .single(),
+      ]);
 
       if (error) console.error("[UserProfile] fetch error:", error);
+
+      if (authUser) {
+        setMyId(authUser.id);
+        if (authUser.id !== userId) {
+          const { data: followRow } = await supabase
+            .from("follows")
+            .select("id")
+            .eq("follower_id", authUser.id)
+            .eq("following_id", userId)
+            .maybeSingle();
+          setFollowing(!!followRow);
+        }
+      }
 
       if (data) {
         setProfile(data as Profile);
@@ -216,6 +238,34 @@ export default function UserProfilePage() {
       setCopyToast(label);
       setTimeout(() => setCopyToast(""), 2000);
     });
+  }
+
+  async function toggleFollow() {
+    if (!myId || myId === userId) return;
+    setFollowLoading(true);
+    if (following) {
+      await supabase.from("follows").delete().eq("follower_id", myId).eq("following_id", userId);
+      await supabase.from("profiles").update({ followers_count: Math.max(0, (profile?.followers_count || 1) - 1) }).eq("id", userId);
+      setProfile(p => p ? { ...p, followers_count: Math.max(0, (p.followers_count || 1) - 1) } : p);
+    } else {
+      await supabase.from("follows").insert({ follower_id: myId, following_id: userId });
+      await supabase.from("profiles").update({ followers_count: (profile?.followers_count || 0) + 1 }).eq("id", userId);
+      setProfile(p => p ? { ...p, followers_count: (p.followers_count || 0) + 1 } : p);
+    }
+    setFollowing(f => !f);
+    setFollowLoading(false);
+  }
+
+  async function submitBlock() {
+    if (!myId) return;
+    await supabase.from("flags").insert({ reporter_id: myId, target_id: userId, reason: "block", status: "active", notes: null });
+    setBlockDone(true);
+  }
+
+  async function submitReport() {
+    if (!myId || !reportCategory) return;
+    await supabase.from("flags").insert({ reporter_id: myId, target_id: userId, reason: reportCategory, status: "pending", notes: reportNote || null });
+    setReportSent(true);
   }
 
   function exportChat() {
@@ -318,14 +368,25 @@ export default function UserProfilePage() {
           </div>
         )}
 
-        {/* Send a message button */}
-        <button
-          onClick={() => router.push(`/dashboard/chat?user=${userId}`)}
-          style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 22px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}
-        >
-          <MessageCircle size={16} strokeWidth={2.5} />
-          Send a message
-        </button>
+        {/* Action buttons */}
+        <div style={{ display: "flex", gap: 10 }}>
+          <button
+            onClick={() => router.push(`/dashboard/chat?user=${userId}`)}
+            style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 20px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}
+          >
+            <MessageCircle size={16} strokeWidth={2.5} />
+            Message
+          </button>
+          {myId && myId !== userId && !userId.startsWith("demo") && (
+            <button
+              onClick={toggleFollow}
+              disabled={followLoading}
+              style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 20px", borderRadius: 12, border: "none", cursor: followLoading ? "default" : "pointer", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, transition: "all 0.2s", background: following ? "var(--bg-card-hover)" : "transparent", color: following ? "var(--text-secondary)" : "var(--text-primary)", outline: following ? "1px solid var(--border-default)" : "1px solid var(--border-strong)" }}
+            >
+              {followLoading ? "…" : following ? "Following" : "Follow"}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* ── SECTION 1: DETAILS + CIRCLES ── */}
@@ -528,7 +589,7 @@ export default function UserProfilePage() {
             <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7, marginBottom: 20 }}>
               They will not be able to send you messages or see your profile.
             </div>
-            <button onClick={() => { setShowBlockSheet(false); router.back(); }} style={{ width: "100%", padding: "13px", borderRadius: 12, border: "none", background: "#EF4444", color: "white", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, cursor: "pointer", marginBottom: 10 }}>Block</button>
+            <button onClick={async () => { await submitBlock(); setShowBlockSheet(false); router.back(); }} style={{ width: "100%", padding: "13px", borderRadius: 12, border: "none", background: "#EF4444", color: "white", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, cursor: "pointer", marginBottom: 10 }}>Block</button>
             <button onClick={() => setShowBlockSheet(false)} style={{ width: "100%", padding: "13px", borderRadius: 12, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-secondary)", fontFamily: "DM Sans, sans-serif", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>Cancel</button>
           </div>
         </div>
@@ -572,7 +633,7 @@ export default function UserProfilePage() {
                 )}
                 <button
                   disabled={!reportCategory}
-                  onClick={() => setReportSent(true)}
+                  onClick={() => submitReport()}
                   style={{ width: "100%", padding: "13px", borderRadius: 12, border: "none", background: reportCategory ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card)", color: reportCategory ? "#050D18" : "var(--text-muted)", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, cursor: reportCategory ? "pointer" : "not-allowed" }}
                 >
                   Submit Report
