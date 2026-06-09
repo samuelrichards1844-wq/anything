@@ -6,7 +6,7 @@ import {
   Bell, Calendar, Cake, CreditCard,
   Coins, Wallet as WalletIcon,
   LayoutGrid, ArrowDownToLine, ArrowUpFromLine, ClipboardList,
-  Building2, Trash2, Star, Plus, Check,
+  Building2, Trash2, Star, Plus, Check, ShieldCheck,
 } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
 
@@ -73,14 +73,14 @@ export default function WalletPage() {
   const [profile, setProfile]   = useState<Profile | null>(null);
   const [txns, setTxns]         = useState<Transaction[]>([]);
   const [loading, setLoading]   = useState(true);
-  const [activeTab, setActiveTab] = useState<"overview" | "topup" | "withdraw" | "history" | "bank-accounts">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "topup" | "withdraw" | "history" | "bank-accounts" | "cards">("overview");
 
   // Top-up form
   // Support ?tab= URL param for direct tab navigation (e.g. from FAB)
   useEffect(() => {
     try {
       const p = new URLSearchParams(window.location.search).get("tab");
-      if (p === "history" || p === "topup" || p === "withdraw" || p === "overview" || p === "bank-accounts") {
+      if (p === "history" || p === "topup" || p === "withdraw" || p === "overview" || p === "bank-accounts" || p === "cards") {
         setActiveTab(p as typeof activeTab);
       }
     } catch {}
@@ -117,6 +117,12 @@ export default function WalletPage() {
   const [bankSaved, setBankSaved]           = useState(false);
   const [paystackReady, setPaystackReady] = useState(false);
 
+  // Cards
+  type SavedCard = { id: string; card_type: string; last4: string; exp_month: string; exp_year: string; bank: string; is_default: boolean; created_at: string; };
+  const [savedCards, setSavedCards]     = useState<SavedCard[]>([]);
+  const [addingCard, setAddingCard]     = useState(false);
+  const [cardSaved, setCardSaved]       = useState(false);
+
   useEffect(() => {
     if (document.getElementById("paystack-script")) { setPaystackReady(true); return; }
     const s = document.createElement("script");
@@ -141,6 +147,12 @@ export default function WalletPage() {
         .from("saved_bank_accounts").select("*").eq("user_id", user.id)
         .order("is_default", { ascending: false });
       if (banks) setBankAccounts(banks as BankAccount[]);
+
+      const { data: cards } = await supabase
+        .from("saved_cards").select("*").eq("user_id", user.id)
+        .order("is_default", { ascending: false });
+      if (cards) setSavedCards(cards as SavedCard[]);
+
       setLoading(false);
     }
     load();
@@ -178,6 +190,50 @@ export default function WalletPage() {
   async function deleteBank(id: string) {
     await supabase.from("saved_bank_accounts").delete().eq("id", id);
     setBankAccounts(prev => prev.filter(b => b.id !== id));
+  }
+
+  async function setDefaultCard(id: string) {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    await supabase.from("saved_cards").update({ is_default: false }).eq("user_id", user.id);
+    await supabase.from("saved_cards").update({ is_default: true }).eq("id", id);
+    setSavedCards(prev => prev.map(c => ({ ...c, is_default: c.id === id })));
+  }
+
+  async function deleteCard(id: string) {
+    await supabase.from("saved_cards").delete().eq("id", id);
+    setSavedCards(prev => prev.filter(c => c.id !== id));
+  }
+
+  function openAddCard() {
+    if (!profile || !paystackReady || !window.PaystackPop) return;
+    setAddingCard(true);
+    const handler = window.PaystackPop.setup({
+      key: process.env.NEXT_PUBLIC_PAYSTACK_KEY || "",
+      email: userEmail,
+      amount: 5000, // ₦50 in kobo — authorization charge, refunded
+      currency: "NGN",
+      ref: `card-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      channels: ["card"],
+      label: "Add Card",
+      metadata: { custom_fields: [{ display_name: "Purpose", variable_name: "purpose", value: "card_authorization" }] },
+      callback: async (res: any) => {
+        const r = await fetch("/api/payments/save-card", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reference: res.reference, user_id: profile.id }),
+        });
+        const data = await r.json();
+        if (data.card) {
+          setSavedCards(prev => [data.card, ...prev]);
+          setCardSaved(true);
+          setTimeout(() => setCardSaved(false), 3000);
+        }
+        setAddingCard(false);
+      },
+      onClose: () => setAddingCard(false),
+    });
+    handler.openIframe();
   }
 
   async function creditWallet(amount: number, ref: string) {
@@ -436,14 +492,15 @@ export default function WalletPage() {
 
       {/* TABS */}
       <div className="tab-strip" style={{ display: "flex", gap: 6, marginBottom: 24, background: "var(--bg-card)", padding: 6, borderRadius: 14, overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
-        {(["overview","topup","withdraw","history","bank-accounts"] as const).map((tab) => (
+        {(["overview","topup","withdraw","history","cards","bank-accounts"] as const).map((tab) => (
           <button key={tab} onClick={() => setActiveTab(tab)} style={TAB_STYLE(activeTab === tab)}>
-            {tab === "overview" && <LayoutGrid size={14} />}
-            {tab === "topup" && <ArrowDownToLine size={14} />}
-            {tab === "withdraw" && <ArrowUpFromLine size={14} />}
-            {tab === "history" && <ClipboardList size={14} />}
+            {tab === "overview"      && <LayoutGrid size={14} />}
+            {tab === "topup"         && <ArrowDownToLine size={14} />}
+            {tab === "withdraw"      && <ArrowUpFromLine size={14} />}
+            {tab === "history"       && <ClipboardList size={14} />}
+            {tab === "cards"         && <CreditCard size={14} />}
             {tab === "bank-accounts" && <Building2 size={14} />}
-            {tab === "overview" ? "Overview" : tab === "topup" ? "Top Up" : tab === "withdraw" ? "Withdraw" : tab === "history" ? "History" : "Bank Accounts"}
+            {tab === "overview" ? "Overview" : tab === "topup" ? "Top Up" : tab === "withdraw" ? "Withdraw" : tab === "history" ? "History" : tab === "cards" ? "Cards" : "Bank Accounts"}
           </button>
         ))}
       </div>
@@ -927,6 +984,85 @@ export default function WalletPage() {
                 );
               })
             )}
+          </div>
+        </div>
+      )}
+
+      {/* ── TAB: CARDS ── */}
+      {activeTab === "cards" && (
+        <div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
+            <div>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 4 }}>Saved Cards</div>
+              <div style={{ fontSize: 13, color: "var(--text-muted)" }}>Saved cards can be used for faster top-ups.</div>
+            </div>
+            <button
+              onClick={openAddCard}
+              disabled={addingCard}
+              style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", borderRadius: 10, border: "none", cursor: addingCard ? "not-allowed" : "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13, opacity: addingCard ? 0.7 : 1 }}
+            >
+              <Plus size={14} /> {addingCard ? "Opening…" : "Add Card"}
+            </button>
+          </div>
+
+          {cardSaved && (
+            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 16px", background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.25)", borderRadius: 12, marginBottom: 16, fontSize: 13, color: "#22C55E", fontWeight: 600 }}>
+              <Check size={14} /> Card saved successfully.
+            </div>
+          )}
+
+          {savedCards.length === 0 ? (
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "48px 24px", textAlign: "center" }}>
+              <div style={{ fontSize: 40, marginBottom: 12 }}>💳</div>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 16, color: "var(--text-primary)", marginBottom: 6 }}>No saved cards yet</div>
+              <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 20 }}>Add a card to enable faster top-ups. A ₦50 authorization charge is made and refunded.</div>
+              <button onClick={openAddCard} disabled={addingCard} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 20px", borderRadius: 10, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13 }}>
+                <Plus size={14} /> Add Card via Paystack
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {savedCards.map((card) => {
+                const brand = card.card_type?.toLowerCase() || "";
+                const brandIcon = brand.includes("visa") ? "💳" : brand.includes("master") ? "💳" : brand.includes("verve") ? "💳" : "💳";
+                const brandColor = brand.includes("visa") ? "#1A56DB" : brand.includes("master") ? "#EB001B" : brand.includes("verve") ? "#057A55" : "#D4A820";
+                return (
+                  <div key={card.id} style={{ background: "var(--bg-card)", border: `1px solid ${card.is_default ? "rgba(212,168,32,0.35)" : "var(--border-default)"}`, borderRadius: 14, padding: "18px 20px", display: "flex", alignItems: "center", gap: 14 }}>
+                    <div style={{ width: 48, height: 48, borderRadius: 12, background: `${brandColor}18`, border: `1px solid ${brandColor}33`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 22 }}>
+                      {brandIcon}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>
+                        <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 14, color: "var(--text-primary)", textTransform: "capitalize" }}>
+                          {card.card_type || "Card"} •••• {card.last4}
+                        </span>
+                        {card.is_default && (
+                          <span style={{ fontSize: 10, fontWeight: 700, padding: "1px 7px", borderRadius: 99, background: "rgba(212,168,32,0.15)", color: "#D4A820", border: "1px solid rgba(212,168,32,0.25)" }}>DEFAULT</span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                        {card.bank} · Expires {card.exp_month}/{card.exp_year}
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                      {!card.is_default && (
+                        <button onClick={() => setDefaultCard(card.id)} title="Set as default" style={{ width: 34, height: 34, borderRadius: 8, background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.2)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "#D4A820" }}>
+                          <Star size={14} strokeWidth={2} />
+                        </button>
+                      )}
+                      <button onClick={() => deleteCard(card.id)} title="Remove" style={{ width: 34, height: 34, borderRadius: 8, background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "#EF4444" }}>
+                        <Trash2 size={14} strokeWidth={2} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div style={{ marginTop: 20, display: "flex", alignItems: "center", gap: 8, padding: "12px 16px", background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 12, fontSize: 12, color: "var(--text-muted)" }}>
+            <ShieldCheck size={14} color="#22C55E" />
+            Card details are tokenized and stored securely by Paystack. Celeray never stores your full card number.
           </div>
         </div>
       )}
