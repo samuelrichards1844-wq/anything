@@ -373,15 +373,15 @@ export default function UserProfilePage() {
           </div>
 
           {/* Location */}
-          {profile.location && (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-subtle)" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <MapPin size={14} color="#22C55E" strokeWidth={2} />
-                <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Location</span>
-              </div>
-              <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{profile.location}</span>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-subtle)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <MapPin size={14} color="#22C55E" strokeWidth={2} />
+              <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Location</span>
             </div>
-          )}
+            <span style={{ fontSize: 13, fontWeight: 600, color: profile.location ? "var(--text-primary)" : "var(--text-muted)" }}>
+              {profile.location || "—"}
+            </span>
+          </div>
 
           {/* Wallet address */}
           {profile.wallet_address && (
