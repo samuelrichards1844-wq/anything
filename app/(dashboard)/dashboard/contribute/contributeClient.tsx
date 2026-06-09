@@ -18,6 +18,8 @@ type Recipient = {
   tier: string;
   role: string;
   wallet_address?: string;
+  wallet_balance?: number;
+  total_received?: number;
   date_of_birth?: string;
   community_id?: string;
   is_verified: boolean;
@@ -83,7 +85,7 @@ export default function ContributePage() {
       if (preId) {
         const { data: rec } = await sb
           .from("profiles")
-          .select("id, full_name, username, tier, role, wallet_address, date_of_birth, community_id, is_verified")
+          .select("id, full_name, username, tier, role, wallet_address, wallet_balance, total_received, date_of_birth, community_id, is_verified")
           .eq("id", preId)
           .single();
         if (rec) {
@@ -105,7 +107,7 @@ export default function ContributePage() {
     const q = username.trim().replace("@", "");
     const { data, error } = await sb
       .from("profiles")
-      .select("id, full_name, username, tier, role, wallet_address, date_of_birth, community_id, is_verified")
+      .select("id, full_name, username, tier, role, wallet_address, wallet_balance, total_received, date_of_birth, community_id, is_verified")
       .eq("username", q)
       .single();
 
@@ -154,23 +156,35 @@ export default function ContributePage() {
     // Deduct from sender wallet
     if (currency === "ngn") {
       await sb.from("profiles").update({
-        wallet_balance:   (me.wallet_balance || 0) - amt,
+        wallet_balance:    (me.wallet_balance || 0) - amt,
         total_contributed: (me.total_contributed || 0) + amt,
         quarterly_spend:   (me.quarterly_spend || 0) + amt,
       }).eq("id", me.id);
-    } else if (currency === "cely") {
-      await sb.from("profiles").update({
-        cely_balance: Math.max((me.cely_balance || 0) - amt, 0),
-      }).eq("id", me.id);
     }
 
-    // Record transaction
+    // Credit recipient wallet
+    await sb.from("profiles").update({
+      wallet_balance: (recipient.wallet_balance || 0) + (currency === "ngn" ? amt : 0),
+      total_received: (recipient.total_received || 0) + (currency === "ngn" ? amt : 0),
+    }).eq("id", recipient.id);
+
+    // Record sender transaction
     await sb.from("transactions").insert({
       user_id:     me.id,
       type:        "contribution",
       amount:      currency === "ngn" ? amt : 0,
-      cely_amount: currency === "cely" ? amt : 50,
+      cely_amount: 50,
       description: `Birthday contribution for ${recipient.full_name}${message ? ` — "${message}"` : ""}`,
+      status:      "completed",
+    });
+
+    // Record recipient transaction
+    await sb.from("transactions").insert({
+      user_id:     recipient.id,
+      type:        "gift_received",
+      amount:      currency === "ngn" ? amt : 0,
+      cely_amount: 0,
+      description: `Birthday contribution received from ${me.full_name}${message ? ` — "${message}"` : ""}`,
       status:      "completed",
     });
 
@@ -197,14 +211,13 @@ export default function ContributePage() {
     // Notify recipient
     await sb.from("notifications").insert({
       user_id: recipient.id,
-      title:   `🎁 ${me.full_name} contributed for your birthday!`,
-      message: `${me.full_name} contributed ${currency === "ngn" ? `₦${amt.toLocaleString("en-NG")}` : `${amt} ${currency.toUpperCase()}`} toward your birthday.${message ? ` They said: "${message}"` : ""}`,
-      type:    "birthday",
+      title:   `🎁 ${me.full_name} sent you a birthday contribution!`,
+      message: `${currency === "ngn" ? `₦${amt.toLocaleString("en-NG")} has been added to your wallet` : `${amt} ${currency.toUpperCase()} sent`} by ${me.full_name}.${message ? ` They said: "${message}"` : ""}`,
+      type:    "gift_received",
     });
 
-    // Award $CELY to sender
+    // Award engagement score to sender
     await sb.from("profiles").update({
-      cely_balance:     (me.cely_balance || 0) + 100,
       engagement_score: Math.min((me.engagement_score || 0) + 2, 100),
     }).eq("id", me.id);
 

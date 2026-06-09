@@ -29,7 +29,8 @@ type Profile = {
   full_name: string;
   tier: string;
   wallet_balance: number;
-  cely_balance: number;
+  cely_balance?: number;
+  wallet_address?: string;
   date_of_birth: string;
 };
 
@@ -102,6 +103,7 @@ export default function WalletPage() {
   // Filter
   const [filterType, setFilterType] = useState("all");
   const [userEmail, setUserEmail] = useState("");
+  const [copied, setCopied] = useState(false);
 
   // Bank accounts
   type BankAccount = { id: string; bank_name: string; bank_code: string; account_number: string; account_name: string; is_default: boolean; created_at: string; };
@@ -480,6 +482,29 @@ export default function WalletPage() {
                 <span style={{ color: r.color || "var(--text-primary)", fontWeight: 600 }}>{r.val}</span>
               </div>
             ))}
+
+            {profile.wallet_address && (
+              <div style={{ paddingTop: 12 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>
+                  Wallet Address
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, background: "var(--bg-input)", border: "1px solid var(--border-input)", borderRadius: 10, padding: "9px 12px" }}>
+                  <span style={{ flex: 1, fontFamily: "monospace", fontSize: 11, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {profile.wallet_address}
+                  </span>
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(profile.wallet_address!);
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 2000);
+                    }}
+                    style={{ flexShrink: 0, padding: "4px 10px", borderRadius: 7, border: "none", background: copied ? "rgba(34,197,94,0.15)" : "var(--bg-card-hover)", color: copied ? "#22C55E" : "var(--text-muted)", fontSize: 11, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 4, transition: "all 0.2s" }}
+                  >
+                    {copied ? <><Check size={11} /> Copied</> : <>Copy</>}
+                  </button>
+                </div>
+              </div>
+            )}
 
             <button onClick={() => setActiveTab("topup")} style={{
               marginTop: 16, width: "100%", padding: "11px", borderRadius: 10, border: "none",

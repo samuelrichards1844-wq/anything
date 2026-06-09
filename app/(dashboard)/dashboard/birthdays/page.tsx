@@ -320,10 +320,13 @@ function ContributeModal({
 
 // ─── BIRTHDAY CARD ───────────────────────────────────────────────
 function BirthdayCard({
-  member, myWallet, onGift, compact = false,
+  member, myWallet, onGift, onSave, isSaved = false, compact = false,
 }: {
   member: Profile; myWallet: number;
-  onGift: (member: Profile) => void; compact?: boolean;
+  onGift: (member: Profile) => void;
+  onSave?: (member: Profile) => void;
+  isSaved?: boolean;
+  compact?: boolean;
 }) {
   const days    = member.date_of_birth ? daysUntil(member.date_of_birth) : 999;
   const urgency = urgencyColor(days);
@@ -406,16 +409,18 @@ function BirthdayCard({
           >
             {isToday ? "Contribute Today!" : "Contribute"}
           </button>
-          {!compact && (
+          {!compact && onSave && (
             <button
+              onClick={() => onSave(member)}
               style={{
                 padding: "10px 14px", borderRadius: 10,
-                background: "var(--bg-card-hover)", outline: "1px solid var(--border-strong)",
-                border: "none", color: "var(--text-secondary)", fontSize: 12, fontWeight: 600, cursor: "pointer",
-                display: "flex", alignItems: "center", gap: 5,
+                background: isSaved ? "rgba(212,168,32,0.12)" : "var(--bg-card-hover)",
+                outline: `1px solid ${isSaved ? "rgba(212,168,32,0.3)" : "var(--border-strong)"}`,
+                border: "none", color: isSaved ? "#F0C93A" : "var(--text-secondary)", fontSize: 12, fontWeight: 600, cursor: "pointer",
+                display: "flex", alignItems: "center", gap: 5, transition: "all 0.2s",
               }}
             >
-              <Bookmark size={12} strokeWidth={2} />Save
+              <Bookmark size={12} strokeWidth={2} />{isSaved ? "Saved" : "Save"}
             </button>
           )}
         </div>
@@ -504,6 +509,7 @@ export default function BirthdaysPage() {
   const [activeTab,   setActiveTab]   = useState<TabType>("upcoming");
   const [giftTarget,  setGiftTarget]  = useState<Profile | null>(null);
   const [giftedIds,   setGiftedIds]   = useState<Set<string>>(new Set());
+  const [savedIds,    setSavedIds]    = useState<Set<string>>(new Set());
   const [search,      setSearch]      = useState("");
   const [loading,     setLoading]     = useState(true);
   const [successMsg,  setSuccessMsg]  = useState("");
@@ -532,7 +538,6 @@ export default function BirthdaysPage() {
     }).eq("id", me.id);
     setMe(p => p ? { ...p, wallet_balance: Math.max((p.wallet_balance || 0) - amount, 0) } : p);
     setGiftedIds(prev => new Set([...prev, recipientId]));
-    setGiftTarget(null);
     setSuccessMsg(`${label} contribution sent! +50 $CELY earned.`);
     setTimeout(() => setSuccessMsg(""), 5000);
   }
@@ -719,7 +724,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(239,68,68,0.15)", color: "#EF4444", fontSize: 11, fontWeight: 700 }}>{today.length}</div>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-                {today.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={setGiftTarget} />)}
+                {today.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={setGiftTarget} onSave={m2 => setSavedIds(prev => new Set([...prev, m2.id]))} isSaved={savedIds.has(m.id)} />)}
               </div>
             </div>
           )}
@@ -732,7 +737,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(249,115,22,0.15)", color: "#F97316", fontSize: 11, fontWeight: 700 }}>{thisWeek.length}</div>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-                {thisWeek.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={setGiftTarget} />)}
+                {thisWeek.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={setGiftTarget} onSave={m2 => setSavedIds(prev => new Set([...prev, m2.id]))} isSaved={savedIds.has(m.id)} />)}
               </div>
             </div>
           )}
@@ -745,7 +750,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(212,168,32,0.15)", color: "#D4A820", fontSize: 11, fontWeight: 700 }}>{thisMonth.length}</div>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-                {thisMonth.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={setGiftTarget} />)}
+                {thisMonth.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={setGiftTarget} onSave={m2 => setSavedIds(prev => new Set([...prev, m2.id]))} isSaved={savedIds.has(m.id)} />)}
               </div>
             </div>
           )}
@@ -788,7 +793,7 @@ export default function BirthdaysPage() {
             </div>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-            {filtered.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={setGiftTarget} />)}
+            {filtered.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={setGiftTarget} onSave={m2 => setSavedIds(prev => new Set([...prev, m2.id]))} isSaved={savedIds.has(m.id)} />)}
           </div>
           {filtered.length === 0 && (
             <div style={{ textAlign: "center", padding: "40px 0", color: "var(--text-muted)", fontSize: 14 }}>No members match your search.</div>
@@ -799,12 +804,12 @@ export default function BirthdaysPage() {
       {/* ══ TAB: SAVED ══ */}
       {activeTab === "saved" && (
         <div>
-          {giftedIds.size === 0 ? (
+          {savedIds.size === 0 ? (
             <div style={{ textAlign: "center", padding: "60px 20px" }}>
               <div style={{ fontSize: 48, marginBottom: 12 }}>📅</div>
               <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 8 }}>No saved birthdays yet</div>
               <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.7, maxWidth: 400, margin: "0 auto" }}>
-                When you contribute or save a birthday, they appear here.
+                Tap "Save" on any birthday card to bookmark it here.
               </div>
               <button onClick={() => setActiveTab("upcoming")} style={{ marginTop: 20, padding: "11px 24px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>
                 Browse upcoming birthdays →
@@ -812,8 +817,8 @@ export default function BirthdaysPage() {
             </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-              {withDays.filter(m => giftedIds.has(m.id)).map(m => (
-                <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={setGiftTarget} />
+              {withDays.filter(m => savedIds.has(m.id)).map(m => (
+                <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={setGiftTarget} onSave={m2 => setSavedIds(prev => { const n = new Set(prev); n.delete(m2.id); return n; })} isSaved />
               ))}
             </div>
           )}

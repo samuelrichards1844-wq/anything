@@ -77,34 +77,34 @@ const CHANNELS = [
   {
     category: "INFORMATION",
     items: [
-      { id: "announcements", label: "announcements", icon: "📣", desc: "Official Celeray updates", readonly: true },
-      { id: "rules",         label: "rules",         icon: "📋", desc: "Community guidelines",    readonly: true },
-      { id: "roadmap",       label: "roadmap",       icon: "🗺️", desc: "Product roadmap updates", readonly: true },
+      { id: "announcements", label: "announcements", desc: "", readonly: false },
+      { id: "rules",         label: "rules",         icon: "📋", desc: "",    readonly: false },
+      { id: "roadmap",       label: "roadmap",       icon: "🗺️", desc: "", readonly: false },
     ],
   },
   {
     category: "COMMUNITY",
     items: [
-      { id: "general",          label: "general",           icon: "💬", desc: "General conversation",        readonly: false },
-      { id: "birthday-shoutouts", label: "birthday-shoutouts", icon: "🎂", desc: "Celebrate community birthdays", readonly: false },
-      { id: "introductions",    label: "introductions",     icon: "👋", desc: "Introduce yourself",           readonly: false },
+      { id: "general",          label: "general",           icon: "💬", desc: "",        readonly: false },
+      { id: "birthday-shoutouts", label: "birthday-shoutouts", icon: "🎂", desc: "", readonly: false },
+      { id: "introductions",    label: "introductions",     icon: "👋", desc: "",           readonly: false },
     ],
   },
   {
     category: "TIERS",
     items: [
-      { id: "tier-starter",  label: "starter-lounge",  icon: "🌱", desc: "Starter tier members",  readonly: false },
-      { id: "tier-standard", label: "standard-room",   icon: "⭐", desc: "Standard tier members", readonly: false },
-      { id: "tier-premium",  label: "premium-suite",   icon: "💎", desc: "Premium tier members",  readonly: false },
-      { id: "tier-elite",    label: "elite-chamber",   icon: "👑", desc: "Elite tier members",    readonly: false },
+      { id: "tier-starter",  label: "starter-lounge",  icon: "🌱", desc: "",  readonly: false },
+      { id: "tier-standard", label: "standard-room",   icon: "⭐", desc: "", readonly: false },
+      { id: "tier-premium",  label: "premium-suite",   icon: "💎", desc: "",  readonly: false },
+      { id: "tier-elite",    label: "elite-chamber",   icon: "👑", desc: "",    readonly: false },
     ],
   },
   {
     category: "SUPPORT",
     items: [
-      { id: "help-desk",    label: "help-desk",    icon: "🎧", desc: "Get help from mods",       readonly: false },
-      { id: "wallet-issues",label: "wallet-issues",icon: "💳", desc: "Wallet & payment support", readonly: false },
-      { id: "disputes",     label: "disputes",     icon: "⚖️", desc: "Formal dispute escalation",readonly: false },
+      { id: "help-desk",    label: "help-desk",    icon: "🎧", desc: "",       readonly: false },
+      { id: "wallet-issues",label: "wallet-issues",icon: "💳", desc: "", readonly: false },
+      { id: "disputes",     label: "disputes",     icon: "⚖️", desc: "",readonly: false },
     ],
   },
 ];
@@ -424,7 +424,7 @@ export default function CommunityPage() {
   }
 
   return (
-    <div style={{ color: "var(--text-primary, white)", height: "calc(100vh - 88px)", display: "flex", overflow: "hidden", margin: "-28px -24px", background: "var(--page-bg, #050D18)", borderRadius: 0, position: "relative" }}>
+    <div style={{ color: "var(--text-primary, white)", height: "calc(100vh - 88px)", display: "flex", overflow: "hidden", margin: "0", background: "var(--page-bg, #050D18)", borderRadius: 0, position: "relative" }}>
       <style>{`
         .msg-hover:hover { background: var(--bg-card) !important; }
         .channel-item:hover { background: var(--bg-card-hover) !important; color: var(--text-primary) !important; }
