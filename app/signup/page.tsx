@@ -61,12 +61,12 @@ export default function SignupPage() {
   };
   const INPUT: React.CSSProperties = {
     width:"100%", padding:"13px 16px",
-    background:"rgba(255,255,255,0.05)", border:"1px solid rgba(255,255,255,0.1)",
-    borderRadius:12, fontSize:15, color:"white", outline:"none",
+    background:"var(--bg-input)", border:"1px solid var(--border-input)",
+    borderRadius:12, fontSize:15, color:"var(--text-primary)", outline:"none",
     fontFamily:"DM Sans, sans-serif", transition:"border-color 0.2s",
   };
   const LABEL: React.CSSProperties = {
-    fontSize:12, fontWeight:700, color:"rgba(255,255,255,0.45)",
+    fontSize:12, fontWeight:700, color:"var(--text-label)",
     display:"block", marginBottom:8,
     textTransform:"uppercase", letterSpacing:"0.08em",
   };
@@ -204,15 +204,20 @@ export default function SignupPage() {
     <div style={{ minHeight:"100vh", background:"var(--bg-primary, #050D18)", fontFamily:"DM Sans, sans-serif", display:"flex", flexDirection:"column" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
-        input::placeholder { color: rgba(255,255,255,0.25); }
-        textarea::placeholder { color: rgba(255,255,255,0.25); }
+        input::placeholder { color: var(--text-placeholder, rgba(255,255,255,0.25)); }
+        textarea::placeholder { color: var(--text-placeholder, rgba(255,255,255,0.25)); }
         input:focus { border-color: #D4A820 !important; }
+        [data-theme="light"] .signup-nav { border-bottom-color: var(--border-subtle) !important; }
+        [data-theme="light"] .signup-text-muted { color: var(--text-muted) !important; }
+        [data-theme="light"] .signup-text { color: var(--text-primary) !important; }
+        [data-theme="light"] .signup-card { background: var(--bg-card) !important; border-color: var(--border-default) !important; }
+        [data-theme="light"] .signup-divider { background: var(--border-subtle) !important; }
       `}</style>
 
       {/* Nav */}
-      <nav style={{ padding:"20px 24px", borderBottom:"1px solid rgba(255,255,255,0.06)" }}>
+      <nav style={{ padding:"20px 24px", borderBottom:"1px solid var(--border-subtle)" }}>
         <Link href="/" style={{ textDecoration:"none" }}>
-          <span style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:20, color:"white" }}>
+          <span style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:20, color:"var(--text-primary)" }}>
             Celer<span style={goldText}>ay</span>
           </span>
         </Link>
@@ -225,10 +230,10 @@ export default function SignupPage() {
           {step === 99 && (
             <div style={{ textAlign:"center" }}>
               <div style={{ fontSize:64, marginBottom:20 }}>📬</div>
-              <h1 style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:28, color:"white", marginBottom:12 }}>
+              <h1 style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:28, color:"var(--text-primary)", marginBottom:12 }}>
                 Check your email
               </h1>
-              <p style={{ color:"rgba(255,255,255,0.5)", fontSize:15, lineHeight:1.8, marginBottom:8 }}>
+              <p style={{ color:"var(--text-muted)", fontSize:15, lineHeight:1.8, marginBottom:8 }}>
                 We sent a confirmation link to
               </p>
               <p style={{ color:"#F0C93A", fontWeight:700, fontSize:16, marginBottom:24 }}>{email}</p>
@@ -237,7 +242,7 @@ export default function SignupPage() {
                   🏘️ You'll be joining <strong style={{ color:"#F0C93A" }}>{commPreview.name}</strong> once your email is confirmed.
                 </div>
               )}
-              <p style={{ color:"rgba(255,255,255,0.4)", fontSize:14, lineHeight:1.7, maxWidth:380, margin:"0 auto 24px" }}>
+              <p style={{ color:"var(--text-muted)", fontSize:14, lineHeight:1.7, maxWidth:380, margin:"0 auto 24px" }}>
                 Click the link in the email to activate your account. Check spam if you don't see it within 2 minutes.
               </p>
               <button
@@ -277,12 +282,12 @@ export default function SignupPage() {
 
               {/* Title */}
               <div style={{ marginBottom:28 }}>
-                <h1 style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:28, color:"white", marginBottom:6 }}>
+                <h1 style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:28, color:"var(--text-primary)", marginBottom:6 }}>
                   {step === 1 ? <>Create your <span style={goldText}>account</span></> :
                    step === 2 ? <>Personal <span style={goldText}>details</span></> :
                    <>Choose your <span style={goldText}>tier</span></>}
                 </h1>
-                <p style={{ color:"rgba(255,255,255,0.4)", fontSize:14 }}>
+                <p style={{ color:"var(--text-muted)", fontSize:14 }}>
                   {step === 1 ? "Start earning $CELY from day one." :
                    step === 2 ? "Your birthday determines your payout date." :
                    "Your tier sets your contribution range and community."}
@@ -332,7 +337,7 @@ export default function SignupPage() {
                   <button onClick={goStep2} style={{ padding:"14px", borderRadius:12, border:"none", background:"linear-gradient(135deg,#D4A820,#F0C93A)", color:"#050D18", fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:16, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", gap:8, marginTop:4 }}>
                     Continue <ArrowRight size={18} strokeWidth={2.5} />
                   </button>
-                  <p style={{ textAlign:"center", fontSize:13, color:"rgba(255,255,255,0.35)" }}>
+                  <p style={{ textAlign:"center", fontSize:13, color:"var(--text-disabled)" }}>
                     Already have an account? <Link href="/login" style={{ color:"#D4A820", textDecoration:"none", fontWeight:600 }}>Log in</Link>
                   </p>
                 </div>
@@ -355,7 +360,7 @@ export default function SignupPage() {
                   <div>
                     <label style={LABEL}>Date of birth <span style={{ color:"#EF4444" }}>*</span></label>
                     <input style={INPUT} type="date" value={dob} onChange={e => setDob(e.target.value)} max={new Date(Date.now() - 18*365.25*86400000).toISOString().split("T")[0]} />
-                    <p style={{ fontSize:11, color:"rgba(255,255,255,0.3)", marginTop:4 }}>Must be 18+. Your birthday triggers your payout.</p>
+                    <p style={{ fontSize:11, color:"var(--text-disabled)", marginTop:4 }}>Must be 18+. Your birthday triggers your payout.</p>
                   </div>
                   <div>
                     <label style={LABEL}>Phone number</label>
@@ -430,13 +435,13 @@ export default function SignupPage() {
                   </div>
 
                   {/* Community section */}
-                  <div style={{ background:"rgba(255,255,255,0.03)", border:"1px solid rgba(255,255,255,0.07)", borderRadius:16, padding:"20px", marginBottom:20 }}>
+                  <div style={{ background:"var(--bg-card)", border:"1px solid var(--border-subtle)", borderRadius:16, padding:"20px", marginBottom:20 }}>
                     <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:14 }}>
                       <Users size={16} color="#1A8FBF" strokeWidth={2} />
-                      <span style={{ fontSize:14, fontWeight:700, color:"white" }}>Join a Community</span>
-                      <span style={{ fontSize:11, padding:"1px 8px", borderRadius:99, background:"rgba(255,255,255,0.06)", color:"rgba(255,255,255,0.4)" }}>Optional</span>
+                      <span style={{ fontSize:14, fontWeight:700, color:"var(--text-primary)" }}>Join a Community</span>
+                      <span style={{ fontSize:11, padding:"1px 8px", borderRadius:99, background:"var(--bg-input)", color:"var(--text-muted)" }}>Optional</span>
                     </div>
-                    <p style={{ fontSize:13, color:"rgba(255,255,255,0.45)", lineHeight:1.7, marginBottom:16 }}>
+                    <p style={{ fontSize:13, color:"var(--text-muted)", lineHeight:1.7, marginBottom:16 }}>
                       Enter a community code or search by name. If you skip this, you'll be placed in an available community after verification.
                     </p>
 
@@ -493,16 +498,16 @@ export default function SignupPage() {
                     )}
 
                     {communityCode.length >= 4 && !commPreview && !searching && (
-                      <div style={{ fontSize:12, color:"rgba(255,255,255,0.3)", marginBottom:14 }}>
+                      <div style={{ fontSize:12, color:"var(--text-disabled)", marginBottom:14 }}>
                         No community found with that code.
                       </div>
                     )}
 
                     {/* Divider */}
                     <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:14 }}>
-                      <div style={{ flex:1, height:1, background:"rgba(255,255,255,0.06)" }} />
-                      <span style={{ fontSize:12, color:"rgba(255,255,255,0.25)", fontWeight:600 }}>or search by name</span>
-                      <div style={{ flex:1, height:1, background:"rgba(255,255,255,0.06)" }} />
+                      <div style={{ flex:1, height:1, background:"var(--border-subtle)" }} />
+                      <span style={{ fontSize:12, color:"var(--text-disabled)", fontWeight:600 }}>or search by name</span>
+                      <div style={{ flex:1, height:1, background:"var(--border-subtle)" }} />
                     </div>
 
                     {/* Name search */}
@@ -546,7 +551,7 @@ export default function SignupPage() {
                     )}
 
                     {!communityCode && (
-                      <p style={{ fontSize:12, color:"rgba(255,255,255,0.3)", marginTop:10, lineHeight:1.6 }}>
+                      <p style={{ fontSize:12, color:"var(--text-disabled)", marginTop:10, lineHeight:1.6 }}>
                         💡 If you skip this, you'll be automatically placed in an available community after verifying your identity.
                       </p>
                     )}
@@ -566,7 +571,7 @@ export default function SignupPage() {
                     </button>
                   </div>
 
-                  <p style={{ textAlign:"center", fontSize:13, color:"rgba(255,255,255,0.35)", marginTop:16 }}>
+                  <p style={{ textAlign:"center", fontSize:13, color:"var(--text-disabled)", marginTop:16 }}>
                     By signing up you agree to our <a href="#" style={{ color:"#D4A820", textDecoration:"none" }}>Terms of Service</a> and <a href="#" style={{ color:"#D4A820", textDecoration:"none" }}>Privacy Policy</a>
                   </p>
                 </div>

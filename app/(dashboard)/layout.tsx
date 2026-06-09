@@ -665,6 +665,11 @@ async function markOneRead(id: string) {
           to   { transform: scale(1);   opacity: 1; }
         }
 
+        @keyframes celeray-fade-in {
+          from { opacity: 0; transform: translateY(10px); }
+          to   { opacity: 1; transform: translateY(0);    }
+        }
+
         /* iOS zoom fix */
         @media (max-width: 768px) {
           input, textarea, select { font-size: 16px !important; }

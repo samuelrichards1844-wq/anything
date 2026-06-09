@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   ArrowLeft, Cake, Calendar, Users, Star,
   ShieldOff, Flag, Download, ChevronRight, CheckCircle,
+  MapPin, Copy, MessageCircle,
 } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
 
@@ -24,6 +25,8 @@ type Profile = {
   created_at: string;
   community_id?: string;
   wallet_balance: number;
+  wallet_address?: string;
+  location?: string;
   followers_count?: number;
   following_count?: number;
 };
@@ -145,10 +148,12 @@ export default function UserProfilePage() {
 
   const userId = Array.isArray(params.id) ? params.id[0] : params.id as string;
 
-  const [profile, setProfile]     = useState<Profile | null>(null);
-  const [community, setCommunity] = useState<string | null>(null);
-  const [loading, setLoading]     = useState(true);
-  const [animated, setAnimated]   = useState(false);
+  const [profile, setProfile]       = useState<Profile | null>(null);
+  const [community, setCommunity]   = useState<string | null>(null);
+  const [commCode, setCommCode]     = useState<string | null>(null);
+  const [copyToast, setCopyToast]   = useState("");
+  const [loading, setLoading]       = useState(true);
+  const [animated, setAnimated]     = useState(false);
 
   // Chat settings (local state)
   const [notifOn, setNotifOn]     = useState(true);
@@ -176,7 +181,7 @@ export default function UserProfilePage() {
 
       const { data, error } = await supabase
         .from("profiles")
-        .select("id,full_name,username,role,tier,account_health,engagement_score,is_verified,bio,date_of_birth,created_at,community_id,wallet_balance,followers_count,following_count")
+        .select("id,full_name,username,role,tier,account_health,engagement_score,is_verified,bio,date_of_birth,created_at,community_id,wallet_balance,wallet_address,location,followers_count,following_count")
         .eq("id", userId)
         .single();
 
@@ -187,10 +192,13 @@ export default function UserProfilePage() {
         if (data.community_id) {
           const { data: comm } = await supabase
             .from("sub_communities")
-            .select("name")
+            .select("name,community_code")
             .eq("id", data.community_id)
             .single();
-          if (comm) setCommunity(comm.name);
+          if (comm) {
+            setCommunity(comm.name);
+            setCommCode(comm.community_code || null);
+          }
         }
       }
       setLoading(false);
@@ -202,6 +210,13 @@ export default function UserProfilePage() {
     const t = setTimeout(() => setAnimated(true), 80);
     return () => clearTimeout(t);
   }, []);
+
+  function copyText(text: string, label: string) {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopyToast(label);
+      setTimeout(() => setCopyToast(""), 2000);
+    });
+  }
 
   function exportChat() {
     const lines = ["[Celeray Chat Export]", `User: ${profile?.full_name}`, `Date: ${new Date().toLocaleDateString()}`, "─".repeat(40)];
@@ -254,6 +269,13 @@ export default function UserProfilePage() {
   return (
     <div style={{ color: "var(--text-primary)", fontFamily: "DM Sans, sans-serif", paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }}>
 
+      {/* ── COPY TOAST ── */}
+      {copyToast && (
+        <div style={{ position: "fixed", bottom: 90, left: "50%", transform: "translateX(-50%)", zIndex: 2000, padding: "10px 20px", background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 12, boxShadow: "0 8px 24px rgba(0,0,0,0.3)", fontSize: 13, fontWeight: 600, color: "var(--text-primary)", whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 8 }}>
+          <CheckCircle size={14} color="#22C55E" strokeWidth={2.5} /> {copyToast}
+        </div>
+      )}
+
       {/* ── HEADER BANNER ── */}
       <div style={{ position: "relative", height: 100, background: "linear-gradient(135deg, var(--bg-card), var(--page-bg))", overflow: "hidden", borderRadius: "0 0 0 0" }}>
         {/* Dot pattern overlay */}
@@ -290,11 +312,20 @@ export default function UserProfilePage() {
 
         {/* Username + online dot */}
         {profile.username && (
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text-label)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text-label)", marginBottom: 14 }}>
             <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#22C55E", flexShrink: 0 }} />
             @{profile.username}
           </div>
         )}
+
+        {/* Send a message button */}
+        <button
+          onClick={() => router.push(`/dashboard/chat?user=${userId}`)}
+          style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 22px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}
+        >
+          <MessageCircle size={16} strokeWidth={2.5} />
+          Send a message
+        </button>
       </div>
 
       {/* ── SECTION 1: DETAILS + CIRCLES ── */}
@@ -303,32 +334,73 @@ export default function UserProfilePage() {
 
         {/* Detail rows */}
         <div>
-          {[
-            {
-              icon: <Cake size={14} color="#D4A820" strokeWidth={2} />,
-              label: "Birthday",
-              value: fmtBirthday(profile.date_of_birth) || "—",
-            },
-            {
-              icon: <Calendar size={14} color="var(--icon-muted)" strokeWidth={2} />,
-              label: "Member since",
-              value: fmtMemberSince(profile.created_at),
-            },
-            {
-              icon: <Users size={14} color="#1A8FBF" strokeWidth={2} />,
-              label: "Community",
-              value: community || "No community",
-              valueColor: community ? "#1A8FBF" : "var(--text-muted)",
-            },
-          ].map((row, i, arr) => (
-            <div key={row.label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: i < arr.length - 1 ? "1px solid var(--border-subtle)" : "none" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                {row.icon}
-                <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{row.label}</span>
-              </div>
-              <span style={{ fontSize: 13, fontWeight: 600, color: (row as any).valueColor || "var(--text-primary)" }}>{row.value}</span>
+          {/* Birthday */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-subtle)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Cake size={14} color="#D4A820" strokeWidth={2} />
+              <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Birthday</span>
             </div>
-          ))}
+            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{fmtBirthday(profile.date_of_birth) || "—"}</span>
+          </div>
+
+          {/* Member since */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-subtle)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Calendar size={14} color="var(--icon-muted)" strokeWidth={2} />
+              <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Member since</span>
+            </div>
+            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{fmtMemberSince(profile.created_at)}</span>
+          </div>
+
+          {/* Community — click to copy code */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-subtle)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Users size={14} color="#1A8FBF" strokeWidth={2} />
+              <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Community</span>
+            </div>
+            {community && commCode ? (
+              <button
+                onClick={() => copyText(commCode, "Community code copied!")}
+                title={`Copy code: ${commCode}`}
+                style={{ display: "flex", alignItems: "center", gap: 5, background: "none", border: "none", cursor: "pointer", padding: 0 }}
+              >
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#1A8FBF" }}>{community}</span>
+                <Copy size={11} color="#1A8FBF" strokeWidth={2} />
+              </button>
+            ) : (
+              <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)" }}>{community || "No community"}</span>
+            )}
+          </div>
+
+          {/* Location */}
+          {profile.location && (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-subtle)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <MapPin size={14} color="#22C55E" strokeWidth={2} />
+                <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Location</span>
+              </div>
+              <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{profile.location}</span>
+            </div>
+          )}
+
+          {/* Wallet address */}
+          {profile.wallet_address && (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <Copy size={14} color="var(--icon-muted)" strokeWidth={2} />
+                <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Wallet</span>
+              </div>
+              <button
+                onClick={() => copyText(profile.wallet_address!, "Wallet address copied!")}
+                style={{ display: "flex", alignItems: "center", gap: 5, background: "none", border: "none", cursor: "pointer", padding: 0 }}
+              >
+                <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text-secondary)", fontFamily: "monospace", maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {profile.wallet_address}
+                </span>
+                <Copy size={11} color="var(--icon-muted)" strokeWidth={2} />
+              </button>
+            </div>
+          )}
         </div>
 
       </div>

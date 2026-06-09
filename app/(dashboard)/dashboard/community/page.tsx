@@ -98,7 +98,6 @@ const QUICK_REACTIONS = ["👍","❤️","😂","🎂","🎉","🙏"];
 
 const PANEL_L = 280;
 const PANEL_R = 260;
-const PANEL_BG = "#07101E";
 
 // ── Seed messages (shown when no real data yet) ────────────────────
 
@@ -204,7 +203,7 @@ export default function CommunityPage() {
   const [sending,     setSending]   = useState(false);
   const [typingUsers, setTyping]    = useState<string[]>([]);
   const [hoveredMsg,  setHovered]   = useState<string | null>(null);
-  const [leftOpen,    setLeftOpen]  = useState(false);
+  const [leftOpen,    setLeftOpen]  = useState(true);
   const [rightOpen,   setRightOpen] = useState(false);
   const [isDesktop,   setIsDesktop] = useState(false);
   const [isWide,      setIsWide]    = useState(false);
@@ -472,6 +471,14 @@ export default function CommunityPage() {
       color: "var(--text-primary)",
     }}>
       <style>{`
+        :root {
+          --comm-panel-bg: #07101E;
+          --comm-self-bg: #040C18;
+        }
+        [data-theme="light"] {
+          --comm-panel-bg: var(--bg-secondary);
+          --comm-self-bg: var(--bg-card);
+        }
         .ch-item:hover  { background: rgba(255,255,255,0.06) !important; }
         .ch-active      { background: rgba(212,168,32,0.12) !important; }
         .mem-item:hover { background: rgba(255,255,255,0.06) !important; }
@@ -483,6 +490,8 @@ export default function CommunityPage() {
         [data-theme="light"] .ch-active { background: rgba(212,168,32,0.15) !important; }
         [data-theme="light"] .ch-item:hover { background: var(--bg-card-hover) !important; }
         [data-theme="light"] .mem-item:hover { background: var(--bg-card-hover) !important; }
+        [data-theme="light"] .comm-panel { background: var(--comm-panel-bg) !important; border-color: var(--border-default) !important; }
+        [data-theme="light"] .comm-self { background: var(--comm-self-bg) !important; border-color: var(--border-default) !important; }
         @keyframes tbounce { 0%,80%,100%{ transform:translateY(0) } 40%{ transform:translateY(-5px) } }
       `}</style>
 
@@ -495,8 +504,8 @@ export default function CommunityPage() {
       {/* ════════════════════════════════════
           LEFT PANEL — Channel list
       ════════════════════════════════════ */}
-      <div style={{
-        width: PANEL_L, flexShrink: 0, background: PANEL_BG,
+      <div className="comm-panel" style={{
+        width: PANEL_L, flexShrink: 0, background: "var(--comm-panel-bg)",
         borderRight: "1px solid var(--border-subtle)",
         display: "flex", flexDirection: "column", overflow: "hidden",
         ...(isDesktop
@@ -508,7 +517,7 @@ export default function CommunityPage() {
         <div style={{
           padding: "0 16px", height: 48, flexShrink: 0, position: "relative",
           display: "flex", flexDirection: "column", justifyContent: "center",
-          borderBottom: "1px solid var(--border-default)", background: PANEL_BG,
+          borderBottom: "1px solid var(--border-default)", background: "var(--comm-panel-bg)",
         }}>
           <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {commName}
@@ -570,7 +579,7 @@ export default function CommunityPage() {
                 >
                   <div style={{ position: "relative", flexShrink: 0 }}>
                     <MiniAvatar name={dc.user.full_name} size={24} />
-                    <div style={{ position: "absolute", bottom: -1, right: -1, width: 8, height: 8, borderRadius: "50%", background: online.has(dc.user.id) ? "#22C55E" : "#555", border: `1.5px solid ${PANEL_BG}` }} />
+                    <div style={{ position: "absolute", bottom: -1, right: -1, width: 8, height: 8, borderRadius: "50%", background: online.has(dc.user.id) ? "#22C55E" : "#555", border: "1.5px solid var(--comm-panel-bg)" }} />
                   </div>
                   <span style={{ fontSize: 13, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
                     {dc.user.full_name?.split(" ")[0]}
@@ -588,10 +597,10 @@ export default function CommunityPage() {
 
         {/* Self strip */}
         {me && (
-          <div style={{ padding: "8px 10px", background: "#040C18", borderTop: "1px solid var(--border-subtle)", display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+          <div className="comm-self" style={{ padding: "8px 10px", background: "var(--comm-self-bg)", borderTop: "1px solid var(--border-subtle)", display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
             <div style={{ position: "relative", flexShrink: 0 }}>
               <MiniAvatar name={me.full_name} size={32} />
-              <div style={{ position: "absolute", bottom: -1, right: -1, width: 10, height: 10, borderRadius: "50%", background: "#22C55E", border: "2px solid #040C18" }} />
+              <div style={{ position: "absolute", bottom: -1, right: -1, width: 10, height: 10, borderRadius: "50%", background: "#22C55E", border: "2px solid var(--comm-self-bg)" }} />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{me.full_name?.split(" ")[0]}</div>
@@ -865,8 +874,8 @@ export default function CommunityPage() {
       {/* ════════════════════════════════════
           RIGHT PANEL — Members
       ════════════════════════════════════ */}
-      <div style={{
-        width: PANEL_R, flexShrink: 0, background: PANEL_BG,
+      <div className="comm-panel" style={{
+        width: PANEL_R, flexShrink: 0, background: "var(--comm-panel-bg)",
         borderLeft: "1px solid var(--border-subtle)",
         display: "flex", flexDirection: "column", overflow: "hidden",
         ...(isWide
@@ -901,7 +910,7 @@ export default function CommunityPage() {
                   >
                     <div style={{ position: "relative", flexShrink: 0 }}>
                       <MiniAvatar name={m.full_name} size={32} />
-                      <div style={{ position: "absolute", bottom: -1, right: -1, width: 10, height: 10, borderRadius: "50%", background: isOnline ? "#22C55E" : "#555", border: `2px solid ${PANEL_BG}` }} />
+                      <div style={{ position: "absolute", bottom: -1, right: -1, width: 10, height: 10, borderRadius: "50%", background: isOnline ? "#22C55E" : "#555", border: "2px solid var(--comm-panel-bg)" }} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
