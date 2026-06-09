@@ -129,6 +129,8 @@ export default function WalletPage() {
   const [savingBank, setSavingBank]         = useState(false);
   const [bankSaved, setBankSaved]           = useState(false);
   const [paystackReady, setPaystackReady]   = useState(false);
+  // If Paystack was already loaded by a previous navigation, mark ready on mount
+  useEffect(() => { if (window.PaystackPop) setPaystackReady(true); }, []);
 
   // Cards
   type SavedCard = { id: string; card_type: string; last4: string; exp_month: string; exp_year: string; bank: string; is_default: boolean; created_at: string; };
