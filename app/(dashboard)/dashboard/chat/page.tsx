@@ -968,10 +968,8 @@ function ChatContent() {
   return (
     <div style={{
       height: "calc(100vh - 88px)", display: "flex", overflow: "hidden",
-      marginTop: "-28px",
-marginLeft: "-24px",
-marginRight: "-24px",
-overflowX: "clip", color: "var(--text-primary, white)", fontFamily: "DM Sans, sans-serif",
+      marginTop: "-28px", marginLeft: "-24px", marginRight: "-24px",
+      overflowX: "hidden", color: "var(--text-primary, white)", fontFamily: "DM Sans, sans-serif",
       background: "var(--page-bg, #060E1A)",
     }}>
       <style>{`

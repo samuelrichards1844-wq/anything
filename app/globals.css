@@ -161,7 +161,7 @@
 [style*="celeray-spin"], [style*="celeray-shimmer"],
 [style*="animation"] { transition: none !important; }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: hidden; }
 
 body {
   background-color: var(--bg-primary);

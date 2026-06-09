@@ -544,7 +544,7 @@ async function markOneRead(id: string) {
   );
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--app-bg)", display: "flex", fontFamily: "DM Sans, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "var(--app-bg)", display: "flex", fontFamily: "DM Sans, sans-serif", overflowX: "hidden" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
 
