@@ -541,48 +541,20 @@ export default function WalletPage() {
           })()}
         </div>
 
-        {/* Row 1: NGN | CELY side by side */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
-
-          {/* NGN Balance */}
-          <div className="wallet-balance-card" style={{
-            background: "linear-gradient(135deg, #0A1628, #0F2040)",
-            border: "1px solid rgba(212,168,32,0.18)", borderRadius: 18,
-            padding: "20px", position: "relative", overflow: "hidden",
-          }}>
-            <div style={{ position: "absolute", top: -40, right: -40, width: 120, height: 120, borderRadius: "50%", background: "rgba(212,168,32,0.07)", filter: "blur(30px)", pointerEvents: "none" }} />
-            <div style={{ position: "relative", zIndex: 1 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
-                <WalletIcon size={13} color="rgba(255,255,255,0.4)" strokeWidth={2} />
-                <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>NGN Balance</span>
-              </div>
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(18px,4vw,32px)", color: "var(--text-primary)", marginBottom: 10, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                ₦{fmt(walletBal)}
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                <div style={{ width: 7, height: 7, borderRadius: "50%", background: healthColor, flexShrink: 0 }} />
-                <span style={{ fontSize: 11, color: healthColor, fontWeight: 600, lineHeight: 1.3 }}>
-                  {balanceHealth === "good" ? "Fully funded" : balanceHealth === "warning" ? "Partially funded" : "Low — top up"}
-                </span>
-              </div>
-            </div>
+        {/* Row 1: $CELY full width */}
+        <div className="wallet-cely-card" style={{
+          background: "rgba(212,168,32,0.06)",
+          border: "1px solid rgba(212,168,32,0.18)", borderRadius: 18,
+          padding: "20px", marginBottom: 12,
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+            <Coins size={13} color="#F0C93A" strokeWidth={2} />
+            <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>$CELY Balance</span>
           </div>
-
-          {/* $CELY Balance */}
-          <div className="wallet-cely-card" style={{
-            background: "rgba(212,168,32,0.06)",
-            border: "1px solid rgba(212,168,32,0.18)", borderRadius: 18,
-            padding: "20px",
-          }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
-              <Coins size={13} color="#F0C93A" strokeWidth={2} />
-              <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>$CELY</span>
-            </div>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(18px,4vw,32px)", color: "#F0C93A", marginBottom: 10, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {fmtShort(celyBal)}
-            </div>
-            <div style={{ fontSize: 11, color: "var(--text-label)", lineHeight: 1.3 }}>Testnet · Converts at TGE</div>
+          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(18px,4vw,32px)", color: "#F0C93A", marginBottom: 10, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {fmtShort(celyBal)}
           </div>
+          <div style={{ fontSize: 11, color: "var(--text-label)", lineHeight: 1.3 }}>Testnet · Converts at TGE</div>
         </div>
 
         {/* Row 2: Full-width projection */}
