@@ -502,7 +502,7 @@ export default function BirthdaysPage() {
       // Fetch community members only (filtered by community_id)
       const { data: commMembers } = await supabase
         .from("profiles")
-        .select("id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score, cely_balance")
+        .select("id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score")
         .eq("community_id", communityId)
         .not("date_of_birth", "is", null)
         .neq("id", user.id)
@@ -518,7 +518,7 @@ export default function BirthdaysPage() {
       // Load saved birthdays from DB
       const { data: saved } = await supabase
         .from("saved_birthdays")
-        .select(`saved_user_id, profiles!saved_user_id(id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score, cely_balance)`)
+        .select(`saved_user_id, profiles!saved_user_id(id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score)`)
         .eq("user_id", user.id)
         .order("created_at", { ascending: false });
 
