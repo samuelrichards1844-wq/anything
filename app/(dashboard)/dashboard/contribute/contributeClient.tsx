@@ -71,6 +71,7 @@ export default function ContributePage() {
   const [submitting,  setSubmitting]  = useState(false);
   const [success,     setSuccess]     = useState(false);
   const [error,       setError]       = useState("");
+  const [txResult,    setTxResult]    = useState<{ transaction_id?: string; total_charged?: number; surcharge?: number } | null>(null);
 
   const preId = searchParams.get("recipient");
 
@@ -132,94 +133,44 @@ export default function ContributePage() {
   }
 
   async function handleSubmit() {
-    if (!me || !recipient || !amount || !walletAddr) return;
+    if (!me || !recipient || !amount) return;
     setSubmitting(true);
     setError("");
 
     const amt = Number(amount);
     if (amt <= 0) { setError("Amount must be greater than 0."); setSubmitting(false); return; }
 
-    // Verify wallet address matches recipient
-    if (recipient.wallet_address && walletAddr !== recipient.wallet_address) {
-      setError("The wallet address does not match this user's registered address. Please check and try again.");
+    // Verify wallet address matches recipient (for NGN)
+    if (currency === "ngn" && recipient.wallet_address && walletAddr && walletAddr !== recipient.wallet_address) {
+      setError("The wallet address does not match this user's registered address.");
       setSubmitting(false);
       return;
     }
 
-    // Check wallet balance (for NGN)
-    if (currency === "ngn" && (me.wallet_balance || 0) < amt) {
-      setError(`Insufficient wallet balance. You have ₦${(me.wallet_balance || 0).toLocaleString("en-NG")} but need ₦${amt.toLocaleString("en-NG")}.`);
-      setSubmitting(false);
-      return;
-    }
-
-    // Deduct from sender wallet
+    // NGN contributions go through the atomic DB function via API
     if (currency === "ngn") {
-      await sb.from("profiles").update({
-        wallet_balance:    (me.wallet_balance || 0) - amt,
-        total_contributed: (me.total_contributed || 0) + amt,
-        quarterly_spend:   (me.quarterly_spend || 0) + amt,
-      }).eq("id", me.id);
-    }
-
-    // Credit recipient wallet
-    await sb.from("profiles").update({
-      wallet_balance: (recipient.wallet_balance || 0) + (currency === "ngn" ? amt : 0),
-      total_received: (recipient.total_received || 0) + (currency === "ngn" ? amt : 0),
-    }).eq("id", recipient.id);
-
-    // Record sender transaction
-    await sb.from("transactions").insert({
-      user_id:     me.id,
-      type:        "contribution",
-      amount:      currency === "ngn" ? amt : 0,
-      cely_amount: 50,
-      description: `Birthday contribution for ${recipient.full_name}${message ? ` — "${message}"` : ""}`,
-      status:      "completed",
-    });
-
-    // Record recipient transaction
-    await sb.from("transactions").insert({
-      user_id:     recipient.id,
-      type:        "gift_received",
-      amount:      currency === "ngn" ? amt : 0,
-      cely_amount: 0,
-      description: `Birthday contribution received from ${me.full_name}${message ? ` — "${message}"` : ""}`,
-      status:      "completed",
-    });
-
-    // Mark scheduled contribution as paid if one exists
-    const today = new Date().toISOString().split("T")[0];
-    await sb.from("scheduled_contributions")
-      .update({ status:"paid", paid_at: new Date().toISOString() })
-      .eq("contributor_id", me.id)
-      .eq("recipient_id", recipient.id)
-      .eq("status", "pending")
-      .lte("due_date", today)
-      .gte("due_date", new Date(Date.now() - 86400000 * 3).toISOString().split("T")[0]);
-
-    // Save birthday wish if message provided
-    if (message.trim()) {
-      await sb.from("birthday_wishes").insert({
-        sender_id:    me.id,
-        recipient_id: recipient.id,
-        message:      message.trim(),
-        is_public:    true,
+      const res = await fetch("/api/contributions/submit", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ recipient_id: recipient.id, amount: amt, message: message.trim() || null }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Contribution failed. Please try again.");
+        setSubmitting(false);
+        return;
+      }
+      setTxResult({ transaction_id: data.transaction_id, total_charged: data.total_charged, surcharge: data.surcharge });
+      setMe((prev: any) => prev ? { ...prev, wallet_balance: Math.max((prev.wallet_balance || 0) - data.total_charged, 0) } : prev);
+    } else {
+      // Non-NGN: simple direct DB write (demo path)
+      await sb.from("transactions").insert({
+        user_id: me.id, type: "contribution",
+        amount: amt, cely_amount: 50,
+        description: `Birthday contribution for ${recipient.full_name}`,
+        status: "completed",
       });
     }
-
-    // Notify recipient
-    await sb.from("notifications").insert({
-      user_id: recipient.id,
-      title:   `🎁 ${me.full_name} sent you a birthday contribution!`,
-      message: `${currency === "ngn" ? `₦${amt.toLocaleString("en-NG")} has been added to your wallet` : `${amt} ${currency.toUpperCase()} sent`} by ${me.full_name}.${message ? ` They said: "${message}"` : ""}`,
-      type:    "gift_received",
-    });
-
-    // Award engagement score to sender
-    await sb.from("profiles").update({
-      engagement_score: Math.min((me.engagement_score || 0) + 2, 100),
-    }).eq("id", me.id);
 
     setSubmitting(false);
     setSuccess(true);
@@ -260,16 +211,24 @@ export default function ContributePage() {
       {success ? (
         <div style={{ maxWidth:520, background:"rgba(34,197,94,0.06)", border:"1px solid rgba(34,197,94,0.2)", borderRadius:20, padding:"48px 32px", textAlign:"center" }}>
           <CheckCircle size={56} color="#22C55E" strokeWidth={1.5} style={{ marginBottom:16 }} />
-          <h2 style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:24, color:"var(--text-primary)", marginBottom:8 }}>Contribution sent! 🎉</h2>
+          <h2 style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:24, color:"var(--text-primary)", marginBottom:8 }}>Contribution sent!</h2>
           <p style={{ color:"var(--text-muted)", fontSize:15, lineHeight:1.7, marginBottom:8 }}>
-            You contributed {currency === "ngn" ? `₦${Number(amount).toLocaleString("en-NG")}` : `${amount} ${currency.toUpperCase()}`} for {recipient?.full_name}'s birthday.
+            ₦{Number(amount).toLocaleString("en-NG")} contributed for {recipient?.full_name}&apos;s birthday.
+            {txResult?.total_charged && (
+              <> Total charged: ₦{Number(txResult.total_charged).toLocaleString("en-NG")} <span style={{ color:"var(--text-disabled)", fontSize:12 }}>(incl. 4% reserve)</span></>
+            )}
           </p>
+          {txResult?.transaction_id && (
+            <p style={{ color:"var(--text-disabled)", fontSize:12, marginBottom:8, fontFamily:"monospace" }}>
+              Ref: {txResult.transaction_id}
+            </p>
+          )}
           <p style={{ color:"#F0C93A", fontSize:13, fontWeight:700, marginBottom:28 }}>+100 $CELY earned</p>
           <div style={{ display:"flex", gap:10, justifyContent:"center" }}>
             <Link href="/dashboard/birthdays" style={{ padding:"11px 24px", borderRadius:12, background:"linear-gradient(135deg,#D4A820,#F0C93A)", color:"#050D18", fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:14, textDecoration:"none" }}>
               View birthdays
             </Link>
-            <button onClick={() => { setSuccess(false); setAmount(""); setMessage(""); }} style={{ padding:"11px 24px", borderRadius:12, background:"var(--bg-card)", outline:"1px solid var(--border-strong)", color:"var(--text-secondary)", fontSize:14, fontWeight:600, border:"none", cursor:"pointer" }}>
+            <button onClick={() => { setSuccess(false); setTxResult(null); setAmount(""); setMessage(""); }} style={{ padding:"11px 24px", borderRadius:12, background:"var(--bg-card)", outline:"1px solid var(--border-strong)", color:"var(--text-secondary)", fontSize:14, fontWeight:600, border:"none", cursor:"pointer" }}>
               Contribute again
             </button>
           </div>
@@ -419,6 +378,24 @@ export default function ContributePage() {
                 <div style={{ position:"absolute", top:3, width:16, height:16, borderRadius:"50%", background:"white", left: isManual ? 21 : 3, transition:"left 0.3s" }} />
               </div>
             </div>
+
+            {/* Surcharge breakdown — shown when NGN and amount entered */}
+            {currency === "ngn" && amount && Number(amount) > 0 && (
+              <div style={{ marginBottom:16, padding:"12px 14px", background:"rgba(212,168,32,0.06)", border:"1px solid rgba(212,168,32,0.15)", borderRadius:10, fontSize:13 }}>
+                <div style={{ display:"flex", justifyContent:"space-between", marginBottom:4 }}>
+                  <span style={{ color:"var(--text-muted)" }}>Contribution</span>
+                  <span style={{ color:"var(--text-primary)", fontWeight:600 }}>₦{Number(amount).toLocaleString("en-NG")}</span>
+                </div>
+                <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8 }}>
+                  <span style={{ color:"var(--text-muted)" }}>4% community reserve</span>
+                  <span style={{ color:"#D4A820", fontWeight:600 }}>₦{(Number(amount) * 0.04).toLocaleString("en-NG", { minimumFractionDigits:2, maximumFractionDigits:2 })}</span>
+                </div>
+                <div style={{ borderTop:"1px solid rgba(212,168,32,0.2)", paddingTop:8, display:"flex", justifyContent:"space-between" }}>
+                  <span style={{ color:"var(--text-primary)", fontWeight:700 }}>Total charged</span>
+                  <span style={{ color:"var(--text-primary)", fontWeight:800, fontFamily:"Syne, sans-serif" }}>₦{(Number(amount) * 1.04).toLocaleString("en-NG", { minimumFractionDigits:2, maximumFractionDigits:2 })}</span>
+                </div>
+              </div>
+            )}
 
             <button
               onClick={handleSubmit}

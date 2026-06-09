@@ -7,6 +7,8 @@ import {
   Coins, Wallet as WalletIcon,
   LayoutGrid, ArrowDownToLine, ArrowUpFromLine, ClipboardList,
   Building2, Trash2, Star, Plus, Check, ShieldCheck,
+  Lock, Unlock, ArrowUpCircle, ArrowDownCircle,
+  ArrowUpRight, ArrowDownLeft, Heart, RefreshCw, Gift, Copy,
 } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
 
@@ -22,6 +24,15 @@ type Transaction = {
   description: string;
   status: string;
   created_at: string;
+  transaction_id?: string;
+  direction?: string;
+  balance_before?: number;
+  balance_after?: number;
+  is_locked?: boolean;
+  unlocks_at?: string;
+  sender_id?: string;
+  recipient_id?: string;
+  note?: string;
 };
 
 type Profile = {
@@ -29,6 +40,7 @@ type Profile = {
   full_name: string;
   tier: string;
   wallet_balance: number;
+  balance_locked: number;
   cely_balance?: number;
   wallet_address?: string;
   date_of_birth: string;
@@ -123,6 +135,11 @@ export default function WalletPage() {
   const [addingCard, setAddingCard]     = useState(false);
   const [cardSaved, setCardSaved]       = useState(false);
 
+  // Birthday fund progress
+  type BirthdayProgress = { collected_amount: number; contributor_count: number; birthday_date: string | null; payout_processed: boolean; };
+  const [birthdayProgress, setBirthdayProgress] = useState<BirthdayProgress | null>(null);
+  const [txnCopied, setTxnCopied] = useState<string | null>(null);
+
   useEffect(() => {
     if (document.getElementById("paystack-script")) { setPaystackReady(true); return; }
     const s = document.createElement("script");
@@ -152,6 +169,15 @@ export default function WalletPage() {
         .from("saved_cards").select("*").eq("user_id", user.id)
         .order("is_default", { ascending: false });
       if (cards) setSavedCards(cards as SavedCard[]);
+
+      // Load birthday progress for current year
+      const { data: bp } = await supabase
+        .from("birthday_progress")
+        .select("collected_amount, contributor_count, birthday_date, payout_processed")
+        .eq("user_id", user.id)
+        .eq("birthday_year", new Date().getFullYear())
+        .maybeSingle();
+      if (bp) setBirthdayProgress(bp as BirthdayProgress);
 
       setLoading(false);
     }
@@ -328,6 +354,7 @@ export default function WalletPage() {
   if (!profile) return null;
 
   const walletBal     = profile.wallet_balance || 0;
+  const lockedBal     = profile.balance_locked || 0;
   const celyBal       = profile.cely_balance   || 0;
   const tier          = profile.tier || "standard";
   const projSpend     = TIER_MONTHLY[tier] || 0;
@@ -405,6 +432,92 @@ export default function WalletPage() {
 
       {/* BALANCE SECTION */}
       <div style={{ marginBottom: 20 }}>
+
+        {/* Row 0: Available + Birthday Fund (full-width pair) */}
+        <div style={{ display: "grid", gridTemplateColumns: lockedBal > 0 ? "1fr 1fr" : "1fr", gap: 12, marginBottom: 12 }}>
+
+          {/* AVAILABLE BALANCE */}
+          <div style={{
+            background: "linear-gradient(135deg, #0A1628, #050D18)",
+            border: "1px solid rgba(34,197,94,0.2)", borderRadius: 18, padding: "24px",
+            position: "relative", overflow: "hidden",
+          }}>
+            <div style={{ position: "absolute", top: -40, right: -40, width: 120, height: 120, borderRadius: "50%", background: "rgba(34,197,94,0.06)", filter: "blur(30px)", pointerEvents: "none" }} />
+            <div style={{ position: "relative", zIndex: 1 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+                <ArrowDownCircle size={16} color="#22C55E" strokeWidth={2} />
+                <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.1em" }}>Available Balance</span>
+              </div>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(24px,4vw,34px)", color: "#22C55E", marginBottom: 16, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                ₦{fmt(walletBal)}
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                {[
+                  { label: "Top Up",   color: "#22C55E", tab: "topup" },
+                  { label: "Withdraw", color: "#D4A820", tab: "withdraw" },
+                  { label: "History",  color: "#1A8FBF", tab: "history" },
+                ].map(a => (
+                  <button key={a.label} onClick={() => setActiveTab(a.tab as any)} style={{
+                    flex: 1, padding: "8px 4px", borderRadius: 9, border: "none",
+                    background: `${a.color}18`, outline: `1px solid ${a.color}44`,
+                    color: a.color, fontSize: 11, fontWeight: 700, cursor: "pointer",
+                  }}>{a.label}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* BIRTHDAY FUND — only shown when balance_locked > 0 */}
+          {lockedBal > 0 && (() => {
+            const bday = birthdayProgress?.birthday_date ? new Date(birthdayProgress.birthday_date) : null;
+            const today = new Date();
+            const daysLeft = bday
+              ? Math.max(0, Math.ceil((bday.getTime() - today.setHours(0,0,0,0)) / 86400000))
+              : null;
+            const isBirthdayToday = daysLeft === 0;
+            const progressPct = birthdayProgress
+              ? Math.min((birthdayProgress.collected_amount / Math.max(walletBal + lockedBal, 1)) * 100, 100)
+              : 0;
+            return (
+              <div style={{
+                background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.2)",
+                borderRadius: 18, padding: "24px",
+              }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+                  <Lock size={16} color="#D4A820" strokeWidth={2} />
+                  <span style={{ fontSize: 11, fontWeight: 700, color: "#D4A820", textTransform: "uppercase", letterSpacing: "0.1em" }}>Birthday Fund</span>
+                </div>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(22px,4vw,32px)", color: "var(--text-primary)", marginBottom: 6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  ₦{fmt(lockedBal)}
+                </div>
+                {birthdayProgress && (
+                  <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 10 }}>
+                    From {birthdayProgress.contributor_count} community member{birthdayProgress.contributor_count !== 1 ? "s" : ""}
+                  </div>
+                )}
+                {/* Progress bar */}
+                <div style={{ height: 8, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden", marginBottom: 12 }}>
+                  <div style={{
+                    height: "100%", borderRadius: 99, transition: "width 0.8s",
+                    width: `${progressPct}%`,
+                    background: "linear-gradient(90deg,#D4A820,#F0C93A)",
+                  }} />
+                </div>
+                {/* Unlock countdown */}
+                <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 13, fontWeight: 600, color: isBirthdayToday ? "#22C55E" : "#D4A820" }}>
+                  {isBirthdayToday
+                    ? birthdayProgress?.payout_processed
+                      ? <><Unlock size={12} /> Payout released!</>
+                      : <><Spinner size={12} color="#22C55E" /> Payout processing…</>
+                    : daysLeft !== null
+                      ? <><Lock size={12} /> {daysLeft === 1 ? "Unlocks tomorrow" : `Unlocks in ${daysLeft} day${daysLeft !== 1 ? "s" : ""}`}</>
+                      : <><Lock size={12} /> Locked until birthday</>
+                  }
+                </div>
+              </div>
+            );
+          })()}
+        </div>
 
         {/* Row 1: NGN | CELY side by side */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
@@ -935,12 +1048,31 @@ export default function WalletPage() {
               </div>
             ) : (
               filteredTxns.map((t, i) => {
-                const isIn = ["credit","gift_received"].includes(t.type);
+                const TYPE_META: Record<string, { icon: React.ReactNode; color: string; label: string }> = {
+                  credit:                         { icon: <ArrowDownCircle size={18} />,  color: "#22C55E", label: "Wallet Top-up" },
+                  top_up:                         { icon: <ArrowDownCircle size={18} />,  color: "#22C55E", label: "Wallet Top-up" },
+                  manual_top_up:                  { icon: <ArrowDownCircle size={18} />,  color: "#22C55E", label: "Wallet Top-up" },
+                  contribution:                   { icon: <Gift size={18} />,             color: "#D4A820", label: "Birthday Contribution" },
+                  birthday_contribution_received: { icon: <Cake size={18} />,             color: "#D4A820", label: "Birthday Fund Credit" },
+                  birthday_payout_unlocked:       { icon: <Unlock size={18} />,           color: "#22C55E", label: "Birthday Payout" },
+                  transfer_sent:                  { icon: <ArrowUpRight size={18} />,     color: "#EF4444", label: "Transfer Sent" },
+                  transfer_received:              { icon: <ArrowDownLeft size={18} />,    color: "#22C55E", label: "Transfer Received" },
+                  gift_sent:                      { icon: <Heart size={18} />,            color: "#F97316", label: "Gift Sent" },
+                  gift_received:                  { icon: <Heart size={18} />,            color: "#22C55E", label: "Gift Received" },
+                  debit:                          { icon: <ArrowUpCircle size={18} />,    color: "#EF4444", label: "Withdrawal" },
+                  withdrawal:                     { icon: <ArrowUpCircle size={18} />,    color: "#EF4444", label: "Withdrawal" },
+                  withdrawal_refund:              { icon: <RefreshCw size={18} />,        color: "#F97316", label: "Withdrawal Refund" },
+                };
+                const meta = TYPE_META[t.type] || { icon: <WalletIcon size={18} />, color: "#888", label: t.type };
+                const isIn = t.direction === "credit" || (!t.direction && ["credit","gift_received","birthday_payout_unlocked","birthday_contribution_received","transfer_received"].includes(t.type));
+                const amtColor = t.is_locked ? "#D4A820" : isIn ? "#22C55E" : "#EF4444";
+                const txId = t.transaction_id;
+
                 return (
                   <div
                     key={t.id}
                     style={{
-                      display: "flex", alignItems: "center", gap: 14,
+                      display: "flex", alignItems: "flex-start", gap: 14,
                       padding: "16px 20px",
                       borderBottom: i < filteredTxns.length - 1 ? "1px solid var(--border-subtle)" : "none",
                       transition: "background 0.15s",
@@ -948,34 +1080,63 @@ export default function WalletPage() {
                     onMouseOver={(e) => e.currentTarget.style.background = "rgba(255,255,255,0.02)"}
                     onMouseOut={(e) => e.currentTarget.style.background = "transparent"}
                   >
+                    {/* Icon */}
                     <div style={{
-                      width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
-                      background: `${TX_COLORS[t.type] || "#888"}18`,
+                      width: 40, height: 40, borderRadius: "50%", flexShrink: 0, marginTop: 2,
+                      background: `${meta.color}18`,
                       display: "flex", alignItems: "center", justifyContent: "center",
-                      fontSize: 16, color: TX_COLORS[t.type] || "#888",
+                      color: meta.color, position: "relative",
                     }}>
-                      {TX_ICONS[t.type] || "•"}
+                      {meta.icon}
+                      {t.is_locked && (
+                        <div style={{ position: "absolute", bottom: -2, right: -2, width: 14, height: 14, borderRadius: "50%", background: "#D4A820", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                          <Lock size={8} color="#050D18" />
+                        </div>
+                      )}
                     </div>
 
+                    {/* Details */}
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {t.description || TX_LABELS[t.type] || t.type}
+                        {t.description || meta.label}
                       </div>
-                      <div style={{ fontSize: 12, color: "var(--text-label)" }}>
+                      <div style={{ fontSize: 12, color: "var(--text-label)", marginBottom: t.is_locked || t.balance_after !== undefined ? 4 : 0 }}>
                         {new Date(t.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
                         {" · "}
-                        <span style={{ color: t.status === "completed" ? "#22C55E" : t.status === "pending" ? "#F97316" : "#EF4444", fontWeight: 600, textTransform: "capitalize" }}>
+                        <span style={{ color: t.status === "completed" ? "#22C55E" : "#F97316", fontWeight: 600, textTransform: "capitalize" }}>
                           {t.status}
                         </span>
                       </div>
+                      {t.is_locked && t.unlocks_at && (
+                        <div style={{ fontSize: 11, color: "#D4A820", display: "flex", alignItems: "center", gap: 4, marginBottom: 3 }}>
+                          <Lock size={10} /> Locked until {new Date(t.unlocks_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
+                        </div>
+                      )}
+                      {txId && (
+                        <div
+                          style={{ fontFamily: "monospace", fontSize: 10, color: "var(--text-muted)", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}
+                          onClick={() => { navigator.clipboard.writeText(txId); setTxnCopied(txId); setTimeout(() => setTxnCopied(null), 2000); }}
+                          title="Click to copy"
+                        >
+                          {txId}
+                          {txnCopied === txId ? <Check size={9} color="#22C55E" /> : <Copy size={9} />}
+                        </div>
+                      )}
                     </div>
 
+                    {/* Amount */}
                     <div style={{ textAlign: "right", flexShrink: 0 }}>
-                      <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: isIn ? "#22C55E" : "#EF4444" }}>
+                      <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: amtColor, display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
+                        {t.is_locked && <Lock size={11} color="#D4A820" />}
                         {isIn ? "+" : "-"}₦{fmt(t.amount)}
                       </div>
+                      {t.balance_after !== undefined && t.balance_after !== null && (
+                        <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>
+                          Balance: ₦{fmt(t.balance_after)}
+                        </div>
+                      )}
                       {t.cely_amount > 0 && (
-                        <div style={{ fontSize: 12, color: "#F0C93A", fontWeight: 600 }}>
+                        <div style={{ fontSize: 11, color: "#F0C93A", fontWeight: 600 }}>
                           +{t.cely_amount} $CELY
                         </div>
                       )}

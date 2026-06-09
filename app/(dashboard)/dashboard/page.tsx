@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   Cake, Wallet, Coins, TrendingUp, Gift,
   ArrowRight, Bell, CheckCircle, Users,
-  ChevronRight, Zap, BarChart2, Calendar,
+  ChevronRight, Zap, BarChart2, Calendar, Lock,
 } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
 
@@ -17,6 +17,7 @@ type Profile = {
   role: string;
   cely_balance: number;
   wallet_balance: number;
+  balance_locked: number;
   account_health: number;
   engagement_score: number;
   date_of_birth: string;
@@ -292,6 +293,12 @@ export default function DashboardPage() {
             ₦{(profile.wallet_balance || 0).toLocaleString("en-NG")}
           </div>
           <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>Wallet</div>
+          {(profile.balance_locked || 0) > 0 && (
+            <div style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 4 }}>
+              <Lock size={10} color="#D4A820" />
+              <span style={{ fontSize: 11, color: "#D4A820", fontWeight: 600 }}>₦{profile.balance_locked.toLocaleString("en-NG")} birthday fund</span>
+            </div>
+          )}
           <Link href="/dashboard/wallet" style={{ fontSize: 11, color: "#D4A820", textDecoration: "none", fontWeight: 600 }}>Manage →</Link>
         </div>
 
