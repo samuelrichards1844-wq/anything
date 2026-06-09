@@ -425,8 +425,9 @@ export default function CommunityPage() {
 
   return (
     <div style={{ color: "var(--text-primary, white)", height: "calc(100vh - 88px)", display: "flex", overflow: "hidden", marginTop: "-28px",
-width: "calc(100% + 48px)",
-marginLeft: "-24px", background: "var(--page-bg, #050D18)", borderRadius: 0, position: "relative" }}>
+marginLeft: "-24px",
+marginRight: "-24px",
+overflowX: "clip", background: "var(--page-bg, #050D18)", borderRadius: 0, position: "relative" }}>
       <style>{`
         .msg-hover:hover { background: var(--bg-card) !important; }
         .channel-item:hover { background: var(--bg-card-hover) !important; color: var(--text-primary) !important; }
