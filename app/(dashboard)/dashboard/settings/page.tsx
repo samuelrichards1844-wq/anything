@@ -38,10 +38,28 @@ export default function SettingsPage() {
           wishes:        data.automate_wishes ?? false,
         });
         setDefaultMsg(data.default_birthday_message ?? "");
+        setNotifs({
+          messages:  data.notif_messages  ?? true,
+          gifts:     data.notif_gifts     ?? true,
+          birthdays: data.notif_birthdays ?? true,
+          system:    data.notif_system    ?? false,
+        });
       }
     }
     load();
   }, []);
+
+  async function toggleNotif(field: "messages" | "gifts" | "birthdays" | "system") {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const newVal = !notifs[field];
+    setNotifs(prev => ({ ...prev, [field]: newVal }));
+    await supabase.from("profiles").update({
+      [`notif_${field}`]: newVal,
+    }).eq("id", user.id);
+    setAutoToast("Preference saved");
+    setTimeout(() => setAutoToast(""), 2500);
+  }
 
   async function toggleAutomation(field: "contributions" | "wishes") {
     const { data: { user } } = await supabase.auth.getUser();
@@ -235,7 +253,7 @@ export default function SettingsPage() {
           right={
             <Toggle
               on={notifs.messages}
-              onChange={() => setNotifs(p => ({ ...p, messages: !p.messages }))}
+              onChange={() => toggleNotif("messages")}
             />
           }
         />
@@ -246,7 +264,7 @@ export default function SettingsPage() {
           right={
             <Toggle
               on={notifs.gifts}
-              onChange={() => setNotifs(p => ({ ...p, gifts: !p.gifts }))}
+              onChange={() => toggleNotif("gifts")}
             />
           }
         />
@@ -257,7 +275,7 @@ export default function SettingsPage() {
           right={
             <Toggle
               on={notifs.birthdays}
-              onChange={() => setNotifs(p => ({ ...p, birthdays: !p.birthdays }))}
+              onChange={() => toggleNotif("birthdays")}
             />
           }
         />
@@ -268,7 +286,7 @@ export default function SettingsPage() {
           right={
             <Toggle
               on={notifs.system}
-              onChange={() => setNotifs(p => ({ ...p, system: !p.system }))}
+              onChange={() => toggleNotif("system")}
             />
           }
         />

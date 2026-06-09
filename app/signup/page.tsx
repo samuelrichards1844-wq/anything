@@ -54,6 +54,7 @@ export default function SignupPage() {
   const [showPass,     setShowPass]     = useState(false);
   const [loading,      setLoading]      = useState(false);
   const [error,        setError]        = useState("");
+  const [resendToast,  setResendToast]  = useState(false);
 
   const goldText: React.CSSProperties = {
     background:"linear-gradient(135deg,#D4A820,#F0C93A)",
@@ -248,7 +249,8 @@ export default function SignupPage() {
               <button
                 onClick={async () => {
                   await supabase.auth.resend({ type:"signup", email, options:{ emailRedirectTo:`${window.location.origin}/auth/confirm` } });
-                  alert("Confirmation email resent!");
+                  setResendToast(true);
+                  setTimeout(() => setResendToast(false), 3000);
                 }}
                 style={{ background:"none", border:"none", color:"#D4A820", fontSize:14, fontWeight:600, cursor:"pointer", textDecoration:"underline" }}
               >
@@ -572,7 +574,7 @@ export default function SignupPage() {
                   </div>
 
                   <p style={{ textAlign:"center", fontSize:13, color:"var(--text-disabled)", marginTop:16 }}>
-                    By signing up you agree to our <a href="#" style={{ color:"#D4A820", textDecoration:"none" }}>Terms of Service</a> and <a href="#" style={{ color:"#D4A820", textDecoration:"none" }}>Privacy Policy</a>
+                    By signing up you agree to our <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ color:"#D4A820", textDecoration:"none" }}>Terms of Service</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color:"#D4A820", textDecoration:"none" }}>Privacy Policy</a>
                   </p>
                 </div>
               )}
@@ -580,6 +582,13 @@ export default function SignupPage() {
           )}
         </div>
       </div>
+
+      {resendToast && (
+        <div style={{ position:"fixed", bottom:28, left:"50%", transform:"translateX(-50%)", zIndex:9999, display:"flex", alignItems:"center", gap:8, background:"#1A2A1A", border:"1px solid #22C55E", borderRadius:12, padding:"10px 18px", boxShadow:"0 4px 24px rgba(0,0,0,0.5)" }}>
+          <CheckCircle size={16} color="#22C55E" />
+          <span style={{ fontSize:13, fontWeight:600, color:"#22C55E", fontFamily:"DM Sans, sans-serif" }}>Confirmation email resent!</span>
+        </div>
+      )}
     </div>
   );
 }
