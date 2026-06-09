@@ -233,13 +233,17 @@ export default function WalletPage() {
       setAddCardError(!paystackReady || !window.PaystackPop ? "Paystack is still loading — please wait a moment and try again." : "Paystack key not configured.");
       return;
     }
+    if (!userEmail) {
+      setAddCardError("Could not load your account email. Please refresh and try again.");
+      return;
+    }
     setAddCardError("");
     setAddingCard(true);
     try {
       const handler = window.PaystackPop.setup({
         key: paystackKey,
         email: userEmail,
-        amount: 5000, // ₦50 in kobo — authorization charge, refunded
+        amount: 5000,
         currency: "NGN",
         ref: `card-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         channels: ["card"],
@@ -257,6 +261,8 @@ export default function WalletPage() {
               setSavedCards(prev => [data.card, ...prev]);
               setCardSaved(true);
               setTimeout(() => setCardSaved(false), 3000);
+            } else if (data.error) {
+              setAddCardError(data.error);
             }
           } finally {
             setAddingCard(false);
@@ -265,8 +271,9 @@ export default function WalletPage() {
         onClose: () => setAddingCard(false),
       });
       handler.openIframe();
-    } catch {
+    } catch (err: any) {
       setAddingCard(false);
+      setAddCardError(err?.message || "Paystack failed to open. Check your internet connection and try again.");
     }
   }
 
