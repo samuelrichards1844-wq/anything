@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Script from "next/script";
 import { createClient } from "@/lib/supabase/client";
 import {
   Bell, Calendar, Cake, CreditCard,
@@ -127,27 +128,20 @@ export default function WalletPage() {
   const [bankAcctName, setBankAcctName]     = useState("");
   const [savingBank, setSavingBank]         = useState(false);
   const [bankSaved, setBankSaved]           = useState(false);
-  const [paystackReady, setPaystackReady] = useState(false);
+  const [paystackReady, setPaystackReady]   = useState(false);
 
   // Cards
   type SavedCard = { id: string; card_type: string; last4: string; exp_month: string; exp_year: string; bank: string; is_default: boolean; created_at: string; };
   const [savedCards, setSavedCards]     = useState<SavedCard[]>([]);
   const [addingCard, setAddingCard]     = useState(false);
   const [cardSaved, setCardSaved]       = useState(false);
+  const [addCardError, setAddCardError] = useState("");
 
   // Birthday fund progress
   type BirthdayProgress = { collected_amount: number; contributor_count: number; birthday_date: string | null; payout_processed: boolean; };
   const [birthdayProgress, setBirthdayProgress] = useState<BirthdayProgress | null>(null);
   const [txnCopied, setTxnCopied] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (document.getElementById("paystack-script")) { setPaystackReady(true); return; }
-    const s = document.createElement("script");
-    s.id = "paystack-script";
-    s.src = "https://js.paystack.co/v1/inline.js";
-    s.onload = () => setPaystackReady(true);
-    document.head.appendChild(s);
-  }, []);
 
   useEffect(() => {
     async function load() {
@@ -233,7 +227,11 @@ export default function WalletPage() {
 
   function openAddCard() {
     const paystackKey = process.env.NEXT_PUBLIC_PAYSTACK_KEY || "";
-    if (!profile || !paystackReady || !window.PaystackPop || !paystackKey) return;
+    if (!profile || !paystackReady || !window.PaystackPop || !paystackKey) {
+      setAddCardError(!paystackReady || !window.PaystackPop ? "Paystack is still loading — please wait a moment and try again." : "Paystack key not configured.");
+      return;
+    }
+    setAddCardError("");
     setAddingCard(true);
     try {
       const handler = window.PaystackPop.setup({
@@ -294,7 +292,7 @@ export default function WalletPage() {
     const amount = Number(topupAmount);
 
     // Use Paystack for NGN payments (bank / card / USSD)
-    if (topupCurrency === "ngn" && topupMethod !== "crypto" && paystackReady && window.PaystackPop) {
+    if (topupCurrency === "ngn" && topupMethod !== "crypto" && window.PaystackPop) {
       setTopupLoading(true);
       const handler = window.PaystackPop.setup({
         key: process.env.NEXT_PUBLIC_PAYSTACK_KEY || "",
@@ -408,6 +406,11 @@ export default function WalletPage() {
 
   return (
     <div style={{ color: "var(--text-primary)" }}>
+      <Script
+        src="https://js.paystack.co/v1/inline.js"
+        strategy="afterInteractive"
+        onLoad={() => setPaystackReady(true)}
+      />
       <style>{`
         .tab-strip::-webkit-scrollbar { display: none; }
         [data-theme="light"] .wallet-card {
@@ -1167,16 +1170,21 @@ export default function WalletPage() {
             </div>
             <button
               onClick={openAddCard}
-              disabled={addingCard}
-              style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", borderRadius: 10, border: "none", cursor: addingCard ? "not-allowed" : "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13, opacity: addingCard ? 0.7 : 1 }}
+              disabled={addingCard || !paystackReady}
+              style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", borderRadius: 10, border: "none", cursor: (addingCard || !paystackReady) ? "not-allowed" : "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13, opacity: (addingCard || !paystackReady) ? 0.6 : 1 }}
             >
-              <Plus size={14} /> {addingCard ? "Opening…" : "Add Card"}
+              <Plus size={14} /> {addingCard ? "Opening…" : !paystackReady ? "Loading…" : "Add Card"}
             </button>
           </div>
 
           {cardSaved && (
             <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 16px", background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.25)", borderRadius: 12, marginBottom: 16, fontSize: 13, color: "#22C55E", fontWeight: 600 }}>
               <Check size={14} /> Card saved successfully.
+            </div>
+          )}
+          {addCardError && (
+            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 16px", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", borderRadius: 12, marginBottom: 16, fontSize: 13, color: "#FCA5A5" }}>
+              {addCardError}
             </div>
           )}
 
