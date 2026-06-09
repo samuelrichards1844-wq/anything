@@ -232,34 +232,42 @@ export default function WalletPage() {
   }
 
   function openAddCard() {
-    if (!profile || !paystackReady || !window.PaystackPop) return;
+    const paystackKey = process.env.NEXT_PUBLIC_PAYSTACK_KEY || "";
+    if (!profile || !paystackReady || !window.PaystackPop || !paystackKey) return;
     setAddingCard(true);
-    const handler = window.PaystackPop.setup({
-      key: process.env.NEXT_PUBLIC_PAYSTACK_KEY || "",
-      email: userEmail,
-      amount: 5000, // ₦50 in kobo — authorization charge, refunded
-      currency: "NGN",
-      ref: `card-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      channels: ["card"],
-      label: "Add Card",
-      metadata: { custom_fields: [{ display_name: "Purpose", variable_name: "purpose", value: "card_authorization" }] },
-      callback: async (res: any) => {
-        const r = await fetch("/api/payments/save-card", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ reference: res.reference, user_id: profile.id }),
-        });
-        const data = await r.json();
-        if (data.card) {
-          setSavedCards(prev => [data.card, ...prev]);
-          setCardSaved(true);
-          setTimeout(() => setCardSaved(false), 3000);
-        }
-        setAddingCard(false);
-      },
-      onClose: () => setAddingCard(false),
-    });
-    handler.openIframe();
+    try {
+      const handler = window.PaystackPop.setup({
+        key: paystackKey,
+        email: userEmail,
+        amount: 5000, // ₦50 in kobo — authorization charge, refunded
+        currency: "NGN",
+        ref: `card-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        channels: ["card"],
+        label: "Add Card",
+        metadata: { custom_fields: [{ display_name: "Purpose", variable_name: "purpose", value: "card_authorization" }] },
+        callback: async (res: any) => {
+          try {
+            const r = await fetch("/api/payments/save-card", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ reference: res.reference, user_id: profile.id }),
+            });
+            const data = await r.json();
+            if (data.card) {
+              setSavedCards(prev => [data.card, ...prev]);
+              setCardSaved(true);
+              setTimeout(() => setCardSaved(false), 3000);
+            }
+          } finally {
+            setAddingCard(false);
+          }
+        },
+        onClose: () => setAddingCard(false),
+      });
+      handler.openIframe();
+    } catch {
+      setAddingCard(false);
+    }
   }
 
   async function creditWallet(amount: number, ref: string) {
