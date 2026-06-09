@@ -228,39 +228,41 @@ export default function CommunityPage() {
     async function load() {
       const { data: { user } } = await sb.auth.getUser();
       if (!user) return;
-      const { data: prof } = await sb.from("profiles").select("*").eq("id", user.id).single();
+
+      const { data: prof } = await sb.from("profiles")
+        .select("id,full_name,username,role,tier,is_verified,engagement_score,community_id,date_of_birth")
+        .eq("id", user.id).single();
       if (!prof) return;
       setMe(prof as Profile);
-
       if (!prof.community_id) return;
 
-      // Community name
-      const { data: comm } = await sb.from("sub_communities").select("name, member_count").eq("id", prof.community_id).single();
-      if (comm?.name) setCommName(comm.name);
+      // Fire all independent queries in parallel
+      const [commRes, chansRes, memsRes, dmsRes] = await Promise.all([
+        sb.from("sub_communities").select("name,member_count").eq("id", prof.community_id).single(),
+        sb.from("community_channels").select("*").eq("community_id", prof.community_id).order("position"),
+        sb.from("profiles").select("id,full_name,username,role,tier,is_verified,engagement_score,date_of_birth").eq("community_id", prof.community_id).order("engagement_score", { ascending: false }),
+        sb.from("direct_messages").select("id,sender_id,receiver_id,content,is_read,created_at").or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`).order("created_at", { ascending: false }).limit(50),
+      ]);
 
-      // Channels
-      const { data: chans } = await sb.from("community_channels").select("*").eq("community_id", prof.community_id).order("position");
-      if (chans && chans.length > 0) {
-        setChannels(chans as Channel[]);
-        const def = (chans as Channel[]).find(c => c.name === "general") || chans[0];
+      if (commRes.data?.name) setCommName(commRes.data.name);
+
+      if (chansRes.data && chansRes.data.length > 0) {
+        setChannels(chansRes.data as Channel[]);
+        const def = (chansRes.data as Channel[]).find(c => c.name === "general") || chansRes.data[0];
         setActive(def as Channel);
       }
 
-      // Members
-      const { data: mems } = await sb.from("profiles").select("id,full_name,username,role,tier,is_verified,engagement_score,date_of_birth").eq("community_id", prof.community_id).order("engagement_score", { ascending: false });
-      if (mems) {
-        setMembers(mems as Member[]);
-        const bday = (mems as Member[])
+      if (memsRes.data) {
+        setMembers(memsRes.data as Member[]);
+        const bday = (memsRes.data as Member[])
           .filter(m => { const d = daysUntil(m.date_of_birth); return d !== null && d <= 3; })
           .sort((a, b) => (daysUntil(a.date_of_birth) ?? 999) - (daysUntil(b.date_of_birth) ?? 999));
         setBdayMems(bday);
       }
 
-      // DM contacts
-      const { data: dms } = await sb.from("direct_messages").select("*").or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`).order("created_at", { ascending: false }).limit(50);
-      if (dms) {
+      if (dmsRes.data && dmsRes.data.length > 0) {
         const seen = new Map<string, { lastMsg: string; unread: number }>();
-        for (const dm of dms) {
+        for (const dm of dmsRes.data) {
           const otherId = dm.sender_id === user.id ? dm.receiver_id : dm.sender_id;
           if (!seen.has(otherId)) {
             seen.set(otherId, { lastMsg: dm.content, unread: !dm.is_read && dm.receiver_id === user.id ? 1 : 0 });
