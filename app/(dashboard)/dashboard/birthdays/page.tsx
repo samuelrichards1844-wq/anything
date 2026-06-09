@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { Users, Cake, Bookmark, Banknote, Heart, Send, X, XCircle, Clock, Gift } from "lucide-react";
@@ -445,6 +446,7 @@ type BirthdayWish = {
 
 export default function BirthdaysPage() {
   const supabase = createClient();
+  const router = useRouter();
   const [mySchedule,     setMySchedule]     = useState<any[]>([]);
   const [myPayouts,      setMyPayouts]      = useState<any[]>([]);
   const [communityInfo,  setCommunityInfo]  = useState<any | null>(null);
@@ -724,7 +726,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(239,68,68,0.15)", color: "#EF4444", fontSize: 11, fontWeight: 700 }}>{today.length}</div>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-                {today.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={setGiftTarget} onSave={m2 => setSavedIds(prev => new Set([...prev, m2.id]))} isSaved={savedIds.has(m.id)} />)}
+                {today.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={m2 => setSavedIds(prev => new Set([...prev, m2.id]))} isSaved={savedIds.has(m.id)} />)}
               </div>
             </div>
           )}
@@ -737,7 +739,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(249,115,22,0.15)", color: "#F97316", fontSize: 11, fontWeight: 700 }}>{thisWeek.length}</div>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-                {thisWeek.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={setGiftTarget} onSave={m2 => setSavedIds(prev => new Set([...prev, m2.id]))} isSaved={savedIds.has(m.id)} />)}
+                {thisWeek.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={m2 => setSavedIds(prev => new Set([...prev, m2.id]))} isSaved={savedIds.has(m.id)} />)}
               </div>
             </div>
           )}
@@ -750,7 +752,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(212,168,32,0.15)", color: "#D4A820", fontSize: 11, fontWeight: 700 }}>{thisMonth.length}</div>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-                {thisMonth.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={setGiftTarget} onSave={m2 => setSavedIds(prev => new Set([...prev, m2.id]))} isSaved={savedIds.has(m.id)} />)}
+                {thisMonth.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={m2 => setSavedIds(prev => new Set([...prev, m2.id]))} isSaved={savedIds.has(m.id)} />)}
               </div>
             </div>
           )}
@@ -763,7 +765,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "var(--bg-card-hover)", color: "var(--text-muted)", fontSize: 11, fontWeight: 700 }}>{upcoming.length}</div>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-                {upcoming.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={setGiftTarget} compact />)}
+                {upcoming.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} compact />)}
               </div>
             </div>
           )}
@@ -793,7 +795,7 @@ export default function BirthdaysPage() {
             </div>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-            {filtered.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={setGiftTarget} onSave={m2 => setSavedIds(prev => new Set([...prev, m2.id]))} isSaved={savedIds.has(m.id)} />)}
+            {filtered.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={m2 => setSavedIds(prev => new Set([...prev, m2.id]))} isSaved={savedIds.has(m.id)} />)}
           </div>
           {filtered.length === 0 && (
             <div style={{ textAlign: "center", padding: "40px 0", color: "var(--text-muted)", fontSize: 14 }}>No members match your search.</div>
@@ -818,7 +820,7 @@ export default function BirthdaysPage() {
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
               {withDays.filter(m => savedIds.has(m.id)).map(m => (
-                <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={setGiftTarget} onSave={m2 => setSavedIds(prev => { const n = new Set(prev); n.delete(m2.id); return n; })} isSaved />
+                <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={m2 => setSavedIds(prev => { const n = new Set(prev); n.delete(m2.id); return n; })} isSaved />
               ))}
             </div>
           )}
