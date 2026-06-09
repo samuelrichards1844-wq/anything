@@ -249,24 +249,26 @@ export default function WalletPage() {
         channels: ["card"],
         label: "Add Card",
         metadata: { custom_fields: [{ display_name: "Purpose", variable_name: "purpose", value: "card_authorization" }] },
-        callback: async (res: any) => {
-          try {
-            const r = await fetch("/api/payments/save-card", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ reference: res.reference, user_id: profile.id }),
-            });
-            const data = await r.json();
-            if (data.card) {
-              setSavedCards(prev => [data.card, ...prev]);
-              setCardSaved(true);
-              setTimeout(() => setCardSaved(false), 3000);
-            } else if (data.error) {
-              setAddCardError(data.error);
+        callback: function(res: any) {
+          (async () => {
+            try {
+              const r = await fetch("/api/payments/save-card", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ reference: res.reference, user_id: profile.id }),
+              });
+              const data = await r.json();
+              if (data.card) {
+                setSavedCards((prev: any[]) => [data.card, ...prev]);
+                setCardSaved(true);
+                setTimeout(() => setCardSaved(false), 3000);
+              } else if (data.error) {
+                setAddCardError(data.error);
+              }
+            } finally {
+              setAddingCard(false);
             }
-          } finally {
-            setAddingCard(false);
-          }
+          })();
         },
         onClose: () => setAddingCard(false),
       });
