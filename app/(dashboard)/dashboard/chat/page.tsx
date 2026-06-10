@@ -10,6 +10,7 @@ import { ArrowLeft, Copy, MapPin, Phone, Search } from "lucide-react";
 import { useScrollLock } from "@/lib/scroll/useScrollLock";
 import { useSwipeAction } from "@/lib/scroll/useSwipeAction";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
 
 // ─── TYPES ───────────────────────────────────────────────────────
 type UserProfile = {
@@ -745,6 +746,7 @@ function ChatContent() {
   const searchParams = useSearchParams();
 
   const router = useRouter();
+  const { setNavVisible } = useNavVisibility();
 
   const [me,          setMe]          = useState<UserProfile | null>(null);
   const [convos,      setConvos]      = useState<Convo[]>([]);
@@ -785,9 +787,14 @@ function ChatContent() {
         scrolledRef.current = false;
         setScrolled(false);
       }
+      setNavVisible(currentY <= lastY.current || currentY < 50);
       lastY.current = currentY;
     });
   }
+
+  useEffect(() => {
+    return () => { setNavVisible(true); };
+  }, []);
 
   // Device back button: close DM view instead of navigating away
   useEffect(() => {
@@ -1154,7 +1161,7 @@ function ChatContent() {
         <div
           ref={listScrollRef}
           className="scroll-container"
-          style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain" }}
+          style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", paddingBottom: 72 }}
           onScroll={handleScroll}
         >
           {search ? (
@@ -1227,14 +1234,8 @@ function ChatContent() {
             <div style={{
               height: 56, padding: "0 16px", flexShrink: 0,
               display: "flex", alignItems: "center", justifyContent: "space-between",
-              ...(isMobile
-                ? {
-                    background: "rgba(5,13,24,0.72)",
-                    backdropFilter: "blur(24px) saturate(180%)",
-                    WebkitBackdropFilter: "blur(24px) saturate(180%)",
-                    boxShadow: "0 1px 0 rgba(255,255,255,0.06)",
-                  }
-                : { borderBottom: "1px solid var(--border-subtle)" }),
+              background: "var(--bg-secondary)",
+              borderBottom: "1px solid var(--border-default)",
             }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 {isMobile ? (
@@ -1272,7 +1273,7 @@ function ChatContent() {
             </div>
 
             {/* Messages */}
-            <div style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", padding: "16px" }}>
+            <div style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", minHeight: 0, padding: "16px" }}>
               {messages.length === 0 && (
                 <div style={{ textAlign: "center", padding: "40px 0" }}>
                   <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>

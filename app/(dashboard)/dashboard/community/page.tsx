@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import ChatInputBar from "@/components/chat/ChatInputBar";
+import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
 import {
   Menu, Users, Search, ChevronDown, ChevronRight,
   Pin, X, Reply, Settings,
@@ -183,6 +184,7 @@ function MiniAvatar({ name, size = 38 }: { name: string; size?: number }) {
 export default function CommunityPage() {
   const sb     = createClient();
   const router = useRouter();
+  const { setNavVisible } = useNavVisibility();
 
   // ── State ──
   const [me,          setMe]        = useState<Profile | null>(null);
@@ -394,15 +396,25 @@ export default function CommunityPage() {
     }
   }, [messages.length]);
 
-  // ── Clear pill when user manually scrolls to bottom ──
+  // ── Clear pill + nav visibility on message scroll ──
   useEffect(() => {
     const el = chatScrollRef.current;
     if (!el) return;
+    let lastScrollY = 0;
     function onScroll() {
-      requestAnimationFrame(() => { if (isNearBottom()) setNewMsgCount(0); });
+      requestAnimationFrame(() => {
+        if (!el) return;
+        if (isNearBottom()) setNewMsgCount(0);
+        const y = el.scrollTop;
+        setNavVisible(y <= lastScrollY || y < 80);
+        lastScrollY = y;
+      });
     }
     el.addEventListener("scroll", onScroll, { passive: true });
-    return () => el.removeEventListener("scroll", onScroll);
+    return () => {
+      el.removeEventListener("scroll", onScroll);
+      setNavVisible(true);
+    };
   }, []);
 
   // ── Typing presence ──
@@ -506,10 +518,10 @@ export default function CommunityPage() {
 
   return (
     <div style={{
-      height: "calc(100vh - 88px)", display: "flex", overflow: "hidden",
+      height: "calc(100dvh - 60px)", display: "flex", overflow: "hidden",
       marginTop: "-28px", marginLeft: "-24px", marginRight: "-24px",
       overflowX: "hidden", position: "relative", background: "var(--bg-primary)",
-      color: "var(--text-primary)",
+      color: "var(--text-primary)", touchAction: "pan-y",
     }}>
       <style>{`
         :root {
@@ -531,7 +543,7 @@ export default function CommunityPage() {
         [data-theme="light"] .ch-active { background: rgba(212,168,32,0.15) !important; }
         [data-theme="light"] .ch-item:hover { background: var(--bg-card-hover) !important; }
         [data-theme="light"] .mem-item:hover { background: var(--bg-card-hover) !important; }
-        [data-theme="light"] .comm-panel { background: var(--comm-panel-bg) !important; border-color: var(--border-default) !important; }
+        [data-theme="light"] .comm-panel { background: rgba(242,243,247,0.78) !important; border-color: rgba(0,0,0,0.08) !important; }
         [data-theme="light"] .comm-self { background: var(--comm-self-bg) !important; border-color: var(--border-default) !important; }
         @keyframes tbounce { 0%,80%,100%{ transform:translateY(0) } 40%{ transform:translateY(-5px) } }
       `}</style>
@@ -546,11 +558,14 @@ export default function CommunityPage() {
           LEFT PANEL — Channel list
       ════════════════════════════════════ */}
       <div className="comm-panel" style={{
-        width: PANEL_L, flexShrink: 0, background: "var(--comm-panel-bg)",
-        borderRight: "1px solid var(--border-subtle)",
+        width: PANEL_L, flexShrink: 0,
+        background: "rgba(5,13,24,0.72)",
+        backdropFilter: "blur(24px) saturate(180%)",
+        WebkitBackdropFilter: "blur(24px) saturate(180%)",
+        borderRight: "1px solid rgba(255,255,255,0.07)",
         display: "flex", flexDirection: "column", overflow: "hidden",
         ...(isDesktop
-          ? { position: "relative" }
+          ? { position: "relative", zIndex: 10 }
           : { position: "absolute", top: 0, bottom: 0, left: 0, zIndex: 20, transform: `translateX(${leftOpen ? "0" : "-100%"})`, transition: "transform 0.25s ease" }),
       }}>
 
@@ -751,7 +766,7 @@ export default function CommunityPage() {
         )}
 
         {/* Message list */}
-        <div ref={chatScrollRef} className="scroll-container" style={{ flex: 1, overflowY: "auto", padding: "4px 0 8px", position: "relative" }}>
+        <div ref={chatScrollRef} className="scroll-container" style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", minHeight: 0, padding: "4px 0 8px", position: "relative" }}>
 
           {/* Channel intro */}
           <div style={{ padding: "20px 16px 16px", borderBottom: "1px solid var(--border-subtle)", marginBottom: 8 }}>

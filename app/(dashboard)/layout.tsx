@@ -8,6 +8,7 @@ import { AlertTriangle, Bell, BookOpen, Cake, CheckCircle, ClipboardList, Clock,
 import ThemeToggle from "@/components/ThemeToggle";
 import PushPermissionPrompt from "@/components/PushPermissionPrompt";
 import { useScrollLock } from "@/lib/scroll/useScrollLock";
+import { NavVisibilityContext } from "@/lib/context/NavVisibilityContext";
 
 
 const NAV_ITEMS = [
@@ -275,6 +276,7 @@ const [sidebarOpen, setSidebarOpen] = useState(false);
 
 const [notifOpen, setNotifOpen] = useState(false);
 const [notifHasMore, setNotifHasMore] = useState(false);
+const [navVisible, setNavVisible] = useState(true);
 
 useScrollLock(sidebarOpen);
 useScrollLock(notifOpen);
@@ -973,11 +975,13 @@ async function markOneRead(id: string) {
         </div>
 
         {/* Page content */}
-        <main className="main-content" style={{ flex: 1, padding: "28px 24px", maxWidth: 1100, width: "100%" }}>
-          <div key={pathname} style={{ animation: "celeray-page-enter 0.22s ease-out forwards", minHeight: "100%" }}>
-            {children}
-          </div>
-        </main>
+        <NavVisibilityContext.Provider value={{ navVisible, setNavVisible }}>
+          <main className="main-content" style={{ flex: 1, padding: "28px 24px", maxWidth: 1100, width: "100%" }}>
+            <div key={pathname} style={{ animation: "celeray-page-enter 0.22s ease-out forwards", minHeight: "100%" }}>
+              {children}
+            </div>
+          </main>
+        </NavVisibilityContext.Provider>
       </div>
 
       {/* Close notif dropdown on outside click */}
@@ -1010,6 +1014,8 @@ async function markOneRead(id: string) {
           justifyContent: "space-around",
           zIndex: 40,
           padding: "0 4px",
+          transform: navVisible ? "translateY(0)" : "translateY(100%)",
+          transition: "transform 0.28s cubic-bezier(0.4,0,0.2,1)",
         }}
       >
         {BOTTOM_NAV.map(item => {
