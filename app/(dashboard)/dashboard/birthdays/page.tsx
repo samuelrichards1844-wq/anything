@@ -545,10 +545,34 @@ export default function BirthdaysPage() {
   const [giftTarget,  setGiftTarget]  = useState<Profile | null>(null);
 
   useScrollLock(!!giftTarget);
+  const { collapsibleStyle } = useCollapsingHeader(52);
+  const [search,      setSearch]      = useState("");
+
+  const withDays = members
+    .filter(m => !!m.date_of_birth)
+    .map(m => ({ ...m, days: daysUntil(m.date_of_birth!) }))
+    .sort((a, b) => a.days - b.days);
+
+  const today      = withDays.filter(m => m.days === 0);
+  const thisWeek   = withDays.filter(m => m.days > 0 && m.days <= 7);
+  const thisMonth  = withDays.filter(m => m.days > 7 && m.days <= 30);
+  const upcoming   = withDays.filter(m => m.days > 30);
+
+  const filtered = withDays.filter(m =>
+    !search || m.full_name.toLowerCase().includes(search.toLowerCase()) || (m.username || "").includes(search.toLowerCase())
+  );
+
+  const membersScrollRef = useRef<HTMLDivElement>(null);
+  const membersVirtualizer = useVirtualizer({
+    count: filtered.length,
+    getScrollElement: () => membersScrollRef.current,
+    estimateSize: () => 88,
+    overscan: 5,
+  });
+
   const [giftedIds,   setGiftedIds]   = useState<Set<string>>(new Set());
   const [savedIds,    setSavedIds]    = useState<Set<string>>(new Set());
   const [savedMembers,setSavedMembers]= useState<Profile[]>([]);
-  const [search,      setSearch]      = useState("");
   const [loading,     setLoading]     = useState(true);
   const [successMsg,  setSuccessMsg]  = useState("");
 
@@ -703,35 +727,12 @@ export default function BirthdaysPage() {
     </button>
   );
 
-  const withDays = members
-    .filter(m => !!m.date_of_birth)
-    .map(m => ({ ...m, days: daysUntil(m.date_of_birth!) }))
-    .sort((a, b) => a.days - b.days);
-
-  const today      = withDays.filter(m => m.days === 0);
-  const thisWeek   = withDays.filter(m => m.days > 0 && m.days <= 7);
-  const thisMonth  = withDays.filter(m => m.days > 7 && m.days <= 30);
-  const upcoming   = withDays.filter(m => m.days > 30);
-
-  const filtered = withDays.filter(m =>
-    !search || m.full_name.toLowerCase().includes(search.toLowerCase()) || (m.username || "").includes(search.toLowerCase())
-  );
-
-  const membersScrollRef = useRef<HTMLDivElement>(null);
-  const membersVirtualizer = useVirtualizer({
-    count: filtered.length,
-    getScrollElement: () => membersScrollRef.current,
-    estimateSize: () => 88,
-    overscan: 5,
-  });
-
   const PAYOUTS = [
     { year: 2024, amount: 47500,  contributors: 28, label: "Standard", multiplier: "×1.00" },
     { year: 2025, amount: 73200,  contributors: 30, label: "Standard", multiplier: "×1.05", upcoming: true },
   ];
 
   const myWallet = me?.wallet_balance || 0;
-  const { collapsibleStyle } = useCollapsingHeader(52);
 
   return (
     <div style={{ color: "var(--text-primary)" }}>

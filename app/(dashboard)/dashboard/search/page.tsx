@@ -301,7 +301,7 @@ function CommunityDiscovery({
     load();
   }, [filterTier, searchQuery]);
 
-  async function joinCommunity(communityId: string, tier: string) {
+  async function joinCommunity(communityId: string, tier: string, communityCode: string) {
     if (!currentUser) return;
     setJoining(communityId);
 
@@ -331,7 +331,7 @@ function CommunityDiscovery({
     const res = await fetch("/api/community/assign", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user_id: currentUser.id }),
+      body: JSON.stringify({ user_id: currentUser.id, code: communityCode }),
     });
 
     if (res.ok) {
@@ -342,6 +342,9 @@ function CommunityDiscovery({
         message: `You've been placed in a ${tier} tier community. Your contribution schedule has been generated. Check the Birthdays page to see upcoming birthdays.`,
         type:    "success",
       });
+    } else {
+      const body = await res.json().catch(() => ({}));
+      alert(body?.error || "Failed to join community. Please try again.");
     }
 
     setJoining(null);
@@ -456,7 +459,7 @@ function CommunityDiscovery({
                 ))}
 
                 <button
-                  onClick={() => joinCommunity(c.id, c.tier)}
+                  onClick={() => joinCommunity(c.id, c.tier, c.community_code)}
                   disabled={!!joining || hasJoined || spotsLeft === 0}
                   style={{
                     marginTop:14, width:"100%", padding:"10px", borderRadius:10, border:"none",
@@ -711,7 +714,7 @@ const [userTier, setUserTier] = useState<string>("starter");
 {activeSection === "communities" ? (
   <CommunityDiscovery
     currentUser={currentUser}
-    userTier="starter" // replace with actual user tier later
+    userTier={userTier}
   />
 ) : searched && !loading && results.length === 0 && query.trim() ? (
   <div style={{
