@@ -160,7 +160,7 @@ export default function ContributePage() {
       `}</style>
 
       {/* Back */}
-      <Link href="/community/birthdays" style={{
+      <Link href="/dashboard/birthdays" style={{
         display: "inline-flex", alignItems: "center", gap: 6,
         fontSize: 13, color: "rgba(255,255,255,0.45)", textDecoration: "none",
         marginBottom: 20, fontWeight: 600,

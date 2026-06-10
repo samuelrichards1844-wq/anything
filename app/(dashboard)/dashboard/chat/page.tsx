@@ -6,9 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import ChatInputBar from "@/components/chat/ChatInputBar";
 import { Spinner } from "@/components/loading/Spinner";
-import { Copy, MapPin } from "lucide-react";
+import { ArrowLeft, Copy, MapPin, Phone, Search } from "lucide-react";
 import { useScrollLock } from "@/lib/scroll/useScrollLock";
-import { useCollapsingHeader } from "@/lib/scroll/useCollapsingHeader";
 import { useSwipeAction } from "@/lib/scroll/useSwipeAction";
 import { useVirtualizer } from "@tanstack/react-virtual";
 
@@ -770,7 +769,34 @@ function ChatContent() {
   const days      = activeUser ? daysUntil(activeUser.date_of_birth) : null;
 
   useScrollLock(showGift);
-  const { scrollRef: listScrollRef, collapsibleStyle: listHeaderStyle } = useCollapsingHeader(52);
+  const listScrollRef = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const scrolledRef = useRef(false);
+  const lastY = useRef(0);
+
+  function handleScroll(e: React.UIEvent<HTMLDivElement>) {
+    const el = e.target as HTMLDivElement;
+    requestAnimationFrame(() => {
+      const currentY = el.scrollTop;
+      if (currentY > 10 && !scrolledRef.current) {
+        scrolledRef.current = true;
+        setScrolled(true);
+      } else if (currentY <= 10 && scrolledRef.current) {
+        scrolledRef.current = false;
+        setScrolled(false);
+      }
+      lastY.current = currentY;
+    });
+  }
+
+  // Device back button: close DM view instead of navigating away
+  useEffect(() => {
+    if (!isMobile || !activeUser) return;
+    window.history.pushState(null, "", window.location.href);
+    function handlePopState() { setActiveUser(null); }
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [activeUser?.id, isMobile]);
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth <= 768);
@@ -1025,9 +1051,10 @@ function ChatContent() {
 
   return (
     <div style={{
-      height: "calc(100vh - 88px)", display: "flex", overflow: "hidden",
+      height: "calc(100dvh - 60px)", display: "flex", overflow: "hidden",
       marginTop: "-28px", marginLeft: "-24px", marginRight: "-24px",
-      overflowX: "hidden", color: "var(--text-primary, white)", fontFamily: "DM Sans, sans-serif",
+      overflowX: "hidden", overscrollBehavior: "none",
+      color: "var(--text-primary, white)", fontFamily: "DM Sans, sans-serif",
       background: "var(--page-bg, #060E1A)",
     }}>
       <style>{`
@@ -1048,36 +1075,88 @@ function ChatContent() {
         isMobile
           ? (activeUser
             ? { display: "none" }
-            : { width: "100%", flexShrink: 0, background: "var(--page-bg, #060E1A)", display: "flex", flexDirection: "column", overflow: "hidden" })
+            : { width: "100%", flexShrink: 0, background: "var(--page-bg, #060E1A)", display: "flex", flexDirection: "column", overflow: "hidden", overscrollBehavior: "none" })
           : { width: sidebarOpen ? 300 : 0, flexShrink: 0, ...sidebarBg, borderRight: sidebarOpen ? "1px solid var(--border-subtle)" : "none", display: "flex", flexDirection: "column", overflow: "hidden", transition: "width 0.22s ease" }
       }>
 
-        {/* Header */}
-        <div style={{ padding: "16px 14px", borderBottom: "1px solid var(--border-subtle)" }}>
-          <div style={listHeaderStyle}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12, minWidth: 272 }}>
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)", whiteSpace: "nowrap" }}>Messages</div>
-              <button onClick={() => setSidebarOpen(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: 4, display: "flex", alignItems: "center", fontSize: 16 }}>✕</button>
-            </div>
-          </div>
-          <div style={{ position: "relative" }}>
-            <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 13, color: "var(--icon-muted)", pointerEvents: "none" }}>🔍</span>
-            <input
-              style={{
-                width: "100%", padding: "9px 12px 9px 34px",
-                background: "var(--bg-input)", border: "1px solid var(--border-default)",
-                borderRadius: 10, color: "var(--text-primary)", fontSize: 13, outline: "none",
-                fontFamily: "DM Sans, sans-serif",
-              }}
-              placeholder="Search users…"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
+        {/* Zone 1 — always visible: title + close */}
+        <div style={{ padding: "12px 14px 0", flexShrink: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 40 }}>
+            <span style={{
+              fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16,
+              color: "var(--text-primary)", flex: 1,
+              transition: "text-align 0.25s ease",
+              textAlign: scrolled ? "center" : "left",
+            }}>
+              Chat
+            </span>
+            <button
+              onClick={() => setSidebarOpen(false)}
+              style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: 4, display: "flex", alignItems: "center", fontSize: 16 }}
+            >✕</button>
           </div>
         </div>
 
-        {/* List */}
-        <div ref={listScrollRef} className="scroll-container" style={{ flex: 1, overflowY: "auto" }}>
+        {/* Zones 2+3 — collapsible: search + filter chips */}
+        <div style={{
+          overflow: "hidden",
+          height: scrolled ? 0 : (search ? 54 : 96),
+          opacity: scrolled ? 0 : 1,
+          pointerEvents: scrolled ? "none" : "auto",
+          transition: "height 0.28s cubic-bezier(0.4,0,0.2,1), opacity 0.22s ease",
+          flexShrink: 0,
+        }}>
+          {/* Search bar — no border, pill shape, lucide icon */}
+          <div style={{ padding: "8px 14px 0" }}>
+            <div style={{ position: "relative" }}>
+              <Search
+                size={16}
+                color="var(--icon-muted)"
+                strokeWidth={2}
+                style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}
+              />
+              <input
+                style={{
+                  width: "100%", padding: "10px 16px 10px 36px",
+                  background: "var(--bg-card-hover)", borderRadius: 99,
+                  border: "none", outline: "none",
+                  color: "var(--text-primary)", fontSize: 13,
+                  fontFamily: "DM Sans, sans-serif", boxSizing: "border-box" as const,
+                }}
+                placeholder="Search users…"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
+            </div>
+          </div>
+          {/* Filter chips — only when not in search mode */}
+          {!search && (
+            <div style={{ display: "flex", gap: 4, padding: "6px 10px 0", overflowX: "auto" }}>
+              {(["all","unread","dms","community"] as const).map(f => (
+                <button
+                  key={f}
+                  onClick={() => setConvoFilter(f)}
+                  style={{
+                    padding: "4px 10px", borderRadius: 99, border: "none", cursor: "pointer",
+                    fontSize: 11, fontWeight: 700, whiteSpace: "nowrap",
+                    background: convoFilter === f ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card-hover)",
+                    color: convoFilter === f ? "#050D18" : "var(--text-muted)",
+                  }}
+                >
+                  {f === "all" ? "All" : f === "unread" ? "Unread" : f === "dms" ? "DMs" : "Community"}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Zone 4 — conversation list (the only scrollable element) */}
+        <div
+          ref={listScrollRef}
+          className="scroll-container"
+          style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain" }}
+          onScroll={handleScroll}
+        >
           {search ? (
             <div>
               <div style={{ padding: "10px 14px 4px", fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
@@ -1097,23 +1176,6 @@ function ChatContent() {
             </div>
           ) : (
             <div>
-              {/* Filter chips */}
-              <div style={{ display: "flex", gap: 4, padding: "8px 10px", overflowX: "auto" }}>
-                {(["all","unread","dms","community"] as const).map(f => (
-                  <button
-                    key={f}
-                    onClick={() => setConvoFilter(f)}
-                    style={{
-                      padding: "4px 10px", borderRadius: 99, border: "none", cursor: "pointer",
-                      fontSize: 11, fontWeight: 700, whiteSpace: "nowrap",
-                      background: convoFilter === f ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card-hover)",
-                      color: convoFilter === f ? "#050D18" : "var(--text-muted)",
-                    }}
-                  >
-                    {f === "all" ? "All" : f === "unread" ? "Unread" : f === "dms" ? "DMs" : "Community"}
-                  </button>
-                ))}
-              </div>
               <div style={{ height: convoVirtualizer.getTotalSize(), position: "relative" }}>
                 {convoVirtualizer.getVirtualItems().map(vItem => {
                   const c = filteredConvos[vItem.index];
@@ -1137,31 +1199,20 @@ function ChatContent() {
             </div>
           )}
         </div>
-
-        {/* My strip */}
-        {me && (
-          <div style={{ padding: "10px 12px", background: "var(--bg-secondary)", borderTop: "1px solid var(--border-default)", display: "flex", alignItems: "center", gap: 8 }}>
-            <div style={{ position: "relative", flexShrink: 0 }}>
-              <Avatar user={me} size={32} />
-              <div style={{ position: "absolute", bottom: 0, right: 0, width: 10, height: 10, borderRadius: "50%", background: "#22C55E", border: "2px solid var(--bg-secondary)" }} />
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {me.full_name?.split(" ")[0]}
-              </div>
-              <div style={{ fontSize: 11, color: ROLE_COLORS[me.role], fontWeight: 600, textTransform: "capitalize" }}>
-                {me.role}
-              </div>
-            </div>
-            <div style={{ fontSize: 11, color: "#F0C93A", fontWeight: 700 }}>
-              {(me.cely_balance || 0).toLocaleString()} $CELY
-            </div>
-          </div>
-        )}
       </div>
 
       {/* ── MAIN CHAT ── */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, ...bg }}>
+      <div style={
+        isMobile && activeUser
+          ? {
+              position: "fixed", inset: 0, zIndex: 50,
+              background: "var(--bg-primary)",
+              display: "flex", flexDirection: "column",
+              height: "100dvh", overflow: "hidden",
+              touchAction: "pan-y",
+            }
+          : { flex: 1, display: "flex", flexDirection: "column", minWidth: 0, ...bg }
+      }>
         {!activeUser ? (
           <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 16 }}>
             <div style={{ fontSize: 56 }}></div>
@@ -1176,15 +1227,27 @@ function ChatContent() {
             <div style={{
               height: 56, padding: "0 16px", flexShrink: 0,
               display: "flex", alignItems: "center", justifyContent: "space-between",
-              borderBottom: "1px solid var(--border-subtle)",
+              ...(isMobile
+                ? {
+                    background: "rgba(5,13,24,0.72)",
+                    backdropFilter: "blur(24px) saturate(180%)",
+                    WebkitBackdropFilter: "blur(24px) saturate(180%)",
+                    boxShadow: "0 1px 0 rgba(255,255,255,0.06)",
+                  }
+                : { borderBottom: "1px solid var(--border-subtle)" }),
             }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 {isMobile ? (
                   <button
                     onClick={() => setActiveUser(null)}
-                    style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-secondary)", padding: "4px 8px 4px 0", display: "flex", alignItems: "center", fontSize: 20 }}
+                    style={{
+                      background: "none", border: "none", cursor: "pointer",
+                      color: "var(--icon-primary)", padding: "4px",
+                      minWidth: 44, minHeight: 44,
+                      display: "flex", alignItems: "center", justifyContent: "flex-start",
+                    }}
                   >
-                    ←
+                    <ArrowLeft size={22} />
                   </button>
                 ) : !sidebarOpen && (
                   <button onClick={() => setSidebarOpen(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: "4px 6px 4px 0", display: "flex", alignItems: "center", fontSize: 18 }}>☰</button>
@@ -1203,10 +1266,13 @@ function ChatContent() {
                   <div style={{ fontSize: 11, color: "#22C55E" }}>● Online</div>
                 </div>
               </div>
+              <button style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: 4, display: "flex", alignItems: "center" }}>
+                <Phone size={18} strokeWidth={1.8} />
+              </button>
             </div>
 
             {/* Messages */}
-            <div style={{ flex: 1, overflowY: "auto", padding: "16px" }}>
+            <div style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", padding: "16px" }}>
               {messages.length === 0 && (
                 <div style={{ textAlign: "center", padding: "40px 0" }}>
                   <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>

@@ -556,8 +556,8 @@ async function markOneRead(id: string) {
         :root {
           --app-bg: var(--bg-primary);
           --sidebar-bg: var(--bg-secondary);
-          --topbar-bg: rgba(5,13,24,0.9);
-          --nav-bg: rgba(5,13,24,0.96);
+          --topbar-bg: rgba(5, 13, 24, 0.72);
+          --nav-bg: rgba(5, 13, 24, 0.72);
           --page-bg: var(--bg-primary);
           --section-bg: var(--bg-secondary);
           --card-solid: var(--bg-secondary);
@@ -571,8 +571,8 @@ async function markOneRead(id: string) {
         [data-theme="light"] {
           --app-bg: var(--bg-primary);
           --sidebar-bg: var(--bg-secondary);
-          --topbar-bg: rgba(242,243,247,0.92);
-          --nav-bg: rgba(255,255,255,0.98);
+          --topbar-bg: rgba(242, 243, 247, 0.78);
+          --nav-bg: rgba(242, 243, 247, 0.78);
           --page-bg: var(--bg-primary);
           --section-bg: var(--bg-secondary);
           --card-solid: var(--bg-secondary);
@@ -711,9 +711,11 @@ async function markOneRead(id: string) {
 
         {/* Top bar */}
         <div style={{
-          position: "sticky", top: 0, zIndex: 100,
-          background: "var(--topbar-bg)", backdropFilter: "blur(16px)",
-          borderBottom: "1px solid var(--border)",
+          position: "sticky", top: 0, zIndex: 40,
+          background: "var(--topbar-bg)",
+          backdropFilter: "blur(24px) saturate(180%)",
+          WebkitBackdropFilter: "blur(24px) saturate(180%)",
+          boxShadow: "0 1px 0 rgba(255,255,255,0.06)",
           padding: "0 24px", height: 60,
           display: "flex", alignItems: "center", justifyContent: "space-between",
         }} className="topbar">
@@ -778,6 +780,8 @@ async function markOneRead(id: string) {
       position: "absolute", top: "calc(100% + 10px)", right: 0,
       width: 380, maxHeight: 480,
       background: "var(--bg-secondary)",
+      backdropFilter: "blur(24px) saturate(180%)",
+      WebkitBackdropFilter: "blur(24px) saturate(180%)",
       border: "1px solid var(--border-default)",
       borderRadius: 16,
       boxShadow: "0 24px 60px rgba(0,0,0,0.5)", zIndex: 1000,
@@ -998,13 +1002,13 @@ async function markOneRead(id: string) {
           height: "calc(64px + env(safe-area-inset-bottom))",
           paddingBottom: "env(safe-area-inset-bottom)",
           background: "var(--nav-bg)",
-          backdropFilter: "blur(20px)",
-          WebkitBackdropFilter: "blur(20px)",
-          borderTop: "1px solid var(--nav-border)",
+          backdropFilter: "blur(24px) saturate(180%)",
+          WebkitBackdropFilter: "blur(24px) saturate(180%)",
+          boxShadow: "0 -1px 0 rgba(255,255,255,0.06)",
           display: "none",
           alignItems: "center",
           justifyContent: "space-around",
-          zIndex: 150,
+          zIndex: 40,
           padding: "0 4px",
         }}
       >

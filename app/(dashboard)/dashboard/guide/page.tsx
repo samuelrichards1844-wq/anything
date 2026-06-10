@@ -401,7 +401,7 @@ export default function GuidePage() {
         marginBottom: 24, paddingTop: 4,
       }}>
         <button
-          onClick={() => router.back()}
+          onClick={() => router.push('/dashboard')}
           style={{
             background: "var(--border-subtle)",
             border: "1px solid var(--border-strong)",
