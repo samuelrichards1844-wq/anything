@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -8,6 +8,9 @@ import {
   Clock, Gift, Heart, Info, MessageCircle, Star, Users, Wallet,
 } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
+import { useCollapsingHeader } from "@/lib/scroll/useCollapsingHeader";
+import { usePullToRefresh } from "@/lib/scroll/usePullToRefresh";
+import { useVirtualizer } from "@tanstack/react-virtual";
 
 type Notification = {
   id: string;
@@ -111,15 +114,13 @@ const PAGE_SIZE = 20;
 export default function NotificationsPage() {
   const router   = useRouter();
   const supabase = createClient();
+  const { collapsibleStyle } = useCollapsingHeader(52);
 
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading]             = useState(true);
   const [loadingMore, setLoadingMore]     = useState(false);
   const [hasMore, setHasMore]             = useState(false);
   const [filter, setFilter]               = useState<FilterTab>("all");
-  const [tabCounts, setTabCounts]         = useState<Record<FilterTab, number>>({
-    all: 0, birthday: 0, payment: 0, community: 0, reminder: 0,
-  });
   const observerRef = useRef<HTMLDivElement>(null);
   const offsetRef   = useRef(0);
 
@@ -134,18 +135,14 @@ export default function NotificationsPage() {
       setLoadingMore(true);
     }
 
-    let query = supabase
+    // Fetch all types — filtering happens client-side with useMemo
+    const { data } = await supabase
       .from("notifications")
       .select("*")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .range(offsetRef.current, offsetRef.current + PAGE_SIZE - 1);
 
-    if (filter !== "all" && TAB_TYPES[filter].length > 0) {
-      query = query.in("type", TAB_TYPES[filter]);
-    }
-
-    const { data } = await query;
     const rows = data || [];
 
     if (reset) {
@@ -159,22 +156,6 @@ export default function NotificationsPage() {
           .eq("is_read", false);
         setNotifications(rows.map(n => ({ ...n, is_read: true })));
       }
-
-      // Count unread per tab for badges
-      const { data: allUnread } = await supabase
-        .from("notifications")
-        .select("type")
-        .eq("user_id", user.id)
-        .eq("is_read", false);
-
-      const counts: Record<FilterTab, number> = { all: 0, birthday: 0, payment: 0, community: 0, reminder: 0 };
-      for (const n of allUnread || []) {
-        counts.all++;
-        for (const [tab, types] of Object.entries(TAB_TYPES) as [FilterTab, string[]][]) {
-          if (tab !== "all" && types.includes(n.type)) counts[tab]++;
-        }
-      }
-      setTabCounts(counts);
     } else {
       setNotifications(prev => [...prev, ...rows]);
     }
@@ -183,11 +164,13 @@ export default function NotificationsPage() {
     setHasMore(rows.length === PAGE_SIZE);
     setLoading(false);
     setLoadingMore(false);
-  }, [filter]);
+  }, []);
+
+  const { indicatorStyle, ringStyle } = usePullToRefresh(async () => { await fetchNotifications(true); });
 
   useEffect(() => {
     fetchNotifications(true);
-  }, [filter]);
+  }, []);
 
   // Infinite scroll sentinel
   useEffect(() => {
@@ -196,7 +179,7 @@ export default function NotificationsPage() {
       if (entry.isIntersecting && hasMore && !loadingMore) {
         fetchNotifications(false);
       }
-    }, { threshold: 0.1 });
+    }, { threshold: 0.1, rootMargin: "300px" });
     obs.observe(observerRef.current);
     return () => obs.disconnect();
   }, [hasMore, loadingMore, fetchNotifications]);
@@ -211,46 +194,98 @@ export default function NotificationsPage() {
     if (n.action_url) router.push(n.action_url);
   }
 
-  // Group displayed notifications by date
-  const groups = notifications.reduce<Record<string, Notification[]>>((acc, n) => {
-    const g = dateGroup(n.created_at);
-    if (!acc[g]) acc[g] = [];
-    acc[g].push(n);
-    return acc;
-  }, {});
+  // Client-side filter — no DB call on tab change
+  const filtered = useMemo(() => {
+    if (filter === "all") return notifications;
+    const types = TAB_TYPES[filter];
+    return types.length ? notifications.filter(n => types.includes(n.type)) : notifications;
+  }, [notifications, filter]);
+
+  // Tab counts derived from loaded notifications
+  const tabCounts = useMemo(() => {
+    const counts: Record<FilterTab, number> = { all: 0, birthday: 0, payment: 0, community: 0, reminder: 0 };
+    for (const n of notifications) {
+      if (!n.is_read) {
+        counts.all++;
+        for (const [tab, types] of Object.entries(TAB_TYPES) as [FilterTab, string[]][]) {
+          if (tab !== "all" && types.includes(n.type)) counts[tab]++;
+        }
+      }
+    }
+    return counts;
+  }, [notifications]);
+
+  type FlatItem =
+    | { kind: "header"; group: string }
+    | { kind: "item"; notification: Notification; isLast: boolean };
+
+  const flatItems = useMemo<FlatItem[]>(() => {
+    const groups = filtered.reduce<Record<string, Notification[]>>((acc, n) => {
+      const g = dateGroup(n.created_at);
+      if (!acc[g]) acc[g] = [];
+      acc[g].push(n);
+      return acc;
+    }, {});
+    const items: FlatItem[] = [];
+    for (const group of GROUP_ORDER) {
+      if (!groups[group]?.length) continue;
+      items.push({ kind: "header", group });
+      groups[group].forEach((n, i) =>
+        items.push({ kind: "item", notification: n, isLast: i === groups[group].length - 1 })
+      );
+    }
+    return items;
+  }, [filtered]);
+
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  const notifVirtualizer = useVirtualizer({
+    count: flatItems.length,
+    getScrollElement: () => scrollContainerRef.current,
+    estimateSize: (i) => flatItems[i]?.kind === "header" ? 32 : 70,
+    overscan: 5,
+  });
 
   const unreadTotal = tabCounts.all;
 
   return (
     <div style={{ maxWidth: 640, margin: "0 auto", color: "var(--text-primary)" }}>
 
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-        <button
-          onClick={() => router.back()}
-          style={{
-            background: "var(--bg-input)", border: "1px solid var(--border-strong)",
-            borderRadius: 10, width: 36, height: 36,
-            display: "flex", alignItems: "center", justifyContent: "center",
-            cursor: "pointer", color: "var(--text-muted)", flexShrink: 0,
-          }}
-        >
-          <ChevronLeft size={18} />
-        </button>
-        <div style={{ flex: 1 }}>
-          <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", margin: 0, lineHeight: 1.2 }}>
-            Notifications
-          </h1>
-          {unreadTotal > 0 && (
-            <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--text-muted)" }}>
-              {unreadTotal} unread
-            </p>
-          )}
+      {/* Pull-to-refresh indicator */}
+      <div style={indicatorStyle}>
+        <div style={ringStyle} />
+      </div>
+
+      {/* Collapsible header zone */}
+      <div style={collapsibleStyle}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
+          <button
+            onClick={() => router.back()}
+            style={{
+              background: "var(--bg-input)", border: "1px solid var(--border-strong)",
+              borderRadius: 10, width: 36, height: 36,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              cursor: "pointer", color: "var(--text-muted)", flexShrink: 0,
+            }}
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <div style={{ flex: 1 }}>
+            <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", margin: 0, lineHeight: 1.2 }}>
+              Notifications
+            </h1>
+            {unreadTotal > 0 && (
+              <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--text-muted)" }}>
+                {unreadTotal} unread
+              </p>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Filter tabs */}
-      <div style={{ display: "flex", gap: 6, marginBottom: 20, overflowX: "auto", paddingBottom: 2 }}>
+      {/* Sticky filter tabs */}
+      <div style={{ position: "sticky", top: 0, zIndex: 10, background: "var(--bg-primary)", paddingTop: 4, paddingBottom: 4, marginBottom: 16 }}>
+      <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 2 }}>
         {(Object.keys(TAB_LABELS) as FilterTab[]).map(tab => {
           const count  = tabCounts[tab];
           const active = filter === tab;
@@ -283,6 +318,7 @@ export default function NotificationsPage() {
           );
         })}
       </div>
+      </div>
 
       {/* Content */}
       {loading ? (
@@ -290,7 +326,7 @@ export default function NotificationsPage() {
           <Spinner size={20} />
           <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Loading…</span>
         </div>
-      ) : notifications.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <div style={{ textAlign: "center", padding: "80px 20px" }}>
           <Bell size={40} color="var(--icon-faint)" strokeWidth={1} style={{ marginBottom: 14 }} />
           <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-muted)", marginBottom: 6 }}>
@@ -303,92 +339,95 @@ export default function NotificationsPage() {
           </div>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          {GROUP_ORDER.filter(g => groups[g]?.length).map(group => (
-            <div key={group}>
-              <div style={{
-                fontSize: 10, fontWeight: 700, color: "var(--text-label)",
-                letterSpacing: "0.1em", textTransform: "uppercase",
-                marginBottom: 8, paddingLeft: 2,
-              }}>
-                {group}
-              </div>
-              <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 16, overflow: "hidden" }}>
-                {groups[group].map((n, i) => {
-                  const Icon  = NOTIF_ICONS[n.type] || Bell;
-                  const color = NOTIF_COLORS[n.type] || "#888888";
-                  return (
-                    <div
-                      key={n.id}
-                      onClick={() => handleClick(n)}
-                      style={{
-                        display: "flex", alignItems: "flex-start", gap: 14,
-                        padding: "16px 18px",
-                        cursor: n.action_url ? "pointer" : "default",
-                        background: n.is_read ? "transparent" : "rgba(212,168,32,0.04)",
-                        borderBottom: i < groups[group].length - 1 ? "1px solid var(--border-subtle)" : "none",
-                        transition: "background 0.15s",
-                      }}
-                      onMouseOver={e => { if (n.action_url) e.currentTarget.style.background = "var(--bg-card-hover)"; }}
-                      onMouseOut={e => { e.currentTarget.style.background = n.is_read ? "transparent" : "rgba(212,168,32,0.04)"; }}
-                    >
-                      {/* Icon circle */}
-                      <div style={{
-                        width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
-                        background: `${color}1A`, border: `1px solid ${color}33`,
-                        display: "flex", alignItems: "center", justifyContent: "center",
-                        marginTop: 2,
-                      }}>
-                        <Icon size={18} color={color} strokeWidth={2} />
-                      </div>
-
-                      {/* Content */}
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, marginBottom: 4 }}>
-                          <div style={{
-                            fontSize: 14, fontWeight: n.is_read ? 500 : 700,
-                            color: "var(--text-primary)", lineHeight: 1.4,
-                          }}>
-                            {n.title}
-                          </div>
-                          <div style={{ fontSize: 11, color: "var(--text-disabled)", whiteSpace: "nowrap", flexShrink: 0 }}>
-                            {timeAgo(n.created_at)}
-                          </div>
-                        </div>
-                        <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6 }}>
-                          {n.message}
-                        </div>
-                        <div style={{
-                          display: "inline-block", marginTop: 6,
-                          padding: "2px 8px", borderRadius: 99,
-                          background: `${color}18`, color,
-                          fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em",
-                        }}>
-                          {n.type}
-                        </div>
-                      </div>
-
-                      {/* Unread dot */}
-                      {!n.is_read && (
-                        <div style={{
-                          width: 8, height: 8, borderRadius: "50%",
-                          background: "#D4A820", flexShrink: 0, marginTop: 6,
-                        }} />
-                      )}
+        <div
+          ref={scrollContainerRef}
+          className="scroll-container"
+          style={{ height: "calc(100vh - 200px)", overflowY: "auto" }}
+        >
+          <div style={{ height: notifVirtualizer.getTotalSize(), position: "relative" }}>
+            {notifVirtualizer.getVirtualItems().map(vItem => {
+              const item = flatItems[vItem.index];
+              return (
+                <div
+                  key={vItem.index}
+                  style={{ position: "absolute", top: 0, left: 0, width: "100%", transform: `translateY(${vItem.start}px)` }}
+                >
+                  {item.kind === "header" ? (
+                    <div style={{
+                      fontSize: 10, fontWeight: 700, color: "var(--text-label)",
+                      letterSpacing: "0.1em", textTransform: "uppercase",
+                      padding: "16px 2px 4px",
+                    }}>
+                      {item.group}
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+                  ) : (() => {
+                    const n = item.notification;
+                    const Icon  = NOTIF_ICONS[n.type] || Bell;
+                    const color = NOTIF_COLORS[n.type] || "#888888";
+                    return (
+                      <div
+                        onClick={() => handleClick(n)}
+                        style={{
+                          display: "flex", alignItems: "flex-start", gap: 14,
+                          padding: "16px 18px",
+                          cursor: n.action_url ? "pointer" : "default",
+                          background: n.is_read ? "var(--bg-secondary)" : "rgba(212,168,32,0.04)",
+                          border: "1px solid var(--border-default)",
+                          borderRadius: item.isLast ? "0 0 16px 16px" : "0",
+                          borderTop: "none",
+                          marginBottom: item.isLast ? 8 : 0,
+                          transition: "background 0.15s",
+                        }}
+                        onMouseOver={e => { if (n.action_url) e.currentTarget.style.background = "var(--bg-card-hover)"; }}
+                        onMouseOut={e => { e.currentTarget.style.background = n.is_read ? "var(--bg-secondary)" : "rgba(212,168,32,0.04)"; }}
+                      >
+                        <div style={{
+                          width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
+                          background: `${color}1A`, border: `1px solid ${color}33`,
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          marginTop: 2,
+                        }}>
+                          <Icon size={18} color={color} strokeWidth={2} />
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, marginBottom: 4 }}>
+                            <div style={{ fontSize: 14, fontWeight: n.is_read ? 500 : 700, color: "var(--text-primary)", lineHeight: 1.4 }}>
+                              {n.title}
+                            </div>
+                            <div style={{ fontSize: 11, color: "var(--text-disabled)", whiteSpace: "nowrap", flexShrink: 0 }}>
+                              {timeAgo(n.created_at)}
+                            </div>
+                          </div>
+                          <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6 }}>{n.message}</div>
+                          <div style={{ display: "inline-block", marginTop: 6, padding: "2px 8px", borderRadius: 99, background: `${color}18`, color, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                            {n.type}
+                          </div>
+                        </div>
+                        {!n.is_read && (
+                          <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#D4A820", flexShrink: 0, marginTop: 6 }} />
+                        )}
+                      </div>
+                    );
+                  })()}
+                </div>
+              );
+            })}
+          </div>
 
           {/* Infinite scroll sentinel */}
           <div ref={observerRef} style={{ height: 1 }} />
-
           {loadingMore && (
-            <div style={{ display: "flex", justifyContent: "center", padding: "12px 0", gap: 8 }}>
-              <Spinner size={16} />
-              <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Loading more…</span>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: "8px 0" }}>
+              {[0, 1, 2].map(i => (
+                <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 14, padding: "16px 18px", background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 16 }}>
+                  <div style={{ width: 40, height: 40, borderRadius: "50%", flexShrink: 0 }} className="shimmer" />
+                  <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
+                    <div style={{ width: "55%", height: 14, borderRadius: 6 }} className="shimmer" />
+                    <div style={{ width: "80%", height: 11, borderRadius: 5 }} className="shimmer" />
+                    <div style={{ width: "30%", height: 9, borderRadius: 4 }} className="shimmer" />
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { Users, Cake, Bookmark, Banknote, Heart, Send, X, XCircle, Clock, Gift } from "lucide-react";
+import { useScrollLock } from "@/lib/scroll/useScrollLock";
+import { useCollapsingHeader } from "@/lib/scroll/useCollapsingHeader";
 
 
 // ─── TYPES ───────────────────────────────────────────────────────
@@ -540,6 +543,8 @@ export default function BirthdaysPage() {
   const [noCommunity, setNoCommunity] = useState(false);
   const [activeTab,   setActiveTab]   = useState<TabType>("upcoming");
   const [giftTarget,  setGiftTarget]  = useState<Profile | null>(null);
+
+  useScrollLock(!!giftTarget);
   const [giftedIds,   setGiftedIds]   = useState<Set<string>>(new Set());
   const [savedIds,    setSavedIds]    = useState<Set<string>>(new Set());
   const [savedMembers,setSavedMembers]= useState<Profile[]>([]);
@@ -712,25 +717,36 @@ export default function BirthdaysPage() {
     !search || m.full_name.toLowerCase().includes(search.toLowerCase()) || (m.username || "").includes(search.toLowerCase())
   );
 
+  const membersScrollRef = useRef<HTMLDivElement>(null);
+  const membersVirtualizer = useVirtualizer({
+    count: filtered.length,
+    getScrollElement: () => membersScrollRef.current,
+    estimateSize: () => 88,
+    overscan: 5,
+  });
+
   const PAYOUTS = [
     { year: 2024, amount: 47500,  contributors: 28, label: "Standard", multiplier: "×1.00" },
     { year: 2025, amount: 73200,  contributors: 30, label: "Standard", multiplier: "×1.05", upcoming: true },
   ];
 
   const myWallet = me?.wallet_balance || 0;
+  const { collapsibleStyle } = useCollapsingHeader(52);
 
   return (
     <div style={{ color: "var(--text-primary)" }}>
       <style>{`.tab-strip::-webkit-scrollbar { display: none; }`}</style>
 
-      {/* HEADER */}
-      <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(24px,4vw,34px)", color: "var(--text-primary)", marginBottom: 6 }}>
-          <span style={goldText}>Birthdays</span>
-        </h1>
-        <p style={{ color: "var(--text-muted)", fontSize: 14 }}>
-          Track, contribute, and celebrate your community. Every contribution earns $CELY and builds your reputation.
-        </p>
+      {/* Collapsible HEADER */}
+      <div style={collapsibleStyle}>
+        <div style={{ marginBottom: 16 }}>
+          <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(24px,4vw,34px)", color: "var(--text-primary)", marginBottom: 4 }}>
+            <span style={goldText}>Birthdays</span>
+          </h1>
+          <p style={{ color: "var(--text-muted)", fontSize: 13 }}>
+            Track, contribute, and celebrate your community.
+          </p>
+        </div>
       </div>
 
       {/* SUCCESS TOAST */}
@@ -794,13 +810,15 @@ export default function BirthdaysPage() {
         ))}
       </div>
 
-      {/* TABS */}
-      <div className="tab-strip" style={{ display: "flex", gap: 2, marginBottom: 24, background: "var(--bg-card)", padding: 4, borderRadius: 14, overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
+      {/* Sticky TABS */}
+      <div style={{ position: "sticky", top: 0, zIndex: 10, background: "var(--bg-primary)", paddingTop: 4, paddingBottom: 4, marginBottom: 20 }}>
+      <div className="tab-strip" style={{ display: "flex", gap: 2, background: "var(--bg-card)", padding: 4, borderRadius: 14, overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
         {TAB("upcoming",  <Cake size={14} />, "Upcoming")}
         {TAB("community", <Users size={14} />, "All Members")}
         {TAB("saved",     <Bookmark size={14} />, "Saved")}
         {TAB("payouts",   <Banknote size={14} />, "Payout History")}
         {TAB("wishes",    <Heart size={14} />, "Wishes")}
+      </div>
       </div>
 
       {/* ══ TAB: UPCOMING ══ */}
@@ -882,11 +900,21 @@ export default function BirthdaysPage() {
               />
             </div>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-            {filtered.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} />)}
-          </div>
-          {filtered.length === 0 && (
+          {filtered.length === 0 ? (
             <div style={{ textAlign: "center", padding: "40px 0", color: "var(--text-muted)", fontSize: 14 }}>No members match your search.</div>
+          ) : (
+            <div ref={membersScrollRef} className="scroll-container" style={{ height: "calc(100vh - 320px)", overflowY: "auto" }}>
+              <div style={{ height: membersVirtualizer.getTotalSize(), position: "relative" }}>
+                {membersVirtualizer.getVirtualItems().map(vItem => {
+                  const m = filtered[vItem.index];
+                  return (
+                    <div key={m.id} style={{ position: "absolute", top: 0, left: 0, width: "100%", transform: `translateY(${vItem.start}px)`, padding: "0 0 8px" }}>
+                      <BirthdayCard member={m} myWallet={myWallet} onGift={mm => router.push(`/dashboard/contribute?recipient_id=${mm.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} compact />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           )}
         </div>
       )}

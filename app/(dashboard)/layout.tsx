@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { AlertTriangle, Bell, BookOpen, Cake, CheckCircle, ClipboardList, Clock, Gift, Heart, Info, MessageCircle, Plus, Search, Settings, Star, Users, Wallet, X, Zap } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import PushPermissionPrompt from "@/components/PushPermissionPrompt";
+import { useScrollLock } from "@/lib/scroll/useScrollLock";
 
 
 const NAV_ITEMS = [
@@ -274,6 +275,9 @@ const [sidebarOpen, setSidebarOpen] = useState(false);
 
 const [notifOpen, setNotifOpen] = useState(false);
 const [notifHasMore, setNotifHasMore] = useState(false);
+
+useScrollLock(sidebarOpen);
+useScrollLock(notifOpen);
 
 const notifRef = useRef<HTMLDivElement>(null);
 const markReadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

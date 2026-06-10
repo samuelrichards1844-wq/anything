@@ -9,6 +9,7 @@ import RoleBadge from "@/components/RoleBadge";
 import HealthScoreWidget from "@/components/HealthScoreWidget";
 import KYCVerificationForm from "@/components/kyc/KYCVerificationForm";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import { useScrollLock } from "@/lib/scroll/useScrollLock";
 
 type Profile = {
   community_id: string | undefined;
@@ -169,6 +170,7 @@ export default function ProfilePage() {
 
   // Verification
   const [showKycSheet, setShowKycSheet] = useState(false);
+  useScrollLock(showKycSheet);
   const [expandedRole, setExpandedRole] = useState<string | null>(null);
   const [engagementOpen, setEngagementOpen] = useState(false);
 

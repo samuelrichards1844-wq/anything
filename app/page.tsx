@@ -250,7 +250,7 @@ export default function LandingPage() {
       </div>
 
       {/* ══ HOW IT WORKS ══ */}
-      <section id="how-it-works" className="section">
+      <section id="how-it-works" className="section content-section">
         <div className="container">
           <div style={{ textAlign:"center", marginBottom:64 }}>
             <div className="tag" style={{ marginBottom:16 }}>The model</div>
@@ -317,7 +317,7 @@ export default function LandingPage() {
       <div className="divider" />
 
       {/* ══ TIERS ══ */}
-      <section id="tiers" className="section">
+      <section id="tiers" className="section content-section">
         <div className="container">
           <div style={{ textAlign:"center", marginBottom:64 }}>
             <div className="tag" style={{ marginBottom:16 }}>Contribution tiers</div>
@@ -396,7 +396,7 @@ export default function LandingPage() {
       <div className="divider" />
 
       {/* ══ $CELY TOKEN ══ */}
-      <section id="token" className="section">
+      <section id="token" className="section content-section">
         <div className="container">
           <div style={{ textAlign:"center", marginBottom:64 }}>
             <div className="tag" style={{ marginBottom:16 }}>$CELY Token</div>
@@ -475,7 +475,7 @@ export default function LandingPage() {
       <div className="divider" />
 
       {/* ══ TESTNET CAMPAIGN ══ */}
-      <section id="testnet" className="section" style={{ background:"rgba(212,168,32,0.03)" }}>
+      <section id="testnet" className="section content-section" style={{ background:"rgba(212,168,32,0.03)" }}>
         <div className="container">
           <div style={{ textAlign:"center", marginBottom:64 }}>
             <div className="tag" style={{ marginBottom:16, display:"inline-flex", alignItems:"center", gap:6 }}>
@@ -552,7 +552,7 @@ export default function LandingPage() {
       <div className="divider" />
 
       {/* ══ ROLES ══ */}
-      <section id="roles" className="section">
+      <section id="roles" className="section content-section">
         <div className="container">
           <div style={{ textAlign:"center", marginBottom:64 }}>
             <div className="tag" style={{ marginBottom:16 }}>Roles & Reputation</div>

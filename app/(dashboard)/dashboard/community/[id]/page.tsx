@@ -1,6 +1,7 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ArrowLeft, Users, Trophy, MapPin, X, Copy, Check, Shield, LogOut } from "lucide-react";
@@ -207,6 +208,14 @@ export default function CommunityDetailsPage() {
   const roleRanked  = [...members].sort((a, b) => (ROLE_RANK[b.role] || 0) - (ROLE_RANK[a.role] || 0));
   const nairaRanked = [...members].sort((a, b) => (b.wallet_balance || 0) - (a.wallet_balance || 0));
   const rankedList  = activeTab === "role" ? roleRanked : nairaRanked;
+
+  const membersListRef = useRef<HTMLDivElement>(null);
+  const membersListVirtualizer = useVirtualizer({
+    count: rankedList.length,
+    getScrollElement: () => membersListRef.current,
+    estimateSize: () => 48,
+    overscan: 5,
+  });
 
   if (loading) {
     return (
@@ -503,67 +512,78 @@ export default function CommunityDetailsPage() {
         </div>
 
         {/* List */}
-        <div style={{ padding: "8px 0" }}>
-          {rankedList.length === 0 ? (
-            <div style={{ padding: "40px 20px", textAlign: "center", fontSize: 14, color: "var(--text-faint)" }}>
-              No members yet
-            </div>
-          ) : (
-            rankedList.map((member, i) => (
-              <div key={member.id} style={{
-                display: "flex", alignItems: "center", gap: 12,
-                padding: "12px 20px",
-                borderBottom: i < rankedList.length - 1
-                  ? "1px solid var(--border-color, rgba(255,255,255,0.05))"
-                  : "none",
-                transition: "background 0.15s",
-              }}
-                onMouseOver={e => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
-                onMouseOut={e => (e.currentTarget.style.background = "transparent")}
-              >
-                <div style={{
-                  width: 28, textAlign: "center", flexShrink: 0,
-                  fontSize: i < 3 ? 18 : 13, fontWeight: 700,
-                  color: i < 3 ? "inherit" : "var(--text-faint)",
-                  fontFamily: "Syne, sans-serif",
-                }}>
-                  {i < 3 ? RANK_MEDALS[i] : `${i + 1}`}
-                </div>
-
-                <MemberAvatar name={member.full_name} role={member.role} size={40} />
-
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary, white)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {member.full_name}
-                    {member.is_verified && <span style={{ marginLeft: 5, fontSize: 11, color: "#22C55E" }}>✓</span>}
-                  </div>
-                  {member.username && (
-                    <div style={{ fontSize: 12, color: "var(--text-faint)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      @{member.username}
+        {rankedList.length === 0 ? (
+          <div style={{ padding: "40px 20px", textAlign: "center", fontSize: 14, color: "var(--text-faint)" }}>
+            No members yet
+          </div>
+        ) : (
+          <div
+            ref={membersListRef}
+            className="scroll-container"
+            style={{ maxHeight: 480, overflowY: "auto", padding: "8px 0" }}
+          >
+            <div style={{ height: membersListVirtualizer.getTotalSize(), position: "relative" }}>
+              {membersListVirtualizer.getVirtualItems().map(vItem => {
+                const member = rankedList[vItem.index];
+                const i = vItem.index;
+                return (
+                  <div
+                    key={member.id}
+                    style={{
+                      position: "absolute", top: 0, left: 0, width: "100%",
+                      transform: `translateY(${vItem.start}px)`,
+                      display: "flex", alignItems: "center", gap: 12,
+                      padding: "12px 20px",
+                      borderBottom: i < rankedList.length - 1
+                        ? "1px solid var(--border-color, rgba(255,255,255,0.05))"
+                        : "none",
+                      transition: "background 0.15s",
+                    }}
+                    onMouseOver={e => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
+                    onMouseOut={e => (e.currentTarget.style.background = "transparent")}
+                  >
+                    <div style={{
+                      width: 28, textAlign: "center", flexShrink: 0,
+                      fontSize: i < 3 ? 18 : 13, fontWeight: 700,
+                      color: i < 3 ? "inherit" : "var(--text-faint)",
+                      fontFamily: "Syne, sans-serif",
+                    }}>
+                      {i < 3 ? RANK_MEDALS[i] : `${i + 1}`}
                     </div>
-                  )}
-                </div>
-
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
-                  <span style={{
-                    fontSize: 11, fontWeight: 700, padding: "3px 9px", borderRadius: 99,
-                    background: `${ROLE_COLORS[member.role] || "#888"}18`,
-                    color: ROLE_COLORS[member.role] || "#888",
-                    border: `1px solid ${ROLE_COLORS[member.role] || "#888"}33`,
-                    textTransform: "capitalize",
-                  }}>
-                    {ROLE_ICON[member.role]} {member.role}
-                  </span>
-                  {activeTab === "naira" && (
-                    <span style={{ fontSize: 12, fontWeight: 700, color: "#22C55E" }}>
-                      ₦{(member.wallet_balance || 0).toLocaleString()}
-                    </span>
-                  )}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+                    <MemberAvatar name={member.full_name} role={member.role} size={40} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary, white)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {member.full_name}
+                        {member.is_verified && <span style={{ marginLeft: 5, fontSize: 11, color: "#22C55E" }}>✓</span>}
+                      </div>
+                      {member.username && (
+                        <div style={{ fontSize: 12, color: "var(--text-faint)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          @{member.username}
+                        </div>
+                      )}
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
+                      <span style={{
+                        fontSize: 11, fontWeight: 700, padding: "3px 9px", borderRadius: 99,
+                        background: `${ROLE_COLORS[member.role] || "#888"}18`,
+                        color: ROLE_COLORS[member.role] || "#888",
+                        border: `1px solid ${ROLE_COLORS[member.role] || "#888"}33`,
+                        textTransform: "capitalize",
+                      }}>
+                        {ROLE_ICON[member.role]} {member.role}
+                      </span>
+                      {activeTab === "naira" && (
+                        <span style={{ fontSize: 12, fontWeight: 700, color: "#22C55E" }}>
+                          ₦{(member.wallet_balance || 0).toLocaleString()}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ── Donation Modal ── */}

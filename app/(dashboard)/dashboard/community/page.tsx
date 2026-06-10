@@ -208,9 +208,23 @@ export default function CommunityPage() {
   const [isDesktop,   setIsDesktop] = useState(false);
   const [isWide,      setIsWide]    = useState(false);
 
-  const bottomRef      = useRef<HTMLDivElement>(null);
-  const typingChanRef  = useRef<ReturnType<typeof sb.channel> | null>(null);
+  const bottomRef       = useRef<HTMLDivElement>(null);
+  const typingChanRef   = useRef<ReturnType<typeof sb.channel> | null>(null);
   const presenceChanRef = useRef<ReturnType<typeof sb.channel> | null>(null);
+  const chatScrollRef   = useRef<HTMLDivElement>(null);
+  const prevMsgCountRef = useRef(0);
+  const [newMsgCount,  setNewMsgCount]  = useState(0);
+
+  function isNearBottom(): boolean {
+    const el = chatScrollRef.current;
+    if (!el) return true;
+    return el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+  }
+
+  function scrollToBottom(behavior: ScrollBehavior = "smooth") {
+    const el = chatScrollRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior });
+  }
 
   // ── Breakpoints ──
   useEffect(() => {
@@ -301,10 +315,13 @@ export default function CommunityPage() {
     setMessages([]);
     setPinned([]);
     setReplyTo(null);
+    setNewMsgCount(0);
+    prevMsgCountRef.current = 0;
 
     const cid = me?.community_id;
     if (!cid) {
       setMessages(SEEDS[active.name] || []);
+      setTimeout(() => scrollToBottom("auto"), 80);
       return;
     }
 
@@ -312,7 +329,7 @@ export default function CommunityPage() {
       .then(({ data }) => {
         if (data && data.length > 0) setMessages(data as Msg[]);
         else setMessages(SEEDS[active.name] || []);
-        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 80);
+        setTimeout(() => scrollToBottom("auto"), 80);
       });
 
     sb.from("community_messages").select("*").eq("community_id", cid).eq("channel", active.name).eq("is_pinned", true).order("created_at", { ascending: false }).limit(10)
@@ -363,8 +380,30 @@ export default function CommunityPage() {
     return () => { rxSub.unsubscribe(); };
   }, [messages.length, active?.id]);
 
-  // ── Scroll to bottom on new message ──
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+  // ── Smart scroll: auto-scroll only when near bottom; show pill otherwise ──
+  useEffect(() => {
+    const prev = prevMsgCountRef.current;
+    const curr = messages.length;
+    prevMsgCountRef.current = curr;
+    if (prev === 0 || curr === 0) return;
+    if (isNearBottom()) {
+      scrollToBottom();
+      setNewMsgCount(0);
+    } else {
+      setNewMsgCount(c => c + (curr - prev));
+    }
+  }, [messages.length]);
+
+  // ── Clear pill when user manually scrolls to bottom ──
+  useEffect(() => {
+    const el = chatScrollRef.current;
+    if (!el) return;
+    function onScroll() {
+      requestAnimationFrame(() => { if (isNearBottom()) setNewMsgCount(0); });
+    }
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, []);
 
   // ── Typing presence ──
   useEffect(() => {
@@ -712,7 +751,7 @@ export default function CommunityPage() {
         )}
 
         {/* Message list */}
-        <div style={{ flex: 1, overflowY: "auto", padding: "4px 0 8px" }}>
+        <div ref={chatScrollRef} className="scroll-container" style={{ flex: 1, overflowY: "auto", padding: "4px 0 8px", position: "relative" }}>
 
           {/* Channel intro */}
           <div style={{ padding: "20px 16px 16px", borderBottom: "1px solid var(--border-subtle)", marginBottom: 8 }}>
@@ -846,6 +885,23 @@ export default function CommunityPage() {
             </div>
           )}
 
+          {newMsgCount > 0 && (
+            <div style={{ position: "sticky", bottom: 8, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
+              <button
+                onClick={() => { scrollToBottom(); setNewMsgCount(0); }}
+                style={{
+                  pointerEvents: "auto", padding: "6px 14px", borderRadius: 99,
+                  background: "linear-gradient(135deg,#D4A820,#F0C93A)",
+                  color: "#050D18", border: "none", cursor: "pointer",
+                  fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 12,
+                  boxShadow: "0 4px 16px rgba(212,168,32,0.4)",
+                  display: "flex", alignItems: "center", gap: 6,
+                }}
+              >
+                ↓ {newMsgCount} new message{newMsgCount !== 1 ? "s" : ""}
+              </button>
+            </div>
+          )}
           <div ref={bottomRef} />
         </div>
 

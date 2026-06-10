@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useState, useRef, Suspense } from "react";
+import { useEffect, useState, useRef, Suspense, useMemo, memo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import ChatInputBar from "@/components/chat/ChatInputBar";
 import { Spinner } from "@/components/loading/Spinner";
 import { Copy, MapPin } from "lucide-react";
+import { useScrollLock } from "@/lib/scroll/useScrollLock";
+import { useCollapsingHeader } from "@/lib/scroll/useCollapsingHeader";
+import { useSwipeAction } from "@/lib/scroll/useSwipeAction";
+import { useVirtualizer } from "@tanstack/react-virtual";
 
 // ─── TYPES ───────────────────────────────────────────────────────
 type UserProfile = {
@@ -664,23 +668,28 @@ function GiftModal({
 }
 
 // ─── CONVERSATION ITEM ───────────────────────────────────────────
-function ConvoItem({
-  convo, isActive, onClick, onAvatarClick,
+const ConvoItem = memo(function ConvoItem({
+  convo, isActive, onClick, onAvatarClick, onArchive, onPin,
 }: {
   convo: Convo;
   isActive: boolean;
   onClick: () => void;
   onAvatarClick: () => void;
+  onArchive?: () => void;
+  onPin?: () => void;
 }) {
   const [hovered, setHovered] = useState(false);
   const { user, lastMessage, unreadCount } = convo;
+  const swipe = useSwipeAction({ onSwipeLeft: onArchive, onSwipeRight: onPin });
 
   return (
     <div
       onClick={onClick}
       onMouseOver={() => setHovered(true)}
       onMouseOut={() => setHovered(false)}
+      {...swipe}
       style={{
+        ...swipe.style,
         display: "flex", alignItems: "center", gap: 10,
         padding: "10px 14px", cursor: "pointer", transition: "background 0.15s",
         background: isActive ? "rgba(212,168,32,0.08)" : hovered ? "var(--bg-card-hover)" : "transparent",
@@ -717,7 +726,11 @@ function ConvoItem({
       </div>
     </div>
   );
-}
+}, (prev, next) =>
+  prev.isActive === next.isActive &&
+  prev.convo.unreadCount === next.convo.unreadCount &&
+  prev.convo.lastMessage?.id === next.convo.lastMessage?.id
+);
 
 // ─── MAIN PAGE ───────────────────────────────────────────────────
 export default function ChatPage() {
@@ -737,6 +750,9 @@ function ChatContent() {
   const [me,          setMe]          = useState<UserProfile | null>(null);
   const [convos,      setConvos]      = useState<Convo[]>([]);
   const [activeUser,  setActiveUser]  = useState<UserProfile | null>(null);
+  const [convoFilter, setConvoFilter] = useState<"all" | "unread" | "dms" | "community">("all");
+  const [archivedIds, setArchivedIds] = useState<Set<string>>(new Set());
+  const [pinnedIds,   setPinnedIds]   = useState<Set<string>>(new Set());
   const [messages,    setMessages]    = useState<DM[]>([]);
   const [input,       setInput]       = useState("");
   const [sending,     setSending]     = useState(false);
@@ -752,6 +768,9 @@ function ChatContent() {
   const inputRef        = useRef<HTMLTextAreaElement>(null);
   const typingChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const days      = activeUser ? daysUntil(activeUser.date_of_birth) : null;
+
+  useScrollLock(showGift);
+  const { scrollRef: listScrollRef, collapsibleStyle: listHeaderStyle } = useCollapsingHeader(52);
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth <= 768);
@@ -975,6 +994,24 @@ function ChatContent() {
     sendMessage(`🎁 Sent a ${label} gift`, "gift", label, cely);
   }
 
+  // Client-side convo filter (archived items hidden from main list)
+  const filteredConvos = useMemo(() => {
+    let list = convos.filter(c => !archivedIds.has(c.user.id));
+    // Pinned items sorted to top
+    list = [...list.filter(c => pinnedIds.has(c.user.id)), ...list.filter(c => !pinnedIds.has(c.user.id))];
+    if (convoFilter === "unread")    return list.filter(c => c.unreadCount > 0);
+    if (convoFilter === "dms")       return list.filter(c => !c.user.community_id);
+    if (convoFilter === "community") return list.filter(c => !!c.user.community_id);
+    return list;
+  }, [convos, convoFilter, archivedIds, pinnedIds]);
+
+  const convoVirtualizer = useVirtualizer({
+    count: filteredConvos.length,
+    getScrollElement: () => listScrollRef.current,
+    estimateSize: () => 72,
+    overscan: 5,
+  });
+
   // Filtered users for search
   const searchResults = search
     ? allUsers.filter(u =>
@@ -1017,9 +1054,11 @@ function ChatContent() {
 
         {/* Header */}
         <div style={{ padding: "16px 14px", borderBottom: "1px solid var(--border-subtle)" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12, minWidth: 272 }}>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)", whiteSpace: "nowrap" }}>Messages</div>
-            <button onClick={() => setSidebarOpen(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: 4, display: "flex", alignItems: "center", fontSize: 16 }}>✕</button>
+          <div style={listHeaderStyle}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12, minWidth: 272 }}>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)", whiteSpace: "nowrap" }}>Messages</div>
+              <button onClick={() => setSidebarOpen(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: 4, display: "flex", alignItems: "center", fontSize: 16 }}>✕</button>
+            </div>
           </div>
           <div style={{ position: "relative" }}>
             <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 13, color: "var(--icon-muted)", pointerEvents: "none" }}>🔍</span>
@@ -1038,7 +1077,7 @@ function ChatContent() {
         </div>
 
         {/* List */}
-        <div style={{ flex: 1, overflowY: "auto" }}>
+        <div ref={listScrollRef} className="scroll-container" style={{ flex: 1, overflowY: "auto" }}>
           {search ? (
             <div>
               <div style={{ padding: "10px 14px 4px", fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
@@ -1058,18 +1097,43 @@ function ChatContent() {
             </div>
           ) : (
             <div>
-              <div style={{ padding: "10px 14px 4px", fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
-                Direct Messages
+              {/* Filter chips */}
+              <div style={{ display: "flex", gap: 4, padding: "8px 10px", overflowX: "auto" }}>
+                {(["all","unread","dms","community"] as const).map(f => (
+                  <button
+                    key={f}
+                    onClick={() => setConvoFilter(f)}
+                    style={{
+                      padding: "4px 10px", borderRadius: 99, border: "none", cursor: "pointer",
+                      fontSize: 11, fontWeight: 700, whiteSpace: "nowrap",
+                      background: convoFilter === f ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card-hover)",
+                      color: convoFilter === f ? "#050D18" : "var(--text-muted)",
+                    }}
+                  >
+                    {f === "all" ? "All" : f === "unread" ? "Unread" : f === "dms" ? "DMs" : "Community"}
+                  </button>
+                ))}
               </div>
-              {convos.map(c => (
-                <ConvoItem
-                  key={c.user.id}
-                  convo={c}
-                  isActive={activeUser?.id === c.user.id}
-                  onClick={() => setActiveUser(c.user)}
-                  onAvatarClick={() => openProfile(c.user)}
-                />
-              ))}
+              <div style={{ height: convoVirtualizer.getTotalSize(), position: "relative" }}>
+                {convoVirtualizer.getVirtualItems().map(vItem => {
+                  const c = filteredConvos[vItem.index];
+                  return (
+                    <div
+                      key={c.user.id}
+                      style={{ position: "absolute", top: 0, left: 0, width: "100%", height: vItem.size, transform: `translateY(${vItem.start}px)` }}
+                    >
+                      <ConvoItem
+                        convo={c}
+                        isActive={activeUser?.id === c.user.id}
+                        onClick={() => setActiveUser(c.user)}
+                        onAvatarClick={() => openProfile(c.user)}
+                        onArchive={() => setArchivedIds(prev => new Set([...prev, c.user.id]))}
+                        onPin={() => setPinnedIds(prev => { const s = new Set(prev); s.has(c.user.id) ? s.delete(c.user.id) : s.add(c.user.id); return s; })}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>
