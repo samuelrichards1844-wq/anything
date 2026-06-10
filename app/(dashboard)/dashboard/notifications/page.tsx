@@ -217,7 +217,7 @@ export default function NotificationsPage() {
 
   type FlatItem =
     | { kind: "header"; group: string }
-    | { kind: "item"; notification: Notification; isLast: boolean };
+    | { kind: "item"; notification: Notification; isFirst: boolean; isLast: boolean };
 
   const flatItems = useMemo<FlatItem[]>(() => {
     const groups = filtered.reduce<Record<string, Notification[]>>((acc, n) => {
@@ -231,7 +231,7 @@ export default function NotificationsPage() {
       if (!groups[group]?.length) continue;
       items.push({ kind: "header", group });
       groups[group].forEach((n, i) =>
-        items.push({ kind: "item", notification: n, isLast: i === groups[group].length - 1 })
+        items.push({ kind: "item", notification: n, isFirst: i === 0, isLast: i === groups[group].length - 1 })
       );
     }
     return items;
@@ -364,6 +364,11 @@ export default function NotificationsPage() {
                     const n = item.notification;
                     const Icon  = NOTIF_ICONS[n.type] || Bell;
                     const color = NOTIF_COLORS[n.type] || "#888888";
+                    const { isFirst, isLast } = item;
+                    const borderRadius = isFirst && isLast ? 16
+                      : isFirst ? "16px 16px 0 0"
+                      : isLast  ? "0 0 16px 16px"
+                      : 0;
                     return (
                       <div
                         onClick={() => handleClick(n)}
@@ -373,9 +378,9 @@ export default function NotificationsPage() {
                           cursor: n.action_url ? "pointer" : "default",
                           background: n.is_read ? "var(--bg-secondary)" : "rgba(212,168,32,0.04)",
                           border: "1px solid var(--border-default)",
-                          borderRadius: item.isLast ? "0 0 16px 16px" : "0",
-                          borderTop: "none",
-                          marginBottom: item.isLast ? 8 : 0,
+                          borderRadius,
+                          borderTop: isFirst ? "1px solid var(--border-default)" : "none",
+                          marginBottom: isLast ? 8 : 0,
                           transition: "background 0.15s",
                         }}
                         onMouseOver={e => { if (n.action_url) e.currentTarget.style.background = "var(--bg-card-hover)"; }}
