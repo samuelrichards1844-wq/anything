@@ -208,6 +208,25 @@ export default function DashboardPage() {
         }
       `}</style>
 
+      {/* ── KYC VERIFICATION BANNER ── */}
+      {!profile.is_verified && (
+        <div style={{ background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.3)", borderRadius: 14, padding: "14px 18px", marginBottom: 20, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" as const }}>
+          <div style={{ fontSize: 24, flexShrink: 0 }}>🛡️</div>
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <div style={{ fontWeight: 700, fontSize: 14, color: "#F0C93A", marginBottom: 2 }}>Verify your identity to unlock birthday payouts</div>
+            <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5 }}>
+              Without verification you cannot receive contributions from your community on your birthday.
+            </div>
+          </div>
+          <a
+            href="/dashboard/profile?tab=Verification"
+            style={{ padding: "9px 18px", borderRadius: 10, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontSize: 13, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" as const, flexShrink: 0 }}
+          >
+            Verify now →
+          </a>
+        </div>
+      )}
+
       {/* ── BIRTHDAY BANNER ── */}
       {isBirthday && (
         <div style={{ background: "linear-gradient(135deg,#D4A820,#F0C93A)", borderRadius: 20, padding: "24px", marginBottom: 20, position: "relative", overflow: "hidden" }}>

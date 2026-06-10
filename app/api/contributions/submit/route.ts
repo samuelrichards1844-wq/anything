@@ -15,6 +15,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
+  const { data: contributor } = await supabaseAdmin
+    .from("profiles")
+    .select("is_verified")
+    .eq("id", user.id)
+    .single();
+
+  if (!contributor?.is_verified) {
+    return NextResponse.json(
+      { error: "Identity verification required before contributing. Please verify your NIN on your profile page." },
+      { status: 403 }
+    );
+  }
+
   const { recipient_id, amount, message } = await req.json();
   if (!recipient_id || !amount || Number(amount) <= 0) {
     return NextResponse.json(

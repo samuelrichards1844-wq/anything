@@ -10,6 +10,7 @@ import {
   Search, MapPin,
 } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
+import KYCVerificationForm from "@/components/kyc/KYCVerificationForm";
 
 const TIERS = [
   { id:"starter",  Icon:Sprout, label:"Starter",  color:"#1A8FBF", range:"₦1,000 – ₦4,999",  min:"₦12k/qtr" },
@@ -189,7 +190,7 @@ export default function SignupPage() {
           });
         }
 
-        setStep(99);
+        setStep(4);
       }
     } catch {
       setError("Something went wrong. Please try again.");
@@ -198,7 +199,7 @@ export default function SignupPage() {
     }
   }
 
-  const stepLabels = ["Account", "Personal", "Tier & Community"];
+  const stepLabels = ["Account", "Personal", "Tier & Community", "Verify Identity"];
   const TIER_COLORS: Record<string,string> = { starter:"#1A8FBF",standard:"#D4A820",premium:"#8B5CF6",elite:"#EF4444" };
 
   return (
@@ -225,7 +226,7 @@ export default function SignupPage() {
       </nav>
 
       <div style={{ flex:1, display:"flex", alignItems:"flex-start", justifyContent:"center", padding:"40px 24px" }}>
-        <div style={{ width:"100%", maxWidth: step === 3 || step === 99 ? 640 : 480 }}>
+        <div style={{ width:"100%", maxWidth: step === 3 || step === 4 || step === 99 ? 640 : 480 }}>
 
           {/* Check email step */}
           {step === 99 && (
@@ -263,7 +264,7 @@ export default function SignupPage() {
             <>
               {/* Progress */}
               <div style={{ display:"flex", gap:6, alignItems:"center", marginBottom:36 }}>
-                {[1,2,3].map(s => (
+                {[1,2,3,4].map(s => (
                   <div key={s} style={{ display:"flex", alignItems:"center", gap:6 }}>
                     <div style={{
                       width:28, height:28, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center",
@@ -274,10 +275,10 @@ export default function SignupPage() {
                     }}>
                       {step > s ? <CheckCircle size={14} strokeWidth={3} /> : s}
                     </div>
-                    <span style={{ fontSize:12, color: step === s ? "#D4A820" : "rgba(255,255,255,0.3)", fontWeight: step === s ? 700 : 400 }}>
+                    <span style={{ fontSize:12, color: step === s ? "#D4A820" : "rgba(255,255,255,0.3)", fontWeight: step === s ? 700 : 400, display: s === 4 ? "none" : undefined }}>
                       {stepLabels[s-1]}
                     </span>
-                    {s < 3 && <div style={{ width:24, height:1, background: step > s ? "#D4A820" : "rgba(255,255,255,0.1)", margin:"0 2px" }} />}
+                    {s < 4 && <div style={{ width:24, height:1, background: step > s ? "#D4A820" : "rgba(255,255,255,0.1)", margin:"0 2px" }} />}
                   </div>
                 ))}
               </div>
@@ -287,12 +288,14 @@ export default function SignupPage() {
                 <h1 style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:28, color:"var(--text-primary)", marginBottom:6 }}>
                   {step === 1 ? <>Create your <span style={goldText}>account</span></> :
                    step === 2 ? <>Personal <span style={goldText}>details</span></> :
-                   <>Choose your <span style={goldText}>tier</span></>}
+                   step === 3 ? <>Choose your <span style={goldText}>tier</span></> :
+                   <>Verify your <span style={goldText}>identity</span></>}
                 </h1>
                 <p style={{ color:"var(--text-muted)", fontSize:14 }}>
                   {step === 1 ? "Start earning $CELY from day one." :
                    step === 2 ? "Your birthday determines your payout date." :
-                   "Your tier sets your contribution range and community."}
+                   step === 3 ? "Your tier sets your contribution range and community." :
+                   "Verified members can receive birthday payouts. You can also skip and verify later."}
                 </p>
               </div>
 
@@ -576,6 +579,24 @@ export default function SignupPage() {
                   <p style={{ textAlign:"center", fontSize:13, color:"var(--text-disabled)", marginTop:16 }}>
                     By signing up you agree to our <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ color:"#D4A820", textDecoration:"none" }}>Terms of Service</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color:"#D4A820", textDecoration:"none" }}>Privacy Policy</a>
                   </p>
+                </div>
+              )}
+
+              {/* ── STEP 4: KYC ── */}
+              {step === 4 && (
+                <div style={{ display:"flex", flexDirection:"column", gap:20 }}>
+                  <div style={{ background:"var(--bg-card)", border:"1px solid var(--border-default)", borderRadius:16, padding:"24px" }}>
+                    <KYCVerificationForm
+                      onSuccess={() => setStep(99)}
+                      onCancel={() => setStep(99)}
+                    />
+                  </div>
+                  <button
+                    onClick={() => setStep(99)}
+                    style={{ background:"none", border:"none", color:"var(--text-muted)", fontSize:13, cursor:"pointer", textDecoration:"underline", padding:"4px 0" }}
+                  >
+                    Skip for now — I'll verify later
+                  </button>
                 </div>
               )}
             </>

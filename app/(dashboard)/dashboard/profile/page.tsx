@@ -7,6 +7,8 @@ import { Spinner } from "@/components/loading/Spinner";
 import BirthdayProgressBar from "@/components/BirthdayProgressBar";
 import RoleBadge from "@/components/RoleBadge";
 import HealthScoreWidget from "@/components/HealthScoreWidget";
+import KYCVerificationForm from "@/components/kyc/KYCVerificationForm";
+import VerifiedBadge from "@/components/VerifiedBadge";
 
 type Profile = {
   community_id: string | undefined;
@@ -26,6 +28,9 @@ type Profile = {
   bio: string;
   avatar_url: string;
   created_at: string;
+  kyc_status?: string;
+  verified_name?: string;
+  verified_dob?: string;
 };
 
 const ROLE_COLORS: Record<string, string> = {
@@ -163,7 +168,7 @@ export default function ProfilePage() {
   const [passMsg, setPassMsg]         = useState("");
 
   // Verification
-  const [verifyStep, setVerifyStep] = useState<"idle"|"submitted"|"done">("idle");
+  const [showKycSheet, setShowKycSheet] = useState(false);
   const [expandedRole, setExpandedRole] = useState<string | null>(null);
   const [engagementOpen, setEngagementOpen] = useState(false);
 
@@ -248,42 +253,10 @@ export default function ProfilePage() {
     setPassLoading(false);
   }
 
-  async function submitVerification() {
-  if (!profile) return;
-  setVerifyStep("submitted");
-
-  setTimeout(async () => {
-    // Mark as verified
-    await supabase.from("profiles").update({
-      is_verified:          true,
-      cely_balance:         (profile.cely_balance || 0) + 800,
-      account_health: Math.min((profile.account_health ?? 60) + 20, 100),
-    }).eq("id", profile.id);
-
-    // Trigger community assignment and schedule generation
-    // The database trigger handles this automatically when is_verified flips to true
-    // But we can also call it explicitly via API for immediate effect
-    await fetch("/api/community/assign", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user_id: profile.id }),
-    }).catch(() => null);
-
-    await supabase.from("notifications").insert({
-      user_id: profile.id,
-      title:   "Identity Verified! 🎉",
-      message: "Your identity has been verified. +800 $CELY added. You have been placed in a sub-community and your contribution schedule has been generated.",
-      type:    "success",
-    });
-
-    setProfile(p => p ? {
-      ...p,
-      is_verified:  true,
-      cely_balance: (p.cely_balance || 0) + 800,
-    } : p);
-    setVerifyStep("done");
-  }, 2500);
-}
+  function handleKycSuccess(verifiedName: string) {
+    setShowKycSheet(false);
+    setProfile(p => p ? { ...p, is_verified: true, kyc_status: "verified", verified_name: verifiedName } : p);
+  }
 
   if (loading) {
     return (
@@ -976,103 +949,99 @@ export default function ProfilePage() {
       {activeTab === "Verification" && (
         <div style={{ maxWidth: 600 }}>
           {profile.is_verified ? (
-            <div style={{ background: "rgba(34,197,94,0.06)", border: "1px solid rgba(34,197,94,0.2)", borderRadius: 16, padding: "32px", textAlign: "center" }}>
-              <div style={{ fontSize: 56, marginBottom: 16 }}>✅</div>
-              <h2 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--text-primary)", marginBottom: 8 }}>
-                Identity Verified
-              </h2>
-              <p style={{ color: "var(--text-muted)", fontSize: 14, lineHeight: 1.7, marginBottom: 20 }}>
-                Your identity has been verified. Your Early Adopter badge is active and you are earning $CELY at the 1.5× multiplier.
-              </p>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+            <div style={{ background: "rgba(34,197,94,0.06)", border: "1px solid rgba(34,197,94,0.2)", borderRadius: 16, padding: "32px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+                <VerifiedBadge size="lg" />
+                <div>
+                  <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)" }}>Identity Verified</div>
+                  <div style={{ fontSize: 12, color: "#22C55E", marginTop: 2 }}>Your NIN has been confirmed via {profile.kyc_status === "verified" ? "Prembly" : "our identity provider"}</div>
+                </div>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
                 {[
-                  { label: "BVN", val: "Verified ✓" },
-                  { label: "DOB", val: "Matched ✓" },
-                  { label: "Early Adopter", val: "Active ✓" },
-                ].map((s) => (
-                  <div key={s.label} style={{ padding: "12px", background: "rgba(34,197,94,0.08)", borderRadius: 10, textAlign: "center" }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: "#22C55E" }}>{s.val}</div>
-                    <div style={{ fontSize: 11, color: "var(--text-label)", marginTop: 2 }}>{s.label}</div>
+                  { label: "Verified name", val: profile.verified_name || profile.full_name },
+                  { label: "Verified DOB",  val: profile.verified_dob
+                      ? new Date(profile.verified_dob).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })
+                      : "On file" },
+                  { label: "Provider",      val: profile.kyc_status === "verified" ? "Prembly (NIMC)" : "Identity provider" },
+                  { label: "Status",        val: "Verified ✓" },
+                ].map((r) => (
+                  <div key={r.label} style={{ display: "flex", justifyContent: "space-between", padding: "11px 0", borderBottom: "1px solid var(--border-subtle)", fontSize: 13 }}>
+                    <span style={{ color: "var(--text-muted)" }}>{r.label}</span>
+                    <span style={{ color: "var(--text-primary)", fontWeight: 600 }}>{r.val}</span>
                   </div>
                 ))}
               </div>
             </div>
           ) : (
-            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "28px" }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 6 }}>Verify your identity</div>
-              <p style={{ color: "var(--text-muted)", fontSize: 13, lineHeight: 1.7, marginBottom: 24 }}>
-                Verifying your identity unlocks your Early Adopter badge, confirms your birthday payout date, and earns you 800 $CELY immediately.
-              </p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              {/* Banner */}
+              <div style={{ background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.25)", borderRadius: 14, padding: "18px 20px", display: "flex", alignItems: "flex-start", gap: 14 }}>
+                <div style={{ fontSize: 28, flexShrink: 0 }}>🛡️</div>
+                <div>
+                  <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "#F0C93A", marginBottom: 4 }}>Verify your identity to unlock payouts</div>
+                  <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.6 }}>
+                    You need to verify your NIN before you can receive birthday contributions from your community. Verification also earns you 800 $CELY instantly.
+                  </div>
+                </div>
+              </div>
 
-              {/* What you get */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 24 }}>
+              {/* Benefits */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                 {[
                   { icon: "🪙", title: "+800 $CELY",        desc: "Instant reward on verification" },
+                  { icon: "🎂", title: "Birthday payouts",  desc: "Unlock your birthday contribution window" },
                   { icon: "⭐", title: "1.5× Multiplier",   desc: "All future $CELY earnings boosted" },
-                  { icon: "🎂", title: "Birthday confirmed", desc: "Your payout date is locked in" },
-                  { icon: "✅", title: "Trusted member",    desc: "Green verified dot on your profile" },
+                  { icon: "✅", title: "Trusted member",    desc: "Verified badge on your profile" },
                 ].map((b) => (
-                  <div key={b.title} style={{ padding: "14px", background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.12)", borderRadius: 12 }}>
+                  <div key={b.title} style={{ padding: "14px", background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 12 }}>
                     <div style={{ fontSize: 20, marginBottom: 6 }}>{b.icon}</div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: "#F0C93A", marginBottom: 3 }}>{b.title}</div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", marginBottom: 3 }}>{b.title}</div>
                     <div style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.5 }}>{b.desc}</div>
                   </div>
                 ))}
               </div>
 
-              {/* Steps */}
-              <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 24 }}>
-                {[
-                  { n: "01", title: "BVN Verification",        desc: "We verify your BVN against your registered name and date of birth via a licensed identity provider." },
-                  { n: "02", title: "Government ID Upload",     desc: "Upload a clear photo of your NIN slip, international passport, or driver's licence." },
-                  { n: "03", title: "DOB Cross-reference",      desc: "Your date of birth is matched across both documents. This becomes your locked birthday payout trigger date." },
-                ].map((s) => (
-                  <div key={s.n} style={{ display: "flex", gap: 14, padding: "14px 16px", background: "var(--bg-card)", borderRadius: 12 }}>
-                    <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "rgba(212,168,32,0.4)", flexShrink: 0, lineHeight: 1 }}>{s.n}</div>
-                    <div>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", marginBottom: 4 }}>{s.title}</div>
-                      <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.6 }}>{s.desc}</div>
-                    </div>
-                  </div>
-                ))}
+              <button
+                onClick={() => setShowKycSheet(true)}
+                style={{
+                  width: "100%", padding: "14px", borderRadius: 12, border: "none",
+                  background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18",
+                  fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, cursor: "pointer",
+                }}
+              >
+                Verify with NIN → Earn 800 $CELY
+              </button>
+
+              <div style={{ fontSize: 11, color: "var(--text-disabled)", textAlign: "center", lineHeight: 1.7 }}>
+                Your NIN is hashed and never stored in plain text. Protected under NDPR.
               </div>
-
-              {verifyStep === "idle" && (
-                <button
-                  onClick={submitVerification}
-                  style={{
-                    width: "100%", padding: "14px", borderRadius: 12, border: "none",
-                    background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18",
-                    fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, cursor: "pointer",
-                  }}
-                >
-                  Start Verification → Earn 800 $CELY
-                </button>
-              )}
-
-              {verifyStep === "submitted" && (
-                <div style={{ padding: "20px", background: "rgba(26,143,191,0.08)", border: "1px solid rgba(26,143,191,0.2)", borderRadius: 12, textAlign: "center" }}>
-                  <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
-                    <Spinner size={28} color="#1A8FBF" />
-                  </div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: "#60C4E8", marginBottom: 4 }}>Verifying your identity…</div>
-                  <div style={{ fontSize: 12, color: "var(--text-muted)" }}>This takes a few seconds on the testnet. Real verification takes 2–10 minutes.</div>
-                </div>
-              )}
-
-              {verifyStep === "done" && (
-                <div style={{ padding: "20px", background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)", borderRadius: 12, textAlign: "center" }}>
-                  <div style={{ fontSize: 28, marginBottom: 8 }}>✅</div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: "#22C55E", marginBottom: 4 }}>Verified! +800 $CELY added</div>
-                  <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Your Early Adopter badge is now active. Reload the page to see your updated profile.</div>
-                </div>
-              )}
-
-              <p style={{ marginTop: 14, fontSize: 11, color: "var(--text-disabled)", lineHeight: 1.7, textAlign: "center" }}>
-                Verification is simulated on testnet. Real KYC uses Youverify or Smile Identity on mainnet. Your data is protected under NDPR.
-              </p>
             </div>
           )}
+        </div>
+      )}
+
+      {/* KYC Bottom Sheet */}
+      {showKycSheet && (
+        <div
+          onClick={() => setShowKycSheet(false)}
+          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 200, display: "flex", alignItems: "flex-end", justifyContent: "center" }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{ width: "100%", maxWidth: 520, background: "var(--bg-card)", borderRadius: "20px 20px 0 0", padding: "28px 24px 36px", animation: "sheet-enter 0.25s ease-out forwards" }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 17, color: "var(--text-primary)" }}>NIN Verification</div>
+              <button onClick={() => setShowKycSheet(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: 4 }}>
+                <X size={20} />
+              </button>
+            </div>
+            <KYCVerificationForm
+              onSuccess={handleKycSuccess}
+              onCancel={() => setShowKycSheet(false)}
+            />
+          </div>
         </div>
       )}
 

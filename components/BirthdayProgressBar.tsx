@@ -9,6 +9,7 @@ interface Props {
   userName?: string;
   userHealth?: number;     // to show high-standing perks
   compact?: boolean;       // narrower layout for lists
+  viewerVerified?: boolean; // when false, replace contribute button with verify prompt
 }
 
 interface Progress {
@@ -21,7 +22,7 @@ interface Progress {
   birthday_date:    string | null;
 }
 
-export default function BirthdayProgressBar({ userId, userName, userHealth = 0, compact = false }: Props) {
+export default function BirthdayProgressBar({ userId, userName, userHealth = 0, compact = false, viewerVerified = true }: Props) {
   const supabase                  = createClient();
   const [progress, setProgress]   = useState<Progress | null>(null);
   const [loading, setLoading]     = useState(true);
@@ -111,20 +112,35 @@ export default function BirthdayProgressBar({ userId, userName, userHealth = 0, 
             )}
           </div>
 
-          <Link
-            href={`/contribute/${userId}`}
-            style={{
-              display: "inline-flex", alignItems: "center", gap: 6,
-              padding: "8px 14px", borderRadius: 99, textDecoration: "none",
-              background: isHighStanding ? "rgba(212,168,32,0.15)" : "var(--bg-card-hover)",
-              border: isHighStanding ? "1px solid rgba(212,168,32,0.35)" : "1px solid var(--border-default)",
-              color: isHighStanding ? "#F0C93A" : "var(--text-primary, white)",
-              fontSize: 12, fontWeight: 700, fontFamily: "DM Sans, sans-serif",
-              whiteSpace: "nowrap",
-            }}
-          >
-            🎁 Contribute
-          </Link>
+          {viewerVerified ? (
+            <Link
+              href={`/contribute/${userId}`}
+              style={{
+                display: "inline-flex", alignItems: "center", gap: 6,
+                padding: "8px 14px", borderRadius: 99, textDecoration: "none",
+                background: isHighStanding ? "rgba(212,168,32,0.15)" : "var(--bg-card-hover)",
+                border: isHighStanding ? "1px solid rgba(212,168,32,0.35)" : "1px solid var(--border-default)",
+                color: isHighStanding ? "#F0C93A" : "var(--text-primary, white)",
+                fontSize: 12, fontWeight: 700, fontFamily: "DM Sans, sans-serif",
+                whiteSpace: "nowrap",
+              }}
+            >
+              🎁 Contribute
+            </Link>
+          ) : (
+            <Link
+              href="/dashboard/profile?tab=Verification"
+              style={{
+                display: "inline-flex", alignItems: "center", gap: 6,
+                padding: "8px 14px", borderRadius: 99, textDecoration: "none",
+                background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.2)",
+                color: "#D4A820", fontSize: 12, fontWeight: 700, fontFamily: "DM Sans, sans-serif",
+                whiteSpace: "nowrap",
+              }}
+            >
+              🛡️ Verify to contribute
+            </Link>
+          )}
         </div>
 
         {/* Progress bar */}

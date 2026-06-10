@@ -125,17 +125,17 @@ export async function sendThreeDayBirthdayAlerts(): Promise<number> {
   // Find users whose birthday is in exactly 3 days
   const { data: allProfiles } = await supabase
     .from("profiles")
-    .select("id, full_name, date_of_birth, community_id")
-    .not("date_of_birth", "is", null)
-    .not("community_id",  "is", null)
+    .select("id, full_name, date_of_birth, verified_dob, community_id")
+    .not("community_id", "is", null)
     .eq("is_verified", true);
 
   const upcoming = (allProfiles || []).filter(p => {
-    if (!p.date_of_birth) return false;
-    const dob = new Date(p.date_of_birth);
+    const dob = p.verified_dob || p.date_of_birth;
+    if (!dob) return false;
+    const d = new Date(dob);
     return (
-      dob.getMonth() === targetDate.getMonth() &&
-      dob.getDate()  === targetDate.getDate()
+      d.getMonth() === targetDate.getMonth() &&
+      d.getDate()  === targetDate.getDate()
     );
   });
 
@@ -356,21 +356,21 @@ export async function processTodayPayouts(): Promise<{
 }> {
   const today = new Date().toISOString().split("T")[0];
 
-  // Find all users whose birthday is today
+  // Find all verified users whose birthday is today (use verified_dob when available)
   const { data: birthdays } = await supabase
     .from("profiles")
-    .select("id, full_name, date_of_birth, community_id, is_verified")
-    .not("date_of_birth", "is", null)
+    .select("id, full_name, date_of_birth, verified_dob, community_id, is_verified")
     .not("community_id", "is", null)
     .eq("is_verified", true);
 
   const todayBirthdays = (birthdays || []).filter(p => {
-    if (!p.date_of_birth) return false;
-    const dob   = new Date(p.date_of_birth);
+    const dob = p.verified_dob || p.date_of_birth;
+    if (!dob) return false;
+    const d         = new Date(dob);
     const todayDate = new Date(today);
     return (
-      dob.getMonth() === todayDate.getMonth() &&
-      dob.getDate()  === todayDate.getDate()
+      d.getMonth() === todayDate.getMonth() &&
+      d.getDate()  === todayDate.getDate()
     );
   });
 
@@ -430,15 +430,15 @@ export async function sendBirthdayAlerts(): Promise<{ sent: number }> {
 
   const { data: allProfiles } = await supabase
     .from("profiles")
-    .select("id, full_name, date_of_birth, community_id, account_health")
-    .not("date_of_birth", "is", null)
-    .not("community_id",  "is", null)
+    .select("id, full_name, date_of_birth, verified_dob, community_id, account_health")
+    .not("community_id", "is", null)
     .eq("is_verified", true);
 
   for (const person of allProfiles || []) {
-    if (!person.date_of_birth) continue;
+    const dobStr = person.verified_dob || person.date_of_birth;
+    if (!dobStr) continue;
 
-    const dob         = new Date(person.date_of_birth);
+    const dob         = new Date(dobStr);
     const health      = Number(person.account_health ?? 60);
     const windowDays  = health >= 95 ? 5 : 3;
 

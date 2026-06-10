@@ -228,7 +228,8 @@ export default function ContributePage() {
   const inWindow = days !== null && days <= 3;
   const tierMin  = { starter:1000, standard:5000, premium:10000, elite:25000 }[(me?.tier || "starter") as "starter"|"standard"|"premium"|"elite"] || 1000;
   const tierMax  = { starter:4999, standard:9999, premium:24999, elite:99999 }[(me?.tier || "starter") as "starter"|"standard"|"premium"|"elite"] || 4999;
-  const canSubmit = !!recipient && verified && !!amount && Number(amount) > 0;
+  const isContributorVerified = me?.is_verified === true;
+  const canSubmit = !!recipient && verified && !!amount && Number(amount) > 0 && isContributorVerified;
 
   const goldText: React.CSSProperties = {
     background: "linear-gradient(135deg,#D4A820,#F0C93A)",
@@ -269,6 +270,31 @@ export default function ContributePage() {
               Contribute again
             </button>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (me && !isContributorVerified) {
+    return (
+      <div style={{ color: "var(--text-primary)" }}>
+        <div style={{ marginBottom: 28 }}>
+          <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(22px,4vw,32px)", color: "var(--text-primary)", marginBottom: 6 }}>
+            <span style={goldText}>Contribute</span> for a Birthday
+          </h1>
+        </div>
+        <div style={{ background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.3)", borderRadius: 16, padding: "28px 24px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 14 }}>
+          <div style={{ fontSize: 40 }}>🛡️</div>
+          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)" }}>Identity verification required</div>
+          <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.7, maxWidth: 400 }}>
+            You need to verify your identity before contributing to birthday pools. This protects community members and ensures payout integrity.
+          </div>
+          <Link
+            href="/dashboard/profile?tab=Verification"
+            style={{ padding: "12px 28px", borderRadius: 12, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}
+          >
+            Verify Identity →
+          </Link>
         </div>
       </div>
     );
