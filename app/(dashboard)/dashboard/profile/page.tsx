@@ -287,9 +287,20 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 10 }}>
-        <Spinner size={28} />
-        <div style={{ color: "var(--text-muted)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading profile…</div>
+      <div style={{ padding: 24 }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, marginBottom: 24 }}>
+          <div style={{ width: 96, height: 96, borderRadius: 99 }} className="shimmer" />
+          <div style={{ width: 160, height: 22, borderRadius: 8 }} className="shimmer" />
+          <div style={{ width: 100, height: 16, borderRadius: 99 }} className="shimmer" />
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {[...Array(6)].map((_, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-subtle)" }}>
+              <div style={{ width: 100, height: 14, borderRadius: 7 }} className="shimmer" />
+              <div style={{ width: 120, height: 14, borderRadius: 7 }} className="shimmer" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }

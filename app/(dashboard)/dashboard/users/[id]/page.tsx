@@ -8,7 +8,6 @@ import {
   ShieldOff, Flag, Download, ChevronRight, CheckCircle,
   MapPin, Copy, MessageCircle,
 } from "lucide-react";
-import { Spinner } from "@/components/loading/Spinner";
 
 // ─── TYPES ────────────────────────────────────────────────────────
 type Profile = {
@@ -284,9 +283,24 @@ export default function UserProfilePage() {
 
   if (loading) {
     return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh", flexDirection: "column", gap: 10 }}>
-        <Spinner size={28} />
-        <div style={{ color: "var(--text-label)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading profile…</div>
+      <div style={{ padding: 24 }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, marginBottom: 24 }}>
+          <div style={{ width: 88, height: 88, borderRadius: 99 }} className="shimmer" />
+          <div style={{ width: 150, height: 22, borderRadius: 8 }} className="shimmer" />
+          <div style={{ width: 90, height: 16, borderRadius: 99 }} className="shimmer" />
+        </div>
+        <div style={{ display: "flex", gap: 10, justifyContent: "center", marginBottom: 24 }}>
+          <div style={{ width: 120, height: 40, borderRadius: 12 }} className="shimmer" />
+          <div style={{ width: 120, height: 40, borderRadius: 12 }} className="shimmer" />
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {[...Array(5)].map((_, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-subtle)" }}>
+              <div style={{ width: 90, height: 13, borderRadius: 6 }} className="shimmer" />
+              <div style={{ width: 130, height: 13, borderRadius: 6 }} className="shimmer" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -585,7 +599,7 @@ export default function UserProfilePage() {
       {showBlockSheet && (
         <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => setShowBlockSheet(false)}>
           <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(6px)" }} />
-          <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 480, background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: "20px 20px 0 0", padding: "24px 20px", paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }} onClick={e => e.stopPropagation()}>
+          <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 480, background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: "20px 20px 0 0", padding: "24px 20px", paddingBottom: "calc(24px + env(safe-area-inset-bottom))", animation: "sheet-enter 0.25s ease-out forwards" }} onClick={e => e.stopPropagation()}>
             <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 8 }}>Block {profile.full_name}?</div>
             <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7, marginBottom: 20 }}>
               They will not be able to send you messages or see your profile.
@@ -600,7 +614,7 @@ export default function UserProfilePage() {
       {showReportSheet && (
         <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => { if (!reportSent) setShowReportSheet(false); }}>
           <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(6px)" }} />
-          <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 480, background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: "20px 20px 0 0", padding: "24px 20px", paddingBottom: "calc(24px + env(safe-area-inset-bottom))", maxHeight: "80vh", overflowY: "auto" }} onClick={e => e.stopPropagation()}>
+          <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 480, background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: "20px 20px 0 0", padding: "24px 20px", paddingBottom: "calc(24px + env(safe-area-inset-bottom))", maxHeight: "80vh", overflowY: "auto", animation: "sheet-enter 0.25s ease-out forwards" }} onClick={e => e.stopPropagation()}>
             {reportSent ? (
               <div style={{ textAlign: "center", padding: "20px 0" }}>
                 <CheckCircle size={40} color="#22C55E" strokeWidth={1.5} style={{ marginBottom: 12 }} />

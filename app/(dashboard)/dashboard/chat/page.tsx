@@ -337,6 +337,7 @@ function ProfileModal({
           maxHeight: "92vh", overflowY: "auto",
           background: "var(--bg-secondary)", border: "1px solid var(--border-default)",
           borderRadius: 20, boxShadow: "var(--shadow-modal)",
+          animation: "celeray-page-enter 0.2s ease-out forwards",
         }}
         onClick={e => e.stopPropagation()}
       >

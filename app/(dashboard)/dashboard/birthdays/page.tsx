@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { Users, Cake, Bookmark, Banknote, Heart, Send, X, XCircle, Clock, Gift } from "lucide-react";
-import { Spinner } from "@/components/loading/Spinner";
 
 
 // ─── TYPES ───────────────────────────────────────────────────────
@@ -629,9 +628,25 @@ export default function BirthdaysPage() {
 
   if (loading) {
     return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 10 }}>
-        <Spinner size={28} />
-        <div style={{ color: "var(--text-muted)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading birthdays…</div>
+      <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ width: 200, height: 36, borderRadius: 10 }} className="shimmer" />
+        <div style={{ width: 320, height: 16, borderRadius: 8 }} className="shimmer" />
+        <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+          {[...Array(5)].map((_, i) => <div key={i} style={{ width: 90, height: 36, borderRadius: 99 }} className="shimmer" />)}
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {[...Array(4)].map((_, i) => (
+            <div key={i} style={{ display: "flex", gap: 14, padding: 16, borderRadius: 16, background: "var(--bg-secondary)" }}>
+              <div style={{ width: 52, height: 52, borderRadius: 99, flexShrink: 0 }} className="shimmer" />
+              <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
+                <div style={{ width: "55%", height: 16, borderRadius: 8 }} className="shimmer" />
+                <div style={{ width: "35%", height: 12, borderRadius: 6 }} className="shimmer" />
+                <div style={{ width: "70%", height: 8, borderRadius: 4 }} className="shimmer" />
+              </div>
+              <div style={{ width: 80, height: 36, borderRadius: 10, flexShrink: 0 }} className="shimmer" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }

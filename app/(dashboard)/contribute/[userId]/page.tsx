@@ -53,7 +53,7 @@ export default function ContributePage() {
   useEffect(() => {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { router.push("/"); return; }
+      if (!user) return;
 
       const [{ data: recData }, { data: myData }, { data: prog }] = await Promise.all([
         supabase.from("profiles")

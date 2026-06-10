@@ -8,8 +8,6 @@ import {
   ArrowRight, Bell, CheckCircle, Users,
   ChevronRight, Zap, BarChart2, Calendar, Lock,
 } from "lucide-react";
-import { Spinner } from "@/components/loading/Spinner";
-
 type Profile = {
   id: string;
   full_name: string;
@@ -153,9 +151,18 @@ export default function DashboardPage() {
   }, []);
 
   if (loading) return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 10 }}>
-      <Spinner size={28} />
-      <div style={{ color: "var(--text-muted)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading your dashboard…</div>
+    <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 20 }}>
+      <div>
+        <div style={{ width: 220, height: 32, borderRadius: 10 }} className="shimmer" />
+        <div style={{ width: 160, height: 16, borderRadius: 8, marginTop: 6 }} className="shimmer" />
+      </div>
+      <div style={{ display: "flex", gap: 14, flexWrap: "wrap" as const }}>
+        {[...Array(4)].map(i => <div key={i} style={{ flex: 1, minWidth: "calc(50% - 7px)", height: 100, borderRadius: 16 }} className="shimmer" />)}
+      </div>
+      <div style={{ display: "flex", gap: 14 }}>
+        <div style={{ flex: "0 0 60%", height: 280, borderRadius: 16 }} className="shimmer" />
+        <div style={{ flex: "0 0 38%", height: 280, borderRadius: 16 }} className="shimmer" />
+      </div>
     </div>
   );
   if (!profile) return null;

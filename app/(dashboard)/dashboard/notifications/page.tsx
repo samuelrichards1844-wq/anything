@@ -125,7 +125,7 @@ export default function NotificationsPage() {
 
   const fetchNotifications = useCallback(async (reset: boolean) => {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { router.push("/"); return; }
+    if (!user) return;
 
     if (reset) {
       setLoading(true);

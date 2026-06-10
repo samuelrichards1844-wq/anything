@@ -3,21 +3,23 @@ import React from "react";
 interface SkeletonProps {
   width?: string | number;
   height?: number;
+  radius?: number;
   borderRadius?: number;
   style?: React.CSSProperties;
 }
 
-export function Skeleton({ width = "100%", height = 16, borderRadius = 8, style }: SkeletonProps) {
+export function Skeleton({ width = "100%", height = 16, radius, borderRadius = 8, style }: SkeletonProps) {
   return (
-    <div style={{
-      width,
-      height,
-      borderRadius,
-      background: "var(--skeleton-bg, rgba(255,255,255,0.07))",
-      animation: "celeray-skeleton 1.8s ease-in-out infinite",
-      flexShrink: 0,
-      ...style,
-    }} />
+    <div
+      className="shimmer"
+      style={{
+        width,
+        height,
+        borderRadius: radius ?? borderRadius,
+        flexShrink: 0,
+        ...style,
+      }}
+    />
   );
 }
 

@@ -497,8 +497,19 @@ details summary::-webkit-details-marker { display: none; }
 
 /* ── CELERAY LOADING ANIMATIONS ── */
 @keyframes celeray-shimmer {
-  0%   { background-position: -400px 0; }
-  100% { background-position:  400px 0; }
+  0%   { background-position: -600px 0; }
+  100% { background-position:  600px 0; }
+}
+
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--bg-card)       0%,
+    var(--bg-card-hover) 50%,
+    var(--bg-card)       100%
+  );
+  background-size: 600px 100%;
+  animation: celeray-shimmer 1.6s ease-in-out infinite;
 }
 
 @keyframes celeray-pulse {
@@ -526,6 +537,21 @@ details summary::-webkit-details-marker { display: none; }
 @keyframes celeray-fade-in {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes celeray-page-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sheet-enter {
+  from { transform: translateY(100%); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+@keyframes dropdown-enter {
+  from { transform: translateY(-6px) scaleY(0.95); opacity: 0; }
+  to   { transform: translateY(0)    scaleY(1);    opacity: 1; }
 }
 
 @keyframes celeray-skeleton {

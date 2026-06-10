@@ -361,9 +361,14 @@ export default function WalletPage() {
 
   if (loading) {
     return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 10 }}>
-        <Spinner size={28} />
-        <div style={{ color: "var(--text-muted)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading wallet…</div>
+      <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ display: "flex", gap: 14 }}>
+          {[...Array(3)].map((_, i) => <div key={i} style={{ flex: 1, height: 120, borderRadius: 18 }} className="shimmer" />)}
+        </div>
+        <div style={{ display: "flex", gap: 4 }}>
+          {[...Array(5)].map((_, i) => <div key={i} style={{ width: 80, height: 38, borderRadius: 10 }} className="shimmer" />)}
+        </div>
+        <div style={{ height: 400, borderRadius: 16 }} className="shimmer" />
       </div>
     );
   }

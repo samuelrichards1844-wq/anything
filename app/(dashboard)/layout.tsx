@@ -390,7 +390,6 @@ async function markOneRead(id: string) {
   useEffect(() => {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { router.push("/"); return; }
 
       // Logout on app close: sessionStorage is cleared when the tab/window closes.
       // If the flag is missing and a session still exists, the app was reopened — sign out.
@@ -778,6 +777,8 @@ async function markOneRead(id: string) {
       borderRadius: 16,
       boxShadow: "0 24px 60px rgba(0,0,0,0.5)", zIndex: 1000,
       display: "flex", flexDirection: "column", overflow: "hidden",
+      animation: "dropdown-enter 0.15s ease-out forwards",
+      transformOrigin: "top right",
     }}>
 
       {/* Header */}
@@ -964,7 +965,7 @@ async function markOneRead(id: string) {
 
         {/* Page content */}
         <main className="main-content" style={{ flex: 1, padding: "28px 24px", maxWidth: 1100, width: "100%" }}>
-          <div key={pathname} style={{ animation: "celeray-fade-in 0.25s ease-out forwards" }}>
+          <div key={pathname} style={{ animation: "celeray-page-enter 0.22s ease-out forwards", minHeight: "100%" }}>
             {children}
           </div>
         </main>
