@@ -390,6 +390,7 @@ async function markOneRead(id: string) {
   useEffect(() => {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
 
       // Logout on app close: sessionStorage is cleared when the tab/window closes.
       // If the flag is missing and a session still exists, the app was reopened — sign out.
