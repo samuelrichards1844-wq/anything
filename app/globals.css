@@ -1,5 +1,10 @@
 
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
 
 /* ── DESIGN TOKEN SYSTEM ── */
 :root {
@@ -164,6 +169,8 @@
 html {
   scroll-behavior: smooth;
   overscroll-behavior-y: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -172,6 +179,10 @@ body {
   font-family: 'DM Sans', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+}
+
+button, a, [role="button"] {
+  touch-action: manipulation;
 }
 
 /* ── TYPOGRAPHY ── */
@@ -567,7 +578,7 @@ body.scroll-locked {
   overflow: hidden;
   position: fixed;
   width: 100%;
-  -webkit-overflow-scrolling: touch;
+  height: 100%;
 }
 
 .scroll-container {

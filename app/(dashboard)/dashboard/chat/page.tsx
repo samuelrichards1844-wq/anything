@@ -1058,7 +1058,7 @@ function ChatContent() {
 
   return (
     <div style={{
-      height: "calc(100dvh - 60px)", display: "flex", overflow: "hidden",
+      height: "calc(var(--visual-viewport-height, 100dvh) - 60px)", display: "flex", overflow: "hidden",
       marginTop: "-28px", marginLeft: "-24px", marginRight: "-24px",
       overflowX: "hidden", overscrollBehavior: "none",
       color: "var(--text-primary, white)", fontFamily: "DM Sans, sans-serif",
@@ -1215,7 +1215,7 @@ function ChatContent() {
               position: "fixed", inset: 0, zIndex: 50,
               background: "var(--bg-primary)",
               display: "flex", flexDirection: "column",
-              height: "100dvh", overflow: "hidden",
+              height: "var(--visual-viewport-height, 100dvh)", overflow: "hidden",
               touchAction: "pan-y",
             }
           : { flex: 1, display: "flex", flexDirection: "column", minWidth: 0, ...bg }

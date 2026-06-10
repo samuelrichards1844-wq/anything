@@ -518,7 +518,7 @@ export default function CommunityPage() {
 
   return (
     <div style={{
-      height: "calc(100dvh - 60px)", display: "flex", overflow: "hidden",
+      height: "calc(var(--visual-viewport-height, 100dvh) - 60px)", display: "flex", overflow: "hidden",
       marginTop: "-28px", marginLeft: "-24px", marginRight: "-24px",
       overflowX: "hidden", position: "relative", background: "var(--bg-primary)",
       color: "var(--text-primary)", touchAction: "pan-y",

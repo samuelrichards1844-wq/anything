@@ -8,6 +8,7 @@ import { AlertTriangle, Bell, BookOpen, Cake, CheckCircle, ClipboardList, Clock,
 import ThemeToggle from "@/components/ThemeToggle";
 import PushPermissionPrompt from "@/components/PushPermissionPrompt";
 import { useScrollLock } from "@/lib/scroll/useScrollLock";
+import { useVisualViewport } from "@/lib/scroll/useVisualViewport";
 import { NavVisibilityContext } from "@/lib/context/NavVisibilityContext";
 
 
@@ -252,10 +253,11 @@ function DraggableFAB() {
 }
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  
+
   const router   = useRouter();
   const pathname = usePathname();
   const supabase = createClient();
+  useVisualViewport();
   type NotificationItem = {
   id: string;
   title: string;
