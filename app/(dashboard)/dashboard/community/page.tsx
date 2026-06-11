@@ -417,6 +417,12 @@ export default function CommunityPage() {
     };
   }, []);
 
+  // ── Lock body scroll so window never becomes a scroll target on iOS ──
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = ""; };
+  }, []);
+
   // ── Typing presence ──
   useEffect(() => {
     if (!me || !active) return;
@@ -589,7 +595,7 @@ export default function CommunityPage() {
         </div>
 
         {/* Channel scroll list */}
-        <div style={{ flex: 1, overflowY: "auto", padding: "6px 0" }}>
+        <div className="scroll-container" style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", padding: "6px 0" }}>
           {channelGroups.map(cat => (
             <div key={cat.label} style={{ marginBottom: 2 }}>
               <button
@@ -973,7 +979,7 @@ export default function CommunityPage() {
           )}
         </div>
 
-        <div style={{ flex: 1, overflowY: "auto", padding: "6px 0" }}>
+        <div className="scroll-container" style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", padding: "6px 0" }}>
           {memberGroups.map(group => (
             <div key={group.role} style={{ marginBottom: 14, padding: "0 8px" }}>
               <div style={{ fontSize: 11, fontWeight: 700, color: group.color, textTransform: "uppercase", letterSpacing: "0.08em", padding: "0 4px 6px" }}>
