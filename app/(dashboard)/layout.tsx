@@ -439,7 +439,9 @@ async function markOneRead(id: string) {
   
   const role        = (profile?.role as string) || "newcomer";
   const firstName   = ((profile?.full_name as string) || "User").split(" ")[0];
-  const isChat      = pathname.startsWith("/dashboard/chat");
+  // Pages that opt out of main padding and need full-height flex layout
+  const isFullBleed = pathname.startsWith("/dashboard/chat") ||
+                      pathname.startsWith("/dashboard/community");
 
   const goldText = {
     background: "linear-gradient(135deg,#D4A820,#F0C93A)",
@@ -725,7 +727,7 @@ async function markOneRead(id: string) {
       )}
 
       {/* Main content */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, ...(isChat && { height: "100dvh", overflow: "hidden" }) }}>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, ...(isFullBleed && { height: "100dvh", overflow: "hidden" }) }}>
 
         {/* Top bar */}
         <div style={{
@@ -992,8 +994,8 @@ async function markOneRead(id: string) {
 
         {/* Page content */}
         <NavVisibilityContext.Provider value={{ navVisible, setNavVisible }}>
-          <main className={`main-content${isChat ? " main-content--full-bleed" : ""}`} style={{ flex: 1, padding: "28px 24px", maxWidth: 1100, width: "100%" }}>
-            <div key={pathname} style={{ animation: "celeray-page-enter 0.22s ease-out forwards", ...(isChat ? { height: "100%", minHeight: 0 } : { minHeight: "100%" }) }}>
+          <main className={`main-content${isFullBleed ? " main-content--full-bleed" : ""}`} style={{ flex: 1, padding: "28px 24px", maxWidth: 1100, width: "100%" }}>
+            <div key={pathname} style={{ animation: "celeray-page-enter 0.22s ease-out forwards", ...(isFullBleed ? { height: "100%", minHeight: 0 } : { minHeight: "100%" }) }}>
               {children}
             </div>
           </main>

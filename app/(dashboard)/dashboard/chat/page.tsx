@@ -856,10 +856,12 @@ function ChatContent() {
 
   useEffect(() => { return () => { setNavVisible(true); }; }, []);
 
+  // Hide the bottom nav when in a DM conversation on mobile so the chat
+  // can use the full visible height. Without this the nav would overlap
+  // the input bar (the fixed overlay that previously covered it is gone).
   useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = ""; };
-  }, []);
+    if (isMobile) setNavVisible(!activeUser);
+  }, [activeUser?.id, isMobile]);
 
   // Device back button: close DM view on mobile instead of navigating away
   useEffect(() => {
@@ -1329,16 +1331,13 @@ function ChatContent() {
         <div style={
           isMobile && activeUser
             ? {
-                // Fixed overlay for mobile DM view — position:fixed is required
-                // so iOS keyboard resize doesn't shift the containing block.
-                // Height is driven by the CSS variable (no JS state re-render).
-                position: "fixed",
-                top: 0, left: 0, right: 0,
-                height: "var(--visual-viewport-height, 100dvh)",
-                zIndex: 50,
-                background: "var(--bg-primary)",
+                // Inline flex — same pattern as community page and chat sidebar.
+                // The root container's height (CSS var - 60px) already tracks the
+                // keyboard, so no fixed positioning or JS height needed.
+                flex: 1, minWidth: 0,
                 display: "flex", flexDirection: "column",
                 overflow: "hidden",
+                background: "var(--bg-primary)",
               }
             : { flex: 1, display: "flex", flexDirection: "column", minWidth: 0, ...chatBg }
         }>
