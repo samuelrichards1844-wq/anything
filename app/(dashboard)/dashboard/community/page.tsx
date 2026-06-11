@@ -942,6 +942,8 @@ export default function CommunityPage() {
           </div>
         ) : (
           <ChatInputBar
+            key={active?.id}
+            autoFocus
             value={input}
             onChange={setInput}
             onSend={sendMessage}

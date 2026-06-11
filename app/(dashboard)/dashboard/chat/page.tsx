@@ -1533,6 +1533,7 @@ function ChatContent() {
 
               {/* Input bar */}
               <ChatInputBar
+                autoFocus
                 value={input}
                 onChange={setInput}
                 onSend={handleSend}

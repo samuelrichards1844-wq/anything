@@ -11,6 +11,7 @@ interface ChatInputBarProps {
   placeholder?: string;
   disabled?: boolean;
   giftButton?: React.ReactNode;
+  autoFocus?: boolean;
 }
 
 export default function ChatInputBar({
@@ -19,6 +20,7 @@ export default function ChatInputBar({
   placeholder = "Type a message…",
   disabled = false,
   giftButton,
+  autoFocus = false,
 }: ChatInputBarProps) {
   const [showEmoji, setShowEmoji] = useState(false);
   const containerRef  = useRef<HTMLDivElement>(null);
@@ -146,6 +148,7 @@ export default function ChatInputBar({
           onKeyDown={handleKeyDown}
           disabled={disabled}
           placeholder={placeholder}
+          autoFocus={autoFocus}
           rows={1}
           style={{
             flex: 1, padding: "9px 14px",
