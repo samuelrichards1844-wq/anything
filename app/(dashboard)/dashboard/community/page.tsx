@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import ChatInputBar from "@/components/chat/ChatInputBar";
 import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
+import { useVisualViewport } from "@/lib/hooks/useVisualViewport";
 import {
   Menu, Users, Search, ChevronDown, ChevronRight,
   Pin, X, Reply, Settings,
@@ -185,6 +186,7 @@ export default function CommunityPage() {
   const sb     = createClient();
   const router = useRouter();
   const { setNavVisible } = useNavVisibility();
+  const viewportHeight = useVisualViewport();
 
   // ── State ──
   const [me,          setMe]        = useState<Profile | null>(null);
@@ -396,6 +398,12 @@ export default function CommunityPage() {
     }
   }, [messages.length]);
 
+  // Scroll to latest message when keyboard opens (viewport shrinks)
+  useEffect(() => {
+    const el = chatScrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [viewportHeight]);
+
   // ── Clear pill + nav visibility on message scroll ──
   useEffect(() => {
     const el = chatScrollRef.current;
@@ -521,10 +529,15 @@ export default function CommunityPage() {
 
   return (
     <div style={{
-      height: "calc(var(--visual-viewport-height, 100dvh) - 60px)", display: "flex", overflow: "hidden",
-      overflowX: "hidden", position: "relative", background: "var(--bg-primary)",
+      position: "fixed",
+      top: 60,
+      left: 0,
+      right: 0,
+      height: (viewportHeight - 60) + "px",
+      display: "flex",
+      overflow: "hidden",
+      background: "var(--bg-primary)",
       color: "var(--text-primary)",
-      transform: "translateY(var(--viewport-offset-top, 0px))",
     }}>
       <style>{`
         :root {

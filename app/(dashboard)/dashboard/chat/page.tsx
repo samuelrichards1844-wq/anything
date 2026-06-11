@@ -13,6 +13,7 @@ import { useScrollLock } from "@/lib/scroll/useScrollLock";
 import { useSwipeAction } from "@/lib/scroll/useSwipeAction";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
+import { useVisualViewport } from "@/lib/hooks/useVisualViewport";
 
 // ─── TYPES ───────────────────────────────────────────────────────
 type UserProfile = {
@@ -803,6 +804,7 @@ function ChatContent() {
   const searchParams = useSearchParams();
   const router       = useRouter();
   const { setNavVisible } = useNavVisibility();
+  const viewportHeight = useVisualViewport();
 
   const [me,          setMe]          = useState<UserProfile | null>(null);
   const [convos,      setConvos]      = useState<Convo[]>([]);
@@ -997,6 +999,12 @@ function ChatContent() {
     return () => { ro.disconnect(); clearTimeout(tid); };
   }, [messages, activeUser?.id]);
 
+  // Scroll to latest message when keyboard opens (viewport shrinks)
+  useEffect(() => {
+    if (!msgContainerRef.current) return;
+    msgContainerRef.current.scrollTop = msgContainerRef.current.scrollHeight;
+  }, [viewportHeight]);
+
   // Typing presence
   useEffect(() => {
     if (!me || !activeUser || activeUser.id.startsWith("demo")) return;
@@ -1148,16 +1156,16 @@ function ChatContent() {
 
       <div
         style={{
-          height: "calc(var(--visual-viewport-height, 100dvh) - 60px)",
+          position: "fixed",
+          top: 60,
+          left: 0,
+          right: 0,
+          height: (viewportHeight - 60) + "px",
           display: "flex",
           overflow: "hidden",
-          overscrollBehavior: "none",
           color: "var(--text-primary, white)",
           fontFamily: "DM Sans, sans-serif",
           background: "var(--page-bg, #060E1A)",
-          // Compensates for iOS shifting visualViewport.offsetTop before the
-          // keyboard resize settles — keeps content anchored in place.
-          transform: "translateY(var(--viewport-offset-top, 0px))",
         }}
       >
         {/* ── LEFT SIDEBAR ── */}
