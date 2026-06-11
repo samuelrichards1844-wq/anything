@@ -10,7 +10,6 @@ import {
 import { Spinner } from "@/components/loading/Spinner";
 import { useCollapsingHeader } from "@/lib/scroll/useCollapsingHeader";
 import { usePullToRefresh } from "@/lib/scroll/usePullToRefresh";
-import { useVirtualizer } from "@tanstack/react-virtual";
 
 type Notification = {
   id: string;
@@ -239,13 +238,6 @@ export default function NotificationsPage() {
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  const notifVirtualizer = useVirtualizer({
-    count: flatItems.length,
-    getScrollElement: () => scrollContainerRef.current,
-    estimateSize: (i) => flatItems[i]?.kind === "header" ? 32 : 70,
-    overscan: 5,
-  });
-
   const unreadTotal = tabCounts.all;
 
   return (
@@ -342,82 +334,74 @@ export default function NotificationsPage() {
         <div
           ref={scrollContainerRef}
           className="scroll-container"
-          style={{ height: "calc(100vh - 200px)", overflowY: "auto" }}
+          style={{ overflowY: "auto" }}
         >
-          <div style={{ height: notifVirtualizer.getTotalSize(), position: "relative" }}>
-            {notifVirtualizer.getVirtualItems().map(vItem => {
-              const item = flatItems[vItem.index];
+          {flatItems.map((item, idx) => {
+            if (item.kind === "header") {
               return (
-                <div
-                  key={vItem.index}
-                  style={{ position: "absolute", top: 0, left: 0, width: "100%", transform: `translateY(${vItem.start}px)` }}
-                >
-                  {item.kind === "header" ? (
-                    <div style={{
-                      fontSize: 10, fontWeight: 700, color: "var(--text-label)",
-                      letterSpacing: "0.1em", textTransform: "uppercase",
-                      padding: "16px 2px 4px",
-                    }}>
-                      {item.group}
-                    </div>
-                  ) : (() => {
-                    const n = item.notification;
-                    const Icon  = NOTIF_ICONS[n.type] || Bell;
-                    const color = NOTIF_COLORS[n.type] || "#888888";
-                    const { isFirst, isLast } = item;
-                    const borderRadius = isFirst && isLast ? 16
-                      : isFirst ? "16px 16px 0 0"
-                      : isLast  ? "0 0 16px 16px"
-                      : 0;
-                    return (
-                      <div
-                        onClick={() => handleClick(n)}
-                        style={{
-                          display: "flex", alignItems: "flex-start", gap: 14,
-                          padding: "16px 18px",
-                          cursor: n.action_url ? "pointer" : "default",
-                          background: n.is_read ? "var(--bg-secondary)" : "rgba(212,168,32,0.04)",
-                          border: "1px solid var(--border-default)",
-                          borderRadius,
-                          borderTop: isFirst ? "1px solid var(--border-default)" : "none",
-                          marginBottom: isLast ? 8 : 0,
-                          transition: "background 0.15s",
-                        }}
-                        onMouseOver={e => { if (n.action_url) e.currentTarget.style.background = "var(--bg-card-hover)"; }}
-                        onMouseOut={e => { e.currentTarget.style.background = n.is_read ? "var(--bg-secondary)" : "rgba(212,168,32,0.04)"; }}
-                      >
-                        <div style={{
-                          width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
-                          background: `${color}1A`, border: `1px solid ${color}33`,
-                          display: "flex", alignItems: "center", justifyContent: "center",
-                          marginTop: 2,
-                        }}>
-                          <Icon size={18} color={color} strokeWidth={2} />
-                        </div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, marginBottom: 4 }}>
-                            <div style={{ fontSize: 14, fontWeight: n.is_read ? 500 : 700, color: "var(--text-primary)", lineHeight: 1.4 }}>
-                              {n.title}
-                            </div>
-                            <div style={{ fontSize: 11, color: "var(--text-disabled)", whiteSpace: "nowrap", flexShrink: 0 }}>
-                              {timeAgo(n.created_at)}
-                            </div>
-                          </div>
-                          <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6 }}>{n.message}</div>
-                          <div style={{ display: "inline-block", marginTop: 6, padding: "2px 8px", borderRadius: 99, background: `${color}18`, color, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                            {n.type}
-                          </div>
-                        </div>
-                        {!n.is_read && (
-                          <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#D4A820", flexShrink: 0, marginTop: 6 }} />
-                        )}
-                      </div>
-                    );
-                  })()}
+                <div key={`header-${item.group}`} style={{
+                  fontSize: 10, fontWeight: 700, color: "var(--text-label)",
+                  letterSpacing: "0.1em", textTransform: "uppercase",
+                  padding: "16px 2px 4px",
+                }}>
+                  {item.group}
                 </div>
               );
-            })}
-          </div>
+            }
+            const n = item.notification;
+            const Icon  = NOTIF_ICONS[n.type] || Bell;
+            const color = NOTIF_COLORS[n.type] || "#888888";
+            const { isFirst, isLast } = item;
+            const borderRadius = isFirst && isLast ? 16
+              : isFirst ? "16px 16px 0 0"
+              : isLast  ? "0 0 16px 16px"
+              : 0;
+            return (
+              <div
+                key={n.id}
+                onClick={() => handleClick(n)}
+                style={{
+                  display: "flex", alignItems: "flex-start", gap: 14,
+                  padding: "16px 18px",
+                  cursor: n.action_url ? "pointer" : "default",
+                  background: n.is_read ? "var(--bg-secondary)" : "rgba(212,168,32,0.04)",
+                  border: "1px solid var(--border-default)",
+                  borderRadius,
+                  borderTop: isFirst ? "1px solid var(--border-default)" : "none",
+                  marginBottom: isLast ? 8 : 0,
+                  transition: "background 0.15s",
+                }}
+                onMouseOver={e => { if (n.action_url) e.currentTarget.style.background = "var(--bg-card-hover)"; }}
+                onMouseOut={e => { e.currentTarget.style.background = n.is_read ? "var(--bg-secondary)" : "rgba(212,168,32,0.04)"; }}
+              >
+                <div style={{
+                  width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
+                  background: `${color}1A`, border: `1px solid ${color}33`,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  marginTop: 2,
+                }}>
+                  <Icon size={18} color={color} strokeWidth={2} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, marginBottom: 4 }}>
+                    <div style={{ fontSize: 14, fontWeight: n.is_read ? 500 : 700, color: "var(--text-primary)", lineHeight: 1.4 }}>
+                      {n.title}
+                    </div>
+                    <div style={{ fontSize: 11, color: "var(--text-disabled)", whiteSpace: "nowrap", flexShrink: 0 }}>
+                      {timeAgo(n.created_at)}
+                    </div>
+                  </div>
+                  <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6 }}>{n.message}</div>
+                  <div style={{ display: "inline-block", marginTop: 6, padding: "2px 8px", borderRadius: 99, background: `${color}18`, color, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                    {n.type}
+                  </div>
+                </div>
+                {!n.is_read && (
+                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#D4A820", flexShrink: 0, marginTop: 6 }} />
+                )}
+              </div>
+            );
+          })}
 
           {/* Infinite scroll sentinel */}
           <div ref={observerRef} style={{ height: 1 }} />
