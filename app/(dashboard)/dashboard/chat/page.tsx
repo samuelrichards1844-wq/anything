@@ -215,9 +215,12 @@ function getIsMobile(): boolean {
   return window.innerWidth <= 768;
 }
 
-// ─── FIX #1 — VISUAL VIEWPORT HOOK ──────────────────────────────
-// Tracks the real visible height accounting for the soft keyboard,
-// browser chrome, and address bar on both iOS and Android.
+// ─── VISUAL VIEWPORT HOOK ────────────────────────────────────────
+// Used by modals only. The dashboard layout already writes
+// --visual-viewport-height for layout purposes; this hook is kept
+// for components that need a JS number (e.g. maxHeight calculations).
+// Only listens to `resize` — NOT `scroll` (scroll fires on every iOS
+// address-bar movement and causes constant re-renders).
 function useVisualViewportHeight(): number {
   const [height, setHeight] = useState<number>(() => {
     if (typeof window === "undefined") return 800;
@@ -225,27 +228,21 @@ function useVisualViewportHeight(): number {
   });
 
   useLayoutEffect(() => {
+    let raf = 0;
     function update() {
-      const h = window.visualViewport?.height ?? window.innerHeight;
-      setHeight(h);
-      // Also write to CSS var so nested elements can reference it
-      document.documentElement.style.setProperty("--visual-viewport-height", `${h}px`);
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        setHeight(window.visualViewport?.height ?? window.innerHeight);
+      });
     }
     update();
     const vp = window.visualViewport;
-    if (vp) {
-      vp.addEventListener("resize", update);
-      vp.addEventListener("scroll", update);
-    } else {
-      window.addEventListener("resize", update);
-    }
+    if (vp) vp.addEventListener("resize", update, { passive: true });
+    else window.addEventListener("resize", update, { passive: true });
     return () => {
-      if (vp) {
-        vp.removeEventListener("resize", update);
-        vp.removeEventListener("scroll", update);
-      } else {
-        window.removeEventListener("resize", update);
-      }
+      cancelAnimationFrame(raf);
+      if (vp) vp.removeEventListener("resize", update);
+      else window.removeEventListener("resize", update);
     };
   }, []);
 
@@ -337,7 +334,6 @@ function ProfileModal({
   const [following, setFollowing] = useState(false);
   const [fLoading, setFLoading] = useState(false);
   const days = daysUntil(user.date_of_birth);
-  const vpHeight = useVisualViewportHeight();
 
   useEffect(() => {
     if (!currentUserId || currentUserId.startsWith("demo")) return;
@@ -388,8 +384,7 @@ function ProfileModal({
       <div
         style={{
           position: "relative", zIndex: 1, width: "100%", maxWidth: 480,
-          // FIX #6 — use vpHeight directly instead of 92vh which includes browser chrome
-          maxHeight: Math.floor(vpHeight * 0.92),
+          maxHeight: "calc(var(--visual-viewport-height, 92vh) * 0.92)",
           overflowY: "auto",
           background: "var(--bg-secondary)", border: "1px solid var(--border-default)",
           borderRadius: 20, boxShadow: "var(--shadow-modal)",
@@ -630,7 +625,6 @@ function GiftModal({
   onSend: (label: string, cely: number) => void;
 }) {
   const [selected, setSelected] = useState<GiftTier | null>(null);
-  const vpHeight = useVisualViewportHeight();
 
   return (
     <div
@@ -642,8 +636,7 @@ function GiftModal({
       <div
         style={{
           position: "relative", zIndex: 1, width: "100%", maxWidth: 420,
-          // FIX #5 — maxHeight + overflow so the send button is always reachable
-          maxHeight: Math.floor(vpHeight * 0.90),
+          maxHeight: "calc(var(--visual-viewport-height, 90vh) * 0.9)",
           overflowY: "auto",
           background: "var(--bg-secondary)", border: "1px solid var(--border-default)",
           borderRadius: 20, padding: "28px", boxShadow: "var(--shadow-modal)",
@@ -830,8 +823,8 @@ function ChatContent() {
   // FIX #12 — initialize isMobile synchronously to prevent flash of desktop layout on mobile
   const [isMobile, setIsMobile] = useState<boolean>(getIsMobile);
 
-  // FIX #1 — use real visual viewport height for all layout calculations
-  const vpHeight = useVisualViewportHeight();
+  // Layout height is driven by the CSS variable --visual-viewport-height
+  // which the dashboard layout writes via useVisualViewport(). No JS state needed.
 
   const bottomRef        = useRef<HTMLDivElement>(null);
   const inputRef         = useRef<HTMLTextAreaElement>(null);
@@ -1121,14 +1114,8 @@ function ChatContent() {
   const sidebarBg = { background: "var(--page-bg, #060E1A)" };
   const chatBg    = { background: "var(--section-bg, #080F1C)" };
 
-  // FIX #1 + #2 — derive the container height entirely from vpHeight.
-  // No negative margins, no arbitrary -60px offset.
-  // The parent dashboard layout must pass its nav height as --nav-height
-  // (or we default to 60px). We use vpHeight so keyboard changes are tracked.
-  const navHeight       = 60; // keep in sync with dashboard layout
-  const containerHeight = vpHeight - navHeight;
-
-  // FIX #10 — right panel is conditionally rendered, not just CSS-hidden
+  // Right panel is conditionally rendered (not just CSS-hidden) so it
+  // doesn't mount, run effects, or participate in layout on mobile.
   const showRightPanel = !isMobile && !!activeUser;
 
   return (
@@ -1158,10 +1145,10 @@ function ChatContent() {
       `}</style>
 
       <div
-        className="celeray-chat-root"
         style={{
-          // FIX #1 — height driven by real visual viewport, not dvh with hardcoded offset
-          height: containerHeight,
+          // Height uses the CSS variable written by the dashboard layout's
+          // useVisualViewport() hook — keyboard-aware, zero JS re-renders.
+          height: "calc(var(--visual-viewport-height, 100dvh) - 60px)",
           display: "flex",
           overflow: "hidden",
           overscrollBehavior: "none",
@@ -1342,14 +1329,16 @@ function ChatContent() {
         <div style={
           isMobile && activeUser
             ? {
-                // FIX #3 — fixed overlay now explicitly inherits vpHeight so it
-                // matches the outer container exactly; no extra 60px bleed
-                position: "fixed", inset: 0, zIndex: 50,
-                height: vpHeight,
+                // Fixed overlay for mobile DM view — position:fixed is required
+                // so iOS keyboard resize doesn't shift the containing block.
+                // Height is driven by the CSS variable (no JS state re-render).
+                position: "fixed",
+                top: 0, left: 0, right: 0,
+                height: "var(--visual-viewport-height, 100dvh)",
+                zIndex: 50,
                 background: "var(--bg-primary)",
                 display: "flex", flexDirection: "column",
                 overflow: "hidden",
-                touchAction: "pan-y",
               }
             : { flex: 1, display: "flex", flexDirection: "column", minWidth: 0, ...chatBg }
         }>

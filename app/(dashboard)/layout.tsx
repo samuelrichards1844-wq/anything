@@ -439,6 +439,7 @@ async function markOneRead(id: string) {
   
   const role        = (profile?.role as string) || "newcomer";
   const firstName   = ((profile?.full_name as string) || "User").split(" ")[0];
+  const isChat      = pathname.startsWith("/dashboard/chat");
 
   const goldText = {
     background: "linear-gradient(135deg,#D4A820,#F0C93A)",
@@ -690,6 +691,19 @@ async function markOneRead(id: string) {
           .mobile-topbar-menu { display: none !important; }
           .mobile-bottom-nav { display: none !important; }
         }
+        /* Full-bleed pages (e.g. chat) opt out of main padding and max-width */
+        .main-content--full-bleed {
+          padding: 0 !important;
+          max-width: none !important;
+          overflow: hidden !important;
+          min-height: 0 !important;
+        }
+        @media (max-width: 768px) {
+          .main-content--full-bleed {
+            padding: 0 !important;
+            padding-bottom: 0 !important;
+          }
+        }
       `}</style>
 
       {/* Desktop sidebar */}
@@ -711,7 +725,7 @@ async function markOneRead(id: string) {
       )}
 
       {/* Main content */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, ...(isChat && { height: "100dvh", overflow: "hidden" }) }}>
 
         {/* Top bar */}
         <div style={{
@@ -978,8 +992,8 @@ async function markOneRead(id: string) {
 
         {/* Page content */}
         <NavVisibilityContext.Provider value={{ navVisible, setNavVisible }}>
-          <main className="main-content" style={{ flex: 1, padding: "28px 24px", maxWidth: 1100, width: "100%" }}>
-            <div key={pathname} style={{ animation: "celeray-page-enter 0.22s ease-out forwards", minHeight: "100%" }}>
+          <main className={`main-content${isChat ? " main-content--full-bleed" : ""}`} style={{ flex: 1, padding: "28px 24px", maxWidth: 1100, width: "100%" }}>
+            <div key={pathname} style={{ animation: "celeray-page-enter 0.22s ease-out forwards", ...(isChat ? { height: "100%", minHeight: 0 } : { minHeight: "100%" }) }}>
               {children}
             </div>
           </main>
