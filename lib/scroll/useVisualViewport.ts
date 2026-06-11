@@ -36,15 +36,36 @@ export function useVisualViewport() {
     // on the very first layout pass.
     const h0 = window.visualViewport?.height ?? window.innerHeight;
     document.documentElement.style.setProperty("--visual-viewport-height", `${h0}px`);
+    document.documentElement.style.setProperty("--viewport-offset-top", "0px");
+
+    // scroll listener: iOS shifts visualViewport.offsetTop before the keyboard
+    // resize settles, making content appear to jump upward. We write the offset
+    // as a CSS variable so translateY() in the page root can compensate — pure
+    // CSS repaint, no React state change, no re-render.
+    function onScroll() {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const offset = window.visualViewport?.offsetTop ?? 0;
+        document.documentElement.style.setProperty("--viewport-offset-top", `${offset}px`);
+      });
+    }
 
     const vv = window.visualViewport;
-    if (vv) vv.addEventListener("resize", update, { passive: true });
-    else window.addEventListener("resize", update, { passive: true });
+    if (vv) {
+      vv.addEventListener("resize", update, { passive: true });
+      vv.addEventListener("scroll", onScroll, { passive: true });
+    } else {
+      window.addEventListener("resize", update, { passive: true });
+    }
 
     return () => {
       cancelAnimationFrame(raf);
-      if (vv) vv.removeEventListener("resize", update);
-      else window.removeEventListener("resize", update);
+      if (vv) {
+        vv.removeEventListener("resize", update);
+        vv.removeEventListener("scroll", onScroll);
+      } else {
+        window.removeEventListener("resize", update);
+      }
     };
   }, []);
 }

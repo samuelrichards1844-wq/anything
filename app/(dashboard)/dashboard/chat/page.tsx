@@ -1148,8 +1148,6 @@ function ChatContent() {
 
       <div
         style={{
-          // Height uses the CSS variable written by the dashboard layout's
-          // useVisualViewport() hook — keyboard-aware, zero JS re-renders.
           height: "calc(var(--visual-viewport-height, 100dvh) - 60px)",
           display: "flex",
           overflow: "hidden",
@@ -1157,6 +1155,9 @@ function ChatContent() {
           color: "var(--text-primary, white)",
           fontFamily: "DM Sans, sans-serif",
           background: "var(--page-bg, #060E1A)",
+          // Compensates for iOS shifting visualViewport.offsetTop before the
+          // keyboard resize settles — keeps content anchored in place.
+          transform: "translateY(var(--viewport-offset-top, 0px))",
         }}
       >
         {/* ── LEFT SIDEBAR ── */}
@@ -1343,12 +1344,12 @@ function ChatContent() {
         }>
           {!activeUser ? (
             <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 16 }}>
-              <div style={{ fontSize: 56 }}>💬</div>
+              <div style={{ fontSize: 56 }}></div>
               <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)" }}>
-                Your messages
+                
               </div>
               <div style={{ fontSize: 14, color: "var(--text-muted)", textAlign: "center", maxWidth: 320, lineHeight: 1.7 }}>
-                Select a conversation to start chatting.
+                
               </div>
             </div>
           ) : (

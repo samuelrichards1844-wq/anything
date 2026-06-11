@@ -524,6 +524,7 @@ export default function CommunityPage() {
       height: "calc(var(--visual-viewport-height, 100dvh) - 60px)", display: "flex", overflow: "hidden",
       overflowX: "hidden", position: "relative", background: "var(--bg-primary)",
       color: "var(--text-primary)",
+      transform: "translateY(var(--viewport-offset-top, 0px))",
     }}>
       <style>{`
         :root {
