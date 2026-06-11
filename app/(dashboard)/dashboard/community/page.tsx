@@ -524,7 +524,6 @@ export default function CommunityPage() {
       height: "calc(var(--visual-viewport-height, 100dvh) - 60px)", display: "flex", overflow: "hidden",
       overflowX: "hidden", position: "relative", background: "var(--bg-primary)",
       color: "var(--text-primary)",
-      transform: "translateY(var(--viewport-offset-top, 0px))",
     }}>
       <style>{`
         :root {
@@ -769,7 +768,11 @@ export default function CommunityPage() {
         )}
 
         {/* Message list */}
-        <div ref={chatScrollRef} className="scroll-container" style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", minHeight: 0, padding: "4px 0 8px", position: "relative" }}>
+        <div ref={chatScrollRef} className="scroll-container" style={{
+          flex: 1, overflowY: "auto", overscrollBehavior: "contain", minHeight: 0,
+          padding: "4px 0 8px", position: "relative",
+          paddingBottom: !isDesktop ? "calc(70px + env(safe-area-inset-bottom, 0px))" : "8px",
+        }}>
 
           {/* Channel intro */}
           <div style={{ padding: "20px 16px 16px", borderBottom: "1px solid var(--border-subtle)", marginBottom: 8 }}>
@@ -933,26 +936,31 @@ export default function CommunityPage() {
           </div>
         )}
 
-        {/* Input */}
-        {isAnnouncement ? (
-          <div style={{ padding: "10px 16px", flexShrink: 0 }}>
-            <div style={{ padding: "12px 16px", background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 12, fontSize: 13, color: "var(--text-disabled)", display: "flex", alignItems: "center", gap: 8 }}>
-              📢 Announcements — only admins can post here
+        {/* Input — fixed on mobile so the keyboard never pushes the layout */}
+        <div style={!isDesktop
+          ? { position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 50 }
+          : { flexShrink: 0 }
+        }>
+          {isAnnouncement ? (
+            <div style={{ padding: "10px 16px" }}>
+              <div style={{ padding: "12px 16px", background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 12, fontSize: 13, color: "var(--text-disabled)", display: "flex", alignItems: "center", gap: 8 }}>
+                📢 Announcements — only admins can post here
+              </div>
             </div>
-          </div>
-        ) : (
-          <ChatInputBar
-            key={active?.id}
-            autoFocus
-            value={input}
-            onChange={setInput}
-            onSend={sendMessage}
-            onTypingStart={handleTypingStart}
-            onTypingStop={handleTypingStop}
-            placeholder={`Message #${active?.name || "general"}`}
-            disabled={sending}
-          />
-        )}
+          ) : (
+            <ChatInputBar
+              key={active?.id}
+              autoFocus
+              value={input}
+              onChange={setInput}
+              onSend={sendMessage}
+              onTypingStart={handleTypingStart}
+              onTypingStop={handleTypingStop}
+              placeholder={`Message #${active?.name || "general"}`}
+              disabled={sending}
+            />
+          )}
+        </div>
       </div>
 
       {/* ════════════════════════════════════

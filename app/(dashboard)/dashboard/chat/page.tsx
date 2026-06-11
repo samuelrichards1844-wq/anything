@@ -1155,9 +1155,6 @@ function ChatContent() {
           color: "var(--text-primary, white)",
           fontFamily: "DM Sans, sans-serif",
           background: "var(--page-bg, #060E1A)",
-          // Compensates for iOS shifting visualViewport.offsetTop before the
-          // keyboard resize settles — keeps content anchored in place.
-          transform: "translateY(var(--viewport-offset-top, 0px))",
         }}
       >
         {/* ── LEFT SIDEBAR ── */}
@@ -1422,9 +1419,11 @@ function ChatContent() {
               {/* Messages */}
               <div
                 ref={msgContainerRef}
-                // FIX #11 — scroll container is the ref target for ResizeObserver,
-                // replacing the unreliable setTimeout + scrollIntoView approach
-                style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", minHeight: 0, padding: "16px" }}
+                style={{
+                  flex: 1, overflowY: "auto", overscrollBehavior: "contain", minHeight: 0,
+                  padding: "16px",
+                  paddingBottom: isMobile ? "calc(70px + env(safe-area-inset-bottom, 0px))" : "16px",
+                }}
               >
                 {messages.length === 0 && (
                   <div style={{ textAlign: "center", padding: "40px 0" }}>
@@ -1531,33 +1530,37 @@ function ChatContent() {
                 <div ref={bottomRef} />
               </div>
 
-              {/* Input bar */}
-              <ChatInputBar
-                autoFocus
-                value={input}
-                onChange={setInput}
-                onSend={handleSend}
-                onTypingStart={handleTypingStart}
-                onTypingStop={handleTypingStop}
-                placeholder={`Message ${activeUser.full_name?.split(" ")[0]}…`}
-                disabled={sending}
-                giftButton={
-                  // FIX #4 — min 44px height on gift button
-                  <button
-                    onClick={() => setShowGift(true)}
-                    style={{
-                      flexShrink: 0, height: 44, padding: "0 14px",
-                      background: "rgba(212,168,32,0.1)",
-                      border: "1px solid rgba(212,168,32,0.25)",
-                      borderRadius: 22, cursor: "pointer",
-                      fontSize: 12, color: "#F0C93A", fontWeight: 700,
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    🎁 Gift
-                  </button>
-                }
-              />
+              {/* Input bar — fixed on mobile so the keyboard never pushes the layout */}
+              <div style={isMobile
+                ? { position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 50 }
+                : { flexShrink: 0 }
+              }>
+                <ChatInputBar
+                  autoFocus
+                  value={input}
+                  onChange={setInput}
+                  onSend={handleSend}
+                  onTypingStart={handleTypingStart}
+                  onTypingStop={handleTypingStop}
+                  placeholder={`Message ${activeUser.full_name?.split(" ")[0]}…`}
+                  disabled={sending}
+                  giftButton={
+                    <button
+                      onClick={() => setShowGift(true)}
+                      style={{
+                        flexShrink: 0, height: 44, padding: "0 14px",
+                        background: "rgba(212,168,32,0.1)",
+                        border: "1px solid rgba(212,168,32,0.25)",
+                        borderRadius: 22, cursor: "pointer",
+                        fontSize: 12, color: "#F0C93A", fontWeight: 700,
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      🎁 Gift
+                    </button>
+                  }
+                />
+              </div>
             </>
           )}
         </div>
