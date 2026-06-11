@@ -417,8 +417,11 @@ export default function CommunityPage() {
     };
   }, []);
 
-  // Body scroll is constrained by the layout's overflow:hidden on the
-  // content column — no explicit body lock needed here.
+  // ── Lock body scroll so window never becomes a scroll target on iOS ──
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = ""; };
+  }, []);
 
   // ── Typing presence ──
   useEffect(() => {
@@ -522,9 +525,9 @@ export default function CommunityPage() {
   return (
     <div style={{
       height: "calc(var(--visual-viewport-height, 100dvh) - 60px)", display: "flex", overflow: "hidden",
+      marginTop: "-28px", marginLeft: "-24px", marginRight: "-24px",
       overflowX: "hidden", position: "relative", background: "var(--bg-primary)",
-      color: "var(--text-primary)",
-      transform: "translateY(var(--viewport-offset-top, 0px))",
+      color: "var(--text-primary)", touchAction: "pan-y",
     }}>
       <style>{`
         :root {
