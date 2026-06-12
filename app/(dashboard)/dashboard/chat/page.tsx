@@ -1123,15 +1123,8 @@ function ChatContent() {
   return (
     <>
       <style>{`
-        .celeray-chat-root {
-          /* FIX #2 — zero out the parent padding via a dedicated class
-             instead of negative margin hacks */
-          margin-top: -28px;
-          margin-left: -24px;
-          margin-right: -24px;
-          /* Clamp so it never triggers horizontal scroll */
-          max-width: 100vw;
-          overflow-x: hidden;
+        @media (max-width: 768px) {
+          .dm-outer { height: calc(var(--visual-viewport-height, 100dvh) - 60px - 64px) !important; }
         }
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
@@ -1147,6 +1140,7 @@ function ChatContent() {
       `}</style>
 
       <div
+        className="dm-outer"
         style={{
           height: "calc(var(--visual-viewport-height, 100dvh) - 60px)",
           display: "flex",
@@ -1154,7 +1148,7 @@ function ChatContent() {
           overscrollBehavior: "none",
           color: "var(--text-primary, white)",
           fontFamily: "DM Sans, sans-serif",
-          background: "var(--page-bg, #060E1A)",
+          background: "#050D18",
           // Compensates for iOS shifting visualViewport.offsetTop before the
           // keyboard resize settles — keeps content anchored in place.
           transform: "translateY(var(--viewport-offset-top, 0px))",
@@ -1264,11 +1258,11 @@ function ChatContent() {
             )}
           </div>
 
-          {/* Conversation list */}
+          {/* Conversation list — card surface */}
           <div
             ref={listScrollRef}
             className="scroll-container"
-            style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", paddingBottom: 72 }}
+            style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", paddingBottom: 72, background: "var(--bg-secondary)", borderRadius: "24px 24px 0 0" }}
             onScroll={handleScroll}
           >
             {search ? (
@@ -1354,12 +1348,11 @@ function ChatContent() {
             </div>
           ) : (
             <>
-              {/* Chat header */}
+              {/* Chat header — dark hero */}
               <div style={{
                 height: 56, padding: "0 8px 0 4px", flexShrink: 0,
                 display: "flex", alignItems: "center", justifyContent: "space-between",
-                background: "var(--bg-secondary)",
-                borderBottom: "1px solid var(--border-default)",
+                background: "#050D18",
               }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                   {isMobile ? (
@@ -1369,7 +1362,7 @@ function ChatContent() {
                       aria-label="Back"
                       style={{
                         background: "none", border: "none", cursor: "pointer",
-                        color: "var(--icon-primary)",
+                        color: "rgba(255,255,255,0.7)",
                         width: 44, height: 44,
                         display: "flex", alignItems: "center", justifyContent: "center",
                         flexShrink: 0,
@@ -1383,7 +1376,7 @@ function ChatContent() {
                       aria-label="Open sidebar"
                       style={{
                         background: "none", border: "none", cursor: "pointer",
-                        color: "var(--text-muted)",
+                        color: "rgba(255,255,255,0.5)",
                         width: 44, height: 44,
                         display: "flex", alignItems: "center", justifyContent: "center",
                         fontSize: 18,
@@ -1394,7 +1387,7 @@ function ChatContent() {
                   <div style={{ marginLeft: 6 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                       <span
-                        style={{ fontWeight: 700, fontSize: 15, color: "var(--text-primary)", cursor: "pointer" }}
+                        style={{ fontWeight: 700, fontSize: 15, color: "#ffffff", cursor: "pointer" }}
                         onClick={() => openProfile(activeUser)}
                       >
                         {activeUser.full_name}
@@ -1410,7 +1403,7 @@ function ChatContent() {
                   aria-label="Voice call"
                   style={{
                     background: "none", border: "none", cursor: "pointer",
-                    color: "var(--text-muted)",
+                    color: "rgba(255,255,255,0.5)",
                     width: 44, height: 44,
                     display: "flex", alignItems: "center", justifyContent: "center",
                   }}
@@ -1418,6 +1411,9 @@ function ChatContent() {
                   <Phone size={18} strokeWidth={1.8} />
                 </button>
               </div>
+
+              {/* Card surface: messages + input */}
+              <div style={{ flex: 1, display: "flex", flexDirection: "column", background: "var(--bg-secondary)", borderRadius: "24px 24px 0 0", overflow: "hidden" }}>
 
               {/* Messages */}
               <div
@@ -1558,6 +1554,7 @@ function ChatContent() {
                   </button>
                 }
               />
+              </div>{/* end card surface */}
             </>
           )}
         </div>

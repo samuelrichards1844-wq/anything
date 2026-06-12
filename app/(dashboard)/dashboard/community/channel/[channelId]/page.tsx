@@ -252,7 +252,7 @@ export default function ChannelChatPage() {
   // ── Render ────────────────────────────────────────────────────────────
 
   return (
-    <div style={{
+    <div className="ch-outer" style={{
       height: "calc(var(--visual-viewport-height, 100dvh) - 60px)",
       display: "flex", flexDirection: "column", overflow: "hidden",
       background: "var(--comm-hero-bg)",
@@ -278,6 +278,9 @@ export default function ChannelChatPage() {
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
         [data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); }
+        @media (max-width: 768px) {
+          .ch-outer { height: calc(var(--visual-viewport-height, 100dvh) - 60px - 64px) !important; }
+        }
         @keyframes ch-in {
           from { opacity: 0; transform: translateY(5px); }
           to   { opacity: 1; transform: translateY(0); }
