@@ -266,9 +266,12 @@ export default function CommunityPage() {
         .comm-tab:hover:not(.comm-tab-active) { background: rgba(255,255,255,0.04) !important; }
         [data-theme="light"] .comm-ch-row:hover  { background: rgba(0,0,0,0.04) !important; }
         [data-theme="light"] .comm-mem-row:hover { background: rgba(0,0,0,0.04) !important; }
+        [data-theme="light"] .comm-tab:hover:not(.comm-tab-active) { background: rgba(0,0,0,0.04) !important; }
+        [data-theme="light"] .comm-ch-icon-soft  { background: rgba(0,0,0,0.06) !important; }
         ::-webkit-scrollbar { width: 3px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+        [data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); }
       `}</style>
 
       {/* ═══════════════════════════════════════════════════
@@ -676,13 +679,16 @@ export default function CommunityPage() {
                     outline: "1px solid var(--border-subtle)", transition: "background 0.12s",
                   }}
                 >
-                  <div style={{
-                    width: 36, height: 36, borderRadius: 10, flexShrink: 0, fontSize: 18,
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    background: ch.type === "birthday" ? "rgba(212,168,32,0.12)"
-                      : ch.type === "announcement" ? "rgba(139,92,246,0.12)"
-                      : "rgba(255,255,255,0.06)",
-                  }}>
+                  <div
+                    className={ch.type !== "birthday" && ch.type !== "announcement" ? "comm-ch-icon-soft" : ""}
+                    style={{
+                      width: 36, height: 36, borderRadius: 10, flexShrink: 0, fontSize: 18,
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      background: ch.type === "birthday" ? "rgba(212,168,32,0.12)"
+                        : ch.type === "announcement" ? "rgba(139,92,246,0.12)"
+                        : "rgba(255,255,255,0.06)",
+                    }}
+                  >
                     {getChannelIcon(ch)}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
