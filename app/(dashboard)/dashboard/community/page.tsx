@@ -146,6 +146,7 @@ export default function CommunityPage() {
   const [memberSearch, setSearch]      = useState("");
   const [qrOpen,       setQrOpen]      = useState(false);
   const [copied,       setCopied]      = useState(false);
+  const [onlineIds,    setOnlineIds]   = useState<Set<string>>(new Set());
 
   // ── Phase 8: single Promise.all data fetch ────────────────────────────
 
@@ -208,6 +209,22 @@ export default function CommunityPage() {
     load();
   }, []);
 
+  // ── Realtime presence: track who's online in this community ───────────
+  useEffect(() => {
+    if (!me?.community_id || !me?.id) return;
+    const ch = sb.channel(`pres-${me.community_id}`, {
+      config: { presence: { key: me.id } },
+    });
+    ch.on("presence", { event: "sync" }, () => {
+      const state = ch.presenceState<{ user_id: string }>();
+      setOnlineIds(new Set(Object.values(state).flat().map(p => p.user_id)));
+    });
+    ch.subscribe(async (status) => {
+      if (status === "SUBSCRIBED") await ch.track({ user_id: me.id });
+    });
+    return () => { ch.unsubscribe(); };
+  }, [me?.community_id, me?.id]);
+
   // ── Derived ───────────────────────────────────────────────────────────
 
   const poolAmount = period === "month" ? poolMonth : period === "year" ? poolYear : poolAll;
@@ -245,12 +262,34 @@ export default function CommunityPage() {
     <div style={{
       height: "calc(var(--visual-viewport-height, 100dvh) - 60px)",
       overflowY: "auto", overflowX: "hidden",
-      background: "#050D18",
+      background: "var(--comm-hero-bg)",
       transform: "translateY(var(--viewport-offset-top, 0px))",
     }}>
 
       {/* Phase 9 global styles */}
       <style>{`
+        :root {
+          --comm-hero-bg: #050D18;
+          --comm-hero-text: #ffffff;
+          --comm-hero-muted: rgba(255,255,255,0.42);
+          --comm-hero-pill-bg: rgba(255,255,255,0.07);
+          --comm-hero-pill-text: rgba(255,255,255,0.45);
+          --comm-hero-glass: rgba(255,255,255,0.09);
+          --comm-hero-glass-text: rgba(255,255,255,0.85);
+          --comm-hero-glass-label: rgba(255,255,255,0.7);
+          --comm-hero-glass-border: rgba(255,255,255,0.13);
+        }
+        [data-theme="light"] {
+          --comm-hero-bg: var(--bg-primary);
+          --comm-hero-text: var(--text-primary);
+          --comm-hero-muted: var(--text-muted);
+          --comm-hero-pill-bg: rgba(0,0,0,0.06);
+          --comm-hero-pill-text: var(--text-muted);
+          --comm-hero-glass: rgba(0,0,0,0.05);
+          --comm-hero-glass-text: var(--text-primary);
+          --comm-hero-glass-label: var(--text-muted);
+          --comm-hero-glass-border: rgba(0,0,0,0.1);
+        }
         @keyframes pulse-ring {
           0%   { box-shadow: 0 0 0 0px  rgba(212,168,32,0.5); }
           70%  { box-shadow: 0 0 0 10px rgba(212,168,32,0);   }
@@ -277,7 +316,7 @@ export default function CommunityPage() {
       {/* ═══════════════════════════════════════════════════
           PHASE 2 — Dark top block
       ═══════════════════════════════════════════════════ */}
-      <div style={{ background: "#050D18", padding: "22px 20px 92px" }}>
+      <div style={{ background: "var(--comm-hero-bg)", padding: "22px 20px 92px" }}>
 
         {/* Community name + avatar */}
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 26 }}>
@@ -293,12 +332,12 @@ export default function CommunityPage() {
                   onClick={() => commId && router.push(`/dashboard/community/${commId}`)}
                   style={{ background: "none", border: "none", padding: 0, cursor: commId ? "pointer" : "default", display: "flex", alignItems: "center", gap: 5 }}
                 >
-                  <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "white" }}>
+                  <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--comm-hero-text)" }}>
                     {commName}
                   </span>
-                  {commId && <ChevronRight size={14} color="rgba(255,255,255,0.35)" strokeWidth={2.5} />}
+                  {commId && <ChevronRight size={14} color="var(--comm-hero-muted)" strokeWidth={2.5} />}
                 </button>
-                <div style={{ fontSize: 12, color: "rgba(255,255,255,0.38)", marginTop: 3 }}>
+                <div style={{ fontSize: 12, color: "var(--comm-hero-muted)", marginTop: 3 }}>
                   {memberCount} members
                 </div>
               </>
@@ -307,24 +346,24 @@ export default function CommunityPage() {
           {me && (
             <div style={{ position: "relative", flexShrink: 0 }}>
               <MiniAvatar name={me.full_name} size={40} />
-              <div style={{ position: "absolute", bottom: 1, right: 1, width: 11, height: 11, borderRadius: "50%", background: "#22C55E", border: "2.5px solid #050D18" }} />
+              <div style={{ position: "absolute", bottom: 1, right: 1, width: 11, height: 11, borderRadius: "50%", background: "#22C55E", border: "2.5px solid var(--comm-hero-bg)" }} />
             </div>
           )}
         </div>
 
         {/* Pool hero number */}
         <div style={{ textAlign: "center", marginBottom: 18 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 8 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--comm-hero-muted)", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 8 }}>
             Community Pool
           </div>
           {loading ? (
             <Skeleton width={180} height={44} borderRadius={8} style={{ margin: "0 auto 6px" }} />
           ) : (
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 40, color: "white", letterSpacing: "-1.5px", lineHeight: 1 }}>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 40, color: "var(--comm-hero-text)", letterSpacing: "-1.5px", lineHeight: 1 }}>
               {formatPool(poolAmount)}
             </div>
           )}
-          <div style={{ fontSize: 12, color: "rgba(255,255,255,0.28)", marginTop: 6 }}>
+          <div style={{ fontSize: 12, color: "var(--comm-hero-muted)", marginTop: 6 }}>
             {period === "month" ? "this month" : period === "year" ? "this year" : "all time"}
           </div>
         </div>
@@ -339,8 +378,8 @@ export default function CommunityPage() {
               style={{
                 padding: "5px 14px", borderRadius: 99, border: "none", cursor: "pointer",
                 fontSize: 12, fontWeight: 600, transition: "all 0.14s",
-                background: period === p ? "rgba(212,168,32,0.22)" : "rgba(255,255,255,0.07)",
-                color: period === p ? "#F0C93A" : "rgba(255,255,255,0.45)",
+                background: period === p ? "rgba(212,168,32,0.22)" : "var(--comm-hero-pill-bg)",
+                color: period === p ? "#F0C93A" : "var(--comm-hero-pill-text)",
               }}
             >
               {p === "month" ? "This Month" : p === "year" ? "This Year" : "All Time"}
@@ -392,15 +431,15 @@ export default function CommunityPage() {
           onClick={() => setQrOpen(true)}
           style={{
             width: 76, height: 76, borderRadius: 22, flexShrink: 0, border: "none", cursor: "pointer",
-            background: "rgba(255,255,255,0.09)",
+            background: "var(--comm-hero-glass)",
             backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)",
-            outline: "1.5px solid rgba(255,255,255,0.14)",
+            outline: "1.5px solid var(--comm-hero-glass-border)",
             display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4,
             boxShadow: "0 10px 30px rgba(0,0,0,0.4)",
           }}
         >
-          <QrCode size={24} color="white" strokeWidth={1.5} />
-          <span style={{ fontSize: 9, fontWeight: 700, color: "rgba(255,255,255,0.55)", letterSpacing: "0.06em" }}>INVITE</span>
+          <QrCode size={24} color="var(--comm-hero-text)" strokeWidth={1.5} />
+          <span style={{ fontSize: 9, fontWeight: 700, color: "var(--comm-hero-muted)", letterSpacing: "0.06em" }}>INVITE</span>
         </button>
 
         {/* Support */}
@@ -409,15 +448,15 @@ export default function CommunityPage() {
           onClick={() => router.push("/dashboard/support")}
           style={{
             flex: 1, padding: "14px 8px", borderRadius: 16, border: "none", cursor: "pointer",
-            background: "rgba(255,255,255,0.09)",
+            background: "var(--comm-hero-glass)",
             backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)",
-            outline: "1.5px solid rgba(255,255,255,0.12)",
+            outline: "1.5px solid var(--comm-hero-glass-border)",
             display: "flex", flexDirection: "column", alignItems: "center", gap: 5,
             boxShadow: "0 10px 30px rgba(0,0,0,0.3)",
           }}
         >
-          <Zap size={20} color="rgba(255,255,255,0.85)" strokeWidth={2} />
-          <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 11, color: "rgba(255,255,255,0.7)" }}>Support</span>
+          <Zap size={20} color="var(--comm-hero-glass-text)" strokeWidth={2} />
+          <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 11, color: "var(--comm-hero-glass-label)" }}>Support</span>
         </button>
       </div>
 
@@ -671,7 +710,7 @@ export default function CommunityPage() {
                 <button
                   key={ch.id}
                   className="comm-ch-row"
-                  onClick={() => router.push(`/dashboard/community/${commId || me?.community_id}`)}
+                  onClick={() => router.push(`/dashboard/community/channel/${ch.id}`)}
                   style={{
                     display: "flex", alignItems: "center", gap: 12,
                     padding: "12px 14px", borderRadius: 14, border: "none",
@@ -758,7 +797,12 @@ export default function CommunityPage() {
                         textAlign: "left", marginBottom: 2, transition: "background 0.12s",
                       }}
                     >
-                      <MiniAvatar name={m.full_name} size={36} />
+                      <div style={{ position: "relative" }}>
+                        <MiniAvatar name={m.full_name} size={36} />
+                        {onlineIds.has(m.id) && (
+                          <div style={{ position: "absolute", bottom: 0, right: 0, width: 10, height: 10, borderRadius: "50%", background: "#22C55E", border: "2px solid var(--bg-secondary)" }} />
+                        )}
+                      </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 2 }}>
                           <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>

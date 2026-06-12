@@ -442,7 +442,8 @@ async function markOneRead(id: string) {
   // Pages that opt out of main padding and need full-height flex layout.
   // Use exact matches — sub-routes like /community/[id] must NOT be affected.
   const isFullBleed = pathname === "/dashboard/chat" ||
-                      pathname === "/dashboard/community";
+                      pathname === "/dashboard/community" ||
+                      pathname.startsWith("/dashboard/community/channel/");
 
   const goldText = {
     background: "linear-gradient(135deg,#D4A820,#F0C93A)",
