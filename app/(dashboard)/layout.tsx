@@ -441,7 +441,6 @@ async function markOneRead(id: string) {
   const firstName   = ((profile?.full_name as string) || "User").split(" ")[0];
   // Pages that opt out of main padding and need full-height flex layout.
   // Pages that use TwoTonePage or their own full-viewport layout.
-  // Sub-routes like /community/[id] are intentionally excluded.
   const FULL_BLEED = new Set([
     "/dashboard",
     "/dashboard/chat",
@@ -457,7 +456,8 @@ async function markOneRead(id: string) {
     "/dashboard/contribute",
   ]);
   const isFullBleed = FULL_BLEED.has(pathname) ||
-                      pathname.startsWith("/dashboard/community/channel/") ||
+                      pathname.startsWith("/dashboard/community/") ||
+                      pathname.startsWith("/dashboard/chat/") ||
                       pathname.startsWith("/dashboard/users/");
 
   const goldText = {

@@ -5,6 +5,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ArrowLeft, Users, Trophy, MapPin, X, Copy, Check, Shield, LogOut } from "lucide-react";
+import TwoTonePage from "@/components/layout/TwoTonePage";
 
 const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
@@ -228,94 +229,72 @@ export default function CommunityDetailsPage() {
   if (!community) return null;
 
   return (
-    <div style={{ maxWidth: 680, margin: "0 auto", paddingBottom: 40 }}>
+    <>
+    <TwoTonePage
+      heroPaddingBottom={88}
+      hero={<>
+        {/* Back */}
+        <button
+          onClick={() => router.back()}
+          style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 20, background: "none", border: "none", cursor: "pointer", color: "var(--hero-muted)", fontSize: 13, fontWeight: 600, fontFamily: "DM Sans, sans-serif" }}
+        >
+          <ArrowLeft size={15} strokeWidth={2} />
+        </button>
 
-      {/* Back */}
-      <button
-        onClick={() => router.back()}
-        style={{
-          display: "flex", alignItems: "center", gap: 6, marginBottom: 20,
-          background: "none", border: "none", cursor: "pointer",
-          color: "var(--text-muted)", fontSize: 13, fontWeight: 600,
-          fontFamily: "DM Sans, sans-serif",
-        }}
-      >
-        <ArrowLeft size={15} strokeWidth={2} />
-      </button>
-
-      {/* ── Profile header card ── */}
-      <div style={{
-        background: "var(--card-solid, #0A1628)",
-        border: "1px solid var(--border-light, rgba(255,255,255,0.1))",
-        borderRadius: 20, overflow: "hidden",
-        boxShadow: "var(--shadow-lg, 0 16px 48px rgba(0,0,0,0.4))",
-        marginBottom: 16,
-      }}>
-        {/* Banner */}
-        <div style={{
-          height: 80,
-          background: `linear-gradient(135deg, ${community.avatarColor}33 0%, ${community.avatarColor}11 100%)`,
-        }} />
-
-        {/* Avatar + info row */}
-        <div style={{ padding: "0 24px 24px", marginTop: -36 }}>
-          <div style={{ display: "flex", alignItems: "flex-end", gap: 16, marginBottom: 16 }}>
-            <Avatar name={community.name} color={community.avatarColor!} size={72} />
-            <div style={{ flex: 1, minWidth: 0, paddingBottom: 4 }}>
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary, white)", marginBottom: 4 }}>
-                {community.name}
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-                <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 13, color: "var(--text-muted)" }}>
-                  <Users size={13} strokeWidth={2} style={{ flexShrink: 0 }} />
-                  {community.memberCount || members.length} members
-                </span>
-                <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 13, color: "var(--text-muted)" }}>
-                  <Trophy size={13} strokeWidth={2} style={{ flexShrink: 0 }} />
-                  Rank #{community.rank || "—"}
-                </span>
-                {community.code && (
-                  <span style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: "rgba(212,168,32,0.12)", color: "#D4A820", border: "1px solid rgba(212,168,32,0.2)" }}>
-                    {community.code}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {community.description && (
-            <p style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.6, marginBottom: 20 }}>
-              {community.description}
-            </p>
-          )}
-
-          {/* Donate buttons */}
-          <div style={{ display: "flex", gap: 12 }}>
-            <button
-              onClick={() => { setDonate({ open: true, currency: "naira" }); setDonateAmount(""); }}
-              style={{
-                flex: 1, padding: "12px 16px", borderRadius: 12, border: "none", cursor: "pointer",
-                background: "linear-gradient(135deg,#22C55E,#16A34A)",
-                color: "white", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14,
-                display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-              }}
-            >
-              ₦ Donate Naira
-            </button>
-            <button
-              onClick={() => { setDonate({ open: true, currency: "cely" }); setDonateAmount(""); }}
-              style={{
-                flex: 1, padding: "12px 16px", borderRadius: 12, border: "none", cursor: "pointer",
-                background: "linear-gradient(135deg,#D4A820,#F0C93A)",
-                color: "#050D18", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14,
-                display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-              }}
-            >
-              Donate $CELY
-            </button>
-          </div>
+        {/* Avatar */}
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}>
+          <Avatar name={community.name} color={community.avatarColor!} size={80} />
         </div>
-      </div>
+
+        {/* Name */}
+        <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", textAlign: "center", marginBottom: 6 }}>
+          {community.name}
+        </div>
+
+        {/* Code badge */}
+        {community.code && (
+          <div style={{ textAlign: "center", marginBottom: 10 }}>
+            <span style={{ fontSize: 11, fontWeight: 700, padding: "2px 10px", borderRadius: 99, background: "rgba(212,168,32,0.18)", color: "#F0C93A", border: "1px solid rgba(212,168,32,0.3)" }}>
+              {community.code}
+            </span>
+          </div>
+        )}
+
+        {/* Stats row */}
+        <div style={{ display: "flex", justifyContent: "center", gap: 20, flexWrap: "wrap" }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 13, color: "var(--hero-muted)" }}>
+            <Users size={13} strokeWidth={2} />
+            {community.memberCount || members.length} members
+          </span>
+          <span style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 13, color: "var(--hero-muted)" }}>
+            <Trophy size={13} strokeWidth={2} />
+            Rank #{community.rank || "—"}
+          </span>
+        </div>
+
+        {/* Description */}
+        {community.description && (
+          <p style={{ fontSize: 13, color: "var(--hero-muted)", lineHeight: 1.6, marginTop: 12, textAlign: "center" }}>
+            {community.description}
+          </p>
+        )}
+      </>}
+      fab={<>
+        <button
+          onClick={() => { setDonate({ open: true, currency: "naira" }); setDonateAmount(""); }}
+          style={{ flex: 1, padding: "12px 16px", borderRadius: 12, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#22C55E,#16A34A)", color: "white", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
+        >
+          ₦ Donate Naira
+        </button>
+        <button
+          onClick={() => { setDonate({ open: true, currency: "cely" }); setDonateAmount(""); }}
+          style={{ flex: 1, padding: "12px 16px", borderRadius: 12, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
+        >
+          Donate $CELY
+        </button>
+      </>}
+    >
+      <div style={{ padding: "0 18px", color: "var(--text-primary)" }}>
 
       {/* ── Balances row ── */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
@@ -585,6 +564,8 @@ export default function CommunityDetailsPage() {
           </div>
         )}
       </div>
+      </div>
+    </TwoTonePage>
 
       {/* ── Donation Modal ── */}
       {donate.open && (
@@ -825,6 +806,6 @@ export default function CommunityDetailsPage() {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
