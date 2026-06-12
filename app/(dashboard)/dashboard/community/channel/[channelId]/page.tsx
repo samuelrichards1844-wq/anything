@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Skeleton } from "@/components/loading/Skeleton";
 import ChatInputBar from "@/components/chat/ChatInputBar";
 import { ArrowLeft, Users } from "lucide-react";
+import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -110,6 +111,9 @@ export default function ChannelChatPage() {
   const msgEndRef   = useRef<HTMLDivElement>(null);
   const presRef     = useRef<ReturnType<typeof sb.channel> | null>(null);
   const typingRef   = useRef<ReturnType<typeof sb.channel> | null>(null);
+
+  const { setNavVisible } = useNavVisibility();
+  useEffect(() => { setNavVisible(false); return () => setNavVisible(true); }, []);
 
   // ── Initial load ──────────────────────────────────────────────────────
 
@@ -273,14 +277,12 @@ export default function ChannelChatPage() {
           --comm-hero-glass: rgba(0,0,0,0.05);
           --comm-hero-glass-border: rgba(0,0,0,0.1);
         }
+        .mobile-bottom-nav { display: none !important; }
         .ch-back:hover { opacity: 0.7; }
         ::-webkit-scrollbar { width: 3px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
         [data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); }
-        @media (max-width: 768px) {
-          .ch-outer { height: calc(var(--visual-viewport-height, 100dvh) - 60px - 64px) !important; }
-        }
         @keyframes ch-in {
           from { opacity: 0; transform: translateY(5px); }
           to   { opacity: 1; transform: translateY(0); }

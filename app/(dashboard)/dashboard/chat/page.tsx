@@ -834,34 +834,8 @@ function ChatContent() {
 
   useScrollLock(showGift);
   const listScrollRef = useRef<HTMLDivElement>(null);
-  const [scrolled, setScrolled] = useState(false);
-  const scrolledRef = useRef(false);
-  const lastY       = useRef(0);
 
-  function handleScroll(e: React.UIEvent<HTMLDivElement>) {
-    const el = e.target as HTMLDivElement;
-    requestAnimationFrame(() => {
-      const currentY = el.scrollTop;
-      if (currentY > 10 && !scrolledRef.current) {
-        scrolledRef.current = true;
-        setScrolled(true);
-      } else if (currentY <= 10 && scrolledRef.current) {
-        scrolledRef.current = false;
-        setScrolled(false);
-      }
-      setNavVisible(currentY <= lastY.current || currentY < 50);
-      lastY.current = currentY;
-    });
-  }
-
-  useEffect(() => { return () => { setNavVisible(true); }; }, []);
-
-  // Hide the bottom nav when in a DM conversation on mobile so the chat
-  // can use the full visible height. Without this the nav would overlap
-  // the input bar (the fixed overlay that previously covered it is gone).
-  useEffect(() => {
-    if (isMobile) setNavVisible(!activeUser);
-  }, [activeUser?.id, isMobile]);
+  useEffect(() => { setNavVisible(false); return () => setNavVisible(true); }, []);
 
   // Device back button: close DM view on mobile instead of navigating away
   useEffect(() => {
@@ -1123,9 +1097,7 @@ function ChatContent() {
   return (
     <>
       <style>{`
-        @media (max-width: 768px) {
-          .dm-outer { height: calc(var(--visual-viewport-height, 100dvh) - 60px - 64px) !important; }
-        }
+        .mobile-bottom-nav { display: none !important; }
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
         textarea { outline: none; }
@@ -1161,109 +1133,84 @@ function ChatContent() {
               ? { display: "none" }
               : {
                   width: "100%", flexShrink: 0,
-                  background: "var(--page-bg, #060E1A)",
+                  background: "#050D18",
                   display: "flex", flexDirection: "column",
                   overflow: "hidden", overscrollBehavior: "none",
                 })
             : {
                 width: sidebarOpen ? 300 : 0,
                 flexShrink: 0,
-                ...sidebarBg,
-                borderRight: sidebarOpen ? "1px solid var(--border-subtle)" : "none",
+                background: "#050D18",
+                borderRight: sidebarOpen ? "1px solid rgba(255,255,255,0.06)" : "none",
                 display: "flex", flexDirection: "column",
                 overflow: "hidden",
                 transition: "width 0.22s ease",
               }
         }>
-          {/* Header */}
-          <div style={{ padding: "12px 14px 0", flexShrink: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 44 }}>
-              <span style={{
-                fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16,
-                color: "var(--text-primary)", flex: 1,
-                transition: "text-align 0.25s ease",
-                textAlign: scrolled ? "center" : "left",
-              }}>
-                Chat
-              </span>
-              {/* FIX #4 — 44×44 close button */}
-              <button
-                onClick={() => setSidebarOpen(false)}
-                aria-label="Close sidebar"
+          {/* Dark hero */}
+          <div style={{ padding: "20px 16px 52px", flexShrink: 0 }}>
+            <span style={{
+              fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20,
+              color: "#ffffff", display: "block", marginBottom: 14,
+            }}>
+              Chat
+            </span>
+            <div style={{ position: "relative" }}>
+              <Search
+                size={16}
+                color="rgba(255,255,255,0.45)"
+                strokeWidth={2}
+                style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}
+              />
+              <input
                 style={{
-                  background: "none", border: "none", cursor: "pointer",
-                  color: "var(--text-muted)",
-                  width: 44, height: 44,
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  fontSize: 16,
+                  width: "100%", padding: "10px 16px 10px 36px",
+                  background: "rgba(255,255,255,0.09)", borderRadius: 99,
+                  border: "1px solid rgba(255,255,255,0.13)", outline: "none",
+                  color: "#ffffff", fontSize: 13,
+                  fontFamily: "DM Sans, sans-serif", boxSizing: "border-box" as const,
+                  minHeight: 44,
                 }}
-              >✕</button>
+                placeholder="Search users…"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
             </div>
           </div>
 
-          {/* Search + filter chips (collapse on scroll) */}
+          {/* Filter pills — at the seam between hero and card */}
           <div style={{
-            overflow: "hidden",
-            height: scrolled ? 0 : (search ? 54 : 96),
-            opacity: scrolled ? 0 : 1,
-            pointerEvents: scrolled ? "none" : "auto",
-            transition: "height 0.28s cubic-bezier(0.4,0,0.2,1), opacity 0.22s ease",
-            flexShrink: 0,
+            position: "relative", zIndex: 10,
+            margin: "0 14px", marginTop: "-36px",
+            display: "flex", gap: 6, overflowX: "auto",
+            opacity: search ? 0 : 1,
+            pointerEvents: search ? "none" : "auto",
           }}>
-            <div style={{ padding: "8px 14px 0" }}>
-              <div style={{ position: "relative" }}>
-                <Search
-                  size={16}
-                  color="var(--icon-muted)"
-                  strokeWidth={2}
-                  style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}
-                />
-                <input
-                  style={{
-                    width: "100%", padding: "10px 16px 10px 36px",
-                    background: "var(--bg-card-hover)", borderRadius: 99,
-                    border: "none", outline: "none",
-                    color: "var(--text-primary)", fontSize: 13,
-                    fontFamily: "DM Sans, sans-serif", boxSizing: "border-box" as const,
-                    // FIX #4 — min-height for input touch target
-                    minHeight: 44,
-                  }}
-                  placeholder="Search users…"
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                />
-              </div>
-            </div>
-            {!search && (
-              <div style={{ display: "flex", gap: 4, padding: "6px 10px 0", overflowX: "auto" }}>
-                {(["all", "unread", "dms", "community"] as const).map(f => (
-                  <button
-                    key={f}
-                    onClick={() => setConvoFilter(f)}
-                    style={{
-                      // FIX #4 — minimum 36px height on filter chips
-                      padding: "0 10px", height: 36,
-                      borderRadius: 99, border: "none", cursor: "pointer",
-                      fontSize: 11, fontWeight: 700, whiteSpace: "nowrap",
-                      background: convoFilter === f
-                        ? "linear-gradient(135deg,#D4A820,#F0C93A)"
-                        : "var(--bg-card-hover)",
-                      color: convoFilter === f ? "#050D18" : "var(--text-muted)",
-                    }}
-                  >
-                    {f === "all" ? "All" : f === "unread" ? "Unread" : f === "dms" ? "DMs" : "Community"}
-                  </button>
-                ))}
-              </div>
-            )}
+            {(["all", "unread", "dms", "community"] as const).map(f => (
+              <button
+                key={f}
+                onClick={() => setConvoFilter(f)}
+                style={{
+                  padding: "0 12px", height: 32,
+                  borderRadius: 99, border: "none", cursor: "pointer",
+                  fontSize: 11, fontWeight: 700, whiteSpace: "nowrap",
+                  flexShrink: 0,
+                  background: convoFilter === f
+                    ? "linear-gradient(135deg,#D4A820,#F0C93A)"
+                    : "rgba(255,255,255,0.12)",
+                  color: convoFilter === f ? "#050D18" : "rgba(255,255,255,0.7)",
+                }}
+              >
+                {f === "all" ? "All" : f === "unread" ? "Unread" : f === "dms" ? "DMs" : "Community"}
+              </button>
+            ))}
           </div>
 
-          {/* Conversation list — card surface */}
+          {/* Card surface — conversation list */}
           <div
             ref={listScrollRef}
             className="scroll-container"
-            style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", paddingBottom: 72, background: "var(--bg-secondary)", borderRadius: "24px 24px 0 0" }}
-            onScroll={handleScroll}
+            style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", paddingBottom: 72, background: "var(--bg-secondary)", borderRadius: "24px 24px 0 0", marginTop: -16 }}
           >
             {search ? (
               <div>
