@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
 import Link from "next/link";
+import TwoTonePage from "@/components/layout/TwoTonePage";
 
 type UserResult = {
   id: string;
@@ -597,17 +598,38 @@ const [userTier, setUserTier] = useState<string>("starter");
   const displayList = query.trim() ? results : suggested;
 
   return (
-    <div style={{ color: "var(--text-primary)" }}>
-
-      {/* Header */}
-      <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(22px,4vw,32px)", color: "var(--text-primary)", marginBottom: 6 }}>
-          <span style={goldText}>Find</span> People
-        </h1>
-        <p style={{ color: "var(--text-label)", fontSize: 14 }}>
-          Search for community members by name, username, or email address.
-        </p>
-      </div>
+    <TwoTonePage
+      hero={
+        <>
+          <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", margin: "0 0 12px" }}>
+            Find <span style={{ color: "#F0C93A" }}>People</span>
+          </h1>
+          {/* Search bar in hero */}
+          <div style={{ position: "relative" }}>
+            <Search size={16} color="var(--hero-muted)" style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+            <input
+              style={{
+                width: "100%", padding: "12px 14px 12px 42px", boxSizing: "border-box",
+                background: "var(--hero-pill-bg)", border: "1px solid var(--hero-border)",
+                borderRadius: 12, fontSize: 15, color: "var(--hero-text)", outline: "none",
+                fontFamily: "DM Sans, sans-serif",
+              }}
+              placeholder="Name, @username, or email…"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              autoFocus
+            />
+            {loading && (
+              <div style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)" }}>
+                <Spinner size={16} color="rgba(255,255,255,0.5)" />
+              </div>
+            )}
+          </div>
+        </>
+      }
+      heroPaddingBottom={32}
+    >
+      <div style={{ padding: "0 18px" }}>
       {/* Section tabs */}
 <div style={{ display: "flex", gap: 4, marginBottom: 20, background: "var(--bg-secondary)", padding: 4, borderRadius: 12, width: "fit-content" }}>
   {([
@@ -633,64 +655,37 @@ const [userTier, setUserTier] = useState<string>("starter");
   ))}
 </div>
 
-      {/* Search bar */}
-      <div style={{
-        background: "var(--bg-card)", border: "1px solid var(--border-subtle)",
-        borderRadius: 16, padding: "20px", marginBottom: 20,
-      }}>
-        <div style={{ position: "relative", marginBottom: 16 }}>
-          <Search size={18} color="var(--icon-muted)" style={{ position: "absolute", left: 16, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
-          <input
-            style={{
-              width: "100%", padding: "14px 16px 14px 46px",
-              background: "var(--bg-input)", border: "1px solid var(--border-input)",
-              borderRadius: 12, fontSize: 16, color: "var(--text-primary)", outline: "none",
-              fontFamily: "DM Sans, sans-serif", transition: "border-color 0.2s",
-            }}
-            placeholder="Search by name, @username, or email address…"
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            autoFocus
-            onFocus={e => e.target.style.borderColor = "#D4A820"}
-            onBlur={e => e.target.style.borderColor = "var(--border-input)"}
-          />
-          {loading && (
-            <div style={{ position: "absolute", right: 16, top: "50%", transform: "translateY(-50%)" }}>
-              <Spinner size={18} />
-            </div>
-          )}
+      {/* Filters */}
+      <div style={{ marginBottom: 20 }}>
+      {/* Filters */}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+        <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
+          <span style={{ fontSize: 11, color: "var(--text-muted)", marginRight: 4, textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700 }}>Tier</span>
+          {["all","starter","standard","premium","elite"].map(t => (
+            <button key={t} onClick={() => setFilterTier(t)} style={{
+              padding: "5px 12px", borderRadius: 8, border: "none", cursor: "pointer",
+              fontSize: 11, fontWeight: 700, textTransform: "capitalize", transition: "all 0.2s",
+              background: filterTier === t ? "rgba(212,168,32,0.12)" : "var(--bg-card)",
+              color: filterTier === t ? "#F0C93A" : "var(--text-label)",
+              outline: filterTier === t ? "1px solid rgba(212,168,32,0.25)" : "1px solid var(--border-subtle)",
+            }}>
+              {t === "all" ? "All" : t}
+            </button>
+          ))}
         </div>
-
-        {/* Filters */}
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 11, color: "var(--text-muted)", alignSelf: "center", marginRight: 4, textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700 }}>Tier</span>
-            {["all","starter","standard","premium","elite"].map(t => (
-              <button key={t} onClick={() => setFilterTier(t)} style={{
-                padding: "5px 12px", borderRadius: 8, border: "none", cursor: "pointer",
-                fontSize: 11, fontWeight: 700, textTransform: "capitalize", transition: "all 0.2s",
-                background: filterTier === t ? "rgba(212,168,32,0.12)" : "var(--bg-card)",
-                color: filterTier === t ? "#F0C93A" : "var(--text-label)",
-                outline: filterTier === t ? "1px solid rgba(212,168,32,0.25)" : "1px solid var(--border-subtle)",
-              }}>
-                {t === "all" ? "All" : t}
-              </button>
-            ))}
-          </div>
-          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 11, color: "var(--text-muted)", alignSelf: "center", marginRight: 4, textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700 }}>Role</span>
-            {["all","newcomer","contributor","reliable","champion","odogwu"].map(r => (
-              <button key={r} onClick={() => setFilterRole(r)} style={{
-                padding: "5px 12px", borderRadius: 8, border: "none", cursor: "pointer",
-                fontSize: 11, fontWeight: 700, textTransform: "capitalize", transition: "all 0.2s",
-                background: filterRole === r ? `${ROLE_COLORS[r] || "rgba(212,168,32"}18` : "var(--bg-card)",
-                color: filterRole === r ? (ROLE_COLORS[r] || "#F0C93A") : "var(--text-label)",
-                outline: filterRole === r ? `1px solid ${(ROLE_COLORS[r] || "#D4A820") + "44"}` : "1px solid var(--border-subtle)",
-              }}>
-                {r === "all" ? "All" : r}
-              </button>
-            ))}
-          </div>
+        <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
+          <span style={{ fontSize: 11, color: "var(--text-muted)", marginRight: 4, textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700 }}>Role</span>
+          {["all","newcomer","contributor","reliable","champion","odogwu"].map(r => (
+            <button key={r} onClick={() => setFilterRole(r)} style={{
+              padding: "5px 12px", borderRadius: 8, border: "none", cursor: "pointer",
+              fontSize: 11, fontWeight: 700, textTransform: "capitalize", transition: "all 0.2s",
+              background: filterRole === r ? `${ROLE_COLORS[r] || "rgba(212,168,32"}18` : "var(--bg-card)",
+              color: filterRole === r ? (ROLE_COLORS[r] || "#F0C93A") : "var(--text-label)",
+              outline: filterRole === r ? `1px solid ${(ROLE_COLORS[r] || "#D4A820") + "44"}` : "1px solid var(--border-subtle)",
+            }}>
+              {r === "all" ? "All" : r}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -777,6 +772,8 @@ const [userTier, setUserTier] = useState<string>("starter");
         </div>
       )}
 
+      </div>
     </div>
+  </TwoTonePage>
   );
 }

@@ -12,6 +12,7 @@ import {
   ArrowUpRight, ArrowDownLeft, Heart, RefreshCw, Gift, Copy,
 } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
+import TwoTonePage from "@/components/layout/TwoTonePage";
 
 declare global {
   interface Window { PaystackPop: any; }
@@ -361,15 +362,22 @@ export default function WalletPage() {
 
   if (loading) {
     return (
-      <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 16 }}>
-        <div style={{ display: "flex", gap: 14 }}>
-          {[...Array(3)].map((_, i) => <div key={i} style={{ flex: 1, height: 120, borderRadius: 18 }} className="shimmer" />)}
+      <TwoTonePage hero={
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ width: 160, height: 26, borderRadius: 8 }} className="shimmer" />
+          <div style={{ width: 220, height: 40, borderRadius: 10 }} className="shimmer" />
+          <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
+            {[0,1].map(i => <div key={i} style={{ flex: 1, height: 60, borderRadius: 14 }} className="shimmer" />)}
+          </div>
         </div>
-        <div style={{ display: "flex", gap: 4 }}>
-          {[...Array(5)].map((_, i) => <div key={i} style={{ width: 80, height: 38, borderRadius: 10 }} className="shimmer" />)}
+      }>
+        <div style={{ padding: "0 18px", display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ display: "flex", gap: 4 }}>
+            {[...Array(5)].map((_, i) => <div key={i} style={{ width: 80, height: 38, borderRadius: 10 }} className="shimmer" />)}
+          </div>
+          <div style={{ height: 400, borderRadius: 16 }} className="shimmer" />
         </div>
-        <div style={{ height: 400, borderRadius: 16 }} className="shimmer" />
-      </div>
+      </TwoTonePage>
     );
   }
 
@@ -389,13 +397,6 @@ export default function WalletPage() {
 
   const totalIn  = txns.filter(t => ["credit","gift_received"].includes(t.type)).reduce((s, t) => s + t.amount, 0);
   const totalOut = txns.filter(t => ["debit","contribution","gift_sent"].includes(t.type)).reduce((s, t) => s + t.amount, 0);
-
-  const goldText = {
-    background: "linear-gradient(135deg,#D4A820,#F0C93A)",
-    WebkitBackgroundClip: "text" as const,
-    WebkitTextFillColor: "transparent" as const,
-    backgroundClip: "text" as const,
-  };
 
   const TAB_STYLE = (active: boolean) => ({
     padding: "10px 18px", borderRadius: 10, cursor: "pointer",
@@ -421,41 +422,39 @@ export default function WalletPage() {
   };
 
   return (
-    <div style={{ color: "var(--text-primary)" }}>
-      <Script
-        src="https://js.paystack.co/v1/inline.js"
-        strategy="afterInteractive"
-        onLoad={() => setPaystackReady(true)}
-      />
+    <TwoTonePage
+      hero={
+        <>
+          <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", margin: "0 0 4px" }}>
+            My <span style={{ color: "#F0C93A" }}>Wallet</span>
+          </h1>
+          <p style={{ fontSize: 13, color: "var(--hero-muted)", margin: "0 0 18px" }}>
+            NGN balance, stablecoins &amp; $CELY
+          </p>
+          <div style={{ display: "flex", gap: 10 }}>
+            <div style={{ flex: 2, background: "var(--hero-pill-bg)", border: "1px solid var(--hero-border)", borderRadius: 14, padding: "12px 14px" }}>
+              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--hero-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 3 }}>Available</div>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "#22C55E", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                ₦{fmt(walletBal)}
+              </div>
+            </div>
+            <div style={{ flex: 1, background: "var(--hero-pill-bg)", border: "1px solid var(--hero-border)", borderRadius: 14, padding: "12px 14px" }}>
+              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--hero-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 3 }}>$CELY</div>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "#F0C93A" }}>{fmtShort(celyBal)}</div>
+            </div>
+          </div>
+        </>
+      }
+    >
+      <Script src="https://js.paystack.co/v1/inline.js" strategy="afterInteractive" onLoad={() => setPaystackReady(true)} />
       <style>{`
         .tab-strip::-webkit-scrollbar { display: none; }
-        [data-theme="light"] .wallet-card {
-          background: var(--bg-card) !important;
-          border-color: var(--border-default) !important;
-        }
-        [data-theme="light"] .wallet-balance-card {
-          background: linear-gradient(135deg, var(--bg-secondary), #C8D8F8) !important;
-          border-color: var(--border-strong) !important;
-        }
-        [data-theme="light"] .wallet-cely-card {
-          background: rgba(212,168,32,0.08) !important;
-        }
-        [data-theme="light"] .wallet-currency-btn {
-          background: var(--bg-input) !important;
-          border-color: var(--border-default) !important;
-          color: var(--text-primary) !important;
-        }
+        [data-theme="light"] .wallet-card { background: var(--bg-card) !important; border-color: var(--border-default) !important; }
+        [data-theme="light"] .wallet-balance-card { background: linear-gradient(135deg, var(--bg-secondary), #C8D8F8) !important; border-color: var(--border-strong) !important; }
+        [data-theme="light"] .wallet-cely-card { background: rgba(212,168,32,0.08) !important; }
+        [data-theme="light"] .wallet-currency-btn { background: var(--bg-input) !important; border-color: var(--border-default) !important; color: var(--text-primary) !important; }
       `}</style>
-
-      {/* HEADER */}
-      <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(24px,4vw,34px)", color: "var(--text-primary)", marginBottom: 6 }}>
-          My <span style={goldText}>Wallet</span>
-        </h1>
-        <p style={{ color: "var(--text-muted)", fontSize: 14 }}>
-          Manage your NGN balance, stablecoins, and $CELY earnings.
-        </p>
-      </div>
+      <div style={{ padding: "0 18px", color: "var(--text-primary)" }}>
 
       {/* BALANCE SECTION */}
       <div style={{ marginBottom: 20 }}>
@@ -1332,6 +1331,7 @@ export default function WalletPage() {
         </div>
       )}
 
-    </div>
+      </div>
+    </TwoTonePage>
   );
 }

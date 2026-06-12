@@ -440,10 +440,25 @@ async function markOneRead(id: string) {
   const role        = (profile?.role as string) || "newcomer";
   const firstName   = ((profile?.full_name as string) || "User").split(" ")[0];
   // Pages that opt out of main padding and need full-height flex layout.
-  // Use exact matches — sub-routes like /community/[id] must NOT be affected.
-  const isFullBleed = pathname === "/dashboard/chat" ||
-                      pathname === "/dashboard/community" ||
-                      pathname.startsWith("/dashboard/community/channel/");
+  // Pages that use TwoTonePage or their own full-viewport layout.
+  // Sub-routes like /community/[id] are intentionally excluded.
+  const FULL_BLEED = new Set([
+    "/dashboard",
+    "/dashboard/chat",
+    "/dashboard/community",
+    "/dashboard/tasks",
+    "/dashboard/wallet",
+    "/dashboard/profile",
+    "/dashboard/settings",
+    "/dashboard/notifications",
+    "/dashboard/birthdays",
+    "/dashboard/guide",
+    "/dashboard/search",
+    "/dashboard/contribute",
+  ]);
+  const isFullBleed = FULL_BLEED.has(pathname) ||
+                      pathname.startsWith("/dashboard/community/channel/") ||
+                      pathname.startsWith("/dashboard/users/");
 
   const goldText = {
     background: "linear-gradient(135deg,#D4A820,#F0C93A)",

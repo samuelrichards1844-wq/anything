@@ -8,6 +8,7 @@ import {
   ShieldOff, Flag, Download, ChevronRight, CheckCircle,
   MapPin, Copy, MessageCircle,
 } from "lucide-react";
+import TwoTonePage from "@/components/layout/TwoTonePage";
 
 // ─── TYPES ────────────────────────────────────────────────────────
 type Profile = {
@@ -283,25 +284,26 @@ export default function UserProfilePage() {
 
   if (loading) {
     return (
-      <div style={{ padding: 24 }}>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, marginBottom: 24 }}>
-          <div style={{ width: 88, height: 88, borderRadius: 99 }} className="shimmer" />
-          <div style={{ width: 150, height: 22, borderRadius: 8 }} className="shimmer" />
-          <div style={{ width: 90, height: 16, borderRadius: 99 }} className="shimmer" />
+      <TwoTonePage hero={
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+          <div style={{ width: 72, height: 72, borderRadius: "50%" }} className="shimmer" />
+          <div style={{ width: 140, height: 20, borderRadius: 8 }} className="shimmer" />
+          <div style={{ width: 90, height: 14, borderRadius: 99 }} className="shimmer" />
+          <div style={{ display: "flex", gap: 10, marginTop: 4 }}>
+            <div style={{ width: 110, height: 38, borderRadius: 12 }} className="shimmer" />
+            <div style={{ width: 110, height: 38, borderRadius: 12 }} className="shimmer" />
+          </div>
         </div>
-        <div style={{ display: "flex", gap: 10, justifyContent: "center", marginBottom: 24 }}>
-          <div style={{ width: 120, height: 40, borderRadius: 12 }} className="shimmer" />
-          <div style={{ width: 120, height: 40, borderRadius: 12 }} className="shimmer" />
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      }>
+        <div style={{ padding: "0 18px" }}>
           {[...Array(5)].map((_, i) => (
-            <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-subtle)" }}>
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "14px 0", borderBottom: "1px solid var(--border-subtle)" }}>
               <div style={{ width: 90, height: 13, borderRadius: 6 }} className="shimmer" />
               <div style={{ width: 130, height: 13, borderRadius: 6 }} className="shimmer" />
             </div>
           ))}
         </div>
-      </div>
+      </TwoTonePage>
     );
   }
 
@@ -332,7 +334,47 @@ export default function UserProfilePage() {
   const REPORT_CATS = ["Harassment", "Spam", "Fake account", "Inappropriate content", "Other"];
 
   return (
-    <div style={{ color: "var(--text-primary)", fontFamily: "DM Sans, sans-serif", paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }}>
+    <TwoTonePage
+      hero={
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0 }}>
+          {/* Back */}
+          <div style={{ width: "100%", display: "flex", marginBottom: 16 }}>
+            <button onClick={() => router.back()} style={{ background: "var(--hero-pill-bg)", border: "1px solid var(--hero-border)", borderRadius: 10, width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "var(--hero-text)" }}>
+              <ArrowLeft size={18} strokeWidth={2} />
+            </button>
+          </div>
+          {/* Avatar */}
+          <div style={{ width: 76, height: 76, borderRadius: "50%", background: `linear-gradient(135deg,${roleColor},${roleColor}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 30, color: "white", boxShadow: `0 0 28px ${roleColor}44`, marginBottom: 10 }}>
+            {profile.full_name?.[0]?.toUpperCase() || "?"}
+          </div>
+          <span style={{ fontSize: 10, fontWeight: 800, padding: "3px 10px", borderRadius: 99, background: `${roleColor}28`, color: roleColor, border: `1px solid ${roleColor}55`, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 8 }}>
+            {profile.role}
+          </span>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
+            <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--hero-text)", textAlign: "center" }}>{profile.full_name}</span>
+            {profile.is_verified && <CheckCircle size={15} color="#F0C93A" strokeWidth={2.5} />}
+          </div>
+          {profile.username && (
+            <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 13, color: "var(--hero-muted)", marginBottom: 16 }}>
+              <div style={{ width: 7, height: 7, borderRadius: "50%", background: "#22C55E", flexShrink: 0 }} />
+              @{profile.username}
+            </div>
+          )}
+          <div style={{ display: "flex", gap: 10 }}>
+            <button onClick={() => router.push(`/dashboard/chat?user=${userId}`)} style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 20px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>
+              <MessageCircle size={16} strokeWidth={2.5} /> Message
+            </button>
+            {myId && myId !== userId && !userId.startsWith("demo") && (
+              <button onClick={toggleFollow} disabled={followLoading} style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 20px", borderRadius: 12, border: "1px solid var(--hero-border)", cursor: followLoading ? "default" : "pointer", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, transition: "all 0.2s", background: following ? "rgba(255,255,255,0.1)" : "var(--hero-pill-bg)", color: "var(--hero-text)" }}>
+                {followLoading ? "…" : following ? "Following" : "Follow"}
+              </button>
+            )}
+          </div>
+        </div>
+      }
+      heroPaddingBottom={32}
+    >
+      <div style={{ color: "var(--text-primary)", fontFamily: "DM Sans, sans-serif" }}>
 
       {/* ── COPY TOAST ── */}
       {copyToast && (
@@ -340,69 +382,6 @@ export default function UserProfilePage() {
           <CheckCircle size={14} color="#22C55E" strokeWidth={2.5} /> {copyToast}
         </div>
       )}
-
-      {/* ── HEADER BANNER ── */}
-      <div style={{ position: "relative", height: 100, background: "linear-gradient(135deg, var(--bg-card), var(--page-bg))", overflow: "hidden", borderRadius: "0 0 0 0" }}>
-        {/* Dot pattern overlay */}
-        <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(rgba(212,168,32,0.04) 1px, transparent 1px)", backgroundSize: "18px 18px" }} />
-
-        {/* Back button */}
-        <button
-          onClick={() => router.back()}
-          style={{ position: "absolute", top: 16, left: 16, width: 36, height: 36, borderRadius: "50%", background: "var(--bg-card-hover)", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2 }}
-        >
-          <ArrowLeft size={18} color="white" strokeWidth={2} />
-        </button>
-      </div>
-
-      {/* ── AVATAR + IDENTITY ── */}
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: -40, marginBottom: 24, paddingTop: 0, position: "relative", zIndex: 1 }}>
-        {/* Avatar */}
-        <div style={{ width: 80, height: 80, borderRadius: "50%", background: `linear-gradient(135deg, ${roleColor}, ${roleColor}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 32, color: "white", border: "4px solid var(--page-bg)", boxShadow: `0 0 28px ${roleColor}44`, marginBottom: 10 }}>
-          {profile.full_name?.[0]?.toUpperCase() || "?"}
-        </div>
-
-        {/* Role badge */}
-        <span style={{ fontSize: 10, fontWeight: 800, padding: "3px 10px", borderRadius: 99, background: `${roleColor}18`, color: roleColor, border: `1px solid ${roleColor}44`, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10 }}>
-          {profile.role}
-        </span>
-
-        {/* Full name */}
-        <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-          <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", textAlign: "center" }}>
-            {profile.full_name}
-          </span>
-          {profile.is_verified && <CheckCircle size={16} color="#F0C93A" strokeWidth={2.5} />}
-        </div>
-
-        {/* Username + online dot */}
-        {profile.username && (
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text-label)", marginBottom: 14 }}>
-            <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#22C55E", flexShrink: 0 }} />
-            @{profile.username}
-          </div>
-        )}
-
-        {/* Action buttons */}
-        <div style={{ display: "flex", gap: 10 }}>
-          <button
-            onClick={() => router.push(`/dashboard/chat?user=${userId}`)}
-            style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 20px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}
-          >
-            <MessageCircle size={16} strokeWidth={2.5} />
-            Message
-          </button>
-          {myId && myId !== userId && !userId.startsWith("demo") && (
-            <button
-              onClick={toggleFollow}
-              disabled={followLoading}
-              style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 20px", borderRadius: 12, border: "none", cursor: followLoading ? "default" : "pointer", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, transition: "all 0.2s", background: following ? "var(--bg-card-hover)" : "transparent", color: following ? "var(--text-secondary)" : "var(--text-primary)", outline: following ? "1px solid var(--border-default)" : "1px solid var(--border-strong)" }}
-            >
-              {followLoading ? "…" : following ? "Following" : "Follow"}
-            </button>
-          )}
-        </div>
-      </div>
 
       {/* ── SECTION 1: DETAILS + CIRCLES ── */}
       <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 16, padding: 16, marginBottom: 12, marginLeft: 16, marginRight: 16 }}>
@@ -658,6 +637,7 @@ export default function UserProfilePage() {
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </TwoTonePage>
   );
 }

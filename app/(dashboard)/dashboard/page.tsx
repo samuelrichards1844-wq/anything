@@ -8,6 +8,7 @@ import {
   ArrowRight, Bell, CheckCircle, Users,
   ChevronRight, Zap, BarChart2, Calendar, Lock,
 } from "lucide-react";
+import TwoTonePage from "@/components/layout/TwoTonePage";
 type Profile = {
   id: string;
   full_name: string;
@@ -151,19 +152,23 @@ export default function DashboardPage() {
   }, []);
 
   if (loading) return (
-    <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 20 }}>
-      <div>
-        <div style={{ width: 220, height: 32, borderRadius: 10 }} className="shimmer" />
-        <div style={{ width: 160, height: 16, borderRadius: 8, marginTop: 6 }} className="shimmer" />
+    <TwoTonePage hero={
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ width: 200, height: 28, borderRadius: 10 }} className="shimmer" />
+        <div style={{ width: 140, height: 16, borderRadius: 8 }} className="shimmer" />
+        <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
+          <div style={{ flex: 1, height: 64, borderRadius: 14 }} className="shimmer" />
+          <div style={{ flex: 1, height: 64, borderRadius: 14 }} className="shimmer" />
+        </div>
       </div>
-      <div style={{ display: "flex", gap: 14, flexWrap: "wrap" as const }}>
-        {[...Array(4)].map(i => <div key={i} style={{ flex: 1, minWidth: "calc(50% - 7px)", height: 100, borderRadius: 16 }} className="shimmer" />)}
+    }>
+      <div style={{ padding: "0 18px", display: "flex", flexDirection: "column", gap: 14 }}>
+        <div style={{ display: "flex", gap: 14, flexWrap: "wrap" as const }}>
+          {[...Array(4)].map(i => <div key={i} style={{ flex: 1, minWidth: "calc(50% - 7px)", height: 100, borderRadius: 16 }} className="shimmer" />)}
+        </div>
+        <div style={{ height: 280, borderRadius: 16 }} className="shimmer" />
       </div>
-      <div style={{ display: "flex", gap: 14 }}>
-        <div style={{ flex: "0 0 60%", height: 280, borderRadius: 16 }} className="shimmer" />
-        <div style={{ flex: "0 0 38%", height: 280, borderRadius: 16 }} className="shimmer" />
-      </div>
-    </div>
+    </TwoTonePage>
   );
   if (!profile) return null;
 
@@ -180,33 +185,64 @@ export default function DashboardPage() {
   };
 
   return (
-    <div style={{ color: "var(--text-primary, white)" }}>
+    <TwoTonePage
+      hero={
+        <>
+          {isBirthday ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <Cake size={28} color="#F0C93A" strokeWidth={2} />
+              <div>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--hero-text)" }}>
+                  Happy Birthday, {firstName}! 🎉
+                </div>
+                <div style={{ fontSize: 13, color: "var(--hero-muted)", marginTop: 1 }}>Your community is celebrating you</div>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", marginBottom: 2 }}>
+                Welcome back, <span style={{ color: "#F0C93A" }}>{firstName}</span> 👋
+              </div>
+              <div style={{ fontSize: 13, color: "var(--hero-muted)", marginBottom: 18 }}>Here&apos;s your Celeray overview.</div>
+            </>
+          )}
+          <div style={{ display: "flex", gap: 10 }}>
+            <div style={{ flex: 1, background: "var(--hero-pill-bg)", border: "1px solid var(--hero-border)", borderRadius: 14, padding: "12px 14px" }}>
+              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--hero-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 4 }}>Wallet</div>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "#22C55E" }}>
+                ₦{(profile.wallet_balance || 0).toLocaleString("en-NG")}
+              </div>
+            </div>
+            <div style={{ flex: 1, background: "var(--hero-pill-bg)", border: "1px solid var(--hero-border)", borderRadius: 14, padding: "12px 14px" }}>
+              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--hero-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 4 }}>$CELY</div>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "#F0C93A" }}>
+                {(profile.cely_balance || 0).toLocaleString()}
+              </div>
+            </div>
+            <div style={{ flex: 1, background: "var(--hero-pill-bg)", border: "1px solid var(--hero-border)", borderRadius: 14, padding: "12px 14px" }}>
+              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--hero-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 4 }}>Birthday</div>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: isBirthday ? "#F0C93A" : "var(--hero-text)" }}>
+                {isBirthday ? "🎉" : `${daysLeft}d`}
+              </div>
+            </div>
+          </div>
+        </>
+      }
+    >
       <style>{`
-        /* 2×2 stat grid on mobile */
         @media (max-width: 768px) {
           .stat-grid { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
           .stat-card { padding: 14px !important; }
           .stat-val  { font-size: 20px !important; }
         }
-        /* hide scrollbar on tab strip */
         .tab-strip { scrollbar-width: none; -ms-overflow-style: none; }
         .tab-strip::-webkit-scrollbar { display: none; }
-        /* light mode overrides for dashboard */
-        [data-theme="light"] .dash-card {
-          background: var(--bg-card) !important;
-          border-color: var(--border-default) !important;
-        }
+        [data-theme="light"] .dash-card { background: var(--bg-card) !important; border-color: var(--border-default) !important; }
         [data-theme="light"] .dash-muted { color: var(--text-muted) !important; }
-        [data-theme="light"] .dash-faint { color: var(--text-muted) !important; }
-        [data-theme="light"] .tab-strip button {
-          background: var(--bg-input) !important;
-          color: var(--text-muted) !important;
-        }
-        [data-theme="light"] .tab-strip button[data-active="true"] {
-          background: rgba(212,168,32,0.12) !important;
-          color: var(--gold) !important;
-        }
+        [data-theme="light"] .tab-strip button { background: var(--bg-input) !important; color: var(--text-muted) !important; }
+        [data-theme="light"] .tab-strip button[data-active="true"] { background: rgba(212,168,32,0.12) !important; color: var(--gold) !important; }
       `}</style>
+      <div style={{ padding: "0 18px", color: "var(--text-primary)" }}>
 
       {/* ── KYC VERIFICATION BANNER ── */}
       {!profile.is_verified && (
@@ -551,6 +587,7 @@ export default function DashboardPage() {
           )}
         </div>
       )}
-    </div>
+      </div>
+    </TwoTonePage>
   );
 }

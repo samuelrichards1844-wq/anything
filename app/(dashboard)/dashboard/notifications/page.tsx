@@ -10,6 +10,7 @@ import {
 import { Spinner } from "@/components/loading/Spinner";
 import { useCollapsingHeader } from "@/lib/scroll/useCollapsingHeader";
 import { usePullToRefresh } from "@/lib/scroll/usePullToRefresh";
+import TwoTonePage from "@/components/layout/TwoTonePage";
 
 type Notification = {
   id: string;
@@ -241,42 +242,37 @@ export default function NotificationsPage() {
   const unreadTotal = tabCounts.all;
 
   return (
-    <div style={{ maxWidth: 640, margin: "0 auto", color: "var(--text-primary)" }}>
+    <TwoTonePage
+      hero={
+        <>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div>
+              <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", margin: "0 0 2px" }}>
+                Notifications
+              </h1>
+              <div style={{ fontSize: 13, color: "var(--hero-muted)" }}>
+                {unreadTotal > 0 ? `${unreadTotal} unread` : "All caught up"}
+              </div>
+            </div>
+            {unreadTotal > 0 && (
+              <div style={{ width: 36, height: 36, borderRadius: "50%", background: "linear-gradient(135deg,#D4A820,#F0C93A)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "#050D18" }}>
+                {unreadTotal}
+              </div>
+            )}
+          </div>
+        </>
+      }
+      heroPaddingBottom={32}
+    >
+      <div style={{ padding: "0 18px", maxWidth: 640, margin: "0 auto" }}>
 
       {/* Pull-to-refresh indicator */}
       <div style={indicatorStyle}>
         <div style={ringStyle} />
       </div>
 
-      {/* Collapsible header zone */}
-      <div style={collapsibleStyle}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
-          <button
-            onClick={() => router.back()}
-            style={{
-              background: "var(--bg-input)", border: "1px solid var(--border-strong)",
-              borderRadius: 10, width: 36, height: 36,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              cursor: "pointer", color: "var(--text-muted)", flexShrink: 0,
-            }}
-          >
-            <ChevronLeft size={18} />
-          </button>
-          <div style={{ flex: 1 }}>
-            <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", margin: 0, lineHeight: 1.2 }}>
-              Notifications
-            </h1>
-            {unreadTotal > 0 && (
-              <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--text-muted)" }}>
-                {unreadTotal} unread
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
-
       {/* Sticky filter tabs */}
-      <div style={{ position: "sticky", top: 0, zIndex: 10, background: "var(--bg-primary)", paddingTop: 4, paddingBottom: 4, marginBottom: 16 }}>
+      <div style={{ position: "sticky", top: 0, zIndex: 10, background: "var(--bg-secondary)", paddingTop: 4, paddingBottom: 4, marginBottom: 16 }}>
       <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 2 }}>
         {(Object.keys(TAB_LABELS) as FilterTab[]).map(tab => {
           const count  = tabCounts[tab];
@@ -421,6 +417,7 @@ export default function NotificationsPage() {
           )}
         </div>
       )}
-    </div>
+      </div>
+    </TwoTonePage>
   );
 }

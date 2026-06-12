@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useTheme } from "@/lib/theme";
 import { Moon, Sun, Bell, Shield, User, ChevronRight, LogOut, Zap } from "lucide-react";
+import TwoTonePage from "@/components/layout/TwoTonePage";
 
 const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
@@ -174,25 +175,35 @@ export default function SettingsPage() {
   const role = profile?.role || "newcomer";
 
   return (
-    <div style={{ maxWidth: 560, color: text, fontFamily: "DM Sans, sans-serif" }}>
-      <style>{`
-        @media (max-width: 768px) {
-          .settings-wrap { padding: 0 !important; }
-        }
-      `}</style>
-
-      {/* Header */}
-      <div style={{ marginBottom: 28 }}>
-        <h1 style={{
-          fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26,
-          color: text, margin: 0, marginBottom: 4,
-        }}>
-          Settings
-        </h1>
-        <p style={{ fontSize: 14, color: textMuted, margin: 0 }}>
-          Manage your account and preferences
-        </p>
-      </div>
+    <TwoTonePage
+      hero={
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          {profile ? (
+            <div style={{
+              width: 54, height: 54, borderRadius: "50%", flexShrink: 0,
+              background: `linear-gradient(135deg,${ROLE_COLORS[profile.role||"newcomer"]},${ROLE_COLORS[profile.role||"newcomer"]}88)`,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "white",
+            }}>
+              {(profile.full_name || "U")[0]}
+            </div>
+          ) : (
+            <div style={{ width: 54, height: 54, borderRadius: "50%", background: "rgba(255,255,255,0.06)", flexShrink: 0 }} />
+          )}
+          <div>
+            <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", margin: 0, marginBottom: 2 }}>
+              Settings
+            </h1>
+            <div style={{ fontSize: 13, color: "var(--hero-muted)" }}>
+              {profile ? `@${profile.username || "user"} · ` : ""}
+              <span style={{ textTransform: "capitalize" }}>{profile?.role || "newcomer"}</span>
+            </div>
+          </div>
+        </div>
+      }
+      cardStyle={{ fontFamily: "DM Sans, sans-serif" }}
+    >
+      <div style={{ padding: "0 18px", maxWidth: 560, margin: "0 auto" }}>
 
       {/* Profile card */}
       {profile && (
@@ -404,6 +415,7 @@ export default function SettingsPage() {
       <div style={{ textAlign: "center", marginTop: 12, fontSize: 12, color: textMuted }}>
         Celeray v1.0 · Testnet
       </div>
-    </div>
+      </div>
+    </TwoTonePage>
   );
 }

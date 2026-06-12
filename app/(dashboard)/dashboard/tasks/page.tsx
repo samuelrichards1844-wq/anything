@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { CheckCircle2, Target, Coins, BarChart2, Trophy, Lock } from "lucide-react";
+import TwoTonePage from "@/components/layout/TwoTonePage";
 
 type Profile = {
   id: string;
@@ -171,17 +172,31 @@ export default function TasksPage() {
   };
 
   return (
-    <div style={{ color: "var(--text-primary)" }}>
-
-      {/* HEADER */}
-      <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(24px,4vw,34px)", color: "var(--text-primary)", marginBottom: 6 }}>
-          <span style={goldText}>Tasks</span> & Achievements
-        </h1>
-        <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>
-          Complete tasks to earn $CELY, boost your Engagement Score, and progress toward your next role.
-        </p>
-      </div>
+    <TwoTonePage
+      hero={
+        <>
+          <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", margin: "0 0 4px" }}>
+            Tasks <span style={{ color: "#F0C93A" }}>&</span> Achievements
+          </h1>
+          <p style={{ fontSize: 13, color: "var(--hero-muted)", margin: "0 0 20px" }}>
+            Earn $CELY, boost your score, and climb the role ladder.
+          </p>
+          <div style={{ display: "flex", gap: 10 }}>
+            {[
+              { val: totalCompleted, label: "Done",  color: "#22C55E" },
+              { val: totalAvailable, label: "Open",  color: "#1A8FBF" },
+              { val: totalCelyFromTasks.toLocaleString(), label: "$CELY", color: "#F0C93A" },
+            ].map(s => (
+              <div key={s.label} style={{ flex: 1, background: "var(--hero-pill-bg)", border: "1px solid var(--hero-border)", borderRadius: 14, padding: "12px 10px", textAlign: "center" }}>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: s.color }}>{s.val}</div>
+                <div style={{ fontSize: 10, fontWeight: 700, color: "var(--hero-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginTop: 2 }}>{s.label}</div>
+              </div>
+            ))}
+          </div>
+        </>
+      }
+    >
+      <div style={{ padding: "0 18px" }}>
 
       {/* TOAST */}
       {toast && (
@@ -433,6 +448,7 @@ export default function TasksPage() {
         </div>
       )}
 
-    </div>
+      </div>
+    </TwoTonePage>
   );
 }

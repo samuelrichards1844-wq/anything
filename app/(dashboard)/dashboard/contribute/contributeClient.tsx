@@ -9,6 +9,7 @@ import {
   Search, Cake, Calendar, ShieldCheck, AlertTriangle,
 } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
+import TwoTonePage from "@/components/layout/TwoTonePage";
 
 type Recipient = {
   id: string;
@@ -248,69 +249,86 @@ export default function ContributePage() {
 
   if (success) {
     return (
-      <div style={{ color: "var(--text-primary)" }}>
-        <div style={{ maxWidth: 520, background: "rgba(34,197,94,0.06)", border: "1px solid rgba(34,197,94,0.2)", borderRadius: 20, padding: "48px 32px", textAlign: "center" }}>
-          <CheckCircle size={56} color="#22C55E" strokeWidth={1.5} style={{ marginBottom: 16 }} />
-          <h2 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--text-primary)", marginBottom: 8 }}>Contribution sent!</h2>
-          <p style={{ color: "var(--text-muted)", fontSize: 15, lineHeight: 1.7, marginBottom: 8 }}>
-            ₦{Number(amount).toLocaleString("en-NG")} contributed for {recipient?.full_name}&apos;s birthday.
-            {txResult?.total_charged && (
-              <> Total charged: ₦{Number(txResult.total_charged).toLocaleString("en-NG")} <span style={{ color: "var(--text-disabled)", fontSize: 12 }}>(incl. 4% reserve)</span></>
+      <TwoTonePage heroPaddingBottom={32} hero={<>
+        <div style={{ fontSize: 44, marginBottom: 10 }}>🎉</div>
+        <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", marginBottom: 4 }}>
+          Contribution sent!
+        </div>
+        <div style={{ fontSize: 14, color: "var(--hero-muted)" }}>+100 $CELY earned</div>
+      </>}>
+        <div style={{ padding: "0 18px", color: "var(--text-primary)" }}>
+          <div style={{ maxWidth: 520, background: "rgba(34,197,94,0.06)", border: "1px solid rgba(34,197,94,0.2)", borderRadius: 16, padding: "28px 24px", textAlign: "center" }}>
+            <CheckCircle size={44} color="#22C55E" strokeWidth={1.5} style={{ marginBottom: 12 }} />
+            <p style={{ color: "var(--text-muted)", fontSize: 15, lineHeight: 1.7, marginBottom: 8 }}>
+              ₦{Number(amount).toLocaleString("en-NG")} contributed for {recipient?.full_name}&apos;s birthday.
+              {txResult?.total_charged && (
+                <> Total charged: ₦{Number(txResult.total_charged).toLocaleString("en-NG")} <span style={{ color: "var(--text-disabled)", fontSize: 12 }}>(incl. 4% reserve)</span></>
+              )}
+            </p>
+            {txResult?.transaction_id && (
+              <p style={{ color: "var(--text-disabled)", fontSize: 12, marginBottom: 16, fontFamily: "monospace" }}>Ref: {txResult.transaction_id}</p>
             )}
-          </p>
-          {txResult?.transaction_id && (
-            <p style={{ color: "var(--text-disabled)", fontSize: 12, marginBottom: 8, fontFamily: "monospace" }}>Ref: {txResult.transaction_id}</p>
-          )}
-          <p style={{ color: "#F0C93A", fontSize: 13, fontWeight: 700, marginBottom: 28 }}>+100 $CELY earned</p>
-          <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
-            <Link href="/dashboard/birthdays" style={{ padding: "11px 24px", borderRadius: 12, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}>
-              View birthdays
-            </Link>
-            <button onClick={() => { setSuccess(false); setTxResult(null); resetSearch(); }} style={{ padding: "11px 24px", borderRadius: 12, background: "var(--bg-card)", outline: "1px solid var(--border-strong)", color: "var(--text-secondary)", fontSize: 14, fontWeight: 600, border: "none", cursor: "pointer" }}>
-              Contribute again
-            </button>
+            <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
+              <Link href="/dashboard/birthdays" style={{ padding: "11px 24px", borderRadius: 12, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}>
+                View birthdays
+              </Link>
+              <button onClick={() => { setSuccess(false); setTxResult(null); resetSearch(); }} style={{ padding: "11px 24px", borderRadius: 12, background: "var(--bg-card)", outline: "1px solid var(--border-strong)", color: "var(--text-secondary)", fontSize: 14, fontWeight: 600, border: "none", cursor: "pointer" }}>
+                Contribute again
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      </TwoTonePage>
     );
   }
 
   if (me && !isContributorVerified) {
     return (
-      <div style={{ color: "var(--text-primary)" }}>
-        <div style={{ marginBottom: 28 }}>
-          <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(22px,4vw,32px)", color: "var(--text-primary)", marginBottom: 6 }}>
-            <span style={goldText}>Contribute</span> for a Birthday
-          </h1>
+      <TwoTonePage heroPaddingBottom={32} hero={<>
+        <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(20px,4vw,28px)", color: "var(--hero-text)", marginBottom: 6 }}>
+          Contribute for a Birthday
         </div>
-        <div style={{ background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.3)", borderRadius: 16, padding: "28px 24px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 14 }}>
-          <div style={{ fontSize: 40 }}>🛡️</div>
-          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)" }}>Identity verification required</div>
-          <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.7, maxWidth: 400 }}>
-            You need to verify your identity before contributing to birthday pools. This protects community members and ensures payout integrity.
+        <div style={{ fontSize: 14, color: "var(--hero-muted)" }}>Send to community members</div>
+      </>}>
+        <div style={{ padding: "0 18px", color: "var(--text-primary)" }}>
+          <div style={{ background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.3)", borderRadius: 16, padding: "28px 24px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 14, maxWidth: 520 }}>
+            <div style={{ fontSize: 40 }}>🛡️</div>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)" }}>Identity verification required</div>
+            <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.7, maxWidth: 400 }}>
+              You need to verify your identity before contributing to birthday pools. This protects community members and ensures payout integrity.
+            </div>
+            <Link
+              href="/dashboard/profile?tab=Verification"
+              style={{ padding: "12px 28px", borderRadius: 12, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}
+            >
+              Verify Identity →
+            </Link>
           </div>
-          <Link
-            href="/dashboard/profile?tab=Verification"
-            style={{ padding: "12px 28px", borderRadius: 12, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}
-          >
-            Verify Identity →
-          </Link>
         </div>
-      </div>
+      </TwoTonePage>
     );
   }
 
   return (
-    <div style={{ color: "var(--text-primary)" }}>
-      <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(22px,4vw,32px)", color: "var(--text-primary)", marginBottom: 6 }}>
-          <span style={goldText}>Contribute</span> for a Birthday
-        </h1>
-        <p style={{ color: "var(--text-muted)", fontSize: 14 }}>
-          Send a birthday contribution to a community member.
-        </p>
+    <TwoTonePage heroPaddingBottom={32} hero={<>
+      <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(20px,4vw,28px)", color: "var(--hero-text)", marginBottom: 6 }}>
+        Contribute for a Birthday
       </div>
-
+      <div style={{ fontSize: 14, color: "var(--hero-muted)", marginBottom: me ? 14 : 0 }}>
+        Send a birthday contribution to a community member.
+      </div>
+      {me && (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <span style={{ fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 99, background: "var(--hero-pill-bg)", color: "#22C55E", border: "1px solid var(--hero-border)" }}>
+            ₦{(me.wallet_balance || 0).toLocaleString("en-NG")} balance
+          </span>
+          <span style={{ fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 99, background: "var(--hero-pill-bg)", color: "#F0C93A", border: "1px solid var(--hero-border)" }}>
+            {(me.cely_balance || 0).toLocaleString()} $CELY
+          </span>
+        </div>
+      )}
+    </>}>
+      <div style={{ padding: "0 18px", color: "var(--text-primary)" }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 20 }}>
 
         {/* ── LEFT: FORM ── */}
@@ -570,5 +588,6 @@ export default function ContributePage() {
 
       </div>
     </div>
+  </TwoTonePage>
   );
 }

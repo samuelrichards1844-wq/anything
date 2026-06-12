@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Users, Cake, Bookmark, Banknote, Heart, Send, X, XCircle, Clock, Gift } from "lucide-react";
 import { useScrollLock } from "@/lib/scroll/useScrollLock";
 import { useCollapsingHeader } from "@/lib/scroll/useCollapsingHeader";
+import TwoTonePage from "@/components/layout/TwoTonePage";
 
 
 // ─── TYPES ───────────────────────────────────────────────────────
@@ -657,26 +658,28 @@ export default function BirthdaysPage() {
 
   if (loading) {
     return (
-      <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 16 }}>
-        <div style={{ width: 200, height: 36, borderRadius: 10 }} className="shimmer" />
-        <div style={{ width: 320, height: 16, borderRadius: 8 }} className="shimmer" />
-        <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-          {[...Array(5)].map((_, i) => <div key={i} style={{ width: 90, height: 36, borderRadius: 99 }} className="shimmer" />)}
+      <TwoTonePage hero={
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ width: 160, height: 28, borderRadius: 8 }} className="shimmer" />
+          <div style={{ width: 260, height: 14, borderRadius: 6 }} className="shimmer" />
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      }>
+        <div style={{ padding: "0 18px", display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ display: "flex", gap: 8 }}>
+            {[...Array(4)].map((_, i) => <div key={i} style={{ width: 90, height: 36, borderRadius: 99 }} className="shimmer" />)}
+          </div>
           {[...Array(4)].map((_, i) => (
-            <div key={i} style={{ display: "flex", gap: 14, padding: 16, borderRadius: 16, background: "var(--bg-secondary)" }}>
+            <div key={i} style={{ display: "flex", gap: 14, padding: 16, borderRadius: 16, background: "var(--bg-card)" }}>
               <div style={{ width: 52, height: 52, borderRadius: 99, flexShrink: 0 }} className="shimmer" />
               <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
                 <div style={{ width: "55%", height: 16, borderRadius: 8 }} className="shimmer" />
                 <div style={{ width: "35%", height: 12, borderRadius: 6 }} className="shimmer" />
-                <div style={{ width: "70%", height: 8, borderRadius: 4 }} className="shimmer" />
               </div>
               <div style={{ width: 80, height: 36, borderRadius: 10, flexShrink: 0 }} className="shimmer" />
             </div>
           ))}
         </div>
-      </div>
+      </TwoTonePage>
     );
   }
 
@@ -735,20 +738,21 @@ export default function BirthdaysPage() {
   const myWallet = me?.wallet_balance || 0;
 
   return (
-    <div style={{ color: "var(--text-primary)" }}>
-      <style>{`.tab-strip::-webkit-scrollbar { display: none; }`}</style>
-
-      {/* Collapsible HEADER */}
-      <div style={collapsibleStyle}>
-        <div style={{ marginBottom: 16 }}>
-          <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(24px,4vw,34px)", color: "var(--text-primary)", marginBottom: 4 }}>
-            <span style={goldText}>Birthdays</span>
+    <TwoTonePage
+      hero={
+        <>
+          <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", margin: "0 0 4px" }}>
+            🎂 <span style={{ color: "#F0C93A" }}>Birthdays</span>
           </h1>
-          <p style={{ color: "var(--text-muted)", fontSize: 13 }}>
+          <p style={{ fontSize: 13, color: "var(--hero-muted)", margin: 0 }}>
             Track, contribute, and celebrate your community.
           </p>
-        </div>
-      </div>
+        </>
+      }
+      heroPaddingBottom={36}
+    >
+      <style>{`.tab-strip::-webkit-scrollbar { display: none; }`}</style>
+      <div style={{ padding: "0 18px", color: "var(--text-primary)" }}>
 
       {/* SUCCESS TOAST */}
       {successMsg && (
@@ -1184,6 +1188,7 @@ export default function BirthdaysPage() {
           onGift={handleGift}
         />
       )}
-    </div>
+      </div>
+    </TwoTonePage>
   );
 }

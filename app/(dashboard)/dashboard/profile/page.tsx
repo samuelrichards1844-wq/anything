@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Camera, Link, Users, LayoutGrid, Pencil, ShieldCheck, Lock, Bell, X } from "lucide-react";
+import TwoTonePage from "@/components/layout/TwoTonePage";
 import { Spinner } from "@/components/loading/Spinner";
 import BirthdayProgressBar from "@/components/BirthdayProgressBar";
 import RoleBadge from "@/components/RoleBadge";
@@ -262,13 +263,14 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div style={{ padding: 24 }}>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, marginBottom: 24 }}>
-          <div style={{ width: 96, height: 96, borderRadius: 99 }} className="shimmer" />
-          <div style={{ width: 160, height: 22, borderRadius: 8 }} className="shimmer" />
+      <TwoTonePage hero={
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+          <div style={{ width: 88, height: 88, borderRadius: 99 }} className="shimmer" />
+          <div style={{ width: 150, height: 22, borderRadius: 8 }} className="shimmer" />
           <div style={{ width: 100, height: 16, borderRadius: 99 }} className="shimmer" />
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      }>
+        <div style={{ padding: "0 18px", display: "flex", flexDirection: "column", gap: 10 }}>
           {[...Array(6)].map((_, i) => (
             <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-subtle)" }}>
               <div style={{ width: 100, height: 14, borderRadius: 7 }} className="shimmer" />
@@ -276,7 +278,7 @@ export default function ProfilePage() {
             </div>
           ))}
         </div>
-      </div>
+      </TwoTonePage>
     );
   }
   if (!profile) return null;
@@ -316,22 +318,10 @@ export default function ProfilePage() {
   };
 
       return (
-    <div style={{ color: "var(--text-primary)" }}>
-      <style>{`
-        .tab-strip::-webkit-scrollbar { display: none; }
-        [data-theme="light"] .profile-hero { background: linear-gradient(135deg, var(--bg-secondary), #C8D8F8) !important; }
-      `}</style>
-
-      {/* ── PROFILE HERO ── */}
-      <div className="profile-hero" style={{
-        background: "linear-gradient(135deg,#0A1628,#0F2040)",
-        border: "1px solid var(--border-default)",
-        borderRadius: 20, padding: "28px", marginBottom: 24,
-        position: "relative", overflow: "hidden",
-      }}>
+    <TwoTonePage heroPaddingBottom={32} hero={<>
         {/* Background glow */}
         <div style={{ position: "absolute", top: -80, right: -80, width: 300, height: 300, borderRadius: "50%",
-          background: `${ROLE_COLORS[role]}12`, filter: "blur(60px)", pointerEvents: "none" }} />
+          background: `${ROLE_COLORS[role]}18`, filter: "blur(60px)", pointerEvents: "none" }} />
 
         <div style={{ position: "relative", zIndex: 1, display: "flex", alignItems: "flex-start", gap: 24, flexWrap: "wrap" }}>
 
@@ -343,7 +333,7 @@ export default function ProfilePage() {
                 ? "transparent"
                 : `linear-gradient(135deg, ${ROLE_COLORS[role]}, ${ROLE_COLORS[role]}66)`,
               display: "flex", alignItems: "center", justifyContent: "center",
-              fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 36, color: "var(--text-primary)",
+              fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 36, color: "var(--hero-text)",
               border: `3px solid ${ROLE_COLORS[role]}66`,
               boxShadow: `0 0 32px ${ROLE_COLORS[role]}33`,
               overflow: "hidden",
@@ -356,7 +346,7 @@ export default function ProfilePage() {
             <div style={{
               position: "absolute", bottom: 4, right: 4,
               width: 16, height: 16, borderRadius: "50%",
-              background: "#22C55E", border: "3px solid var(--bg-secondary)",
+              background: "#22C55E", border: "3px solid var(--hero-online-border)",
             }} />
             {/* Verified badge */}
             {profile.is_verified && (
@@ -364,7 +354,7 @@ export default function ProfilePage() {
                 position: "absolute", top: -4, right: -4,
                 width: 24, height: 24, borderRadius: "50%",
                 background: "#D4A820", display: "flex", alignItems: "center",
-                justifyContent: "center", fontSize: 12, border: "2px solid var(--bg-secondary)",
+                justifyContent: "center", fontSize: 12, border: "2px solid var(--hero-online-border)",
               }}>
                 ✓
               </div>
@@ -374,7 +364,7 @@ export default function ProfilePage() {
           {/* Info */}
           <div style={{ flex: 1, minWidth: 200 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
-              <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(20px,3vw,28px)", color: "var(--text-primary)", margin: 0 }}>
+              <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(20px,3vw,28px)", color: "var(--hero-text)", margin: 0 }}>
                 {profile.full_name}
               </h1>
               {profile.is_verified && (
@@ -386,11 +376,11 @@ export default function ProfilePage() {
             </div>
 
             {profile.username && (
-              <div style={{ fontSize: 14, color: "var(--text-muted)", marginBottom: 8 }}>@{profile.username}</div>
+              <div style={{ fontSize: 14, color: "var(--hero-muted)", marginBottom: 8 }}>@{profile.username}</div>
             )}
 
             {profile.bio && (
-              <div style={{ fontSize: 14, color: "var(--text-secondary)", marginBottom: 12, lineHeight: 1.6, maxWidth: 500 }}>
+              <div style={{ fontSize: 14, color: "var(--hero-muted)", marginBottom: 12, lineHeight: 1.6, maxWidth: 500 }}>
                 {profile.bio}
               </div>
             )}
@@ -401,7 +391,7 @@ export default function ProfilePage() {
               <span style={{
                 display: "inline-flex", alignItems: "center", gap: 4,
                 fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 99,
-                background: `${ROLE_COLORS[role]}18`, color: ROLE_COLORS[role],
+                background: `${ROLE_COLORS[role]}22`, color: ROLE_COLORS[role],
                 border: `1px solid ${ROLE_COLORS[role]}44`, textTransform: "capitalize",
               }}>
                 <span>{ROLE_ICONS[role]}</span>
@@ -431,8 +421,8 @@ export default function ProfilePage() {
               {/* Member since */}
               <span style={{
                 fontSize: 12, fontWeight: 600, padding: "4px 12px", borderRadius: 99,
-                background: "var(--bg-input)", color: "var(--text-muted)",
-                border: "1px solid var(--border-default)",
+                background: "var(--hero-pill-bg)", color: "var(--hero-muted)",
+                border: "1px solid var(--hero-border)",
               }}>
                 📅 Since {memberSince}
               </span>
@@ -444,24 +434,26 @@ export default function ProfilePage() {
             {[
               { label: "Payout Multiplier", val: ROLE_MULT[role], color: ROLE_COLORS[role] },
               { label: "$CELY Balance",      val: (profile.cely_balance || 0).toLocaleString(), color: "#F0C93A" },
-              { label: "Birthday In",        val: daysLeft === 0 ? "TODAY!" : `${daysLeft} days`, color: daysLeft <= 30 ? "#D4A820" : "white" },
+              { label: "Birthday In",        val: daysLeft === 0 ? "TODAY!" : `${daysLeft} days`, color: daysLeft <= 30 ? "#D4A820" : "var(--hero-text)" },
               { label: "Wallet Balance",     val: `₦${(profile.wallet_balance || 0).toLocaleString()}`, color: "#22C55E" },
             ].map((s) => (
               <div key={s.label} style={{
-                padding: "12px 14px", background: "var(--bg-card)",
-                border: "1px solid var(--border-subtle)", borderRadius: 12, textAlign: "center",
+                padding: "12px 14px", background: "var(--hero-pill-bg)",
+                border: "1px solid var(--hero-border)", borderRadius: 12, textAlign: "center",
               }}>
                 <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: s.color, marginBottom: 3 }}>
                   {s.val}
                 </div>
-                <div style={{ fontSize: 10, color: "var(--text-disabled)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                <div style={{ fontSize: 10, color: "var(--hero-muted)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
                   {s.label}
                 </div>
               </div>
             ))}
           </div>
         </div>
-      </div>
+    </>}>
+      <style>{`.tab-strip::-webkit-scrollbar { display: none; }`}</style>
+      <div style={{ padding: "0 18px", color: "var(--text-primary)" }}>
 
       {/* ── TABS ── */}
       <div className="tab-strip" style={{ display: "flex", gap: 2, marginBottom: 24, background: "var(--bg-card)", padding: 4, borderRadius: 14, overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
@@ -1185,5 +1177,6 @@ export default function ProfilePage() {
       )}
 
     </div>
+  </TwoTonePage>
   );
 }

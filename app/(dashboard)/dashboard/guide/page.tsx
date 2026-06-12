@@ -6,6 +6,7 @@ import {
   Users, Gift, TrendingUp, Cake, ChevronLeft, ChevronDown,
   Crown, Shield, Star, Zap, BookOpen,
 } from "lucide-react";
+import TwoTonePage from "@/components/layout/TwoTonePage";
 
 /* ─── Section IDs and labels ─── */
 const SECTIONS = [
@@ -389,36 +390,32 @@ export default function GuidePage() {
   const gap = "clamp(48px, 8vw, 80px)";
 
   return (
-    <>
+    <TwoTonePage
+      hero={
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <button
+            onClick={() => router.push("/dashboard")}
+            style={{ background: "var(--hero-pill-bg)", border: "1px solid var(--hero-border)", borderRadius: 10, width: 38, height: 38, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "var(--hero-text)", flexShrink: 0 }}
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <div>
+            <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", margin: 0 }}>
+              How Celeray Works
+            </h1>
+            <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--hero-muted)", fontFamily: "DM Sans, sans-serif" }}>
+              The complete guide
+            </p>
+          </div>
+        </div>
+      }
+      heroPaddingBottom={32}
+    >
       <style>{`
         html { scroll-behavior: smooth; }
         .guide-tab-bar::-webkit-scrollbar { display: none; }
       `}</style>
-
-      {/* Back header */}
-      <div style={{
-        display: "flex", alignItems: "center", gap: 12,
-        marginBottom: 24, paddingTop: 4,
-      }}>
-        <button
-          onClick={() => router.push('/dashboard')}
-          style={{
-            background: "var(--border-subtle)",
-            border: "1px solid var(--border-strong)",
-            borderRadius: 10, width: 38, height: 38,
-            display: "flex", alignItems: "center", justifyContent: "center",
-            cursor: "pointer", color: "var(--text-secondary)", flexShrink: 0,
-          }}
-        >
-          <ChevronLeft size={18} />
-        </button>
-        <div>
-          <h1 style={{ ...S.sectionHeader, fontSize: 22, margin: 0 }}>How Celeray Works</h1>
-          <p style={{ margin: 0, fontSize: 12, color: "var(--text-muted)", fontFamily: "DM Sans, sans-serif", marginTop: 2 }}>
-            The complete guide
-          </p>
-        </div>
-      </div>
+      <div style={{ padding: "0 18px" }}>
 
       {/* Mobile tab bar */}
       <div
@@ -1102,6 +1099,7 @@ export default function GuidePage() {
           .guide-tab-bar { display: none !important; }
         }
       `}</style>
-    </>
+      </div>
+    </TwoTonePage>
   );
 }
