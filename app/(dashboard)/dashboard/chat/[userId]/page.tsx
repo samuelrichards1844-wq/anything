@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import ChatInputBar from "@/components/chat/ChatInputBar";
 import { ArrowLeft, Phone } from "lucide-react";
 import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
+import { HERO_CSS } from "@/components/layout/TwoTonePage";
 
 // ─── TYPES ───────────────────────────────────────────────────────────────────
 
@@ -389,10 +390,10 @@ export default function DMChatPage() {
       height: "calc(var(--visual-viewport-height, 100dvh) - 60px)",
       display: "flex", flexDirection: "column",
       overflow: "hidden",
-      background: "#050D18",
+      background: "var(--hero-bg)",
       transform: "translateY(var(--viewport-offset-top, 0px))",
     }}>
-      <style>{`
+      <style>{HERO_CSS + `
         .mobile-bottom-nav { display: none !important; }
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
@@ -414,13 +415,13 @@ export default function DMChatPage() {
       <div style={{
         padding: "12px 8px 14px", flexShrink: 0,
         display: "flex", alignItems: "center", justifyContent: "space-between",
-        background: "#050D18",
+        background: "var(--hero-bg)",
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
           <button
             onClick={() => router.back()}
             aria-label="Back"
-            style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.7)", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
+            style={{ background: "none", border: "none", cursor: "pointer", color: "var(--hero-muted)", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
           >
             <ArrowLeft size={22} />
           </button>
@@ -429,7 +430,7 @@ export default function DMChatPage() {
               <Avatar user={activeUser} size={36} showOnline onClick={() => router.push(`/dashboard/users/${activeUser.id}`)} />
               <div style={{ marginLeft: 6 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <span style={{ fontWeight: 700, fontSize: 15, color: "#ffffff", cursor: "pointer" }} onClick={() => router.push(`/dashboard/users/${activeUser.id}`)}>
+                  <span style={{ fontWeight: 700, fontSize: 15, color: "var(--hero-text)", cursor: "pointer" }} onClick={() => router.push(`/dashboard/users/${activeUser.id}`)}>
                     {activeUser.full_name}
                   </span>
                   {activeUser.is_verified && <span style={{ fontSize: 11, color: "#F0C93A" }}>✓</span>}
@@ -441,7 +442,7 @@ export default function DMChatPage() {
         </div>
         <button
           aria-label="Voice call"
-          style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.5)", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center" }}
+          style={{ background: "none", border: "none", cursor: "pointer", color: "var(--hero-muted)", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center" }}
         >
           <Phone size={18} strokeWidth={1.8} />
         </button>

@@ -6,7 +6,8 @@ import {
 import { useSearchParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Spinner } from "@/components/loading/Spinner";
-import { Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
+import { HERO_CSS } from "@/components/layout/TwoTonePage";
 import { useSwipeAction } from "@/lib/scroll/useSwipeAction";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
@@ -343,41 +344,52 @@ function ChatContent() {
 
   return (
     <>
-      <style>{`
+      <style>{HERO_CSS + `
         .mobile-bottom-nav { display: none !important; }
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
         [data-theme="light"] ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); }
+        .chat-list-search::placeholder { color: var(--hero-muted); }
       `}</style>
 
       <div style={{
         height: "calc(var(--visual-viewport-height, 100dvh) - 60px)",
         display: "flex", flexDirection: "column",
         overflow: "hidden", overscrollBehavior: "none",
-        background: "#050D18",
+        background: "var(--hero-bg)",
         transform: "translateY(var(--viewport-offset-top, 0px))",
       }}>
-        {/* Dark hero */}
-        <div style={{ padding: "20px 16px 52px", flexShrink: 0 }}>
-          <span style={{
-            fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20,
-            color: "#ffffff", display: "block", marginBottom: 14,
-          }}>
-            Chat
-          </span>
-          <div style={{ position: "relative" }}>
+        {/* Dark hero — back button + search + filter pills */}
+        <div style={{ padding: "14px 16px 18px", flexShrink: 0 }}>
+
+          {/* Back button */}
+          <button
+            onClick={() => router.back()}
+            style={{
+              display: "flex", alignItems: "center", gap: 6,
+              marginBottom: 14, background: "none", border: "none",
+              cursor: "pointer", color: "var(--hero-muted)",
+              fontSize: 13, fontWeight: 600, fontFamily: "DM Sans, sans-serif",
+              padding: 0,
+            }}
+          >
+            <ArrowLeft size={15} strokeWidth={2} />
+          </button>
+
+          {/* Search input */}
+          <div style={{ position: "relative", marginBottom: 12 }}>
             <Search
               size={16}
-              color="rgba(255,255,255,0.45)"
               strokeWidth={2}
-              style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}
+              style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", pointerEvents: "none", color: "var(--hero-muted)" }}
             />
             <input
+              className="chat-list-search"
               style={{
                 width: "100%", padding: "10px 16px 10px 36px",
-                background: "rgba(255,255,255,0.09)", borderRadius: 99,
-                border: "1px solid rgba(255,255,255,0.13)", outline: "none",
-                color: "#ffffff", fontSize: 13,
+                background: "var(--hero-pill-bg)", borderRadius: 99,
+                border: "1px solid var(--hero-border)", outline: "none",
+                color: "var(--hero-text)", fontSize: 13,
                 fontFamily: "DM Sans, sans-serif", boxSizing: "border-box" as const,
                 minHeight: 44,
               }}
@@ -386,34 +398,32 @@ function ChatContent() {
               onChange={e => setSearch(e.target.value)}
             />
           </div>
-        </div>
 
-        {/* Filter pills — at the seam between hero and card */}
-        <div style={{
-          position: "relative", zIndex: 20,
-          margin: "0 14px", marginTop: "-36px",
-          display: "flex", gap: 6, overflowX: "auto",
-          opacity: search ? 0 : 1,
-          pointerEvents: search ? "none" : "auto",
-        }}>
-          {(["all", "unread", "dms", "community"] as const).map(f => (
-            <button
-              key={f}
-              onClick={() => setConvoFilter(f)}
-              style={{
-                padding: "0 12px", height: 32,
-                borderRadius: 99, border: "none", cursor: "pointer",
-                fontSize: 11, fontWeight: 700, whiteSpace: "nowrap",
-                flexShrink: 0,
-                background: convoFilter === f
-                  ? "linear-gradient(135deg,#D4A820,#F0C93A)"
-                  : "rgba(255,255,255,0.12)",
-                color: convoFilter === f ? "#050D18" : "rgba(255,255,255,0.7)",
-              }}
-            >
-              {f === "all" ? "All" : f === "unread" ? "Unread" : f === "dms" ? "DMs" : "Community"}
-            </button>
-          ))}
+          {/* Filter pills — inside hero, below search */}
+          <div style={{
+            display: "flex", gap: 6, overflowX: "auto",
+            opacity: search ? 0 : 1,
+            pointerEvents: search ? "none" : "auto",
+          }}>
+            {(["all", "unread", "dms", "community"] as const).map(f => (
+              <button
+                key={f}
+                onClick={() => setConvoFilter(f)}
+                style={{
+                  padding: "0 12px", height: 32,
+                  borderRadius: 99, border: "none", cursor: "pointer",
+                  fontSize: 11, fontWeight: 700, whiteSpace: "nowrap",
+                  flexShrink: 0,
+                  background: convoFilter === f
+                    ? "linear-gradient(135deg,#D4A820,#F0C93A)"
+                    : "var(--hero-pill-bg)",
+                  color: convoFilter === f ? "#050D18" : "var(--hero-pill-text)",
+                }}
+              >
+                {f === "all" ? "All" : f === "unread" ? "Unread" : f === "dms" ? "DMs" : "Community"}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Card surface — conversation list */}

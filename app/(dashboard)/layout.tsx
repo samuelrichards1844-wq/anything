@@ -755,6 +755,7 @@ async function markOneRead(id: string) {
           boxShadow: "0 1px 0 rgba(255,255,255,0.06)",
           padding: "0 24px", height: 60,
           display: "flex", alignItems: "center", justifyContent: "space-between",
+          transform: "translateY(var(--viewport-offset-top, 0px))",
         }} className="topbar">
           {/* Mobile: hamburger + logo */}
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
