@@ -373,6 +373,15 @@ export default function ProfilePage() {
                   ✓ Verified
                 </span>
               )}
+              <span style={{
+                display: "inline-flex", alignItems: "center", gap: 4,
+                fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 99,
+                background: `${ROLE_COLORS[role]}22`, color: ROLE_COLORS[role],
+                border: `1px solid ${ROLE_COLORS[role]}44`, textTransform: "capitalize",
+              }}>
+                <span>{ROLE_ICONS[role]}</span>
+                <span>{role}</span>
+              </span>
             </div>
 
             {profile.username && (
@@ -387,45 +396,7 @@ export default function ProfilePage() {
 
             {/* Badges row */}
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {/* Role — icon and name side by side */}
-              <span style={{
-                display: "inline-flex", alignItems: "center", gap: 4,
-                fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 99,
-                background: `${ROLE_COLORS[role]}22`, color: ROLE_COLORS[role],
-                border: `1px solid ${ROLE_COLORS[role]}44`, textTransform: "capitalize",
-              }}>
-                <span>{ROLE_ICONS[role]}</span>
-                <span>{role}</span>
-              </span>
-              {/* Community badge */}
               <CommunityBadge communityId={profile.community_id} />
-              {/* Early adopter */}
-              {!profile.is_verified && (
-                <span style={{
-                  fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 99,
-                  background: "rgba(249,115,22,0.12)", color: "#FB923C",
-                  border: "1px solid rgba(249,115,22,0.25)",
-                }}>
-                  ⭐ Early Adopter Pending
-                </span>
-              )}
-              {profile.is_verified && (
-                <span style={{
-                  fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 99,
-                  background: "rgba(212,168,32,0.12)", color: "#F0C93A",
-                  border: "1px solid rgba(212,168,32,0.25)",
-                }}>
-                  ⭐ Early Adopter · 1.5×
-                </span>
-              )}
-              {/* Member since */}
-              <span style={{
-                fontSize: 12, fontWeight: 600, padding: "4px 12px", borderRadius: 99,
-                background: "var(--hero-pill-bg)", color: "var(--hero-muted)",
-                border: "1px solid var(--hero-border)",
-              }}>
-                📅 Since {memberSince}
-              </span>
             </div>
           </div>
 

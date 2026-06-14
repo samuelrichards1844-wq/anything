@@ -379,7 +379,7 @@ export default function DMChatPage() {
     setSending(false);
   }
 
-  function handleSend() { if (input.trim()) sendMessage(input.trim()); }
+  function handleSend() { if (input.trim()) { sendMessage(input.trim()); setInput(""); } }
   function handleGift(label: string, cely: number) {
     setShowGift(false);
     sendMessage(`🎁 Sent a ${label} gift`, "gift", label, cely);
