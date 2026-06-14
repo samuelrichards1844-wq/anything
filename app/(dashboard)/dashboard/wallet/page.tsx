@@ -423,26 +423,75 @@ export default function WalletPage() {
 
   return (
     <TwoTonePage
+      heroPaddingBottom={24}
       hero={
         <>
-          <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", margin: "0 0 4px" }}>
-            My <span style={{ color: "#F0C93A" }}>Wallet</span>
-          </h1>
-          <p style={{ fontSize: 13, color: "var(--hero-muted)", margin: "0 0 18px" }}>
-            NGN balance, stablecoins &amp; $CELY
-          </p>
-          <div style={{ display: "flex", gap: 10 }}>
-            <div style={{ flex: 2, background: "var(--hero-pill-bg)", border: "1px solid var(--hero-border)", borderRadius: 14, padding: "12px 14px" }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--hero-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 3 }}>Available</div>
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "#22C55E", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {/* Available Balance */}
+          <div style={{
+            background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)",
+            borderRadius: 18, padding: "20px 22px", position: "relative", overflow: "hidden",
+          }}>
+            <div style={{ position: "absolute", top: -40, right: -40, width: 120, height: 120, borderRadius: "50%", background: "rgba(34,197,94,0.08)", filter: "blur(30px)", pointerEvents: "none" }} />
+            <div style={{ position: "relative", zIndex: 1 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+                <ArrowDownCircle size={16} color="#22C55E" strokeWidth={2} />
+                <span style={{ fontSize: 11, fontWeight: 700, color: "var(--hero-muted)", textTransform: "uppercase", letterSpacing: "0.1em" }}>Available Balance</span>
+              </div>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(24px,6vw,36px)", color: "#22C55E", marginBottom: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 ₦{fmt(walletBal)}
               </div>
-            </div>
-            <div style={{ flex: 1, background: "var(--hero-pill-bg)", border: "1px solid var(--hero-border)", borderRadius: 14, padding: "12px 14px" }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--hero-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 3 }}>$CELY</div>
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "#F0C93A" }}>{fmtShort(celyBal)}</div>
+              <div style={{ display: "flex", gap: 8 }}>
+                {([
+                  { label: "Top Up",   color: "#22C55E", tab: "topup" as const },
+                  { label: "Withdraw", color: "#D4A820", tab: "withdraw" as const },
+                  { label: "History",  color: "#1A8FBF", tab: "history" as const },
+                ] as const).map(a => (
+                  <button key={a.label} onClick={() => setActiveTab(a.tab)} style={{
+                    flex: 1, padding: "8px 4px", borderRadius: 9, border: "none",
+                    background: `${a.color}18`, outline: `1px solid ${a.color}44`,
+                    color: a.color, fontSize: 11, fontWeight: 700, cursor: "pointer",
+                  }}>{a.label}</button>
+                ))}
+              </div>
             </div>
           </div>
+          {/* Birthday Fund — when locked balance exists */}
+          {lockedBal > 0 && (() => {
+            const bdayDate = birthdayProgress?.birthday_date ? new Date(birthdayProgress.birthday_date) : null;
+            const nowH = new Date();
+            const bdayDays = bdayDate
+              ? Math.max(0, Math.ceil((bdayDate.getTime() - nowH.setHours(0,0,0,0)) / 86400000))
+              : null;
+            const isBdayToday = bdayDays === 0;
+            const bdayPct = birthdayProgress
+              ? Math.min((birthdayProgress.collected_amount / Math.max(walletBal + lockedBal, 1)) * 100, 100)
+              : 0;
+            return (
+              <div style={{ marginTop: 10, background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.25)", borderRadius: 18, padding: "18px 22px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+                  <Lock size={14} color="#D4A820" strokeWidth={2} />
+                  <span style={{ fontSize: 11, fontWeight: 700, color: "#D4A820", textTransform: "uppercase", letterSpacing: "0.1em" }}>Birthday Fund</span>
+                </div>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(18px,4vw,26px)", color: "var(--hero-text)", marginBottom: 8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  ₦{fmt(lockedBal)}
+                </div>
+                {birthdayProgress && (
+                  <div style={{ fontSize: 11, color: "var(--hero-muted)", marginBottom: 8 }}>
+                    From {birthdayProgress.contributor_count} community member{birthdayProgress.contributor_count !== 1 ? "s" : ""}
+                  </div>
+                )}
+                <div style={{ height: 6, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden", marginBottom: 8 }}>
+                  <div style={{ height: "100%", borderRadius: 99, width: `${bdayPct}%`, background: "linear-gradient(90deg,#D4A820,#F0C93A)" }} />
+                </div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: isBdayToday ? "#22C55E" : "#D4A820" }}>
+                  {isBdayToday
+                    ? birthdayProgress?.payout_processed ? "Payout released!" : "Payout processing…"
+                    : bdayDays !== null ? `Unlocks in ${bdayDays} day${bdayDays !== 1 ? "s" : ""}` : "Locked until birthday"
+                  }
+                </div>
+              </div>
+            );
+          })()}
         </>
       }
     >
@@ -458,92 +507,6 @@ export default function WalletPage() {
 
       {/* BALANCE SECTION */}
       <div style={{ marginBottom: 20 }}>
-
-        {/* Row 0: Available + Birthday Fund (full-width pair) */}
-        <div style={{ display: "grid", gridTemplateColumns: lockedBal > 0 ? "1fr 1fr" : "1fr", gap: 12, marginBottom: 12 }}>
-
-          {/* AVAILABLE BALANCE */}
-          <div style={{
-            background: "linear-gradient(135deg, #0A1628, #050D18)",
-            border: "1px solid rgba(34,197,94,0.2)", borderRadius: 18, padding: "24px",
-            position: "relative", overflow: "hidden",
-          }}>
-            <div style={{ position: "absolute", top: -40, right: -40, width: 120, height: 120, borderRadius: "50%", background: "rgba(34,197,94,0.06)", filter: "blur(30px)", pointerEvents: "none" }} />
-            <div style={{ position: "relative", zIndex: 1 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-                <ArrowDownCircle size={16} color="#22C55E" strokeWidth={2} />
-                <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.1em" }}>Available Balance</span>
-              </div>
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(24px,4vw,34px)", color: "#22C55E", marginBottom: 16, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                ₦{fmt(walletBal)}
-              </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                {[
-                  { label: "Top Up",   color: "#22C55E", tab: "topup" },
-                  { label: "Withdraw", color: "#D4A820", tab: "withdraw" },
-                  { label: "History",  color: "#1A8FBF", tab: "history" },
-                ].map(a => (
-                  <button key={a.label} onClick={() => setActiveTab(a.tab as any)} style={{
-                    flex: 1, padding: "8px 4px", borderRadius: 9, border: "none",
-                    background: `${a.color}18`, outline: `1px solid ${a.color}44`,
-                    color: a.color, fontSize: 11, fontWeight: 700, cursor: "pointer",
-                  }}>{a.label}</button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* BIRTHDAY FUND — only shown when balance_locked > 0 */}
-          {lockedBal > 0 && (() => {
-            const bday = birthdayProgress?.birthday_date ? new Date(birthdayProgress.birthday_date) : null;
-            const today = new Date();
-            const daysLeft = bday
-              ? Math.max(0, Math.ceil((bday.getTime() - today.setHours(0,0,0,0)) / 86400000))
-              : null;
-            const isBirthdayToday = daysLeft === 0;
-            const progressPct = birthdayProgress
-              ? Math.min((birthdayProgress.collected_amount / Math.max(walletBal + lockedBal, 1)) * 100, 100)
-              : 0;
-            return (
-              <div style={{
-                background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.2)",
-                borderRadius: 18, padding: "24px",
-              }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-                  <Lock size={16} color="#D4A820" strokeWidth={2} />
-                  <span style={{ fontSize: 11, fontWeight: 700, color: "#D4A820", textTransform: "uppercase", letterSpacing: "0.1em" }}>Birthday Fund</span>
-                </div>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(22px,4vw,32px)", color: "var(--text-primary)", marginBottom: 6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  ₦{fmt(lockedBal)}
-                </div>
-                {birthdayProgress && (
-                  <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 10 }}>
-                    From {birthdayProgress.contributor_count} community member{birthdayProgress.contributor_count !== 1 ? "s" : ""}
-                  </div>
-                )}
-                {/* Progress bar */}
-                <div style={{ height: 8, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden", marginBottom: 12 }}>
-                  <div style={{
-                    height: "100%", borderRadius: 99, transition: "width 0.8s",
-                    width: `${progressPct}%`,
-                    background: "linear-gradient(90deg,#D4A820,#F0C93A)",
-                  }} />
-                </div>
-                {/* Unlock countdown */}
-                <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 13, fontWeight: 600, color: isBirthdayToday ? "#22C55E" : "#D4A820" }}>
-                  {isBirthdayToday
-                    ? birthdayProgress?.payout_processed
-                      ? <><Unlock size={12} /> Payout released!</>
-                      : <><Spinner size={12} color="#22C55E" /> Payout processing…</>
-                    : daysLeft !== null
-                      ? <><Lock size={12} /> {daysLeft === 1 ? "Unlocks tomorrow" : `Unlocks in ${daysLeft} day${daysLeft !== 1 ? "s" : ""}`}</>
-                      : <><Lock size={12} /> Locked until birthday</>
-                  }
-                </div>
-              </div>
-            );
-          })()}
-        </div>
 
         {/* Row 1: $CELY full width */}
         <div className="wallet-cely-card" style={{

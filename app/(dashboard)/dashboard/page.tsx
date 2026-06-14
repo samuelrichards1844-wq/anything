@@ -7,6 +7,7 @@ import {
   Cake, Wallet, Coins, TrendingUp, Gift,
   ArrowRight, Bell, CheckCircle, Users,
   ChevronRight, Zap, BarChart2, Calendar, Lock,
+  Heart, Clock,
 } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 type Profile = {
@@ -123,6 +124,11 @@ export default function DashboardPage() {
   const [upcomingContribs, setUpcomingContribs] = useState<any[]>([]);
   const [loading,          setLoading]          = useState(true);
   const [activeTab,        setActiveTab]        = useState("overview");
+  const [lovedOneBirthday, setLovedOneBirthday] = useState<{ full_name: string; days: number } | null>(null);
+  const [monthlyTotal,     setMonthlyTotal]     = useState(0);
+  const [quarterlyTotal,   setQuarterlyTotal]   = useState(0);
+  const [pendingCount,     setPendingCount]     = useState(0);
+  const [projToggle,       setProjToggle]       = useState<"month" | "quarter">("month");
 
   useEffect(() => {
     async function load() {
@@ -146,6 +152,61 @@ export default function DashboardPage() {
         .lte("due_date", nextWeek.toISOString().split("T")[0])
         .order("due_date", { ascending: true });
       if (upcoming) setUpcomingContribs(upcoming);
+
+      // Saved birthdays — find soonest
+      const { data: savedBdays } = await supabase
+        .from("saved_birthdays")
+        .select(`profiles!saved_user_id(id, full_name, date_of_birth)`)
+        .eq("user_id", user.id);
+      if (savedBdays) {
+        const withDays = (savedBdays as any[])
+          .map((s: any) => s.profiles)
+          .filter((p: any) => p?.date_of_birth)
+          .map((p: any) => ({ ...p, days: daysUntilBirthday(p.date_of_birth) }))
+          .sort((a: any, b: any) => a.days - b.days);
+        if (withDays.length > 0) setLovedOneBirthday({ full_name: withDays[0].full_name, days: withDays[0].days });
+      }
+
+      // Monthly / quarterly contribution totals
+      const now = new Date();
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+      const qtrIdx = Math.floor(now.getMonth() / 3);
+      const startOfQuarter = new Date(now.getFullYear(), qtrIdx * 3, 1).toISOString();
+      const [monthRes, qtrRes] = await Promise.all([
+        supabase.from("transactions").select("amount").eq("user_id", user.id).eq("type", "contribution").gte("created_at", startOfMonth),
+        supabase.from("transactions").select("amount").eq("user_id", user.id).eq("type", "contribution").gte("created_at", startOfQuarter),
+      ]);
+      if (monthRes.data) setMonthlyTotal(monthRes.data.reduce((s: number, t: any) => s + t.amount, 0));
+      if (qtrRes.data) setQuarterlyTotal(qtrRes.data.reduce((s: number, t: any) => s + t.amount, 0));
+
+      // Pending contributions count (community members with birthday this month, not yet paid)
+      if (prof?.community_id) {
+        const { data: commMembers } = await supabase
+          .from("profiles")
+          .select("id, date_of_birth")
+          .eq("community_id", prof.community_id)
+          .not("date_of_birth", "is", null)
+          .neq("id", user.id);
+        if (commMembers) {
+          const thisMonthBdays = (commMembers as any[]).filter((m: any) => {
+            const dob = new Date(m.date_of_birth);
+            return dob.getMonth() === now.getMonth();
+          });
+          if (thisMonthBdays.length > 0) {
+            const recipientIds = thisMonthBdays.map((m: any) => m.id);
+            const { data: paidContribs } = await supabase
+              .from("scheduled_contributions")
+              .select("recipient_id")
+              .eq("contributor_id", user.id)
+              .eq("status", "paid")
+              .in("recipient_id", recipientIds)
+              .gte("due_date", `${now.getFullYear()}-01-01`);
+            const paidIds = new Set((paidContribs || []).map((c: any) => c.recipient_id));
+            setPendingCount(thisMonthBdays.filter((m: any) => !paidIds.has(m.id)).length);
+          }
+        }
+      }
+
       setLoading(false);
     }
     load();
@@ -203,31 +264,12 @@ export default function DashboardPage() {
               <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", marginBottom: 2 }}>
                 Welcome back, <span style={{ color: "#F0C93A" }}>{firstName}</span> 👋
               </div>
-              <div style={{ fontSize: 13, color: "var(--hero-muted)", marginBottom: 18 }}>Here&apos;s your Celeray overview.</div>
+              <div style={{ fontSize: 13, color: "var(--hero-muted)" }}>Here&apos;s your Celeray overview.</div>
             </>
           )}
-          <div style={{ display: "flex", gap: 10 }}>
-            <div style={{ flex: 1, background: "var(--hero-pill-bg)", border: "1px solid var(--hero-border)", borderRadius: 14, padding: "12px 14px" }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--hero-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 4 }}>Wallet</div>
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "#22C55E" }}>
-                ₦{(profile.wallet_balance || 0).toLocaleString("en-NG")}
-              </div>
-            </div>
-            <div style={{ flex: 1, background: "var(--hero-pill-bg)", border: "1px solid var(--hero-border)", borderRadius: 14, padding: "12px 14px" }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--hero-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 4 }}>$CELY</div>
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "#F0C93A" }}>
-                {(profile.cely_balance || 0).toLocaleString()}
-              </div>
-            </div>
-            <div style={{ flex: 1, background: "var(--hero-pill-bg)", border: "1px solid var(--hero-border)", borderRadius: 14, padding: "12px 14px" }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--hero-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 4 }}>Birthday</div>
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: isBirthday ? "#F0C93A" : "var(--hero-text)" }}>
-                {isBirthday ? "🎉" : `${daysLeft}d`}
-              </div>
-            </div>
-          </div>
         </>
       }
+      heroPaddingBottom={36}
     >
       <style>{`
         @media (max-width: 768px) {
@@ -291,16 +333,6 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* ── HEADER ── */}
-      {!isBirthday && (
-        <div style={{ marginBottom: 20 }}>
-          <h1 style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: "clamp(15px,3.5vw,20px)", color: "var(--text-primary)", marginBottom: 4, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-            Welcome back, <span style={goldText}>{firstName}</span> 👋
-          </h1>
-          <p style={{ color: "var(--text-secondary)", fontSize: 13, fontFamily: "DM Sans, sans-serif", lineHeight: 1.5 }}>Here's your Celeray overview.</p>
-        </div>
-      )}
-
       {/* ── ALERTS ── */}
       {!profile.is_verified && (
         <div style={{ marginBottom: 16, padding: "12px 16px", background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.25)", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
@@ -331,24 +363,10 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* ── STAT CARDS — 2×2 on mobile, 4 columns on desktop ── */}
-      <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14, marginBottom: 20 }}>
+      {/* ── STAT GRID — 2×3 ── */}
+      <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 20 }}>
 
-        {/* Birthday countdown */}
-        <div className="stat-card dash-card" style={{
-          background: daysLeft <= 30 ? "rgba(212,168,32,0.08)" : "rgba(255,255,255,0.03)",
-          border: `1px solid ${daysLeft <= 30 ? "rgba(212,168,32,0.25)" : "rgba(255,255,255,0.07)"}`,
-          borderRadius: 16, padding: "18px",
-        }}>
-          <Cake size={18} color={daysLeft <= 7 ? "#D4A820" : "var(--icon-muted)"} strokeWidth={1.8} style={{ marginBottom: 10 }} />
-          <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: daysLeft === 0 ? "#F0C93A" : "var(--text-primary)", marginBottom: 2 }}>
-            {daysLeft === 0 ? "🎉" : `${daysLeft}d`}
-          </div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>Birthday</div>
-          <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{daysLeft === 0 ? "Payout processing!" : `${daysLeft} days away`}</div>
-        </div>
-
-        {/* Wallet balance */}
+        {/* Row 1: Wallet Balance */}
         <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px" }}>
           <Wallet size={18} color="#22C55E" strokeWidth={1.8} style={{ marginBottom: 10 }} />
           <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -358,33 +376,114 @@ export default function DashboardPage() {
           {(profile.balance_locked || 0) > 0 && (
             <div style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 4 }}>
               <Lock size={10} color="#D4A820" />
-              <span style={{ fontSize: 11, color: "#D4A820", fontWeight: 600 }}>₦{profile.balance_locked.toLocaleString("en-NG")} birthday fund</span>
+              <span style={{ fontSize: 10, color: "#D4A820", fontWeight: 600 }}>₦{profile.balance_locked.toLocaleString("en-NG")} locked</span>
             </div>
           )}
           <Link href="/dashboard/wallet" style={{ fontSize: 11, color: "#D4A820", textDecoration: "none", fontWeight: 600 }}>Manage →</Link>
         </div>
 
-        {/* $CELY balance */}
+        {/* Row 1: $CELY Balance */}
         <div className="stat-card dash-card" style={{ background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.15)", borderRadius: 16, padding: "18px" }}>
           <Coins size={18} color="#F0C93A" strokeWidth={1.8} style={{ marginBottom: 10 }} />
-          <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "#F0C93A", marginBottom: 2 }}>
+          <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "#F0C93A", marginBottom: 2 }}>
             {(profile.cely_balance || 0).toLocaleString()}
           </div>
           <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>$CELY</div>
           <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>Converts at TGE</div>
         </div>
 
-        {/* Quarterly projection */}
-        <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px" }}>
-          <TrendingUp size={18} color="#8B5CF6" strokeWidth={1.8} style={{ marginBottom: 10 }} />
-          <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            ₦{qSpend.toLocaleString("en-NG")}
-          </div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 6 }}>Quarter</div>
-          <div style={{ height: 4, background: "var(--border-strong)", borderRadius: 99, overflow: "hidden" }}>
-            <div style={{ height: "100%", width: `${Math.min((qSpend / getQuarterlyMax(tier)) * 100, 100)}%`, background: "linear-gradient(90deg,#8B5CF688,#8B5CF6)", borderRadius: 99 }} />
-          </div>
+        {/* Row 2: Loved One's Birthday */}
+        <div className="stat-card dash-card" style={{ background: "rgba(236,72,153,0.06)", border: `1px solid rgba(236,72,153,${lovedOneBirthday ? "0.25" : "0.1"})`, borderRadius: 16, padding: "18px" }}>
+          <Heart size={18} color="#EC4899" strokeWidth={1.8} style={{ marginBottom: 10 }} />
+          {lovedOneBirthday ? (
+            <>
+              <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "var(--text-primary)", marginBottom: 2 }}>
+                {lovedOneBirthday.days === 0 ? "🎉" : `${lovedOneBirthday.days}d`}
+              </div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {lovedOneBirthday.full_name.split(" ")[0]}&apos;s B-day
+              </div>
+              <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+                {lovedOneBirthday.days === 0 ? "Today!" : `${lovedOneBirthday.days} days away`}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "var(--text-muted)", marginBottom: 2 }}>—</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>Loved One</div>
+              <Link href="/dashboard/birthdays" style={{ fontSize: 11, color: "#EC4899", textDecoration: "none", fontWeight: 600 }}>Save birthdays →</Link>
+            </>
+          )}
         </div>
+
+        {/* Row 2: Your Birthday */}
+        <div className="stat-card dash-card" style={{
+          background: daysLeft <= 30 ? "rgba(212,168,32,0.08)" : "rgba(255,255,255,0.03)",
+          border: `1px solid ${daysLeft <= 30 ? "rgba(212,168,32,0.25)" : "rgba(255,255,255,0.07)"}`,
+          borderRadius: 16, padding: "18px",
+        }}>
+          <Cake size={18} color={daysLeft <= 7 ? "#D4A820" : "var(--icon-muted)"} strokeWidth={1.8} style={{ marginBottom: 10 }} />
+          <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: daysLeft === 0 ? "#F0C93A" : "var(--text-primary)", marginBottom: 2 }}>
+            {daysLeft === 0 ? "🎉" : `${daysLeft}d`}
+          </div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>Your B-day</div>
+          <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{daysLeft === 0 ? "Payout processing!" : `${daysLeft} days away`}</div>
+        </div>
+
+        {/* Row 3: Projection with Month/Qtr toggle */}
+        {(() => {
+          const now = new Date();
+          const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+          const monthPct = Math.min(((now.getDate() - 1) / daysInMonth) * 100, 100);
+          const qtr = Math.floor(now.getMonth() / 3);
+          const qStart = new Date(now.getFullYear(), qtr * 3, 1);
+          const qEnd = new Date(now.getFullYear(), (qtr + 1) * 3, 1);
+          const qPct = Math.min(((now.getTime() - qStart.getTime()) / (qEnd.getTime() - qStart.getTime())) * 100, 100);
+          const pct = projToggle === "month" ? monthPct : qPct;
+          const val = projToggle === "month" ? monthlyTotal : quarterlyTotal;
+          return (
+            <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                <TrendingUp size={16} color="#8B5CF6" strokeWidth={1.8} />
+                <div style={{ display: "flex", gap: 3, background: "rgba(255,255,255,0.06)", borderRadius: 8, padding: 2 }}>
+                  {(["month", "quarter"] as const).map(t => (
+                    <button key={t} onClick={() => setProjToggle(t)} style={{
+                      padding: "3px 7px", borderRadius: 6, border: "none", cursor: "pointer", fontSize: 10, fontWeight: 700,
+                      background: projToggle === t ? "rgba(139,92,246,0.3)" : "transparent",
+                      color: projToggle === t ? "#8B5CF6" : "var(--text-muted)",
+                      transition: "all 0.18s",
+                    }}>
+                      {t === "month" ? "Mo" : "Qtr"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                ₦{val.toLocaleString("en-NG")}
+              </div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>
+                {projToggle === "month" ? "This Month" : "This Quarter"}
+              </div>
+              <div style={{ height: 4, background: "var(--border-strong)", borderRadius: 99, overflow: "hidden" }}>
+                <div style={{ height: "100%", width: `${pct}%`, background: "linear-gradient(90deg,#8B5CF688,#8B5CF6)", borderRadius: 99, transition: "width 0.8s" }} />
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* Row 3: Pending Contributions */}
+        <Link href="/dashboard/contribute?filter=pending" style={{ textDecoration: "none", display: "block" }}>
+          <div className="stat-card dash-card" style={{ background: "rgba(249,115,22,0.06)", border: `1px solid rgba(249,115,22,${pendingCount > 0 ? "0.3" : "0.1"})`, borderRadius: 16, padding: "18px", height: "100%", boxSizing: "border-box" }}>
+            <Clock size={18} color="#F97316" strokeWidth={1.8} style={{ marginBottom: 10 }} />
+            <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: pendingCount > 0 ? "#F97316" : "var(--text-primary)", marginBottom: 2 }}>
+              {pendingCount}
+            </div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>Pending</div>
+            <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+              {pendingCount === 0 ? "All caught up" : "This month · Tap to pay"}
+            </div>
+          </div>
+        </Link>
       </div>
 
       {/* ── SCROLLABLE TAB STRIP ── */}

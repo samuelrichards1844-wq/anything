@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import {
   Gift, User, CheckCircle, AlertCircle,
-  Search, Cake, Calendar, ShieldCheck, AlertTriangle,
+  Search, Cake, Calendar, ShieldCheck, AlertTriangle, CheckCircle2,
 } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
 import TwoTonePage from "@/components/layout/TwoTonePage";
@@ -89,9 +89,13 @@ export default function ContributePage() {
   const [success,      setSuccess]      = useState(false);
   const [error,        setError]        = useState("");
   const [txResult,     setTxResult]     = useState<{ transaction_id?: string; total_charged?: number; surcharge?: number } | null>(null);
+  const [pendingMembers, setPendingMembers] = useState<Recipient[]>([]);
+  const [pendingLoading, setPendingLoading] = useState(false);
 
-  const amountRef = useRef<HTMLInputElement>(null);
-  const preId     = searchParams.get("recipient_id");
+  const amountRef      = useRef<HTMLInputElement>(null);
+  const preId          = searchParams.get("recipient_id");
+  const filterParam    = searchParams.get("filter");
+  const isPendingFilter = filterParam === "pending";
 
   useEffect(() => {
     async function load() {
@@ -115,6 +119,37 @@ export default function ContributePage() {
           setUsername(rec.username || "");
           setTimeout(() => amountRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
         }
+      }
+
+      // Load pending contributions when ?filter=pending
+      if (filterParam === "pending" && data?.community_id) {
+        setPendingLoading(true);
+        const now = new Date();
+        const { data: commMembers } = await sb
+          .from("profiles")
+          .select("id, full_name, username, tier, role, wallet_address, date_of_birth, community_id, is_verified, account_health, avatar_url")
+          .eq("community_id", data.community_id)
+          .not("date_of_birth", "is", null)
+          .neq("id", user.id);
+        if (commMembers) {
+          const thisMonthBdays = (commMembers as Recipient[]).filter(m => {
+            const dob = new Date(m.date_of_birth!);
+            return dob.getMonth() === now.getMonth();
+          });
+          if (thisMonthBdays.length > 0) {
+            const recipientIds = thisMonthBdays.map(m => m.id);
+            const { data: paidContribs } = await sb
+              .from("scheduled_contributions")
+              .select("recipient_id")
+              .eq("contributor_id", user.id)
+              .eq("status", "paid")
+              .in("recipient_id", recipientIds)
+              .gte("due_date", `${now.getFullYear()}-01-01`);
+            const paidIds = new Set((paidContribs || []).map((c: any) => c.recipient_id));
+            setPendingMembers(thisMonthBdays.filter(m => !paidIds.has(m.id)));
+          }
+        }
+        setPendingLoading(false);
       }
     }
     load();
@@ -329,6 +364,62 @@ export default function ContributePage() {
       )}
     </>}>
       <div style={{ padding: "0 18px", color: "var(--text-primary)" }}>
+      {/* Pending This Month section */}
+      {isPendingFilter && (
+        <div style={{ marginBottom: 24 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 14 }}>
+            Pending This Month
+          </div>
+          {pendingLoading ? (
+            <div style={{ display: "flex", gap: 12, overflowX: "auto" }}>
+              {[...Array(3)].map((_, i) => <div key={i} style={{ width: 140, height: 160, borderRadius: 14, flexShrink: 0 }} className="shimmer" />)}
+            </div>
+          ) : pendingMembers.length === 0 ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "14px 18px", background: "rgba(34,197,94,0.06)", border: "1px solid rgba(34,197,94,0.15)", borderRadius: 12, fontSize: 13, color: "#86EFAC" }}>
+              <CheckCircle2 size={16} color="#22C55E" strokeWidth={2} />
+              You&apos;re all caught up for this month
+            </div>
+          ) : (
+            <div style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 8, scrollbarWidth: "none" } as React.CSSProperties}>
+              {pendingMembers.map(m => {
+                const pendingDays = daysUntil(m.date_of_birth);
+                return (
+                  <div key={m.id} style={{ flexShrink: 0, width: 140, background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 14, padding: "16px 12px", display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+                    <div style={{ width: 48, height: 48, borderRadius: "50%", background: `linear-gradient(135deg,${ROLE_COLORS[m.role] || "#888"},rgba(0,0,0,0.3))`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "white" }}>
+                      {m.full_name?.[0]?.toUpperCase()}
+                    </div>
+                    <div style={{ textAlign: "center" }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 116 }}>
+                        {m.full_name.split(" ")[0]}
+                      </div>
+                      {m.date_of_birth && (
+                        <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>{birthdayDate(m.date_of_birth)}</div>
+                      )}
+                      {pendingDays !== null && (
+                        <div style={{ fontSize: 10, color: pendingDays === 0 ? "#F0C93A" : "var(--text-secondary)", marginTop: 1, fontWeight: 600 }}>
+                          {pendingDays === 0 ? "Today! 🎂" : `${pendingDays}d away`}
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => {
+                        setRecipient(m);
+                        setSameCommunity(true);
+                        setVerified(true);
+                        setUsername(m.username || "");
+                        setTimeout(() => amountRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 200);
+                      }}
+                      style={{ width: "100%", padding: "7px", borderRadius: 8, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontSize: 11, fontWeight: 800 }}
+                    >
+                      Contribute
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 20 }}>
 
         {/* ── LEFT: FORM ── */}
