@@ -35,8 +35,12 @@ type Channel = {
 type BdayProgress = { received: number; expected: number; pct: number };
 
 type ActivityItem = {
-  id: string; userId: string; userName: string; userRole: string;
-  channel: string; content: string; celyEarned: number; createdAt: string;
+  id: string;
+  kind: "message" | "contribution";
+  userId: string; userName: string; userRole: string;
+  channel?: string; content?: string; celyEarned?: number;
+  amount?: number; recipientName?: string;
+  createdAt: string;
 };
 
 type ChartPoint = { label: string; amount: number };
@@ -210,7 +214,8 @@ export default function CommunityPage() {
 
       if (actRes.data) {
         setActivity(actRes.data.map(m => ({
-          id: m.id, userId: m.user_id, userName: m.author_name,
+          id: m.id, kind: "message" as const,
+          userId: m.user_id, userName: m.author_name,
           userRole: m.author_role, channel: m.channel,
           content: m.content, celyEarned: m.cely_earned, createdAt: m.created_at,
         })));
@@ -340,6 +345,10 @@ export default function CommunityPage() {
           0%   { box-shadow: 0 0 0 0px  rgba(212,168,32,0.5); }
           70%  { box-shadow: 0 0 0 10px rgba(212,168,32,0);   }
           100% { box-shadow: 0 0 0 0px  rgba(212,168,32,0);   }
+        }
+        @keyframes bday-card-pulse {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(240,201,58,0.45), 0 4px 16px rgba(212,168,32,0.1); }
+          50%       { box-shadow: 0 0 0 8px rgba(240,201,58,0), 0 4px 28px rgba(212,168,32,0.4); }
         }
         .bday-card { position: relative; cursor: pointer; overflow: hidden; }
         .bday-card:hover .bday-tip { opacity: 1 !important; transform: translateX(-50%) translateY(-2px) !important; }
@@ -543,48 +552,50 @@ export default function CommunityPage() {
                 const d = daysUntil(m.date_of_birth);
                 const isToday = d === 0;
                 const prog = bdayProgress[m.id];
-                const ringPct = prog ? Math.min(prog.pct, 100) / 100 : 0;
-                const RING_R = 20;
-                const RING_CIRC = 2 * Math.PI * RING_R;
                 return (
                   <div
                     key={m.id}
                     className="bday-card"
-                    onClick={() => router.push(`/dashboard/users/${m.id}`)}
+                    onClick={() => router.push(`/dashboard/contribute?recipient_id=${m.id}`)}
                     style={{
                       padding: "12px", borderRadius: 14,
-                      background: "var(--bg-card)",
-                      border: `1px solid ${isToday ? "rgba(34,197,94,0.4)" : "var(--border-subtle)"}`,
+                      background: isToday ? "rgba(212,168,32,0.06)" : "var(--bg-card)",
+                      border: `1px solid ${isToday ? "rgba(212,168,32,0.45)" : "var(--border-subtle)"}`,
+                      animation: isToday ? "bday-card-pulse 2.2s ease-in-out infinite" : undefined,
                     }}
                   >
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 5 }}>
-                      {isToday ? (
-                        <div style={{ position: "relative", width: 44, height: 44, flexShrink: 0 }}>
-                          <svg width="44" height="44" viewBox="0 0 44 44" style={{ position: "absolute", top: 0, left: 0, transform: "rotate(-90deg)" }}>
-                            <circle cx="22" cy="22" r={RING_R} fill="none" strokeWidth={2.5} stroke="rgba(34,197,94,0.2)" />
-                            <circle cx="22" cy="22" r={RING_R} fill="none" strokeWidth={2.5} stroke="#22C55E" strokeLinecap="round"
-                              strokeDasharray={RING_CIRC} strokeDashoffset={RING_CIRC * (1 - ringPct)}
-                              style={{ transition: "stroke-dashoffset 0.8s ease" }} />
-                          </svg>
-                          <div style={{ position: "absolute", top: 4, left: 4 }}>
-                            <MiniAvatar name={m.full_name} size={36} />
-                          </div>
-                        </div>
-                      ) : (
-                        <MiniAvatar name={m.full_name} size={32} />
-                      )}
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                      <MiniAvatar name={m.full_name} size={32} />
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {m.full_name.split(" ")[0]}
                         </div>
-                        <div style={{ fontSize: 10, fontWeight: 600, color: isToday ? "#22C55E" : "#F97316" }}>
-                          {isToday ? "🎉 Today!" : `in ${d}d`}
+                        <div style={{ fontSize: 10, fontWeight: 600, color: isToday ? "#F0C93A" : "#F97316" }}>
+                          {isToday ? "🎂 Today!" : `in ${d}d`}
                         </div>
                       </div>
                     </div>
-                    {isToday && prog ? (
-                      <div style={{ fontSize: 10, color: "#22C55E", fontWeight: 600 }}>
-                        ₦{prog.received.toLocaleString("en-NG")} / ₦{prog.expected.toLocaleString("en-NG")}
+
+                    {isToday ? (
+                      <div>
+                        <div style={{ height: 5, background: "rgba(212,168,32,0.18)", borderRadius: 99, overflow: "hidden" }}>
+                          <div style={{
+                            height: "100%",
+                            width: `${prog ? Math.min(prog.pct, 100) : 0}%`,
+                            background: "linear-gradient(90deg,#D4A82088,#F0C93A)",
+                            borderRadius: 99, transition: "width 0.8s ease",
+                          }} />
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontSize: 9, color: "#D4A820", fontWeight: 600 }}>
+                          {prog ? (
+                            <>
+                              <span>₦{prog.received.toLocaleString("en-NG")}</span>
+                              <span>{Math.round(Math.min(prog.pct, 100))}%</span>
+                            </>
+                          ) : (
+                            <span style={{ color: "var(--text-disabled)" }}>Loading…</span>
+                          )}
+                        </div>
                       </div>
                     ) : (
                       <div style={{ fontSize: 10, color: ROLE_COLORS[m.role] || "var(--text-muted)", fontWeight: 600, textTransform: "capitalize" }}>
