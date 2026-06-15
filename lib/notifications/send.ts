@@ -76,10 +76,7 @@ export async function sendNotificationToCommunityMods(
     .eq("community_id", communityId)
     .eq("is_mod", true);
 
-  if (!mods || mods.length === 0) {
-    await sendNotificationToAdmins(payload);
-    return;
-  }
+  if (!mods || mods.length === 0) return;
   await sendNotificationToMany(mods.map(m => m.user_id), payload);
 }
 
