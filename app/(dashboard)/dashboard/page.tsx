@@ -250,7 +250,7 @@ export default function DashboardPage() {
     <TwoTonePage
       hero={
         isBirthday ? (
-          <div style={{ background: "linear-gradient(135deg,#D4A820,#F0C93A)", borderRadius: 20, padding: "24px", position: "relative", overflow: "hidden" }}>
+          <div className="bday-card" style={{ background: "linear-gradient(135deg,#D4A820,#F0C93A)", borderRadius: 20, padding: "24px", position: "relative", overflow: "hidden" }}>
             <div style={{ position: "absolute", top: -30, right: -30, width: 160, height: 160, borderRadius: "50%", background: "rgba(255,255,255,0.1)", pointerEvents: "none" }} />
             <div style={{ position: "relative", zIndex: 1 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: progress ? 14 : 0 }}>
@@ -297,6 +297,11 @@ export default function DashboardPage() {
         [data-theme="light"] .dash-muted { color: var(--text-muted) !important; }
         [data-theme="light"] .tab-strip button { background: var(--bg-input) !important; color: var(--text-muted) !important; }
         [data-theme="light"] .tab-strip button[data-active="true"] { background: rgba(212,168,32,0.12) !important; color: var(--gold) !important; }
+        @keyframes bday-pulse {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(240,201,58,0.55), 0 8px 32px rgba(212,168,32,0.25); }
+          50%       { box-shadow: 0 0 0 10px rgba(240,201,58,0), 0 8px 48px rgba(212,168,32,0.55); }
+        }
+        .bday-card { animation: bday-pulse 2.2s ease-in-out infinite; }
       `}</style>
       <div style={{ padding: "0 18px", color: "var(--text-primary)" }}>
 

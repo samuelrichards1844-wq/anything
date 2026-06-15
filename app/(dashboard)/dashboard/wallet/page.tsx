@@ -425,7 +425,13 @@ export default function WalletPage() {
     <TwoTonePage
       heroPaddingBottom={24}
       hero={
+      <>
         <>
+        <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", marginBottom: 2 }}>
+          My, <span style={{ color: "#F0C93A" }}>Wallet</span> 👋
+          </div>
+          <div style={{ fontSize: 13, color: "var(--hero-muted)" }}>Here&apos;s your Wallet overview.</div>
+        </>
           {/* Available Balance */}
           <div style={{
             background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)",

@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { Users, Cake, Bookmark, Banknote, Heart, Send, X, XCircle, Clock, Gift } from "lucide-react";
-import Link from "next/link";
 import { useScrollLock } from "@/lib/scroll/useScrollLock";
 import { useCollapsingHeader } from "@/lib/scroll/useCollapsingHeader";
 import TwoTonePage from "@/components/layout/TwoTonePage";
@@ -587,10 +586,29 @@ export default function BirthdaysPage() {
     .map(m => ({ ...m, days: daysUntil(m.date_of_birth!) }))
     .sort((a, b) => a.days - b.days);
 
-  const today      = withDays.filter(m => m.days === 0);
-  const thisWeek   = withDays.filter(m => m.days > 0 && m.days <= 7);
-  const thisMonth  = withDays.filter(m => m.days > 7 && m.days <= 30);
-  const upcoming   = withDays.filter(m => m.days > 30);
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  const currentYear  = now.getFullYear();
+
+  function nextBirthdayDate(dob: string): Date {
+    const b = new Date(dob);
+    const next = new Date(currentYear, b.getMonth(), b.getDate());
+    if (next <= now) next.setFullYear(currentYear + 1);
+    return next;
+  }
+
+  const today     = withDays.filter(m => m.days === 0);
+  const thisWeek  = withDays.filter(m => m.days > 0 && m.days <= 7);
+  const thisMonth = withDays.filter(m => {
+    if (m.days <= 7) return false;
+    const next = nextBirthdayDate(m.date_of_birth!);
+    return next.getMonth() === currentMonth && next.getFullYear() === currentYear;
+  });
+  const upcoming  = withDays.filter(m => {
+    if (m.days <= 7) return false;
+    const next = nextBirthdayDate(m.date_of_birth!);
+    return !(next.getMonth() === currentMonth && next.getFullYear() === currentYear);
+  });
 
   const filtered = withDays.filter(m =>
     !search || m.full_name.toLowerCase().includes(search.toLowerCase()) || (m.username || "").includes(search.toLowerCase())
@@ -600,7 +618,7 @@ export default function BirthdaysPage() {
   const membersVirtualizer = useVirtualizer({
     count: filtered.length,
     getScrollElement: () => membersScrollRef.current,
-    estimateSize: () => 88,
+    estimateSize: () => 136,
     overscan: 5,
   });
 
