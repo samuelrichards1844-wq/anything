@@ -323,11 +323,14 @@ const markReadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   }
   document.addEventListener("mousedown", handleClick);
 
-  // Subscribe to new notifications via Realtime
-  let channel: ReturnType<typeof supabase.channel> | null = null;
+  let notifChannel: ReturnType<typeof supabase.channel> | null = null;
+  let profileChannel: ReturnType<typeof supabase.channel> | null = null;
+
   supabase.auth.getUser().then(({ data: { user } }) => {
     if (!user) return;
-    channel = supabase
+
+    // Subscribe to new notifications
+    notifChannel = supabase
       .channel(`notifs:${user.id}`)
       .on(
         "postgres_changes",
@@ -335,11 +338,24 @@ const markReadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
         () => loadNotifications()
       )
       .subscribe();
+
+    // Subscribe to profile balance changes (wallet + CELY)
+    profileChannel = supabase
+      .channel(`profile-balance:${user.id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${user.id}` },
+        (payload) => {
+          setProfile((prev: any) => prev ? { ...prev, ...payload.new } : payload.new);
+        }
+      )
+      .subscribe();
   });
 
   return () => {
     document.removeEventListener("mousedown", handleClick);
-    if (channel) supabase.removeChannel(channel);
+    if (notifChannel) supabase.removeChannel(notifChannel);
+    if (profileChannel) supabase.removeChannel(profileChannel);
   };
 }, []);
 

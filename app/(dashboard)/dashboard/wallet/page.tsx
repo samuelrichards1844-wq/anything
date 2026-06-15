@@ -147,6 +147,9 @@ export default function WalletPage() {
 
 
   useEffect(() => {
+    let profileChannel: ReturnType<typeof supabase.channel> | null = null;
+    let txnChannel: ReturnType<typeof supabase.channel> | null = null;
+
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
@@ -177,8 +180,41 @@ export default function WalletPage() {
       if (bp) setBirthdayProgress(bp as BirthdayProgress);
 
       setLoading(false);
+
+      // Realtime: profile balance changes (wallet_balance + cely_balance)
+      profileChannel = supabase
+        .channel(`wallet-profile:${user.id}`)
+        .on(
+          "postgres_changes",
+          { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${user.id}` },
+          (payload) => {
+            setProfile((prev) => prev ? { ...prev, ...payload.new } as Profile : prev);
+          }
+        )
+        .subscribe();
+
+      // Realtime: new transactions appearing
+      txnChannel = supabase
+        .channel(`wallet-txns:${user.id}`)
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "transactions", filter: `user_id=eq.${user.id}` },
+          async () => {
+            const { data: fresh } = await supabase
+              .from("transactions").select("*").eq("user_id", user.id)
+              .order("created_at", { ascending: false }).limit(50);
+            if (fresh) setTxns(fresh as Transaction[]);
+          }
+        )
+        .subscribe();
     }
+
     load();
+
+    return () => {
+      if (profileChannel) supabase.removeChannel(profileChannel);
+      if (txnChannel) supabase.removeChannel(txnChannel);
+    };
   }, []);
 
   async function saveBankAccount() {
