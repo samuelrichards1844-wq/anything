@@ -114,7 +114,7 @@ export default function BirthdayProgressBar({ userId, userName, userHealth = 0, 
 
           {viewerVerified ? (
             <Link
-              href={`/contribute/${userId}`}
+              href={`/dashboard/contribute?recipient_id=${userId}`}
               style={{
                 display: "inline-flex", alignItems: "center", gap: 6,
                 padding: "8px 14px", borderRadius: 99, textDecoration: "none",

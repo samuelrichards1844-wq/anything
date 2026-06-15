@@ -39,7 +39,7 @@ export default function ConfirmClient() {
 
       setStatus("success");
       setTimeout(() => {
-        router.push(type === "recovery" ? "/auth/reset-password" : "/onboarding");
+        router.push(type === "recovery" ? "/auth/reset-password" : "/dashboard");
       }, 2000);
     }
 

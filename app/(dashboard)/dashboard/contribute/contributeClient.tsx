@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
 import TwoTonePage from "@/components/layout/TwoTonePage";
+import BirthdayProgressBar from "@/components/BirthdayProgressBar";
 
 type Recipient = {
   id: string;
@@ -673,6 +674,17 @@ export default function ContributePage() {
                   </div>
                 )}
               </div>
+
+              {/* Birthday payout progress — only show on birthday */}
+              {isBDay && (
+                <BirthdayProgressBar
+                  userId={recipient.id}
+                  userName={recipient.full_name}
+                  userHealth={recipient.account_health ?? 0}
+                  compact
+                  viewerVerified={me?.is_verified === true}
+                />
+              )}
             </div>
           )}
         </div>

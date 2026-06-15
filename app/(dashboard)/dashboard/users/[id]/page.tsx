@@ -480,7 +480,7 @@ export default function UserProfilePage() {
       </div>
 
       {/* ── BIRTHDAY PAYOUT PROGRESS ── */}
-      {isBirthdayToday(profile.date_of_birth) && (
+      {myId && myId !== userId && isBirthdayToday(profile.date_of_birth) && (
         <div style={{ marginBottom: 12, marginLeft: 16, marginRight: 16 }}>
           <BirthdayProgressBar
             userId={userId}

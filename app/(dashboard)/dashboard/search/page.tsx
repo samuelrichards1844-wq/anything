@@ -313,11 +313,6 @@ function CommunityDiscovery({
       .eq("id", currentUser.id)
       .single();
 
-    if (!profile?.is_verified) {
-      alert("You need to verify your identity before joining a community.");
-      setJoining(null);
-      return;
-    }
     if (profile?.community_id) {
       alert("You are already in a community. You can only be in one community at a time.");
       setJoining(null);

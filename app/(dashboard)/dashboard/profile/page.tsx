@@ -1,8 +1,9 @@
 ﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Camera, Link, Users, LayoutGrid, Pencil, ShieldCheck, Lock, Bell, X } from "lucide-react";
+import { Camera, Link, Users, LayoutGrid, Pencil, ShieldCheck, Lock, Bell, X, LogOut } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 import { Spinner } from "@/components/loading/Spinner";
 import BirthdayProgressBar from "@/components/BirthdayProgressBar";
@@ -142,6 +143,7 @@ function CircularRing({ value, color, size = 120 }: { value: number; color: stri
 
 export default function ProfilePage() {
   const supabase = createClient();
+  const router   = useRouter();
 
   const [profile, setProfile]     = useState<Profile | null>(null);
   const [email, setEmail]         = useState("");
@@ -214,6 +216,11 @@ export default function ProfilePage() {
     }
     load();
   }, []);
+
+  async function handleLogout() {
+    await supabase.auth.signOut();
+    router.push("/login");
+  }
 
   async function saveProfile() {
     if (!profile) return;
@@ -1189,6 +1196,21 @@ export default function ProfilePage() {
                 Request account closure
               </button>
             </div>
+
+            {/* Sign out */}
+            <button
+              onClick={handleLogout}
+              style={{
+                display: "flex", alignItems: "center", gap: 10,
+                padding: "14px 20px", borderRadius: 14, border: "none", cursor: "pointer",
+                background: "var(--bg-card)", outline: "1px solid var(--border-default)",
+                color: "var(--text-secondary)", fontSize: 14, fontWeight: 600,
+                fontFamily: "DM Sans, sans-serif", width: "100%",
+              }}
+            >
+              <LogOut size={16} strokeWidth={2} />
+              Sign out
+            </button>
           </div>
         </div>
       )}
