@@ -271,17 +271,15 @@ function UserCard({
 }
 
 function CommunityDiscovery({
-  currentUser, userTier,
+  currentUser,
 }: {
   currentUser: { id: string } | null;
-  userTier?: string;
 }) {
   const supabase = createClient();
   const [communities, setCommunities] = useState<any[]>([]);
   const [loading,     setLoading]     = useState(true);
   const [joining,     setJoining]     = useState<string | null>(null);
   const [joined,      setJoined]      = useState<Set<string>>(new Set());
-  const [filterTier,  setFilterTier]  = useState(userTier || "all");
   const [searchQuery,  setSearchQuery]  = useState("");
 
   useEffect(() => {
@@ -292,7 +290,6 @@ function CommunityDiscovery({
   .eq("is_active", true)
   .order("member_count", { ascending: false });
 
-      if (filterTier !== "all") q = q.eq("tier", filterTier);
       if (searchQuery.trim()) q = q.or(`name.ilike.%${searchQuery.trim()}%,community_code.ilike.%${searchQuery.trim()}%`);
 
       const { data } = await q.limit(20);
@@ -300,26 +297,21 @@ function CommunityDiscovery({
       setLoading(false);
     }
     load();
-  }, [filterTier, searchQuery]);
+  }, [searchQuery]);
 
-  async function joinCommunity(communityId: string, tier: string, communityCode: string) {
+  async function joinCommunity(communityId: string, communityCode: string) {
     if (!currentUser) return;
     setJoining(communityId);
 
     // Check if user already has a community
     const { data: profile } = await supabase
       .from("profiles")
-      .select("community_id, tier, is_verified")
+      .select("community_id")
       .eq("id", currentUser.id)
       .single();
 
     if (profile?.community_id) {
       alert("You are already in a community. You can only be in one community at a time.");
-      setJoining(null);
-      return;
-    }
-    if (profile?.tier !== tier) {
-      alert(`This is a ${tier} tier community. Your account is on the ${profile.tier} tier. Please join a ${profile.tier} tier community.`);
       setJoining(null);
       return;
     }
@@ -335,7 +327,7 @@ function CommunityDiscovery({
       await supabase.from("notifications").insert({
         user_id: currentUser.id,
         title:   "Welcome to your community! 🎉",
-        message: `You've been placed in a ${tier} tier community. Your contribution schedule has been generated. Check the Birthdays page to see upcoming birthdays.`,
+        message: "You've joined the community! Your contribution schedule has been generated. Check the Birthdays page to see upcoming birthdays.",
         type:    "success",
       });
     } else {
@@ -369,22 +361,6 @@ function CommunityDiscovery({
         />
       </div>
 
-      {/* Tier filter */}
-      <div style={{ display:"flex", gap:6, marginBottom:20, flexWrap:"wrap" }}>
-        {["all","starter","standard","premium","elite"].map(t => (
-          <button key={t} onClick={() => setFilterTier(t)} style={{
-            padding:"6px 14px", borderRadius:99, border:"none", cursor:"pointer",
-            fontSize:11, fontWeight:700, textTransform:"capitalize", transition:"all 0.2s",
-            background: filterTier === t ? `${TIER_COLORS[t] || "rgba(212,168,32"}18` : "var(--bg-card)",
-            color: filterTier === t ? (TIER_COLORS[t] || "#F0C93A") : "var(--text-label)",
-            outline: filterTier === t ? `1px solid ${(TIER_COLORS[t] || "#D4A820")+"44"}` : "1px solid var(--border-subtle)",
-          }}>
-            {t === "all" ? "All tiers" : t}
-            {t === userTier && " (your tier)"}
-          </button>
-        ))}
-      </div>
-
       {loading ? (
         <div style={{ textAlign:"center", padding:"40px", color:"var(--text-muted)" }}>
           Loading communities…
@@ -400,29 +376,18 @@ function CommunityDiscovery({
       ) : (
         <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(280px, 1fr))", gap:14 }}>
           {communities.map(c => {
-            const tierColor  = TIER_COLORS[c.tier] || "#D4A820";
-            const spotsLeft  = (c.max_members || 30) - (c.member_count || 0);
-            const isUserTier = c.tier === userTier;
-            const hasJoined  = joined.has(c.id);
+            const spotsLeft = (c.max_members || 30) - (c.member_count || 0);
+            const hasJoined = joined.has(c.id);
 
             return (
               <div key={c.id} style={{
-                background: isUserTier ? `${tierColor}08` : "var(--bg-card)",
-                border: `1px solid ${isUserTier ? tierColor+"33" : "var(--border-subtle)"}`,
+                background: "var(--bg-card)",
+                border: "1px solid var(--border-subtle)",
                 borderRadius:16, padding:"20px", position:"relative",
               }}>
-                {isUserTier && (
-                  <div style={{ position:"absolute", top:-9, left:16, padding:"2px 12px", borderRadius:99, background:`linear-gradient(135deg,${tierColor},${tierColor}CC)`, fontSize:9, fontWeight:800, color:"#050D18", textTransform:"uppercase", letterSpacing:"0.1em" }}>
-                    Matches your tier
-                  </div>
-                )}
-
                 <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:14 }}>
                   <div>
                     <div style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:16, color:"var(--text-primary)", marginBottom:3, textTransform:"capitalize" }}>{c.name}</div>
-                    <span style={{ fontSize:11, fontWeight:700, padding:"2px 9px", borderRadius:99, background:`${tierColor}18`, color:tierColor, border:`1px solid ${tierColor}33`, textTransform:"capitalize" }}>
-                      {c.tier} Tier
-                    </span>
                   </div>
                   <div style={{ textAlign:"right" }}>
                     <div style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:22, color:spotsLeft <= 5 ? "#F97316" : "#22C55E" }}>
@@ -439,14 +404,13 @@ function CommunityDiscovery({
                     <span>{c.max_members || 30} max</span>
                   </div>
                   <div style={{ height:5, background:"var(--border-subtle)", borderRadius:99, overflow:"hidden" }}>
-                    <div style={{ height:"100%", width:`${((c.member_count || 0) / (c.max_members || 30)) * 100}%`, background:`linear-gradient(90deg,${tierColor}88,${tierColor})`, borderRadius:99 }} />
+                    <div style={{ height:"100%", width:`${((c.member_count || 0) / (c.max_members || 30)) * 100}%`, background:"linear-gradient(90deg,rgba(212,168,32,0.5),#D4A820)", borderRadius:99 }} />
                   </div>
                 </div>
 
                 {[
-                  { label:"Contribution per birthday", val: { starter:"₦1,000–₦4,999", standard:"₦5,000–₦9,999", premium:"₦10,000–₦24,999", elite:"₦25,000+" }[c.tier as string] || "—" },
-                  { label:"Reserve fund",              val:"4% withheld" },
-                  { label:"Community health",          val: c.reserve_balance > 0 ? "Healthy ✓" : "New community" },
+                  { label:"Reserve fund",    val:"4% withheld" },
+                  { label:"Community health", val: c.reserve_balance > 0 ? "Healthy ✓" : "New community" },
                 ].map(r => (
                   <div key={r.label} style={{ display:"flex", justifyContent:"space-between", fontSize:12, padding:"6px 0", borderBottom:"1px solid var(--border-subtle)" }}>
                     <span style={{ color:"var(--text-label)" }}>{r.label}</span>
@@ -455,18 +419,18 @@ function CommunityDiscovery({
                 ))}
 
                 <button
-                  onClick={() => joinCommunity(c.id, c.tier, c.community_code)}
+                  onClick={() => joinCommunity(c.id, c.community_code)}
                   disabled={!!joining || hasJoined || spotsLeft === 0}
                   style={{
                     marginTop:14, width:"100%", padding:"10px", borderRadius:10, border:"none",
-                    background: hasJoined ? "rgba(34,197,94,0.12)" : spotsLeft === 0 ? "var(--bg-card)" : isUserTier ? `linear-gradient(135deg,${tierColor},${tierColor}CC)` : "var(--bg-card-hover)",
-                    color: hasJoined ? "#22C55E" : spotsLeft === 0 ? "var(--text-disabled)" : isUserTier ? "#050D18" : "var(--text-secondary)",
+                    background: hasJoined ? "rgba(34,197,94,0.12)" : spotsLeft === 0 ? "var(--bg-card)" : "linear-gradient(135deg,#D4A820,#F0C93A)",
+                    color: hasJoined ? "#22C55E" : spotsLeft === 0 ? "var(--text-disabled)" : "#050D18",
                     fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:13,
                     cursor: hasJoined || spotsLeft === 0 ? "default" : "pointer",
                     display:"flex", alignItems:"center", justifyContent:"center", gap:6,
                   }}
                 >
-                  {joining === c.id ? <><Spinner size={14} color={isUserTier ? "#050D18" : "#D4A820"} /> Joining…</> :
+                  {joining === c.id ? <><Spinner size={14} color="#050D18" /> Joining…</> :
                    hasJoined ? <><CheckCircle size={14} strokeWidth={2.5} /> Joined!</> :
                    spotsLeft === 0 ? "Community full" :
                    <><Users size={14} strokeWidth={2.5} /> Join this community</>}
@@ -494,22 +458,10 @@ export default function SearchPage() {
   const [activeSection, setActiveSection] = useState<"people" | "communities">("people");
   
   
-const [userTier, setUserTier] = useState<string>("starter");
   useEffect(() => {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) setCurrentUser({ id: user.id });
-      if (user) {
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("tier")
-    .eq("id", user.id)
-    .single();
-
-  if (profile?.tier) {
-    setUserTier(profile.tier);
-  }
-}
       // Load suggested users (most active, not yourself)
       const { data } = await supabase
         .from("profiles")
@@ -655,20 +607,6 @@ const [userTier, setUserTier] = useState<string>("starter");
       {/* Filters */}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
         <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
-          <span style={{ fontSize: 11, color: "var(--text-muted)", marginRight: 4, textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700 }}>Tier</span>
-          {["all","starter","standard","premium","elite"].map(t => (
-            <button key={t} onClick={() => setFilterTier(t)} style={{
-              padding: "5px 12px", borderRadius: 8, border: "none", cursor: "pointer",
-              fontSize: 11, fontWeight: 700, textTransform: "capitalize", transition: "all 0.2s",
-              background: filterTier === t ? "rgba(212,168,32,0.12)" : "var(--bg-card)",
-              color: filterTier === t ? "#F0C93A" : "var(--text-label)",
-              outline: filterTier === t ? "1px solid rgba(212,168,32,0.25)" : "1px solid var(--border-subtle)",
-            }}>
-              {t === "all" ? "All" : t}
-            </button>
-          ))}
-        </div>
-        <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
           <span style={{ fontSize: 11, color: "var(--text-muted)", marginRight: 4, textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700 }}>Role</span>
           {["all","newcomer","contributor","reliable","champion","odogwu"].map(r => (
             <button key={r} onClick={() => setFilterRole(r)} style={{
@@ -704,7 +642,6 @@ const [userTier, setUserTier] = useState<string>("starter");
 {activeSection === "communities" ? (
   <CommunityDiscovery
     currentUser={currentUser}
-    userTier={userTier}
   />
 ) : searched && !loading && results.length === 0 && query.trim() ? (
   <div style={{
