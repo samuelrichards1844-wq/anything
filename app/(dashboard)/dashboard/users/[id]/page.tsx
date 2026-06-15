@@ -6,8 +6,9 @@ import { createClient } from "@/lib/supabase/client";
 import {
   ArrowLeft, Cake, Calendar, Users, Star,
   ShieldOff, Flag, Download, ChevronRight, CheckCircle,
-  MapPin, Copy, MessageCircle,
+  MapPin, Copy, MessageCircle, Heart,
 } from "lucide-react";
+import Link from "next/link";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 import BirthdayProgressBar from "@/components/BirthdayProgressBar";
 
@@ -168,6 +169,8 @@ export default function UserProfilePage() {
   const [following,     setFollowing]     = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
 
+  const [wishlistCount, setWishlistCount] = useState(0);
+
   // Chat settings (local state)
   const [notifOn, setNotifOn]     = useState(true);
   const [chatColor, setChatColor] = useState("#D4A820");
@@ -231,6 +234,14 @@ export default function UserProfilePage() {
           }
         }
       }
+
+      // Fetch wishlist count for this user
+      const { count } = await supabase
+        .from("wishlist_items")
+        .select("*", { count: "exact", head: true })
+        .eq("user_id", userId);
+      setWishlistCount(count ?? 0);
+
       setLoading(false);
     })();
   }, [userId]);
@@ -478,6 +489,32 @@ export default function UserProfilePage() {
             compact
             viewerVerified
           />
+        </div>
+      )}
+
+      {/* ── WISHLIST BANNER ── */}
+      {myId && myId !== userId && !userId.startsWith("demo") && wishlistCount > 0 && (
+        <div style={{
+          marginBottom: 12, marginLeft: 16, marginRight: 16,
+          display: "flex", alignItems: "center", gap: 12, padding: "14px 16px",
+          background: "rgba(236,72,153,0.07)", border: "1px solid rgba(236,72,153,0.25)",
+          borderRadius: 14,
+        }}>
+          <Heart size={18} fill="#EC4899" color="#EC4899" strokeWidth={0} style={{ flexShrink: 0 }} />
+          <div style={{ flex: 1, fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>
+            {profile.full_name.split(" ")[0]} has a birthday wishlist
+          </div>
+          <Link
+            href={`/dashboard/wishlist/${userId}`}
+            style={{
+              fontSize: 13, fontWeight: 700, color: "#EC4899",
+              textDecoration: "none", whiteSpace: "nowrap",
+              padding: "6px 14px", borderRadius: 8,
+              background: "rgba(236,72,153,0.1)", border: "1px solid rgba(236,72,153,0.2)",
+            }}
+          >
+            View wishlist →
+          </Link>
         </div>
       )}
 

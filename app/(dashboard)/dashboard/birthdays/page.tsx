@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { Users, Cake, Bookmark, Banknote, Heart, Send, X, XCircle, Clock, Gift } from "lucide-react";
+import Link from "next/link";
 import { useScrollLock } from "@/lib/scroll/useScrollLock";
 import { useCollapsingHeader } from "@/lib/scroll/useCollapsingHeader";
 import TwoTonePage from "@/components/layout/TwoTonePage";
@@ -324,13 +325,14 @@ function ContributeModal({
 
 // ─── BIRTHDAY CARD ───────────────────────────────────────────────
 function BirthdayCard({
-  member, myWallet, onGift, onSave, isSaved = false, compact = false,
+  member, myWallet, onGift, onSave, isSaved = false, compact = false, hasWishlist = false,
 }: {
   member: Profile; myWallet: number;
   onGift: (member: Profile) => void;
   onSave?: (member: Profile) => void;
   isSaved?: boolean;
   compact?: boolean;
+  hasWishlist?: boolean;
 }) {
   const days    = member.date_of_birth ? daysUntil(member.date_of_birth) : 999;
   const urgency = urgencyColor(days);
@@ -401,7 +403,7 @@ function BirthdayCard({
           </div>
         )}
 
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button
             onClick={() => onGift(member)}
             style={{
@@ -413,6 +415,21 @@ function BirthdayCard({
           >
             {isToday ? "Contribute Today!" : "Contribute"}
           </button>
+          {hasWishlist && (
+            <Link
+              href={`/dashboard/wishlist/${member.id}`}
+              style={{
+                padding: compact ? "8px 12px" : "10px 14px", borderRadius: 10,
+                background: "rgba(236,72,153,0.08)", border: "1px solid rgba(236,72,153,0.25)",
+                color: "#EC4899", fontSize: 12, fontWeight: 700, cursor: "pointer",
+                display: "flex", alignItems: "center", gap: 5, textDecoration: "none",
+                transition: "all 0.2s",
+              }}
+            >
+              <Heart size={14} fill="#EC4899" color="#EC4899" strokeWidth={0} />
+              Wishlist
+            </Link>
+          )}
           {!compact && onSave && (
             <button
               onClick={() => onSave(member)}
@@ -534,6 +551,22 @@ export default function BirthdaysPage() {
         setSavedMembers(profs);
       }
 
+      // Fetch wishlist counts for all members with birthdays today
+      if (commMembers && commMembers.length > 0) {
+        const todayBirthdayIds = (commMembers as Profile[])
+          .filter(m => m.date_of_birth && daysUntil(m.date_of_birth) === 0)
+          .map(m => m.id);
+        if (todayBirthdayIds.length > 0) {
+          const { data: wlRows } = await supabase
+            .from("wishlist_items")
+            .select("user_id")
+            .in("user_id", todayBirthdayIds);
+          if (wlRows) {
+            setWishlistUserIds(new Set(wlRows.map((r: any) => r.user_id as string)));
+          }
+        }
+      }
+
       setLoading(false);
     }
     load();
@@ -571,11 +604,12 @@ export default function BirthdaysPage() {
     overscan: 5,
   });
 
-  const [giftedIds,   setGiftedIds]   = useState<Set<string>>(new Set());
-  const [savedIds,    setSavedIds]    = useState<Set<string>>(new Set());
-  const [savedMembers,setSavedMembers]= useState<Profile[]>([]);
-  const [loading,     setLoading]     = useState(true);
-  const [successMsg,  setSuccessMsg]  = useState("");
+  const [giftedIds,       setGiftedIds]       = useState<Set<string>>(new Set());
+  const [savedIds,        setSavedIds]        = useState<Set<string>>(new Set());
+  const [savedMembers,    setSavedMembers]    = useState<Profile[]>([]);
+  const [loading,         setLoading]         = useState(true);
+  const [successMsg,      setSuccessMsg]      = useState("");
+  const [wishlistUserIds, setWishlistUserIds] = useState<Set<string>>(new Set());
 
   // Birthday wishes state
   const [wishesReceived,  setWishesReceived]  = useState<BirthdayWish[]>([]);
@@ -837,7 +871,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(239,68,68,0.15)", color: "#EF4444", fontSize: 11, fontWeight: 700 }}>{today.length}</div>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-                {today.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} />)}
+                {today.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} hasWishlist={wishlistUserIds.has(m.id)} />)}
               </div>
             </div>
           )}

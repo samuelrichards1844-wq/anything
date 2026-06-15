@@ -51,6 +51,14 @@ async function job1_walletWarnings(today: Date) {
   return sent;
 }
 
+async function getWishlistCount(userId: string): Promise<number> {
+  const { count } = await supabaseAdmin
+    .from("wishlist_items")
+    .select("*", { count: "exact", head: true })
+    .eq("user_id", userId);
+  return count ?? 0;
+}
+
 async function job2_birthdayAlerts5Day(today: Date, year: number) {
   const target = addDays(today, 5);
   const { data: profiles } = await supabaseAdmin
@@ -68,7 +76,12 @@ async function job2_birthdayAlerts5Day(today: Date, year: number) {
     if (health < 95) continue;
     if (!isSameMonthDay(dob, target)) continue;
 
-    const birthdayDate = target.toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long" });
+    const birthdayDate   = target.toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long" });
+    const wishlistCount  = await getWishlistCount(person.id);
+    const wishlistSuffix = wishlistCount > 0
+      ? ` They've shared a wishlist — view it →`
+      : "";
+    const wishlistUrl    = wishlistCount > 0 ? `/dashboard/wishlist/${person.id}` : undefined;
 
     const { data: members } = await supabaseAdmin
       .from("community_members")
@@ -91,9 +104,9 @@ async function job2_birthdayAlerts5Day(today: Date, year: number) {
       await sendNotification({
         userId:    member.user_id,
         title:     `${person.full_name}'s birthday is in 5 days`,
-        message:   `${person.full_name} is a High Standing member and their birthday is on ${birthdayDate}. Their window is already open — be one of the first to contribute.`,
+        message:   `${person.full_name} is a High Standing member and their birthday is on ${birthdayDate}. Their window is already open — be one of the first to contribute.${wishlistSuffix}`,
         type:      "birthday",
-        actionUrl: `/dashboard/contribute?recipient=${person.id}`,
+        actionUrl: wishlistUrl ?? `/dashboard/contribute?recipient=${person.id}`,
         metadata:  { birthday_user_id: person.id, days_until: 5 },
       });
 
@@ -130,7 +143,12 @@ async function job3_birthdayAlerts3Day(today: Date, year: number) {
     const dob = new Date(person.date_of_birth);
     if (!isSameMonthDay(dob, target)) continue;
 
-    const birthdayDate = target.toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long" });
+    const birthdayDate   = target.toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long" });
+    const wishlistCount  = await getWishlistCount(person.id);
+    const wishlistSuffix = wishlistCount > 0
+      ? ` They've shared a wishlist — view it →`
+      : "";
+    const wishlistUrl    = wishlistCount > 0 ? `/dashboard/wishlist/${person.id}` : undefined;
 
     const { data: members } = await supabaseAdmin
       .from("community_members")
@@ -153,9 +171,9 @@ async function job3_birthdayAlerts3Day(today: Date, year: number) {
       await sendNotification({
         userId:    member.user_id,
         title:     `${person.full_name}'s birthday is in 3 days`,
-        message:   `Contribute toward ${person.full_name}'s birthday payout before ${birthdayDate}. Every contribution counts.`,
+        message:   `Contribute toward ${person.full_name}'s birthday payout before ${birthdayDate}. Every contribution counts.${wishlistSuffix}`,
         type:      "birthday",
-        actionUrl: `/dashboard/contribute?recipient=${person.id}`,
+        actionUrl: wishlistUrl ?? `/dashboard/contribute?recipient=${person.id}`,
         metadata:  { birthday_user_id: person.id, days_until: 3 },
       });
 

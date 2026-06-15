@@ -33,6 +33,8 @@ type Profile = {
   kyc_status?: string;
   verified_name?: string;
   verified_dob?: string;
+  shipping_address?: string;
+  shipping_phone?: string;
 };
 
 const ROLE_COLORS: Record<string, string> = {
@@ -157,6 +159,13 @@ export default function ProfilePage() {
   const [editBio, setEditBio]           = useState("");
   const [editTier, setEditTier]         = useState("");
 
+  // Delivery address state
+  const [editAddress, setEditAddress]     = useState("");
+  const [editShipPhone, setEditShipPhone] = useState("");
+  const [savingAddr, setSavingAddr]       = useState(false);
+  const [savedAddr, setSavedAddr]         = useState(false);
+  const [addrError, setAddrError]         = useState("");
+
   // Avatar upload
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarError, setAvatarError]         = useState("");
@@ -198,6 +207,8 @@ export default function ProfilePage() {
         setEditPhone(p.phone || "");
         setEditBio(p.bio || "");
         setEditTier(p.tier || "standard");
+        setEditAddress(p.shipping_address || "");
+        setEditShipPhone(p.shipping_phone || "");
       }
       setLoading(false);
     }
@@ -221,6 +232,21 @@ export default function ProfilePage() {
     setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
+  }
+
+  async function saveAddress() {
+    if (!profile) return;
+    setSavingAddr(true);
+    setAddrError("");
+    const { error: err } = await supabase.from("profiles").update({
+      shipping_address: editAddress || null,
+      shipping_phone:   editShipPhone || null,
+    }).eq("id", profile.id);
+    if (err) { setAddrError(err.message); setSavingAddr(false); return; }
+    setProfile(p => p ? { ...p, shipping_address: editAddress, shipping_phone: editShipPhone } : p);
+    setSavingAddr(false);
+    setSavedAddr(true);
+    setTimeout(() => setSavedAddr(false), 3000);
   }
 
   async function uploadAvatar(file: File) {
@@ -904,6 +930,75 @@ export default function ProfilePage() {
                 }}
               >
                 {saving ? "Saving…" : "Save Changes →"}
+              </button>
+            </div>
+          </div>
+
+          {/* Delivery Address */}
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "28px", marginTop: 16 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 6 }}>Delivery Address</div>
+            <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 20, lineHeight: 1.6 }}>
+              Add your address so community members can send wishlist gifts directly to you.
+            </div>
+
+            {savedAddr && (
+              <div style={{ marginBottom: 16, padding: "13px 16px", background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.25)", borderRadius: 10, fontSize: 13, color: "#86EFAC" }}>
+                ✅ Delivery address saved!
+              </div>
+            )}
+            {addrError && (
+              <div style={{ marginBottom: 16, padding: "13px 16px", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", borderRadius: 10, fontSize: 13, color: "#FCA5A5" }}>
+                {addrError}
+              </div>
+            )}
+
+            {!editAddress ? (
+              <div style={{
+                border: "1px dashed var(--border-default)", borderRadius: 12,
+                padding: "24px", textAlign: "center", marginBottom: 16,
+              }}>
+                <div style={{ fontSize: 28, marginBottom: 8 }}>📦</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)", marginBottom: 4 }}>
+                  No delivery address yet
+                </div>
+                <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.6 }}>
+                  Add a delivery address so loved ones can send wishlist gifts to you
+                </div>
+              </div>
+            ) : null}
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <div>
+                <label style={LABEL}>Address</label>
+                <textarea
+                  style={{ ...INPUT, minHeight: 72, resize: "vertical" } as React.CSSProperties}
+                  value={editAddress}
+                  onChange={e => setEditAddress(e.target.value)}
+                  placeholder="House number, street, city, state…"
+                  rows={3}
+                />
+              </div>
+              <div>
+                <label style={LABEL}>Phone (for delivery)</label>
+                <input
+                  style={INPUT}
+                  type="tel"
+                  value={editShipPhone}
+                  onChange={e => setEditShipPhone(e.target.value)}
+                  placeholder="+234 800 000 0000"
+                />
+              </div>
+              <button
+                onClick={saveAddress}
+                disabled={savingAddr}
+                style={{
+                  width: "100%", padding: "14px", borderRadius: 12, border: "none",
+                  background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18",
+                  fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15,
+                  cursor: savingAddr ? "not-allowed" : "pointer", opacity: savingAddr ? 0.7 : 1,
+                }}
+              >
+                {savingAddr ? "Saving…" : "Save Address →"}
               </button>
             </div>
           </div>
