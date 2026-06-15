@@ -296,15 +296,21 @@ const markReadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     } catch {}
   }, []);
 
-  // 2-second delayed mark-as-read when dropdown opens
+  // Mark all read 1.5s after dropdown opens, or immediately when visiting notifications page
   useEffect(() => {
-    if (notifOpen && unreadCount > 0) {
-      markReadTimer.current = setTimeout(markAllRead, 2000);
+    if (notifOpen) {
+      markReadTimer.current = setTimeout(markAllRead, 1500);
     }
     return () => {
       if (markReadTimer.current) clearTimeout(markReadTimer.current);
     };
   }, [notifOpen]);
+
+  useEffect(() => {
+    if (pathname === "/dashboard/notifications") {
+      markAllRead();
+    }
+  }, [pathname]);
 
   useEffect(() => {
   loadNotifications();
@@ -417,15 +423,6 @@ async function markOneRead(id: string) {
         .single();
 
       if (prof) setProfile(prof);
-
-      const { data: notifs } = await supabase
-        .from("notifications")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(10);
-
-      if (notifs) setNotifications(notifs);
     }
     load();
   }, []);

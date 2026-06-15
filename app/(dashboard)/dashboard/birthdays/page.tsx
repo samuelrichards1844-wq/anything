@@ -566,6 +566,17 @@ export default function BirthdaysPage() {
         }
       }
 
+      // Fetch real contribution counts from DB
+      const now2 = new Date();
+      const weekAgo  = new Date(now2); weekAgo.setDate(now2.getDate() - 7);
+      const monthAgo = new Date(now2); monthAgo.setDate(now2.getDate() - 30);
+      const [{ count: totalCount }, { count: monthCount }, { count: weekCount }] = await Promise.all([
+        supabase.from("scheduled_contributions").select("*", { count: "exact", head: true }).eq("contributor_id", user.id).eq("status", "paid"),
+        supabase.from("scheduled_contributions").select("*", { count: "exact", head: true }).eq("contributor_id", user.id).eq("status", "paid").gte("paid_at", monthAgo.toISOString()),
+        supabase.from("scheduled_contributions").select("*", { count: "exact", head: true }).eq("contributor_id", user.id).eq("status", "paid").gte("paid_at", weekAgo.toISOString()),
+      ]);
+      setContribStats({ total: totalCount ?? 0, thisMonth: monthCount ?? 0, thisWeek: weekCount ?? 0 });
+
       setLoading(false);
     }
     load();
@@ -628,6 +639,8 @@ export default function BirthdaysPage() {
   const [loading,         setLoading]         = useState(true);
   const [successMsg,      setSuccessMsg]      = useState("");
   const [wishlistUserIds, setWishlistUserIds] = useState<Set<string>>(new Set());
+  const [contribStats,    setContribStats]    = useState({ total: 0, thisMonth: 0, thisWeek: 0 });
+  const [contribPeriod,   setContribPeriod]   = useState<"total" | "month" | "week">("total");
 
   // Birthday wishes state
   const [wishesReceived,  setWishesReceived]  = useState<BirthdayWish[]>([]);
@@ -857,7 +870,6 @@ export default function BirthdaysPage() {
           { Icon: XCircle, label: "Birthdays today", val: today.length,    color: "#EF4444" },
           { Icon: Clock,   label: "This week",        val: thisWeek.length, color: "#F97316" },
           { Icon: Cake,    label: "This month",       val: thisMonth.length,color: "#D4A820" },
-          { Icon: Gift,    label: "Contributions",    val: giftedIds.size,  color: "#22C55E" },
         ].map(s => (
           <div key={s.label} style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 14, padding: "16px", boxShadow: "var(--shadow-card)" }}>
             <s.Icon size={22} color={s.color} strokeWidth={1.8} style={{ marginBottom: 8 }} />
@@ -865,6 +877,21 @@ export default function BirthdaysPage() {
             <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
           </div>
         ))}
+        {/* Contributions card with period selector */}
+        <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 14, padding: "16px", boxShadow: "var(--shadow-card)" }}>
+          <Gift size={22} color="#22C55E" strokeWidth={1.8} style={{ marginBottom: 8 }} />
+          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "#22C55E", marginBottom: 2 }}>
+            {contribPeriod === "total" ? contribStats.total : contribPeriod === "month" ? contribStats.thisMonth : contribStats.thisWeek}
+          </div>
+          <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>Contributions</div>
+          <div style={{ display: "flex", gap: 4 }}>
+            {(["week", "month", "total"] as const).map(p => (
+              <button key={p} onClick={() => setContribPeriod(p)} style={{ flex: 1, padding: "3px 0", borderRadius: 6, border: "none", cursor: "pointer", fontSize: 9, fontWeight: 700, textTransform: "uppercase", background: contribPeriod === p ? "rgba(34,197,94,0.18)" : "var(--bg-card)", color: contribPeriod === p ? "#22C55E" : "var(--text-muted)", outline: contribPeriod === p ? "1px solid rgba(34,197,94,0.3)" : "none" }}>
+                {p === "week" ? "7d" : p === "month" ? "30d" : "All"}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Sticky TABS */}
