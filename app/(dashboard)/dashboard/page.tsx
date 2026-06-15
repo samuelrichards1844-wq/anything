@@ -249,28 +249,41 @@ export default function DashboardPage() {
   return (
     <TwoTonePage
       hero={
-        <>
-          {isBirthday ? (
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <Cake size={28} color="#F0C93A" strokeWidth={2} />
-              <div>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--hero-text)" }}>
-                  Happy Birthday, {firstName}! 🎉
+        isBirthday ? (
+          <div style={{ background: "linear-gradient(135deg,#D4A820,#F0C93A)", borderRadius: 20, padding: "24px", position: "relative", overflow: "hidden" }}>
+            <div style={{ position: "absolute", top: -30, right: -30, width: 160, height: 160, borderRadius: "50%", background: "rgba(255,255,255,0.1)", pointerEvents: "none" }} />
+            <div style={{ position: "relative", zIndex: 1 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: progress ? 14 : 0 }}>
+                <Cake size={32} color="#050D18" strokeWidth={2} />
+                <div>
+                  <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(18px,5vw,24px)", color: "#050D18" }}>Happy Birthday, {firstName}! 🎉</div>
+                  <div style={{ fontSize: 13, color: "rgba(5,13,24,0.65)" }}>Your community is celebrating you today</div>
                 </div>
-                <div style={{ fontSize: 13, color: "var(--hero-muted)", marginTop: 1 }}>Your community is celebrating you</div>
               </div>
+              {progress && (
+                <div style={{ background: "rgba(5,13,24,0.12)", borderRadius: 12, padding: "14px 16px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: "#050D18" }}>Birthday payout pool</span>
+                    <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "#050D18" }}>₦{fmt(progress.received)} / ₦{fmt(progress.expected)}</span>
+                  </div>
+                  <div style={{ height: 8, background: "rgba(5,13,24,0.15)", borderRadius: 99, overflow: "hidden", marginBottom: 6 }}>
+                    <div style={{ height: "100%", borderRadius: 99, background: "rgba(5,13,24,0.55)", width: `${Math.min(progress.progress_pct, 100)}%`, transition: "width 1s" }} />
+                  </div>
+                  <div style={{ fontSize: 11, color: "rgba(5,13,24,0.65)" }}>{progress.progress_pct}% from {progress.community_size} members</div>
+                </div>
+              )}
             </div>
-          ) : (
-            <>
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", marginBottom: 2 }}>
-                Welcome back, <span style={{ color: "#F0C93A" }}>{firstName}</span> 👋
-              </div>
-              <div style={{ fontSize: 13, color: "var(--hero-muted)" }}>Here&apos;s your Celeray overview.</div>
-            </>
-          )}
-        </>
+          </div>
+        ) : (
+          <>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", marginBottom: 2 }}>
+              Welcome back, <span style={{ color: "#F0C93A" }}>{firstName}</span> 👋
+            </div>
+            <div style={{ fontSize: 13, color: "var(--hero-muted)" }}>Here&apos;s your Celeray overview.</div>
+          </>
+        )
       }
-      heroPaddingBottom={36}
+      heroPaddingBottom={isBirthday ? 28 : 36}
     >
       <style>{`
         @media (max-width: 768px) {
@@ -303,34 +316,6 @@ export default function DashboardPage() {
           >
             Verify now →
           </a>
-        </div>
-      )}
-
-      {/* ── BIRTHDAY BANNER ── */}
-      {isBirthday && (
-        <div style={{ background: "linear-gradient(135deg,#D4A820,#F0C93A)", borderRadius: 20, padding: "24px", marginBottom: 20, position: "relative", overflow: "hidden" }}>
-          <div style={{ position: "absolute", top: -30, right: -30, width: 160, height: 160, borderRadius: "50%", background: "rgba(255,255,255,0.1)", pointerEvents: "none" }} />
-          <div style={{ position: "relative", zIndex: 1 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: progress ? 14 : 0 }}>
-              <Cake size={32} color="#050D18" strokeWidth={2} />
-              <div>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(18px,5vw,26px)", color: "#050D18" }}>Happy Birthday, {firstName}! 🎉</div>
-                <div style={{ fontSize: 13, color: "rgba(5,13,24,0.65)" }}>Your community is celebrating you today</div>
-              </div>
-            </div>
-            {progress && (
-              <div style={{ background: "rgba(5,13,24,0.12)", borderRadius: 12, padding: "14px 16px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#050D18" }}>Birthday payout pool</span>
-                  <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "#050D18" }}>₦{fmt(progress.received)} / ₦{fmt(progress.expected)}</span>
-                </div>
-                <div style={{ height: 8, background: "rgba(5,13,24,0.15)", borderRadius: 99, overflow: "hidden", marginBottom: 6 }}>
-                  <div style={{ height: "100%", borderRadius: 99, background: "rgba(5,13,24,0.55)", width: `${Math.min(progress.progress_pct, 100)}%`, transition: "width 1s" }} />
-                </div>
-                <div style={{ fontSize: 11, color: "rgba(5,13,24,0.65)" }}>{progress.progress_pct}% from {progress.community_size} members</div>
-              </div>
-            )}
-          </div>
         </div>
       )}
 
