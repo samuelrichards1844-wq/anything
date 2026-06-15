@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { AlertTriangle, Bell, BookOpen, Cake, CheckCircle, ClipboardList, Clock, Gift, Heart, Info, MessageCircle, Plus, Search, Settings, Star, Users, Wallet, X, Zap } from "lucide-react";
+import { AlertTriangle, Bell, BookOpen, Cake, CheckCircle, ClipboardList, Clock, Gift, Heart, Info, MessageCircle, Plus, Search, Settings, Sparkles, Star, User, Users, Wallet, X, Zap } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import PushPermissionPrompt from "@/components/PushPermissionPrompt";
 import { useScrollLock } from "@/lib/scroll/useScrollLock";
@@ -66,11 +66,11 @@ const NAV_ITEMS = [
 ];
 
 const BOTTOM_NAV = [
-  { href: "/dashboard",           icon: <Zap    size={22} />, label: "Home"      },
-  { href: "/dashboard/wallet",    icon: <Wallet size={22} />, label: "Wallet"    },
-  { href: "/dashboard/community", icon: <Users  size={22} />, label: "Community" },
-  { href: "/dashboard/birthdays", icon: <Cake   size={22} />, label: "Birthdays" },
-  { href: "/dashboard/profile",   icon: <Info   size={22} />, label: "Profile"   },
+  { href: "/dashboard",             icon: <Zap      size={22} />, label: "Home"      },
+  { href: "/dashboard/wallet",      icon: <Wallet   size={22} />, label: "Wallet"    },
+  { href: "/dashboard/community",   icon: <Users    size={22} />, label: "Community" },
+  { href: "/dashboard/birthdays",   icon: <Cake     size={22} />, label: "Birthdays" },
+  { href: "/dashboard/gift-ideas",  icon: <Sparkles size={20} />, label: "Ideas"     },
 ];
 
 
@@ -171,12 +171,13 @@ function DraggableFAB() {
   }, [isActive]);
 
   const actions = [
-    { label: "Tasks",          href: "/dashboard/tasks",                icon: <CheckCircle size={14} strokeWidth={2} /> },
-    { label: "How It Works",   href: "/dashboard/guide",                icon: <BookOpen size={14} strokeWidth={2} /> },
-    { label: "Txn History",    href: "/dashboard/wallet?tab=history",   icon: <ClipboardList size={14} strokeWidth={2} /> },
-    { label: "Settings",       href: "/dashboard/settings",             icon: <Settings size={14} strokeWidth={2} /> },
-    { label: "Contribute",     href: "/dashboard/contribute",           icon: <Gift size={14} strokeWidth={2} /> },
-    { label: "Find Community", href: "/dashboard/search?tab=communities", icon: <Search size={14} strokeWidth={2} /> },
+    { label: "Tasks",          href: "/dashboard/tasks",                  icon: <CheckCircle  size={14} strokeWidth={2} />, color: undefined },
+    { label: "How It Works",   href: "/dashboard/guide",                  icon: <BookOpen     size={14} strokeWidth={2} />, color: undefined },
+    { label: "Txn History",    href: "/dashboard/wallet?tab=history",     icon: <ClipboardList size={14} strokeWidth={2} />, color: undefined },
+    { label: "Settings",       href: "/dashboard/settings",               icon: <Settings     size={14} strokeWidth={2} />, color: undefined },
+    { label: "Contribute",     href: "/dashboard/contribute",             icon: <Gift         size={14} strokeWidth={2} />, color: undefined },
+    { label: "Profile",        href: "/dashboard/profile",                icon: <User         size={18} strokeWidth={2} />, color: "#94A3B8" },
+    { label: "Find Community", href: "/dashboard/search?tab=communities", icon: <Search       size={14} strokeWidth={2} />, color: undefined },
   ];
 
   return (
@@ -201,7 +202,7 @@ function DraggableFAB() {
                 fontFamily: "DM Sans, sans-serif", whiteSpace: "nowrap",
               }}
             >
-              <span style={{ color: "#F0C93A", display: "flex" }}>{a.icon}</span>
+              <span style={{ color: a.color ?? "#F0C93A", display: "flex" }}>{a.icon}</span>
               {a.label}
             </button>
           ))}
@@ -454,6 +455,7 @@ async function markOneRead(id: string) {
     "/dashboard/guide",
     "/dashboard/search",
     "/dashboard/contribute",
+    "/dashboard/gift-ideas",
   ]);
   const isFullBleed = FULL_BLEED.has(pathname) ||
                       pathname.startsWith("/dashboard/community/") ||

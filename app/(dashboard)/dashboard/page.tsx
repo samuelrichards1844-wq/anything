@@ -10,6 +10,7 @@ import {
   Heart, Clock,
 } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
+import PromoCarousel from "@/components/dashboard/PromoCarousel";
 type Profile = {
   id: string;
   full_name: string;
@@ -363,8 +364,8 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* ── STAT GRID — 2×3 ── */}
-      <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 20 }}>
+      {/* ── STAT GRID A — 2×2 ── */}
+      <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
 
         {/* Row 1: Wallet Balance */}
         <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px" }}>
@@ -392,6 +393,20 @@ export default function DashboardPage() {
           <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>Converts at TGE</div>
         </div>
 
+        {/* Row 2: Your Birthday */}
+        <div className="stat-card dash-card" style={{
+          background: daysLeft <= 30 ? "rgba(212,168,32,0.08)" : "rgba(255,255,255,0.03)",
+          border: `1px solid ${daysLeft <= 30 ? "rgba(212,168,32,0.25)" : "rgba(255,255,255,0.07)"}`,
+          borderRadius: 16, padding: "18px",
+        }}>
+          <Cake size={18} color={daysLeft <= 7 ? "#D4A820" : "var(--icon-muted)"} strokeWidth={1.8} style={{ marginBottom: 10 }} />
+          <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: daysLeft === 0 ? "#F0C93A" : "var(--text-primary)", marginBottom: 2 }}>
+            {daysLeft === 0 ? "🎉" : `${daysLeft}d`}
+          </div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>Your B-day</div>
+          <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{daysLeft === 0 ? "Payout processing!" : `${daysLeft} days away`}</div>
+        </div>
+
         {/* Row 2: Loved One's Birthday */}
         <div className="stat-card dash-card" style={{ background: "rgba(236,72,153,0.06)", border: `1px solid rgba(236,72,153,${lovedOneBirthday ? "0.25" : "0.1"})`, borderRadius: 16, padding: "18px" }}>
           <Heart size={18} color="#EC4899" strokeWidth={1.8} style={{ marginBottom: 10 }} />
@@ -416,19 +431,13 @@ export default function DashboardPage() {
           )}
         </div>
 
-        {/* Row 2: Your Birthday */}
-        <div className="stat-card dash-card" style={{
-          background: daysLeft <= 30 ? "rgba(212,168,32,0.08)" : "rgba(255,255,255,0.03)",
-          border: `1px solid ${daysLeft <= 30 ? "rgba(212,168,32,0.25)" : "rgba(255,255,255,0.07)"}`,
-          borderRadius: 16, padding: "18px",
-        }}>
-          <Cake size={18} color={daysLeft <= 7 ? "#D4A820" : "var(--icon-muted)"} strokeWidth={1.8} style={{ marginBottom: 10 }} />
-          <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: daysLeft === 0 ? "#F0C93A" : "var(--text-primary)", marginBottom: 2 }}>
-            {daysLeft === 0 ? "🎉" : `${daysLeft}d`}
-          </div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>Your B-day</div>
-          <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{daysLeft === 0 ? "Payout processing!" : `${daysLeft} days away`}</div>
-        </div>
+      </div>
+
+      {/* ── PROMO CAROUSEL ── */}
+      <PromoCarousel />
+
+      {/* ── STAT GRID B — 2×1 ── */}
+      <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 20 }}>
 
         {/* Row 3: Projection with Month/Qtr toggle */}
         {(() => {

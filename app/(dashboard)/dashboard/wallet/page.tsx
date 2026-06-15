@@ -455,6 +455,7 @@ export default function WalletPage() {
               </div>
             </div>
           </div>
+
           {/* Birthday Fund — when locked balance exists */}
           {lockedBal > 0 && (() => {
             const bdayDate = birthdayProgress?.birthday_date ? new Date(birthdayProgress.birthday_date) : null;
