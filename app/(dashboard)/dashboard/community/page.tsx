@@ -732,7 +732,7 @@ export default function CommunityPage() {
                     <p style={{ margin: 0, fontSize: 12, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {item.content}
                     </p>
-                    {item.celyEarned > 0 && (
+                    {(item.celyEarned ?? 0) > 0 && (
                       <span style={{ fontSize: 10, color: "#D4A820", fontWeight: 600 }}>+{item.celyEarned} $CELY</span>
                     )}
                   </div>
