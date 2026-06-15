@@ -32,6 +32,8 @@ type Channel = {
   description?: string; position: number;
 };
 
+type BdayProgress = { received: number; expected: number; pct: number };
+
 type ActivityItem = {
   id: string; userId: string; userName: string; userRole: string;
   channel: string; content: string; celyEarned: number; createdAt: string;
@@ -61,11 +63,12 @@ function avatarColor(name: string): string {
 
 function daysUntil(dob?: string): number | null {
   if (!dob) return null;
-  const today = new Date();
+  const now = new Date();
+  const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const b = new Date(dob);
-  const next = new Date(today.getFullYear(), b.getMonth(), b.getDate());
-  if (next <= today) next.setFullYear(today.getFullYear() + 1);
-  return Math.ceil((next.getTime() - today.getTime()) / 86400000);
+  const next = new Date(now.getFullYear(), b.getMonth(), b.getDate());
+  if (next < todayMid) next.setFullYear(now.getFullYear() + 1);
+  return Math.round((next.getTime() - todayMid.getTime()) / 86400000);
 }
 
 function timeAgo(d: string): string {
@@ -147,6 +150,7 @@ export default function CommunityPage() {
   const [qrOpen,       setQrOpen]      = useState(false);
   const [copied,       setCopied]      = useState(false);
   const [onlineIds,    setOnlineIds]   = useState<Set<string>>(new Set());
+  const [bdayProgress, setBdayProgress] = useState<Record<string, BdayProgress>>({});
 
   // ── Phase 8: single Promise.all data fetch ────────────────────────────
 
@@ -186,10 +190,22 @@ export default function CommunityPage() {
         setMembers(mems);
         setMemberCount(commRes.data?.member_count || mems.length);
         const bdays = mems
-          .filter(m => { const d = daysUntil(m.date_of_birth); return d !== null && d <= 7; })
+          .filter(m => daysUntil(m.date_of_birth) !== null)
           .sort((a, b) => (daysUntil(a.date_of_birth) ?? 999) - (daysUntil(b.date_of_birth) ?? 999))
           .slice(0, 4);
         setBdayMembers(bdays);
+        const todayBdays = bdays.filter(m => daysUntil(m.date_of_birth) === 0);
+        if (todayBdays.length > 0) {
+          const progResults = await Promise.all(
+            todayBdays.map(m => sb.rpc("get_birthday_contribution_progress", { p_recipient_id: m.id }))
+          );
+          const progMap: Record<string, BdayProgress> = {};
+          todayBdays.forEach((m, i) => {
+            const d = progResults[i].data as any;
+            if (d) progMap[m.id] = { received: d.received, expected: d.expected, pct: d.progress_pct };
+          });
+          setBdayProgress(progMap);
+        }
       }
 
       if (actRes.data) {
@@ -224,6 +240,36 @@ export default function CommunityPage() {
     });
     return () => { ch.unsubscribe(); };
   }, [me?.community_id, me?.id]);
+
+  // ── Realtime: refresh contribution progress for today's birthday members ──
+  useEffect(() => {
+    const todayIds = bdayMembers
+      .filter(m => daysUntil(m.date_of_birth) === 0)
+      .map(m => m.id);
+    if (todayIds.length === 0) return;
+
+    async function refreshProgress() {
+      const results = await Promise.all(
+        todayIds.map(id => sb.rpc("get_birthday_contribution_progress", { p_recipient_id: id }))
+      );
+      setBdayProgress(prev => {
+        const next = { ...prev };
+        todayIds.forEach((id, i) => {
+          const d = results[i].data as any;
+          if (d) next[id] = { received: d.received, expected: d.expected, pct: d.progress_pct };
+        });
+        return next;
+      });
+    }
+
+    const channel = sb
+      .channel("bday-contributions-rt")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "transactions" }, refreshProgress)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "scheduled_contributions" }, refreshProgress)
+      .subscribe();
+
+    return () => { channel.unsubscribe(); };
+  }, [bdayMembers]);
 
   // ── Derived ───────────────────────────────────────────────────────────
 
@@ -488,40 +534,63 @@ export default function CommunityPage() {
             </div>
           ) : bdayMembers.length === 0 ? (
             <div style={{ padding: "20px", textAlign: "center", background: "var(--bg-card)", borderRadius: 14, border: "1px solid var(--border-subtle)" }}>
-              <div style={{ fontSize: 26, marginBottom: 6 }}>🎉</div>
-              <div style={{ fontSize: 12, color: "var(--text-muted)" }}>No birthdays in the next 7 days</div>
+              <div style={{ fontSize: 26, marginBottom: 6 }}>🎂</div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)" }}>No upcoming birthdays in your community</div>
             </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
               {bdayMembers.map(m => {
                 const d = daysUntil(m.date_of_birth);
                 const isToday = d === 0;
+                const prog = bdayProgress[m.id];
+                const ringPct = prog ? Math.min(prog.pct, 100) / 100 : 0;
+                const RING_R = 20;
+                const RING_CIRC = 2 * Math.PI * RING_R;
                 return (
                   <div
                     key={m.id}
                     className="bday-card"
-                    onClick={() => router.push(`/dashboard/contribute?recipient_id=${m.id}`)}
+                    onClick={() => router.push(`/dashboard/users/${m.id}`)}
                     style={{
                       padding: "12px", borderRadius: 14,
                       background: "var(--bg-card)",
-                      border: `1px solid ${isToday ? "rgba(212,168,32,0.4)" : "var(--border-subtle)"}`,
+                      border: `1px solid ${isToday ? "rgba(34,197,94,0.4)" : "var(--border-subtle)"}`,
                     }}
                   >
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 5 }}>
-                      <MiniAvatar name={m.full_name} size={32} pulse={isToday} />
+                      {isToday ? (
+                        <div style={{ position: "relative", width: 44, height: 44, flexShrink: 0 }}>
+                          <svg width="44" height="44" viewBox="0 0 44 44" style={{ position: "absolute", top: 0, left: 0, transform: "rotate(-90deg)" }}>
+                            <circle cx="22" cy="22" r={RING_R} fill="none" strokeWidth={2.5} stroke="rgba(34,197,94,0.2)" />
+                            <circle cx="22" cy="22" r={RING_R} fill="none" strokeWidth={2.5} stroke="#22C55E" strokeLinecap="round"
+                              strokeDasharray={RING_CIRC} strokeDashoffset={RING_CIRC * (1 - ringPct)}
+                              style={{ transition: "stroke-dashoffset 0.8s ease" }} />
+                          </svg>
+                          <div style={{ position: "absolute", top: 4, left: 4 }}>
+                            <MiniAvatar name={m.full_name} size={36} />
+                          </div>
+                        </div>
+                      ) : (
+                        <MiniAvatar name={m.full_name} size={32} />
+                      )}
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {m.full_name.split(" ")[0]}
                         </div>
-                        <div style={{ fontSize: 10, fontWeight: 600, color: isToday ? "#F0C93A" : "#F97316" }}>
+                        <div style={{ fontSize: 10, fontWeight: 600, color: isToday ? "#22C55E" : "#F97316" }}>
                           {isToday ? "🎉 Today!" : `in ${d}d`}
                         </div>
                       </div>
                     </div>
-                    <div style={{ fontSize: 10, color: ROLE_COLORS[m.role] || "var(--text-muted)", fontWeight: 600, textTransform: "capitalize" }}>
-                      {m.role}
-                    </div>
-                    {/* Avatar tooltip on hover */}
+                    {isToday && prog ? (
+                      <div style={{ fontSize: 10, color: "#22C55E", fontWeight: 600 }}>
+                        ₦{prog.received.toLocaleString("en-NG")} / ₦{prog.expected.toLocaleString("en-NG")}
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 10, color: ROLE_COLORS[m.role] || "var(--text-muted)", fontWeight: 600, textTransform: "capitalize" }}>
+                        {m.role}
+                      </div>
+                    )}
                     <div
                       className="bday-tip"
                       style={{
@@ -540,7 +609,7 @@ export default function CommunityPage() {
                         {isToday ? "Birthday today! 🎂" : `Birthday in ${d} day${d !== 1 ? "s" : ""}`}
                       </div>
                       <div style={{ color: "#D4A820", fontWeight: 600, fontSize: 11, marginTop: 4 }}>
-                        Tap to contribute →
+                        Tap to view profile →
                       </div>
                     </div>
                   </div>

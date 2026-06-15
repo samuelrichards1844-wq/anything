@@ -9,6 +9,7 @@ import {
   MapPin, Copy, MessageCircle,
 } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
+import BirthdayProgressBar from "@/components/BirthdayProgressBar";
 
 // ─── TYPES ────────────────────────────────────────────────────────
 type Profile = {
@@ -51,6 +52,13 @@ const TIER_COLORS: Record<string, string> = {
 const ROLES = ["newcomer", "contributor", "reliable", "champion", "odogwu"];
 
 // ─── HELPERS ──────────────────────────────────────────────────────
+function isBirthdayToday(dob?: string): boolean {
+  if (!dob) return false;
+  const now = new Date();
+  const b = new Date(dob);
+  return b.getMonth() === now.getMonth() && b.getDate() === now.getDate();
+}
+
 function monthsOld(created_at: string) {
   return Math.floor((Date.now() - new Date(created_at).getTime()) / (1000 * 60 * 60 * 24 * 30));
 }
@@ -459,6 +467,19 @@ export default function UserProfilePage() {
         </div>
 
       </div>
+
+      {/* ── BIRTHDAY PAYOUT PROGRESS ── */}
+      {isBirthdayToday(profile.date_of_birth) && (
+        <div style={{ marginBottom: 12, marginLeft: 16, marginRight: 16 }}>
+          <BirthdayProgressBar
+            userId={userId}
+            userName={profile.full_name}
+            userHealth={profile.account_health || 0}
+            compact
+            viewerVerified
+          />
+        </div>
+      )}
 
       {/* ── PROGRESS RINGS ── */}
       <div style={{ display: "flex", gap: 12, marginBottom: 12, marginLeft: 16, marginRight: 16 }}>
