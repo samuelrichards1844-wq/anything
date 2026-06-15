@@ -153,16 +153,19 @@ export default function AdminFulfillmentPage() {
             description: `Refund for cancelled gift order: ${order.product_title}`,
             status:      "completed",
           });
-          await supabase.rpc("execute_wallet_credit", {
-            p_user_id: order.sender_id,
-            p_amount:  order.amount_charged,
-          }).maybeSingle().catch(async () => {
+          try {
+            const { error: rpcErr } = await supabase.rpc("execute_wallet_credit", {
+              p_user_id: order.sender_id,
+              p_amount:  order.amount_charged,
+            });
+            if (rpcErr) throw rpcErr;
+          } catch {
             // Fallback: direct update if RPC doesn't exist
             const { data: prof } = await supabase.from("profiles").select("wallet_balance").eq("id", order.sender_id).single();
             if (prof) {
               await supabase.from("profiles").update({ wallet_balance: Number(prof.wallet_balance) + order.amount_charged }).eq("id", order.sender_id);
             }
-          });
+          }
           await fetch("/api/push/send", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
