@@ -34,6 +34,8 @@ type GiftRecord = {
   created_at: string;
 };
 
+type BdayProgress = { received: number; expected: number; pct: number };
+
 // ─── CONSTANTS ───────────────────────────────────────────────────
 const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
@@ -82,6 +84,15 @@ function daysUntil(dob: string): number {
 function birthdayDate(dob: string): string {
   const b = new Date(dob);
   return b.toLocaleDateString("en-NG", { day: "numeric", month: "long" });
+}
+
+function nextBirthdayDateStr(dob: string): string {
+  const [, mm, dd] = dob.split("-");
+  const now = new Date();
+  const y = now.getFullYear();
+  const todayStr = `${y}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const thisYearBday = `${y}-${mm}-${dd}`;
+  return thisYearBday >= todayStr ? thisYearBday : `${y + 1}-${mm}-${dd}`;
 }
 
 function urgencyColor(days: number): string {
@@ -324,7 +335,7 @@ function ContributeModal({
 
 // ─── BIRTHDAY CARD ───────────────────────────────────────────────
 function BirthdayCard({
-  member, myWallet, onGift, onSave, isSaved = false, compact = false, hasWishlist = false,
+  member, myWallet, onGift, onSave, isSaved = false, compact = false, hasWishlist = false, progress,
 }: {
   member: Profile; myWallet: number;
   onGift: (member: Profile) => void;
@@ -332,6 +343,7 @@ function BirthdayCard({
   isSaved?: boolean;
   compact?: boolean;
   hasWishlist?: boolean;
+  progress?: BdayProgress;
 }) {
   const days    = member.date_of_birth ? daysUntil(member.date_of_birth) : 999;
   const urgency = urgencyColor(days);
@@ -399,6 +411,32 @@ function BirthdayCard({
                 <div style={{ fontSize: 10, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* Contribution progress bar — shown for birthdays within 3 days */}
+        {progress && days <= 3 && (
+          <div style={{ marginBottom: 10 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+              <span style={{ fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                Contributions collected
+              </span>
+              <span style={{ fontSize: 11, fontWeight: 800, color: "#F0C93A" }}>
+                {Math.round(progress.pct)}%
+              </span>
+            </div>
+            <div style={{ height: 6, background: "var(--border-strong)", borderRadius: 99, overflow: "hidden" }}>
+              <div style={{
+                height: "100%",
+                width: `${Math.min(progress.pct, 100)}%`,
+                background: progress.pct >= 100 ? "#22C55E" : "linear-gradient(90deg,#D4A820,#F0C93A)",
+                borderRadius: 99,
+                transition: "width 0.5s ease",
+              }} />
+            </div>
+            <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 3 }}>
+              ₦{progress.received.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} of ₦{progress.expected.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} expected
+            </div>
           </div>
         )}
 
@@ -577,6 +615,40 @@ export default function BirthdaysPage() {
       ]);
       setContribStats({ total: totalCount ?? 0, thisMonth: monthCount ?? 0, thisWeek: weekCount ?? 0 });
 
+      // Fetch contribution progress for members with birthdays within 3 days
+      if (commMembers && commMembers.length > 0) {
+        const windowMems = (commMembers as Profile[])
+          .filter(m => { const d = m.date_of_birth ? daysUntil(m.date_of_birth) : null; return d !== null && d <= 3; });
+        if (windowMems.length > 0) {
+          const progResults = await Promise.all(
+            windowMems.map(m => supabase.rpc("get_birthday_contribution_progress", {
+              p_recipient_id: m.id,
+              p_birthday_date: nextBirthdayDateStr(m.date_of_birth!),
+            }))
+          );
+          const progMap: Record<string, BdayProgress> = {};
+          windowMems.forEach((m, i) => {
+            const d = progResults[i].data as any;
+            if (d) progMap[m.id] = { received: d.received, expected: d.expected, pct: d.progress_pct };
+          });
+          setBdayProgress(progMap);
+        }
+      }
+
+      // Fetch logged-in user's own birthday progress
+      if (prof.date_of_birth) {
+        const myDays = daysUntil(prof.date_of_birth);
+        if (myDays !== null && myDays <= 30) {
+          const { data: myProg } = await supabase.rpc("get_birthday_contribution_progress", {
+            p_recipient_id: user.id,
+            p_birthday_date: nextBirthdayDateStr(prof.date_of_birth),
+          });
+          if (myProg) {
+            setMyBdayProgress({ received: (myProg as any).received, expected: (myProg as any).expected, pct: (myProg as any).progress_pct });
+          }
+        }
+      }
+
       setLoading(false);
     }
     load();
@@ -633,6 +705,8 @@ export default function BirthdaysPage() {
     overscan: 5,
   });
 
+  const [bdayProgress,    setBdayProgress]    = useState<Record<string, BdayProgress>>({});
+  const [myBdayProgress,  setMyBdayProgress]  = useState<BdayProgress | null>(null);
   const [giftedIds,       setGiftedIds]       = useState<Set<string>>(new Set());
   const [savedIds,        setSavedIds]        = useState<Set<string>>(new Set());
   const [savedMembers,    setSavedMembers]    = useState<Profile[]>([]);
@@ -859,6 +933,30 @@ export default function BirthdaysPage() {
                   {{ newcomer:"×1.00",contributor:"×1.05",reliable:"×1.10",champion:"×1.20",odogwu:"×1.40" }[me.role || "newcomer"]}
                 </span>
               </div>
+              {myBdayProgress && (
+                <div style={{ marginTop: 14 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 5 }}>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.07em" }}>
+                      Contributions collected
+                    </span>
+                    <span style={{ fontSize: 12, fontWeight: 800, color: "#F0C93A" }}>
+                      {Math.round(myBdayProgress.pct)}%
+                    </span>
+                  </div>
+                  <div style={{ height: 8, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden" }}>
+                    <div style={{
+                      height: "100%",
+                      width: `${Math.min(myBdayProgress.pct, 100)}%`,
+                      background: myBdayProgress.pct >= 100 ? "#22C55E" : "linear-gradient(90deg,#D4A820,#F0C93A)",
+                      borderRadius: 99,
+                      transition: "width 0.5s ease",
+                    }} />
+                  </div>
+                  <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
+                    ₦{myBdayProgress.received.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} of ₦{myBdayProgress.expected.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} expected
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -916,7 +1014,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(239,68,68,0.15)", color: "#EF4444", fontSize: 11, fontWeight: 700 }}>{today.length}</div>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-                {today.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} hasWishlist={wishlistUserIds.has(m.id)} />)}
+                {today.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} hasWishlist={wishlistUserIds.has(m.id)} progress={bdayProgress[m.id]} />)}
               </div>
             </div>
           )}
@@ -929,7 +1027,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(249,115,22,0.15)", color: "#F97316", fontSize: 11, fontWeight: 700 }}>{thisWeek.length}</div>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-                {thisWeek.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} />)}
+                {thisWeek.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} progress={bdayProgress[m.id]} />)}
               </div>
             </div>
           )}

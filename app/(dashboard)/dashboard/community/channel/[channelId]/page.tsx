@@ -142,6 +142,15 @@ export default function ChannelChatPage() {
         .limit(100);
 
       setMessages(msgs && msgs.length > 0 ? (msgs as Msg[]) : seedMessages(ch, profile));
+
+      // Mark this channel as read
+      try {
+        await sb.from("community_channel_reads").upsert(
+          { user_id: profile.id, channel_id: channelId, last_read_at: new Date().toISOString() },
+          { onConflict: "user_id,channel_id" }
+        );
+      } catch {}
+
       setLoading(false);
     }
     load();

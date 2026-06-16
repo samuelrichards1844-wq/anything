@@ -78,12 +78,12 @@ function daysUntil(dob?: string): number | null {
 }
 
 function nextBirthdayDate(dob: string): string {
+  const [, mm, dd] = dob.split("-");
   const now = new Date();
-  const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const b = new Date(dob);
-  const next = new Date(now.getFullYear(), b.getMonth(), b.getDate());
-  if (next < todayMid) next.setFullYear(now.getFullYear() + 1);
-  return next.toISOString().split("T")[0];
+  const y = now.getFullYear();
+  const todayStr = `${y}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const thisYearBday = `${y}-${mm}-${dd}`;
+  return thisYearBday >= todayStr ? thisYearBday : `${y + 1}-${mm}-${dd}`;
 }
 
 function timeAgo(d: string): string {
