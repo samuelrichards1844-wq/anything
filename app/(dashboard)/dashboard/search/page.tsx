@@ -10,6 +10,7 @@ import {
 import { Spinner } from "@/components/loading/Spinner";
 import Link from "next/link";
 import TwoTonePage from "@/components/layout/TwoTonePage";
+import RoleBadge from "@/components/RoleBadge";
 
 type UserResult = {
   id: string;
@@ -163,9 +164,7 @@ function UserCard({
 
           {/* Badges */}
           <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: `${roleColor}18`, color: roleColor, border: `1px solid ${roleColor}33`, textTransform: "capitalize" }}>
-              {user.role}
-            </span>
+            <RoleBadge size="sm" role={user.role} />
             <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: `${tierColor}18`, color: tierColor, border: `1px solid ${tierColor}33`, textTransform: "capitalize" }}>
               {user.tier}
             </span>

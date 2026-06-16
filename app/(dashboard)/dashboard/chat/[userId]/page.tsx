@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useLayoutEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import ChatInputBar from "@/components/chat/ChatInputBar";
+import RoleBadge from "@/components/RoleBadge";
 import { ArrowLeft, Phone } from "lucide-react";
 import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
 import { HERO_CSS } from "@/components/layout/TwoTonePage";
@@ -372,6 +373,12 @@ export default function DMChatPage() {
       gift_label: giftLabel, gift_cely: giftCely,
     }).select().single();
     if (data) setMessages(prev => [...prev, data as DM]);
+    // Fire-and-forget push to recipient
+    fetch("/api/chat/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ recipientId: activeUser.id, senderName: me.full_name, content, type }),
+    });
     if (type === "gift" && giftCely > 0) {
       await sb.from("profiles").update({ cely_balance: (me.cely_balance || 0) + giftCely }).eq("id", me.id);
       setMe(p => p ? { ...p, cely_balance: (p.cely_balance || 0) + giftCely } : p);
@@ -493,8 +500,11 @@ export default function DMChatPage() {
                 )}
                 <div style={{ maxWidth: "72%", display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start" }}>
                   {!isMe && showAv && activeUser && (
-                    <div style={{ fontSize: 11, fontWeight: 700, color: ROLE_COLORS[activeUser.role], marginBottom: 3, paddingLeft: 4 }}>
-                      {activeUser.full_name?.split(" ")[0]}
+                    <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 3, paddingLeft: 4 }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-secondary)" }}>
+                        {activeUser.full_name?.split(" ")[0]}
+                      </span>
+                      <RoleBadge size="sm" showName={false} role={activeUser.role} />
                     </div>
                   )}
                   {isGift ? (

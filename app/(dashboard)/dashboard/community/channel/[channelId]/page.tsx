@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Skeleton } from "@/components/loading/Skeleton";
 import ChatInputBar from "@/components/chat/ChatInputBar";
 import { ArrowLeft, Users } from "lucide-react";
+import RoleBadge from "@/components/RoleBadge";
 import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -411,11 +412,11 @@ export default function ChannelChatPage() {
                   }}>
                     {/* Sender name (top of group, others only) */}
                     {!isMe && groupStart && (
-                      <div style={{
-                        fontSize: 11, fontWeight: 700, marginBottom: 4, paddingLeft: 2,
-                        color: ROLE_COLORS[msg.author_role] || "var(--text-muted)",
-                      }}>
-                        {msg.author_name.split(" ")[0]}
+                      <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 4, paddingLeft: 2 }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-secondary)" }}>
+                          {msg.author_name.split(" ")[0]}
+                        </span>
+                        <RoleBadge size="sm" showName={false} role={msg.author_role} />
                       </div>
                     )}
 

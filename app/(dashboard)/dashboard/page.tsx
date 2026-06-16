@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 import PromoCarousel from "@/components/dashboard/PromoCarousel";
+import RoleHeroCard from "@/components/roles/RoleHeroCard";
 type Profile = {
   id: string;
   full_name: string;
@@ -585,35 +586,7 @@ export default function DashboardPage() {
 
       {/* ── TAB: OVERVIEW (Role & Reputation) ── */}
       {activeTab === "overview" && (
-        <div className="dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "20px" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 16 }}>Role & Reputation</div>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 18 }}>
-            <div style={{ width: 44, height: 44, borderRadius: "50%", background: `linear-gradient(135deg,${ROLE_COLORS[role]},${ROLE_COLORS[role]}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, border: `2px solid ${ROLE_COLORS[role]}44`, flexShrink: 0 }}>
-              {role === "newcomer" ? "🏷️" : role === "contributor" ? "⚡" : role === "reliable" ? "🛡️" : role === "champion" ? "🏆" : "👑"}
-            </div>
-            <div>
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: ROLE_COLORS[role], textTransform: "capitalize" }}>{role}</div>
-              <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
-                Payout multiplier: <span style={{ color: ROLE_COLORS[role], fontWeight: 700 }}>{ROLE_MULT[role]}</span>
-              </div>
-            </div>
-          </div>
-          {[
-            { label: "Account Health", val: profile.account_health || 0, color: "#22C55E" },
-            { label: "Engagement",     val: profile.engagement_score || 0,     color: "#1A8FBF" },
-          ].map(s => (
-            <div key={s.label} style={{ marginBottom: 12 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 5 }}>
-                <span style={{ color: "var(--text-label)" }}>{s.label}</span>
-                <span style={{ color: s.color, fontWeight: 700 }}>{s.val}/100</span>
-              </div>
-              <div style={{ height: 5, background: "var(--border-strong)", borderRadius: 99, overflow: "hidden" }}>
-                <div style={{ height: "100%", width: `${s.val}%`, background: `linear-gradient(90deg,${s.color}88,${s.color})`, borderRadius: 99 }} />
-              </div>
-            </div>
-          ))}
-
-        </div>
+        <RoleHeroCard role={role} account_health={profile.account_health} engagement_score={profile.engagement_score} />
       )}
 
       {/* ── TAB: ACTIONS ── */}

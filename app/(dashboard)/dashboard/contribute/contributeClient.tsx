@@ -11,6 +11,7 @@ import {
 import { Spinner } from "@/components/loading/Spinner";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 import BirthdayProgressBar from "@/components/BirthdayProgressBar";
+import RoleBadge from "@/components/RoleBadge";
 
 type Recipient = {
   id: string;
@@ -720,15 +721,18 @@ export default function ContributePage() {
                   </div>
                 </div>
 
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--border-subtle)", fontSize: 13 }}>
+                  <span style={{ color: "var(--text-muted)" }}>Role</span>
+                  <RoleBadge size="md" role={recipient.role} />
+                </div>
                 {[
-                  { label: "Role",     val: recipient.role,          cap: true },
-                  { label: "Health",   val: recipient.account_health !== undefined ? `${recipient.account_health}/100` : "—", cap: false },
-                  { label: "Birthday", val: recipient.date_of_birth ? birthdayDate(recipient.date_of_birth) : "Not set", cap: false },
-                  { label: "Wallet",   val: maskWallet(recipient.wallet_address), cap: false },
+                  { label: "Health",   val: recipient.account_health !== undefined ? `${recipient.account_health}/100` : "—" },
+                  { label: "Birthday", val: recipient.date_of_birth ? birthdayDate(recipient.date_of_birth) : "Not set" },
+                  { label: "Wallet",   val: maskWallet(recipient.wallet_address) },
                 ].map(r => (
                   <div key={r.label} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--border-subtle)", fontSize: 13 }}>
                     <span style={{ color: "var(--text-muted)" }}>{r.label}</span>
-                    <span style={{ color: "var(--text-primary)", fontWeight: 600, textTransform: r.cap ? "capitalize" : "none" }}>{r.val}</span>
+                    <span style={{ color: "var(--text-primary)", fontWeight: 600 }}>{r.val}</span>
                   </div>
                 ))}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--border-subtle)", fontSize: 13 }}>

@@ -625,3 +625,44 @@ body.scroll-locked {
   content-visibility: auto;
   contain-intrinsic-size: 0 400px;
 }
+
+/* ── ROLE BADGE ANIMATIONS ── */
+@keyframes role-twinkle {
+  0%, 100% { opacity: 0.6; }
+  50%       { opacity: 1; }
+}
+@keyframes role-flicker {
+  0%, 85%, 100% { opacity: 1; filter: brightness(1); }
+  88%            { opacity: 0.5; filter: brightness(1.8); }
+  91%            { opacity: 1; filter: brightness(1); }
+  94%            { opacity: 0.7; filter: brightness(1.6); }
+  97%            { opacity: 1; filter: brightness(1); }
+}
+@keyframes role-breathe {
+  0%, 100% { transform: scale(1); }
+  50%       { transform: scale(1.08); }
+}
+@keyframes role-shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+@keyframes role-flame-scale {
+  0%, 100% { transform: scale(1) rotate(-2deg); }
+  33%       { transform: scale(1.12) rotate(1deg); }
+  66%       { transform: scale(0.95) rotate(-1deg); }
+}
+@keyframes role-flame-hue {
+  0%, 100% { filter: hue-rotate(0deg) brightness(1); }
+  50%       { filter: hue-rotate(20deg) brightness(1.15); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .role-icon-animated {
+    animation: none !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}
+.role-odogwu-flame {
+  animation: role-flame-scale 2.5s ease-in-out infinite,
+             role-flame-hue 5s ease-in-out infinite !important;
+}

@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { AlertTriangle, Bell, BookOpen, Cake, CheckCircle, ClipboardList, Clock, Gift, Heart, Info, MessageCircle, Plus, Search, Settings, Sparkles, Star, User, Users, Wallet, X, Zap } from "lucide-react";
+import { AlertTriangle, ArrowRight, Bell, BookOpen, Cake, CheckCircle, ClipboardList, Clock, Gift, Heart, Info, MessageCircle, Plus, Search, Settings, Sparkles, Star, User, Users, Wallet, X, Zap } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import RoleBadge from "@/components/RoleBadge";
+import { getRoleConfig } from "@/lib/roles/config";
 import PushPermissionPrompt from "@/components/PushPermissionPrompt";
 import { useScrollLock } from "@/lib/scroll/useScrollLock";
 import { useVisualViewport } from "@/lib/scroll/useVisualViewport";
@@ -267,6 +269,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   is_read: boolean;
   created_at: string;
   action_url?: string | null;
+  metadata?: { new_role?: string; old_role?: string; [key: string]: any };
 };
 
 const [profile, setProfile] = useState<any>(null);
@@ -516,12 +519,10 @@ async function markOneRead(id: string) {
                 : firstName[0]}
             </div>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginBottom: 4 }}>
                 {firstName}
               </div>
-              <div style={{ fontSize: 11, color: ROLE_COLORS[role], fontWeight: 600, textTransform: "capitalize" }}>
-                {role}
-              </div>
+              <RoleBadge size="sm" role={role} />
             </div>
           </div>
           {/* CELY balance */}
@@ -930,6 +931,11 @@ async function markOneRead(id: string) {
               return `${days}d ago`;
             })();
 
+            const isRoleNotif = n.type === "role" && n.metadata?.new_role;
+            const newRole     = n.metadata?.new_role;
+            const oldRole     = n.metadata?.old_role;
+            const newRoleCfg  = newRole ? getRoleConfig(newRole) : null;
+
             return (
               <div
                 key={n.id}
@@ -943,30 +949,45 @@ async function markOneRead(id: string) {
                 style={{
                   display: "flex", alignItems: "flex-start", gap: 12,
                   padding: "14px 16px", cursor: n.action_url ? "pointer" : "default",
-                  background: n.is_read ? "transparent" : "rgba(212,168,32,0.04)",
+                  background: isRoleNotif && newRoleCfg
+                    ? `${newRoleCfg.color}08`
+                    : n.is_read ? "transparent" : "rgba(212,168,32,0.04)",
                   borderBottom: i < notifications.length - 1 ? "1px solid var(--border-subtle)" : "none",
                   transition: "background 0.15s",
                 }}
-                onMouseOver={e => { if (n.action_url) e.currentTarget.style.background = "var(--bg-card-hover)"; }}
-                onMouseOut={e => { e.currentTarget.style.background = n.is_read ? "transparent" : "rgba(212,168,32,0.04)"; }}
+                onMouseOver={e => { if (n.action_url) e.currentTarget.style.background = isRoleNotif && newRoleCfg ? `${newRoleCfg.color}14` : "var(--bg-card-hover)"; }}
+                onMouseOut={e => { e.currentTarget.style.background = isRoleNotif && newRoleCfg ? `${newRoleCfg.color}08` : n.is_read ? "transparent" : "rgba(212,168,32,0.04)"; }}
               >
-                {/* Icon */}
-                <div style={{
-                  width: 36, height: 36, borderRadius: "50%", flexShrink: 0,
-                  background: `${color}18`, border: `1px solid ${color}33`,
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                }}>
-                  <Icon size={16} color={color} strokeWidth={2} />
-                </div>
+                {/* Icon / Role badge */}
+                {isRoleNotif && newRole ? (
+                  <div style={{ flexShrink: 0, paddingTop: 2 }}>
+                    <RoleBadge size="md" role={newRole} />
+                  </div>
+                ) : (
+                  <div style={{
+                    width: 36, height: 36, borderRadius: "50%", flexShrink: 0,
+                    background: `${color}18`, border: `1px solid ${color}33`,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                  }}>
+                    <Icon size={16} color={color} strokeWidth={2} />
+                  </div>
+                )}
 
                 {/* Content */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: n.is_read ? 500 : 700, color: n.is_read ? "var(--text-secondary)" : "var(--text-primary)", lineHeight: 1.4, marginBottom: 3 }}>
-                    {n.title}
+                    {isRoleNotif && newRoleCfg ? `You are now ${newRoleCfg.name}` : n.title}
                   </div>
                   <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const }}>
-                    {n.message}
+                    {isRoleNotif && newRoleCfg ? newRoleCfg.description : n.message}
                   </div>
+                  {isRoleNotif && oldRole && newRole && (
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
+                      <RoleBadge size="sm" role={oldRole} showIcon={false} />
+                      <ArrowRight size={12} color="var(--text-muted)" strokeWidth={2} />
+                      <RoleBadge size="sm" role={newRole} />
+                    </div>
+                  )}
                   <div style={{ fontSize: 11, color: "var(--text-disabled)", marginTop: 4 }}>{timeAgo}</div>
                 </div>
 

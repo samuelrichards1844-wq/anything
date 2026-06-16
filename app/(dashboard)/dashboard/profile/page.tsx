@@ -8,6 +8,7 @@ import TwoTonePage from "@/components/layout/TwoTonePage";
 import { Spinner } from "@/components/loading/Spinner";
 import BirthdayProgressBar from "@/components/BirthdayProgressBar";
 import RoleBadge from "@/components/RoleBadge";
+import RoleHeroCard from "@/components/roles/RoleHeroCard";
 import HealthScoreWidget from "@/components/HealthScoreWidget";
 import KYCVerificationForm from "@/components/kyc/KYCVerificationForm";
 import VerifiedBadge from "@/components/VerifiedBadge";
@@ -406,15 +407,7 @@ export default function ProfilePage() {
                   ✓ Verified
                 </span>
               )}
-              <span style={{
-                display: "inline-flex", alignItems: "center", gap: 4,
-                fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 99,
-                background: `${ROLE_COLORS[role]}22`, color: ROLE_COLORS[role],
-                border: `1px solid ${ROLE_COLORS[role]}44`, textTransform: "capitalize",
-              }}>
-                <span>{ROLE_ICONS[role]}</span>
-                <span>{role}</span>
-              </span>
+              <RoleBadge size="md" role={role} />
             </div>
 
             {profile.username && (
@@ -482,6 +475,9 @@ export default function ProfilePage() {
       {/* ══ TAB: OVERVIEW ══ */}
       {activeTab === "Overview" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+
+        {/* Role hero card */}
+        <RoleHeroCard role={role} account_health={profile.account_health} engagement_score={profile.engagement_score} />
 
         {/* Birthday progress bar — shown when window is open */}
         {birthdayActive && (

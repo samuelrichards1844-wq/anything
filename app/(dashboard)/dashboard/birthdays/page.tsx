@@ -9,6 +9,8 @@ import { Users, Cake, Bookmark, Banknote, Heart, Send, X, XCircle, Clock, Gift }
 import { useScrollLock } from "@/lib/scroll/useScrollLock";
 import { useCollapsingHeader } from "@/lib/scroll/useCollapsingHeader";
 import TwoTonePage from "@/components/layout/TwoTonePage";
+import RoleBadge from "@/components/RoleBadge";
+import BirthdayListCard from "@/components/birthdays/BirthdayListCard";
 
 
 // ─── TYPES ───────────────────────────────────────────────────────
@@ -24,6 +26,7 @@ type Profile = {
   engagement_score: number;
   is_verified: boolean;
   date_of_birth?: string;
+  avatar_url?: string;
 };
 
 type GiftRecord = {
@@ -372,19 +375,9 @@ function BirthdayCard({
               </span>
               {member.is_verified && <span style={{ fontSize: 10, color: "#F0C93A" }}>✓</span>}
             </div>
-            {/* Role badge — icon and name side by side */}
+            {/* Role badge */}
             <div style={{ marginTop: 4 }}>
-              <span style={{
-                display: "inline-flex", alignItems: "center", gap: 4,
-                fontSize: 10, fontWeight: 700, padding: "1px 7px", borderRadius: 99,
-                background: `${ROLE_COLORS[member.role]}18`,
-                color: ROLE_COLORS[member.role],
-                border: `1px solid ${ROLE_COLORS[member.role]}33`,
-                textTransform: "capitalize",
-              }}>
-                <span>{ROLE_ICONS[member.role]}</span>
-                <span>{member.role}</span>
-              </span>
+              <RoleBadge size="sm" role={member.role} />
             </div>
           </div>
 
@@ -559,7 +552,7 @@ export default function BirthdaysPage() {
       // Fetch community members only (filtered by community_id)
       const { data: commMembers } = await supabase
         .from("profiles")
-        .select("id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score")
+        .select("id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score, avatar_url")
         .eq("community_id", communityId)
         .not("date_of_birth", "is", null)
         .neq("id", user.id)
@@ -575,7 +568,7 @@ export default function BirthdaysPage() {
       // Load saved birthdays from DB
       const { data: saved } = await supabase
         .from("saved_birthdays")
-        .select(`saved_user_id, profiles!saved_user_id(id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score)`)
+        .select(`saved_user_id, profiles!saved_user_id(id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score, avatar_url)`)
         .eq("user_id", user.id)
         .order("created_at", { ascending: false });
 
@@ -618,7 +611,7 @@ export default function BirthdaysPage() {
       // Fetch contribution progress for members with birthdays within 3 days
       if (commMembers && commMembers.length > 0) {
         const windowMems = (commMembers as Profile[])
-          .filter(m => { const d = m.date_of_birth ? daysUntil(m.date_of_birth) : null; return d !== null && d <= 3; });
+          .filter(m => { const d = m.date_of_birth ? daysUntil(m.date_of_birth) : null; return d !== null && d <= 5; });
         if (windowMems.length > 0) {
           const progResults = await Promise.all(
             windowMems.map(m => supabase.rpc("get_birthday_contribution_progress", {
@@ -701,7 +694,7 @@ export default function BirthdaysPage() {
   const membersVirtualizer = useVirtualizer({
     count: filtered.length,
     getScrollElement: () => membersScrollRef.current,
-    estimateSize: () => 136,
+    estimateSize: () => 112,
     overscan: 5,
   });
 
@@ -890,7 +883,13 @@ export default function BirthdaysPage() {
       }
       heroPaddingBottom={36}
     >
-      <style>{`.tab-strip::-webkit-scrollbar { display: none; }`}</style>
+      <style>{`
+        .tab-strip::-webkit-scrollbar { display: none; }
+        @keyframes birthday-contribute-pulse {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(212,168,32,0.45); }
+          50%       { box-shadow: 0 0 0 7px rgba(212,168,32,0);  }
+        }
+      `}</style>
       <div style={{ padding: "0 18px", color: "var(--text-primary)" }}>
 
       {/* SUCCESS TOAST */}
@@ -1013,8 +1012,8 @@ export default function BirthdaysPage() {
                 <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>🎉 Today's Birthdays</div>
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(239,68,68,0.15)", color: "#EF4444", fontSize: 11, fontWeight: 700 }}>{today.length}</div>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-                {today.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} hasWishlist={wishlistUserIds.has(m.id)} progress={bdayProgress[m.id]} />)}
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                {today.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} progress={bdayProgress[m.id]} />)}
               </div>
             </div>
           )}
@@ -1026,8 +1025,8 @@ export default function BirthdaysPage() {
                 <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>This Week</div>
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(249,115,22,0.15)", color: "#F97316", fontSize: 11, fontWeight: 700 }}>{thisWeek.length}</div>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-                {thisWeek.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} progress={bdayProgress[m.id]} />)}
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                {thisWeek.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} progress={bdayProgress[m.id]} />)}
               </div>
             </div>
           )}
@@ -1039,8 +1038,8 @@ export default function BirthdaysPage() {
                 <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>This Month</div>
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(212,168,32,0.15)", color: "#D4A820", fontSize: 11, fontWeight: 700 }}>{thisMonth.length}</div>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-                {thisMonth.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} />)}
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                {thisMonth.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} />)}
               </div>
             </div>
           )}
@@ -1052,8 +1051,8 @@ export default function BirthdaysPage() {
                 <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>Later this year</div>
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "var(--bg-card-hover)", color: "var(--text-muted)", fontSize: 11, fontWeight: 700 }}>{upcoming.length}</div>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-                {upcoming.map(m => <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} compact />)}
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                {upcoming.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} />)}
               </div>
             </div>
           )}
@@ -1090,8 +1089,8 @@ export default function BirthdaysPage() {
                 {membersVirtualizer.getVirtualItems().map(vItem => {
                   const m = filtered[vItem.index];
                   return (
-                    <div key={m.id} style={{ position: "absolute", top: 0, left: 0, width: "100%", transform: `translateY(${vItem.start}px)`, padding: "0 0 8px" }}>
-                      <BirthdayCard member={m} myWallet={myWallet} onGift={mm => router.push(`/dashboard/contribute?recipient_id=${mm.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} compact />
+                    <div key={m.id} style={{ position: "absolute", top: 0, left: 0, width: "100%", transform: `translateY(${vItem.start}px)`, padding: "0 0 12px" }}>
+                      <BirthdayListCard member={m} myHealth={me?.account_health ?? 0} onGift={mm => router.push(`/dashboard/contribute?recipient_id=${mm.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} />
                     </div>
                   );
                 })}
@@ -1116,9 +1115,9 @@ export default function BirthdaysPage() {
               </button>
             </div>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {savedMembers.map(m => (
-                <BirthdayCard key={m.id} member={m} myWallet={myWallet} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved />
+                <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved />
               ))}
             </div>
           )}

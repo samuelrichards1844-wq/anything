@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import RoleBadge from "@/components/RoleBadge";
 import { Skeleton } from "@/components/loading/Skeleton";
 import { QRCodeSVG } from "qrcode.react";
 import { ResponsiveContainer, AreaChart, Area, Tooltip } from "recharts";
@@ -690,9 +691,7 @@ export default function CommunityPage() {
                         )}
                       </div>
                     ) : (
-                      <div style={{ fontSize: 10, color: ROLE_COLORS[m.role] || "var(--text-muted)", fontWeight: 600, textTransform: "capitalize" }}>
-                        {m.role}
-                      </div>
+                      <RoleBadge size="sm" role={m.role} />
                     )}
                     <div
                       className="bday-tip"
@@ -821,9 +820,10 @@ export default function CommunityPage() {
                   )}
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 2, flexWrap: "wrap" }}>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: ROLE_COLORS[item.userRole] || "var(--text-primary)" }}>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)" }}>
                         {item.userName.split(" ")[0]}
                       </span>
+                      <RoleBadge size="sm" showName={false} role={item.userRole} />
                       {item.kind === "message" && <span style={{ fontSize: 10, color: "var(--text-muted)" }}>#{item.channel}</span>}
                       <span style={{ fontSize: 10, color: "var(--text-disabled)", marginLeft: "auto", flexShrink: 0 }}>{timeAgo(item.createdAt)}</span>
                     </div>
@@ -1024,9 +1024,7 @@ export default function CommunityPage() {
                           {m.is_verified && <VerifiedBadge size="sm" />}
                           {m.id === me?.id && <span style={{ fontSize: 10, color: "var(--text-disabled)" }}>you</span>}
                         </div>
-                        <div style={{ fontSize: 10, color: group.color, fontWeight: 600, textTransform: "capitalize" }}>
-                          {m.role}
-                        </div>
+                        <RoleBadge size="sm" role={m.role} />
                       </div>
                       {m.engagement_score > 0 && (
                         <div style={{ fontSize: 10, fontWeight: 700, color: "#D4A820", flexShrink: 0 }}>

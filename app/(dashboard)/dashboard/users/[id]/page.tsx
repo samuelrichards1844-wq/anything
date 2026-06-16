@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 import BirthdayProgressBar from "@/components/BirthdayProgressBar";
+import RoleBadge from "@/components/RoleBadge";
 
 // ─── TYPES ────────────────────────────────────────────────────────
 type Profile = {
@@ -366,9 +367,9 @@ export default function UserProfilePage() {
           <div style={{ width: 76, height: 76, borderRadius: "50%", background: `linear-gradient(135deg,${roleColor},${roleColor}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 30, color: "white", boxShadow: `0 0 28px ${roleColor}44`, marginBottom: 10 }}>
             {profile.full_name?.[0]?.toUpperCase() || "?"}
           </div>
-          <span style={{ fontSize: 10, fontWeight: 800, padding: "3px 10px", borderRadius: 99, background: `${roleColor}28`, color: roleColor, border: `1px solid ${roleColor}55`, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 8 }}>
-            {profile.role}
-          </span>
+          <div style={{ marginBottom: 8 }}>
+            <RoleBadge size="md" role={profile.role} />
+          </div>
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
             <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--hero-text)", textAlign: "center" }}>{profile.full_name}</span>
             {profile.is_verified && <CheckCircle size={15} color="#F0C93A" strokeWidth={2.5} />}
