@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   Cake, Wallet, Coins, TrendingUp, Gift,
   ArrowRight, Bell, CheckCircle, Users,
-  ChevronRight, Zap, BarChart2, Calendar, Lock,
+  ChevronRight, ChevronDown, Zap, BarChart2, Calendar, Lock,
   Heart, Clock,
 } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
@@ -130,6 +130,7 @@ export default function DashboardPage() {
   const [quarterlyTotal,   setQuarterlyTotal]   = useState(0);
   const [pendingCount,     setPendingCount]     = useState(0);
   const [projToggle,       setProjToggle]       = useState<"month" | "quarter">("month");
+  const [bdayExpanded,     setBdayExpanded]     = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -302,8 +303,73 @@ export default function DashboardPage() {
           50%       { box-shadow: 0 0 0 10px rgba(240,201,58,0), 0 8px 48px rgba(212,168,32,0.55); }
         }
         .bday-card { animation: bday-pulse 2.2s ease-in-out infinite; }
+        .bday-expandable { overflow: hidden; transition: max-height 0.35s cubic-bezier(0.4,0,0.2,1); }
       `}</style>
       <div style={{ padding: "0 18px", color: "var(--text-primary)" }}>
+
+      {/* ── EXPANDABLE BIRTHDAY CARD ── */}
+      {isBirthday && (
+        <div style={{ marginBottom: 20 }}>
+          <button
+            onClick={() => setBdayExpanded(o => !o)}
+            className="bday-expandable"
+            style={{
+              width: "100%", cursor: "pointer", textAlign: "left",
+              background: "linear-gradient(135deg, rgba(212,168,32,0.12), rgba(212,168,32,0.04))",
+              border: "1px solid rgba(212,168,32,0.3)",
+              borderRadius: bdayExpanded ? "16px 16px 0 0" : 16,
+              padding: "0 18px",
+              maxHeight: bdayExpanded ? 400 : 72,
+              display: "flex", alignItems: "center", justifyContent: "space-between",
+            } as React.CSSProperties}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <Cake size={20} color="#D4A820" strokeWidth={2} />
+              <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "#D4A820" }}>
+                🎂 It&apos;s your birthday!
+              </span>
+            </div>
+            <ChevronDown size={18} color="#D4A820" style={{ transform: bdayExpanded ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.3s", flexShrink: 0 }} />
+          </button>
+          {bdayExpanded && (
+            <div style={{ background: "linear-gradient(135deg, rgba(212,168,32,0.08), rgba(212,168,32,0.03))", border: "1px solid rgba(212,168,32,0.3)", borderTop: "none", borderRadius: "0 0 16px 16px", padding: "16px 18px", display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ height: 1, background: "rgba(212,168,32,0.15)", marginBottom: 4 }} />
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>
+                  {(progress?.progress_pct ?? 0) >= 100
+                    ? <span style={{ display: "flex", alignItems: "center", gap: 5 }}><Lock size={14} color="#22C55E" /> Payout unlocked</span>
+                    : <span style={{ display: "flex", alignItems: "center", gap: 5 }}><Lock size={14} color="#D4A820" /> Payout locked</span>}
+                </span>
+                <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: progress && progress.progress_pct >= 100 ? "#22C55E" : "#D4A820" }}>
+                  {progress ? `₦${fmt(progress.received)}` : "₦0.00"}
+                </span>
+              </div>
+              {progress && (
+                <>
+                  <div>
+                    <div style={{ height: 4, background: "var(--border-strong)", borderRadius: 99, overflow: "hidden" }}>
+                      <div style={{ height: "100%", borderRadius: 99, background: "linear-gradient(90deg,#D4A820,#F0C93A)", width: `${Math.min(progress.progress_pct, 100)}%`, transition: "width 0.4s ease" }} />
+                    </div>
+                    <div style={{ marginTop: 4, fontSize: 10 }}>
+                      <span style={{ color: "#D4A820", fontWeight: 700 }}>₦{fmt(progress.received)}</span>
+                      <span style={{ color: "var(--text-muted)" }}> of ₦{fmt(progress.expected)}</span>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-secondary)" }}>
+                    <Users size={13} color="var(--icon-muted)" strokeWidth={2} />
+                    {progress.community_size} community member{progress.community_size !== 1 ? "s" : ""} contributed
+                  </div>
+                </>
+              )}
+              {progress && progress.progress_pct >= 100 && (
+                <Link href="/dashboard/wallet" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 18px", borderRadius: 10, background: "linear-gradient(135deg,#22C55E,#16A34A)", color: "white", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 13, textDecoration: "none", alignSelf: "flex-start" }}>
+                  View in Wallet →
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ── KYC VERIFICATION BANNER ── */}
       {!profile.is_verified && (

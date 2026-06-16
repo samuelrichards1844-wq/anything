@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import {
   Gift, User, CheckCircle, AlertCircle,
-  Search, Cake, Calendar, ShieldCheck, AlertTriangle, CheckCircle2,
+  Search, Cake, Calendar, ShieldCheck, AlertTriangle, CheckCircle2, MapPin,
 } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
 import TwoTonePage from "@/components/layout/TwoTonePage";
@@ -24,6 +24,7 @@ type Recipient = {
   is_verified: boolean;
   account_health?: number;
   avatar_url?: string;
+  location?: string;
 };
 
 type SearchResult = {
@@ -92,6 +93,7 @@ export default function ContributePage() {
   const [txResult,     setTxResult]     = useState<{ transaction_id?: string; total_charged?: number; surcharge?: number } | null>(null);
   const [pendingMembers, setPendingMembers] = useState<Recipient[]>([]);
   const [pendingLoading, setPendingLoading] = useState(false);
+  const [contributedIds, setContributedIds] = useState<Set<string>>(new Set());
 
   const amountRef      = useRef<HTMLInputElement>(null);
   const preId          = searchParams.get("recipient_id");
@@ -105,11 +107,21 @@ export default function ContributePage() {
       const { data } = await sb.from("profiles").select("*").eq("id", user.id).single();
       if (data) setMe(data);
 
+      // Fetch contributions made this year by current user
+      const startOfYear = `${new Date().getFullYear()}-01-01`;
+      const { data: myContribs } = await sb
+        .from("scheduled_contributions")
+        .select("recipient_id")
+        .eq("contributor_id", user.id)
+        .eq("status", "paid")
+        .gte("due_date", startOfYear);
+      setContributedIds(new Set((myContribs || []).map((c: any) => c.recipient_id)));
+
       // Pre-fill from birthday page navigation
       if (preId) {
         const { data: rec } = await sb
           .from("profiles")
-          .select("id, full_name, username, tier, role, wallet_address, date_of_birth, community_id, is_verified, account_health, avatar_url")
+          .select("id, full_name, username, tier, role, wallet_address, date_of_birth, community_id, is_verified, account_health, avatar_url, location")
           .eq("id", preId)
           .single();
         if (rec && data) {
@@ -128,7 +140,7 @@ export default function ContributePage() {
         const now = new Date();
         const { data: commMembers } = await sb
           .from("profiles")
-          .select("id, full_name, username, tier, role, wallet_address, date_of_birth, community_id, is_verified, account_health, avatar_url")
+          .select("id, full_name, username, tier, role, wallet_address, date_of_birth, community_id, is_verified, account_health, avatar_url, location")
           .eq("community_id", data.community_id)
           .not("date_of_birth", "is", null)
           .neq("id", user.id);
@@ -594,6 +606,13 @@ export default function ContributePage() {
                 </div>
               )}
 
+              {recipient && contributedIds.has(recipient.id) && (
+                <div style={{ marginBottom: 14, padding: "10px 14px", background: "rgba(34,197,94,0.06)", border: "1px solid rgba(34,197,94,0.15)", borderRadius: 10, display: "flex", alignItems: "center", gap: 8 }}>
+                  <CheckCircle2 size={14} color="#22C55E" strokeWidth={2} style={{ flexShrink: 0 }} />
+                  <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>You have already contributed for this birthday this year</span>
+                </div>
+              )}
+
               <button
                 onClick={handleSubmit}
                 disabled={submitting || !canSubmit}
@@ -657,16 +676,24 @@ export default function ContributePage() {
                 </div>
 
                 {[
-                  { label: "Role",          val: recipient.role,          cap: true },
-                  { label: "Health",        val: recipient.account_health !== undefined ? `${recipient.account_health}/100` : "—", cap: false },
-                  { label: "Birthday",      val: recipient.date_of_birth ? birthdayDate(recipient.date_of_birth) : "Not set", cap: false },
-                  { label: "Wallet",        val: maskWallet(recipient.wallet_address), cap: false },
+                  { label: "Role",     val: recipient.role,          cap: true },
+                  { label: "Health",   val: recipient.account_health !== undefined ? `${recipient.account_health}/100` : "—", cap: false },
+                  { label: "Birthday", val: recipient.date_of_birth ? birthdayDate(recipient.date_of_birth) : "Not set", cap: false },
+                  { label: "Wallet",   val: maskWallet(recipient.wallet_address), cap: false },
                 ].map(r => (
                   <div key={r.label} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--border-subtle)", fontSize: 13 }}>
                     <span style={{ color: "var(--text-muted)" }}>{r.label}</span>
                     <span style={{ color: "var(--text-primary)", fontWeight: 600, textTransform: r.cap ? "capitalize" : "none" }}>{r.val}</span>
                   </div>
                 ))}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--border-subtle)", fontSize: 13 }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: 5, color: "var(--text-label)", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                    <MapPin size={14} color="var(--icon-muted)" strokeWidth={2} /> Location
+                  </span>
+                  <span style={{ color: "var(--text-secondary)", fontWeight: 600, fontSize: 13 }}>
+                    {recipient.location || <span style={{ color: "var(--text-muted)" }}>Location not set</span>}
+                  </span>
+                </div>
 
                 {!inWindow && !isBDay && (
                   <div style={{ marginTop: 12, padding: "10px 12px", background: "var(--bg-card)", borderRadius: 10, fontSize: 12, color: "var(--text-muted)", lineHeight: 1.6 }}>

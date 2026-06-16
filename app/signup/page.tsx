@@ -41,7 +41,6 @@ export default function SignupPage() {
   const [confirmPass,  setConfirmPass]  = useState("");
   const [fullName,     setFullName]     = useState("");
   const [username,     setUsername]     = useState("");
-  const [dob,          setDob]          = useState("");
   const [phone,        setPhone]        = useState("");
   const [tier,         setTier]         = useState("standard");
   const [location,     setLocation]     = useState("");
@@ -146,9 +145,6 @@ export default function SignupPage() {
   function goStep3() {
     setError("");
     if (!fullName.trim()) { setError("Full name is required."); return; }
-    if (!dob) { setError("Date of birth is required."); return; }
-    const age = (Date.now() - new Date(dob).getTime()) / (1000 * 60 * 60 * 24 * 365.25);
-    if (age < 18) { setError("You must be 18 or older to join Celeray."); return; }
     setStep(3);
   }
 
@@ -163,7 +159,7 @@ export default function SignupPage() {
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/auth/confirm`,
-          data: { full_name: fullName, date_of_birth: dob, tier },
+          data: { full_name: fullName, tier },
         },
       });
 
@@ -361,11 +357,6 @@ export default function SignupPage() {
                       <span style={{ position:"absolute", left:14, top:"50%", transform:"translateY(-50%)", color:"rgba(255,255,255,0.3)", fontSize:15 }}>@</span>
                       <input style={{ ...INPUT, paddingLeft:28 }} type="text" placeholder="your_username" value={username} onChange={e => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,""))} />
                     </div>
-                  </div>
-                  <div>
-                    <label style={LABEL}>Date of birth <span style={{ color:"#EF4444" }}>*</span></label>
-                    <input style={INPUT} type="date" value={dob} onChange={e => setDob(e.target.value)} max={new Date(Date.now() - 18*365.25*86400000).toISOString().split("T")[0]} />
-                    <p style={{ fontSize:11, color:"var(--text-disabled)", marginTop:4 }}>Must be 18+. Your birthday triggers your payout.</p>
                   </div>
                   <div>
                     <label style={LABEL}>Phone number</label>

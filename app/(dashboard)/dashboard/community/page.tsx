@@ -9,7 +9,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { ResponsiveContainer, AreaChart, Area, Tooltip } from "recharts";
 import {
   QrCode, Copy, Share2, ChevronDown, GripHorizontal,
-  Search, ChevronRight, HeartHandshake, Zap, X,
+  Search, ChevronRight, HeartHandshake, Zap, X, Gift, Cake,
 } from "lucide-react";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -155,6 +155,7 @@ export default function CommunityPage() {
   const [copied,       setCopied]      = useState(false);
   const [onlineIds,    setOnlineIds]   = useState<Set<string>>(new Set());
   const [bdayProgress, setBdayProgress] = useState<Record<string, BdayProgress>>({});
+  const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
 
   // ── Phase 8: single Promise.all data fetch ────────────────────────────
 
@@ -174,7 +175,7 @@ export default function CommunityPage() {
       const cid = prof.community_id;
       setCommId(cid);
 
-      const [commRes, chansRes, memsRes, actRes] = await Promise.all([
+      const [commRes, chansRes, memsRes, actRes, contribActRes] = await Promise.all([
         sb.from("sub_communities").select("name,member_count").eq("id", cid).single(),
         sb.from("community_channels").select("*").eq("community_id", cid).order("position"),
         sb.from("profiles")
@@ -182,12 +183,42 @@ export default function CommunityPage() {
           .eq("community_id", cid).order("engagement_score", { ascending: false }),
         sb.from("community_messages")
           .select("id,user_id,author_name,author_role,channel,content,cely_earned,created_at")
-          .eq("community_id", cid).order("created_at", { ascending: false }).limit(20),
+          .eq("community_id", cid).order("created_at", { ascending: false }).limit(15),
+        sb.from("transactions")
+          .select("id,type,amount,description,created_at,user_id,recipient_id")
+          .in("type", ["contribution", "birthday_payout_unlocked"])
+          .order("created_at", { ascending: false })
+          .limit(15),
       ]);
 
       if (commRes.data?.name) setCommName(commRes.data.name);
 
-      if (chansRes.data) setChannels(chansRes.data as Channel[]);
+      if (chansRes.data) {
+        setChannels(chansRes.data as Channel[]);
+        // Load unread counts per channel
+        try {
+          const chanIds = (chansRes.data as Channel[]).map(c => c.id);
+          const { data: reads } = await sb
+            .from("community_channel_reads")
+            .select("channel_id, last_read_at")
+            .eq("user_id", user.id)
+            .in("channel_id", chanIds);
+          const readMap = Object.fromEntries((reads || []).map((r: any) => [r.channel_id, r.last_read_at]));
+          const countResults = await Promise.all(
+            chanIds.map(cid => {
+              const lastRead = readMap[cid] || "1970-01-01T00:00:00Z";
+              return sb.from("community_messages")
+                .select("*", { count: "exact", head: true })
+                .eq("channel_id", cid)
+                .gt("created_at", lastRead)
+                .neq("user_id", user.id);
+            })
+          );
+          const counts: Record<string, number> = {};
+          chanIds.forEach((cid, i) => { counts[cid] = countResults[i].count || 0; });
+          setUnreadCounts(counts);
+        } catch {}
+      }
 
       if (memsRes.data) {
         const mems = memsRes.data as Member[];
@@ -198,13 +229,13 @@ export default function CommunityPage() {
           .sort((a, b) => (daysUntil(a.date_of_birth) ?? 999) - (daysUntil(b.date_of_birth) ?? 999))
           .slice(0, 4);
         setBdayMembers(bdays);
-        const todayBdays = bdays.filter(m => daysUntil(m.date_of_birth) === 0);
-        if (todayBdays.length > 0) {
+        const windowBdays = bdays.filter(m => { const d = daysUntil(m.date_of_birth); return d !== null && d <= 3; });
+        if (windowBdays.length > 0) {
           const progResults = await Promise.all(
-            todayBdays.map(m => sb.rpc("get_birthday_contribution_progress", { p_recipient_id: m.id }))
+            windowBdays.map(m => sb.rpc("get_birthday_contribution_progress", { p_recipient_id: m.id }))
           );
           const progMap: Record<string, BdayProgress> = {};
-          todayBdays.forEach((m, i) => {
+          windowBdays.forEach((m, i) => {
             const d = progResults[i].data as any;
             if (d) progMap[m.id] = { received: d.received, expected: d.expected, pct: d.progress_pct };
           });
@@ -212,13 +243,37 @@ export default function CommunityPage() {
         }
       }
 
-      if (actRes.data) {
-        setActivity(actRes.data.map(m => ({
+      if (actRes.data || contribActRes.data) {
+        const mems = memsRes.data as Member[] | null;
+        const profileMap: Record<string, Member> = Object.fromEntries((mems || []).map(m => [m.id, m]));
+
+        const msgItems: ActivityItem[] = (actRes.data || []).map(m => ({
           id: m.id, kind: "message" as const,
           userId: m.user_id, userName: m.author_name,
           userRole: m.author_role, channel: m.channel,
           content: m.content, celyEarned: m.cely_earned, createdAt: m.created_at,
-        })));
+        }));
+
+        const contribItems: ActivityItem[] = (contribActRes.data || [])
+          .filter((t: any) => profileMap[t.user_id])
+          .map((t: any) => {
+            const sender = profileMap[t.user_id];
+            const recipientProfile = t.recipient_id ? profileMap[t.recipient_id] : null;
+            return {
+              id: t.id, kind: "contribution" as const,
+              userId: t.user_id,
+              userName: sender?.full_name || "Unknown",
+              userRole: sender?.role || "newcomer",
+              amount: t.amount,
+              recipientName: recipientProfile?.full_name || t.description?.match(/for (.+)/)?.[1] || "someone",
+              createdAt: t.created_at,
+            };
+          });
+
+        const merged = [...msgItems, ...contribItems]
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+          .slice(0, 20);
+        setActivity(merged);
       }
 
       setChartData(seedChart());
@@ -249,7 +304,7 @@ export default function CommunityPage() {
   // ── Realtime: refresh contribution progress for today's birthday members ──
   useEffect(() => {
     const todayIds = bdayMembers
-      .filter(m => daysUntil(m.date_of_birth) === 0)
+      .filter(m => { const d = daysUntil(m.date_of_birth); return d !== null && d <= 3; })
       .map(m => m.id);
     if (todayIds.length === 0) return;
 
@@ -275,6 +330,22 @@ export default function CommunityPage() {
 
     return () => { channel.unsubscribe(); };
   }, [bdayMembers]);
+
+  // ── Realtime: increment unread counts on new messages ────────────────
+  useEffect(() => {
+    if (!me?.id || channels.length === 0) return;
+    const ch = sb
+      .channel("community-unread-rt")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "community_messages" },
+        (payload) => {
+          const msg = payload.new as any;
+          if (msg.user_id === me.id) return;
+          setUnreadCounts(prev => ({ ...prev, [msg.channel_id]: (prev[msg.channel_id] || 0) + 1 }));
+        }
+      )
+      .subscribe();
+    return () => { ch.unsubscribe(); };
+  }, [me?.id, channels]);
 
   // ── Derived ───────────────────────────────────────────────────────────
 
@@ -548,9 +619,11 @@ export default function CommunityPage() {
             </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-              {bdayMembers.map(m => {
+              {bdayMembers.map((m, index) => {
                 const d = daysUntil(m.date_of_birth);
                 const isToday = d === 0;
+                const inWindow = d !== null && d <= 3;
+                const isFirst = index === 0;
                 const prog = bdayProgress[m.id];
                 return (
                   <div
@@ -559,9 +632,9 @@ export default function CommunityPage() {
                     onClick={() => router.push(`/dashboard/contribute?recipient_id=${m.id}`)}
                     style={{
                       padding: "12px", borderRadius: 14,
-                      background: isToday ? "rgba(212,168,32,0.06)" : "var(--bg-card)",
-                      border: `1px solid ${isToday ? "rgba(212,168,32,0.45)" : "var(--border-subtle)"}`,
-                      animation: isToday ? "bday-card-pulse 2.2s ease-in-out infinite" : undefined,
+                      background: isFirst ? "rgba(212,168,32,0.06)" : "var(--bg-card)",
+                      border: `1px solid ${isFirst ? "rgba(212,168,32,0.4)" : "var(--border-subtle)"}`,
+                      animation: isFirst ? "bday-card-pulse 2.2s ease-in-out infinite" : undefined,
                     }}
                   >
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
@@ -570,32 +643,28 @@ export default function CommunityPage() {
                         <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {m.full_name.split(" ")[0]}
                         </div>
-                        <div style={{ fontSize: 10, fontWeight: 600, color: isToday ? "#F0C93A" : "#F97316" }}>
+                        <div style={{ fontSize: 10, fontWeight: 600, color: isToday ? "#F0C93A" : inWindow ? "#F97316" : "var(--text-muted)" }}>
                           {isToday ? "🎂 Today!" : `in ${d}d`}
                         </div>
                       </div>
                     </div>
 
-                    {isToday ? (
+                    {inWindow ? (
                       <div>
-                        <div style={{ height: 5, background: "rgba(212,168,32,0.18)", borderRadius: 99, overflow: "hidden" }}>
+                        <div style={{ height: 4, background: "var(--border-strong)", borderRadius: 99, overflow: "hidden" }}>
                           <div style={{
                             height: "100%",
-                            width: `${prog ? Math.min(prog.pct, 100) : 0}%`,
-                            background: "linear-gradient(90deg,#D4A82088,#F0C93A)",
-                            borderRadius: 99, transition: "width 0.8s ease",
+                            width: prog ? `${Math.min((prog.received / Math.max(prog.expected, 1)) * 100, 100)}%` : "0%",
+                            background: "linear-gradient(90deg,#D4A820,#F0C93A)",
+                            borderRadius: 99, transition: "width 0.4s ease",
                           }} />
                         </div>
-                        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontSize: 9, color: "#D4A820", fontWeight: 600 }}>
-                          {prog ? (
-                            <>
-                              <span>₦{prog.received.toLocaleString("en-NG")}</span>
-                              <span>{Math.round(Math.min(prog.pct, 100))}%</span>
-                            </>
-                          ) : (
-                            <span style={{ color: "var(--text-disabled)" }}>Loading…</span>
-                          )}
-                        </div>
+                        {prog && (
+                          <div style={{ marginTop: 3, fontSize: 10, display: "flex", gap: 3 }}>
+                            <span style={{ color: "#D4A820", fontWeight: 700 }}>₦{prog.received.toLocaleString("en-NG")}</span>
+                            <span style={{ color: "var(--text-muted)" }}>of ₦{prog.expected.toLocaleString("en-NG")}</span>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <div style={{ fontSize: 10, color: ROLE_COLORS[m.role] || "var(--text-muted)", fontWeight: 600, textTransform: "capitalize" }}>
@@ -720,20 +789,36 @@ export default function CommunityPage() {
                 </div>
               ) : activity.map((item, idx) => (
                 <div key={item.id} style={{ display: "flex", gap: 10, padding: "10px 16px", borderBottom: idx < activity.length - 1 ? "1px solid var(--border-subtle)" : "none" }}>
-                  <MiniAvatar name={item.userName} size={30} />
+                  {item.kind === "contribution" ? (
+                    <div style={{ width: 30, height: 30, borderRadius: "50%", background: "rgba(212,168,32,0.12)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                      <Gift size={14} color="#D4A820" strokeWidth={2} />
+                    </div>
+                  ) : (
+                    <MiniAvatar name={item.userName} size={30} />
+                  )}
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 2, flexWrap: "wrap" }}>
                       <span style={{ fontSize: 12, fontWeight: 700, color: ROLE_COLORS[item.userRole] || "var(--text-primary)" }}>
                         {item.userName.split(" ")[0]}
                       </span>
-                      <span style={{ fontSize: 10, color: "var(--text-muted)" }}>#{item.channel}</span>
+                      {item.kind === "message" && <span style={{ fontSize: 10, color: "var(--text-muted)" }}>#{item.channel}</span>}
                       <span style={{ fontSize: 10, color: "var(--text-disabled)", marginLeft: "auto", flexShrink: 0 }}>{timeAgo(item.createdAt)}</span>
                     </div>
-                    <p style={{ margin: 0, fontSize: 12, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {item.content}
-                    </p>
-                    {(item.celyEarned ?? 0) > 0 && (
-                      <span style={{ fontSize: 10, color: "#D4A820", fontWeight: 600 }}>+{item.celyEarned} $CELY</span>
+                    {item.kind === "contribution" ? (
+                      <p style={{ margin: 0, fontSize: 12, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {item.recipientName
+                          ? <>contributed <span style={{ color: "#D4A820", fontWeight: 700 }}>₦{(item.amount || 0).toLocaleString("en-NG")}</span> for {item.recipientName}</>
+                          : <>{item.userName.split(" ")[0]}&apos;s birthday payout unlocked</>}
+                      </p>
+                    ) : (
+                      <>
+                        <p style={{ margin: 0, fontSize: 12, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {item.content}
+                        </p>
+                        {(item.celyEarned ?? 0) > 0 && (
+                          <span style={{ fontSize: 10, color: "#D4A820", fontWeight: 600 }}>+{item.celyEarned} $CELY</span>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
@@ -786,16 +871,22 @@ export default function CommunityPage() {
                   <div style={{ fontSize: 28, marginBottom: 8 }}>💬</div>
                   <div style={{ fontSize: 13, color: "var(--text-muted)" }}>No channels yet</div>
                 </div>
-              ) : channels.map(ch => (
+              ) : channels.map(ch => {
+                const unread = unreadCounts[ch.id] || 0;
+                return (
                 <button
                   key={ch.id}
                   className="comm-ch-row"
-                  onClick={() => router.push(`/dashboard/community/channel/${ch.id}`)}
+                  onClick={() => {
+                    setUnreadCounts(prev => ({ ...prev, [ch.id]: 0 }));
+                    router.push(`/dashboard/community/channel/${ch.id}`);
+                  }}
                   style={{
                     display: "flex", alignItems: "center", gap: 12,
                     padding: "12px 14px", borderRadius: 14, border: "none",
                     background: "var(--bg-card)", cursor: "pointer", width: "100%", textAlign: "left",
-                    outline: "1px solid var(--border-subtle)", transition: "background 0.12s",
+                    outline: `1px solid ${unread > 0 ? "rgba(212,168,32,0.25)" : "var(--border-subtle)"}`,
+                    transition: "background 0.12s",
                   }}
                 >
                   <div
@@ -811,16 +902,23 @@ export default function CommunityPage() {
                     {getChannelIcon(ch)}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)", marginBottom: 1 }}>{ch.name}</div>
+                    <div style={{ fontSize: 14, fontWeight: unread > 0 ? 800 : 700, color: "var(--text-primary)", marginBottom: 1 }}>{ch.name}</div>
                     {ch.description && (
                       <div style={{ fontSize: 11, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {ch.description}
                       </div>
                     )}
                   </div>
-                  <ChevronRight size={14} color="var(--text-muted)" strokeWidth={2} />
+                  {unread > 0 ? (
+                    <span style={{ flexShrink: 0, minWidth: 20, height: 20, borderRadius: 99, background: "#D4A820", color: "#050D18", fontSize: 10, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 5px" }}>
+                      {unread > 99 ? "99+" : unread}
+                    </span>
+                  ) : (
+                    <ChevronRight size={14} color="var(--text-muted)" strokeWidth={2} />
+                  )}
                 </button>
-              ))}
+              );})}
+
             </div>
           )}
 
