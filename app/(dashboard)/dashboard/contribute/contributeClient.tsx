@@ -112,7 +112,7 @@ export default function ContributePage() {
       // Count voluntary contributions made this year per recipient
       const startOfYear = `${new Date().getFullYear()}-01-01`;
       const { data: myContribs } = await sb
-        .from("birthday_contributions")
+        .from("scheduled_contributions")
         .select("recipient_id")
         .eq("contributor_id", user.id)
         .eq("status", "paid")
@@ -406,8 +406,10 @@ export default function ContributePage() {
                 const pendingDays = daysUntil(m.date_of_birth);
                 return (
                   <div key={m.id} style={{ flexShrink: 0, width: 140, background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 14, padding: "16px 12px", display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-                    <div style={{ width: 48, height: 48, borderRadius: "50%", background: `linear-gradient(135deg,${ROLE_COLORS[m.role] || "#888"},rgba(0,0,0,0.3))`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "white" }}>
-                      {m.full_name?.[0]?.toUpperCase()}
+                    <div style={{ width: 48, height: 48, borderRadius: "50%", flexShrink: 0, overflow: "hidden", background: `linear-gradient(135deg,${ROLE_COLORS[m.role] || "#888"},rgba(0,0,0,0.3))`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "white" }}>
+                      {m.avatar_url
+                        ? <img src={m.avatar_url} alt={m.full_name} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                        : m.full_name?.[0]?.toUpperCase()}
                     </div>
                     <div style={{ textAlign: "center" }}>
                       <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 116 }}>
@@ -486,8 +488,10 @@ export default function ContributePage() {
             // Recipient confirmed — show compact name + change button
             <div style={{ marginBottom: 18, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: sameCommunity ? "rgba(34,197,94,0.06)" : "rgba(249,115,22,0.06)", border: `1px solid ${sameCommunity ? "rgba(34,197,94,0.2)" : "rgba(249,115,22,0.2)"}`, borderRadius: 12 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <div style={{ width: 34, height: 34, borderRadius: "50%", background: `linear-gradient(135deg,${ROLE_COLORS[recipient.role] || "#888"},rgba(0,0,0,0.3))`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "white", flexShrink: 0 }}>
-                  {recipient.full_name?.[0]?.toUpperCase()}
+                <div style={{ width: 34, height: 34, borderRadius: "50%", overflow: "hidden", flexShrink: 0, background: `linear-gradient(135deg,${ROLE_COLORS[recipient.role] || "#888"},rgba(0,0,0,0.3))`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "white" }}>
+                  {recipient.avatar_url
+                    ? <img src={recipient.avatar_url} alt={recipient.full_name} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                    : recipient.full_name?.[0]?.toUpperCase()}
                 </div>
                 <div>
                   <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)" }}>{recipient.full_name}</div>
@@ -709,8 +713,10 @@ export default function ContributePage() {
                 )}
 
                 <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-                  <div style={{ width: 52, height: 52, borderRadius: "50%", background: `linear-gradient(135deg,${ROLE_COLORS[recipient.role] || "#888"},rgba(0,0,0,0.3))`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "white", flexShrink: 0 }}>
-                    {recipient.full_name?.[0]?.toUpperCase()}
+                  <div style={{ width: 52, height: 52, borderRadius: "50%", overflow: "hidden", flexShrink: 0, background: `linear-gradient(135deg,${ROLE_COLORS[recipient.role] || "#888"},rgba(0,0,0,0.3))`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "white" }}>
+                    {recipient.avatar_url
+                      ? <img src={recipient.avatar_url} alt={recipient.full_name} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                      : recipient.full_name?.[0]?.toUpperCase()}
                   </div>
                   <div>
                     <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 2 }}>
