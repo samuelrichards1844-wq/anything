@@ -292,6 +292,8 @@ function ProductCard({
   toggling: boolean;
   onToggle: () => void;
 }) {
+  const [imgError, setImgError] = useState(false);
+
   return (
     <div
       style={{
@@ -309,8 +311,8 @@ function ProductCard({
         style={{ width: 64, height: 64, borderRadius: 10, flexShrink: 0, overflow: "hidden", background: "rgba(212,168,32,0.08)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}
         onClick={() => window.open(product.affiliate_url, "_blank", "noopener,noreferrer")}
       >
-        {product.image_url ? (
-          <img src={product.image_url} alt={product.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        {product.image_url && !imgError ? (
+          <img src={product.image_url} alt={product.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={() => setImgError(true)} />
         ) : (
           <Gift size={24} color="#D4A820" strokeWidth={1.5} />
         )}
