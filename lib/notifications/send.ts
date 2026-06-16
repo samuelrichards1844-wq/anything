@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { sendPushToUser } from "./push";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -36,6 +37,10 @@ export async function sendNotification(payload: NotificationPayload): Promise<vo
     metadata:   payload.metadata ?? {},
   });
   if (error) console.error("[Notification] Failed to insert:", error.message);
+  else sendPushToUser(payload.userId, {
+    title: payload.title, message: payload.message,
+    type: payload.type, actionUrl: payload.actionUrl ?? "/dashboard",
+  }).catch(console.error);
 }
 
 export async function sendNotificationToMany(
@@ -53,6 +58,12 @@ export async function sendNotificationToMany(
   }));
   const { error } = await supabaseAdmin.from("notifications").insert(rows);
   if (error) console.error("[Notification] Bulk insert failed:", error.message);
+  else Promise.allSettled(
+    userIds.map(uid => sendPushToUser(uid, {
+      title: payload.title, message: payload.message,
+      type: payload.type, actionUrl: payload.actionUrl ?? "/dashboard",
+    }))
+  ).catch(console.error);
 }
 
 export async function sendNotificationToAdmins(

@@ -18,12 +18,14 @@ type Profile = {
   id: string; full_name: string; username?: string;
   role: string; tier: string; is_verified: boolean;
   engagement_score: number; community_id?: string; date_of_birth?: string;
+  avatar_url?: string | null;
 };
 
 type Member = {
   id: string; full_name: string; username?: string;
   role: string; tier: string; is_verified: boolean;
   engagement_score: number; date_of_birth?: string;
+  avatar_url?: string | null;
 };
 
 type Channel = {
@@ -75,6 +77,15 @@ function daysUntil(dob?: string): number | null {
   return Math.round((next.getTime() - todayMid.getTime()) / 86400000);
 }
 
+function nextBirthdayDate(dob: string): string {
+  const now = new Date();
+  const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const b = new Date(dob);
+  const next = new Date(now.getFullYear(), b.getMonth(), b.getDate());
+  if (next < todayMid) next.setFullYear(now.getFullYear() + 1);
+  return next.toISOString().split("T")[0];
+}
+
 function timeAgo(d: string): string {
   const diff = Date.now() - new Date(d).getTime();
   const m = Math.floor(diff / 60000);
@@ -112,8 +123,9 @@ function seedChart(): ChartPoint[] {
 
 // ── Inline avatar ──────────────────────────────────────────────────────────
 
-function MiniAvatar({ name, size = 36, pulse = false }: { name: string; size?: number; pulse?: boolean }) {
+function MiniAvatar({ name, size = 36, pulse = false, avatarUrl }: { name: string; size?: number; pulse?: boolean; avatarUrl?: string | null }) {
   const bg = avatarColor(name || "?");
+  const [imgError, setImgError] = useState(false);
   return (
     <div style={{
       width: size, height: size, borderRadius: "50%", flexShrink: 0,
@@ -122,8 +134,13 @@ function MiniAvatar({ name, size = 36, pulse = false }: { name: string; size?: n
       fontFamily: "Syne, sans-serif", fontWeight: 800,
       fontSize: Math.round(size * 0.38), color: "white",
       animation: pulse ? "pulse-ring 2s ease-out infinite" : undefined,
+      overflow: "hidden",
     }}>
-      {(name || "?")[0].toUpperCase()}
+      {avatarUrl && !imgError ? (
+        <img src={avatarUrl} onError={() => setImgError(true)} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt={name} />
+      ) : (
+        (name || "?")[0].toUpperCase()
+      )}
     </div>
   );
 }
@@ -165,7 +182,7 @@ export default function CommunityPage() {
       if (!user) { setLoading(false); return; }
 
       const { data: prof } = await sb.from("profiles")
-        .select("id,full_name,username,role,tier,is_verified,engagement_score,community_id,date_of_birth")
+        .select("id,full_name,username,role,tier,is_verified,engagement_score,community_id,date_of_birth,avatar_url")
         .eq("id", user.id).single();
 
       if (!prof) { setLoading(false); return; }
@@ -179,7 +196,7 @@ export default function CommunityPage() {
         sb.from("sub_communities").select("name,member_count").eq("id", cid).single(),
         sb.from("community_channels").select("*").eq("community_id", cid).order("position"),
         sb.from("profiles")
-          .select("id,full_name,username,role,tier,is_verified,engagement_score,date_of_birth")
+          .select("id,full_name,username,role,tier,is_verified,engagement_score,date_of_birth,avatar_url")
           .eq("community_id", cid).order("engagement_score", { ascending: false }),
         sb.from("community_messages")
           .select("id,user_id,author_name,author_role,channel,content,cely_earned,created_at")
@@ -232,7 +249,10 @@ export default function CommunityPage() {
         const windowBdays = bdays.filter(m => { const d = daysUntil(m.date_of_birth); return d !== null && d <= 3; });
         if (windowBdays.length > 0) {
           const progResults = await Promise.all(
-            windowBdays.map(m => sb.rpc("get_birthday_contribution_progress", { p_recipient_id: m.id }))
+            windowBdays.map(m => sb.rpc("get_birthday_contribution_progress", {
+              p_recipient_id: m.id,
+              p_birthday_date: nextBirthdayDate(m.date_of_birth!),
+            }))
           );
           const progMap: Record<string, BdayProgress> = {};
           windowBdays.forEach((m, i) => {
@@ -303,30 +323,32 @@ export default function CommunityPage() {
 
   // ── Realtime: refresh contribution progress for today's birthday members ──
   useEffect(() => {
-    const todayIds = bdayMembers
-      .filter(m => { const d = daysUntil(m.date_of_birth); return d !== null && d <= 3; })
-      .map(m => m.id);
+    const windowMembers = bdayMembers
+      .filter(m => { const d = daysUntil(m.date_of_birth); return d !== null && d <= 3; });
+    const todayIds = windowMembers.map(m => m.id);
     if (todayIds.length === 0) return;
 
     async function refreshProgress() {
       const results = await Promise.all(
-        todayIds.map(id => sb.rpc("get_birthday_contribution_progress", { p_recipient_id: id }))
+        windowMembers.map(m => sb.rpc("get_birthday_contribution_progress", {
+          p_recipient_id: m.id,
+          p_birthday_date: nextBirthdayDate(m.date_of_birth!),
+        }))
       );
       setBdayProgress(prev => {
         const next = { ...prev };
-        todayIds.forEach((id, i) => {
+        windowMembers.forEach((m, i) => {
           const d = results[i].data as any;
-          if (d) next[id] = { received: d.received, expected: d.expected, pct: d.progress_pct };
+          if (d) next[m.id] = { received: d.received, expected: d.expected, pct: d.progress_pct };
         });
         return next;
       });
     }
 
     const channel = sb
-      .channel("bday-contributions-rt")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "transactions" }, refreshProgress)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "scheduled_contributions" }, refreshProgress)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "scheduled_contributions" }, refreshProgress)
+      .channel("bday-progress-rt")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "birthday_progress" }, refreshProgress)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "birthday_progress" }, refreshProgress)
       .subscribe();
 
     return () => { channel.unsubscribe(); };
@@ -472,7 +494,7 @@ export default function CommunityPage() {
           </div>
           {me && (
             <div style={{ position: "relative", flexShrink: 0 }}>
-              <MiniAvatar name={me.full_name} size={40} />
+              <MiniAvatar name={me.full_name} size={40} avatarUrl={me.avatar_url} />
               <div style={{ position: "absolute", bottom: 1, right: 1, width: 11, height: 11, borderRadius: "50%", background: "#22C55E", border: "2.5px solid var(--comm-hero-bg)" }} />
             </div>
           )}
@@ -639,7 +661,7 @@ export default function CommunityPage() {
                     }}
                   >
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                      <MiniAvatar name={m.full_name} size={32} />
+                      <MiniAvatar name={m.full_name} size={32} avatarUrl={m.avatar_url} />
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {m.full_name.split(" ")[0]}
@@ -989,7 +1011,7 @@ export default function CommunityPage() {
                       }}
                     >
                       <div style={{ position: "relative" }}>
-                        <MiniAvatar name={m.full_name} size={36} />
+                        <MiniAvatar name={m.full_name} size={36} avatarUrl={m.avatar_url} />
                         {onlineIds.has(m.id) && (
                           <div style={{ position: "absolute", bottom: 0, right: 0, width: 10, height: 10, borderRadius: "50%", background: "#22C55E", border: "2px solid var(--bg-secondary)" }} />
                         )}

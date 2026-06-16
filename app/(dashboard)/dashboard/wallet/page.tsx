@@ -478,54 +478,47 @@ export default function WalletPage() {
           </div>
           <div style={{ fontSize: 13, color: "var(--hero-muted)" }}>Here&apos;s your Wallet overview.</div>
         </>
-          {/* Available Balance — bank card in dark mode */}
-          <div style={isDark ? {
-            background: "linear-gradient(145deg, #040A14 0%, #010204 55%, #030A15 100%)",
-            border: "1.5px solid rgba(212,168,32,0.45)",
-            boxShadow: "0 8px 32px rgba(0,0,0,0.7), inset 0 1px 0 rgba(212,168,32,0.07)",
+          {/* Available Balance — bank card */}
+          <div style={{
+            background: isDark
+              ? "linear-gradient(145deg, #040A14 0%, #010204 55%, #030A15 100%)"
+              : "linear-gradient(145deg, #0F1E30 0%, #071424 55%, #0C1A2A 100%)",
+            border: isDark
+              ? "1.5px solid rgba(212,168,32,0.45)"
+              : "1.5px solid rgba(212,168,32,0.3)",
+            boxShadow: isDark
+              ? "0 8px 32px rgba(0,0,0,0.7), inset 0 1px 0 rgba(212,168,32,0.07)"
+              : "0 8px 32px rgba(15,30,48,0.25), inset 0 1px 0 rgba(212,168,32,0.05)",
             borderRadius: 20, padding: "20px 22px", position: "relative", overflow: "hidden",
-          } : {
-            background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)",
-            borderRadius: 18, padding: "20px 22px", position: "relative", overflow: "hidden",
           }}>
-            {/* Dark mode texture */}
-            {isDark && (
-              <div style={{
-                position: "absolute", inset: 0, opacity: 0.03, pointerEvents: "none",
-                background: "repeating-linear-gradient(45deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 1px, transparent 1px, transparent 10px)",
-              }} />
-            )}
+            {/* Card texture */}
+            <div style={{
+              position: "absolute", inset: 0, opacity: 0.03, pointerEvents: "none",
+              background: "repeating-linear-gradient(45deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 1px, transparent 1px, transparent 10px)",
+            }} />
             {/* Chip */}
-            {isDark && (
-              <div style={{ position: "absolute", top: 16, left: 20, width: 28, height: 20, borderRadius: 4, background: "linear-gradient(135deg, rgba(212,168,32,0.6), rgba(240,201,58,0.4))" }} />
-            )}
+            <div style={{ position: "absolute", top: 16, left: 20, width: 28, height: 20, borderRadius: 4, background: "linear-gradient(135deg, rgba(212,168,32,0.6), rgba(240,201,58,0.4))" }} />
             {/* Wallet address as card number */}
-            {isDark && profile.wallet_address && (
+            {profile.wallet_address && (
               <div style={{ position: "absolute", top: 48, left: 20, fontFamily: "Courier New, monospace", fontSize: 12, letterSpacing: "0.2em", color: "rgba(255,255,255,0.45)" }}>
                 CELY {profile.wallet_address.slice(0, 4)} {profile.wallet_address.slice(4, 8)} {profile.wallet_address.slice(8, 12)}
               </div>
             )}
             {/* Celeray mark */}
-            {isDark && (
-              <div style={{ position: "absolute", top: 14, right: 18, fontSize: 12, fontFamily: "Syne, sans-serif", fontWeight: 800, color: "rgba(212,168,32,0.4)" }}>C</div>
-            )}
-            {/* Light mode glow */}
-            {!isDark && (
-              <div style={{ position: "absolute", top: -40, right: -40, width: 120, height: 120, borderRadius: "50%", background: "rgba(34,197,94,0.08)", filter: "blur(30px)", pointerEvents: "none" }} />
-            )}
-            <div style={{ position: "relative", zIndex: 1, paddingTop: isDark ? 60 : 0 }}>
+            <div style={{ position: "absolute", top: 14, right: 18, fontSize: 12, fontFamily: "Syne, sans-serif", fontWeight: 800, color: "rgba(212,168,32,0.4)" }}>C</div>
+            <div style={{ position: "relative", zIndex: 1, paddingTop: 60 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-                <ArrowDownCircle size={16} color={isDark ? "rgba(212,168,32,0.7)" : "#22C55E"} strokeWidth={2} />
-                <span style={{ fontSize: 11, fontWeight: 700, color: isDark ? "rgba(255,255,255,0.45)" : "var(--hero-muted)", textTransform: "uppercase", letterSpacing: "0.1em" }}>Available Balance</span>
+                <ArrowDownCircle size={16} color="rgba(212,168,32,0.7)" strokeWidth={2} />
+                <span style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: "0.1em" }}>Available Balance</span>
               </div>
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(24px,6vw,36px)", color: isDark ? "#F0C93A" : "#22C55E", marginBottom: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(24px,6vw,36px)", color: "#F0C93A", marginBottom: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 ₦{fmt(walletBal)}
               </div>
               <div style={{ display: "flex", gap: 8 }}>
                 {([
-                  { label: "Top Up",   color: isDark ? "#D4A820" : "#22C55E", tab: "topup" as const },
-                  { label: "Withdraw", color: isDark ? "#F0C93A" : "#D4A820", tab: "withdraw" as const },
-                  { label: "History",  color: isDark ? "rgba(255,255,255,0.5)" : "#1A8FBF", tab: "history" as const },
+                  { label: "Top Up",   color: "#D4A820",               tab: "topup" as const },
+                  { label: "Withdraw", color: "#F0C93A",               tab: "withdraw" as const },
+                  { label: "History",  color: "rgba(255,255,255,0.5)", tab: "history" as const },
                 ] as const).map(a => (
                   <button key={a.label} onClick={() => setActiveTab(a.tab)} style={{
                     flex: 1, padding: "8px 4px", borderRadius: 9, border: "none",
