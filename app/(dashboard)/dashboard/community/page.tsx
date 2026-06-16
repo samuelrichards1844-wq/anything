@@ -325,6 +325,7 @@ export default function CommunityPage() {
     const channel = sb
       .channel("bday-contributions-rt")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "transactions" }, refreshProgress)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "scheduled_contributions" }, refreshProgress)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "scheduled_contributions" }, refreshProgress)
       .subscribe();
 
@@ -879,6 +880,18 @@ export default function CommunityPage() {
                   className="comm-ch-row"
                   onClick={() => {
                     setUnreadCounts(prev => ({ ...prev, [ch.id]: 0 }));
+                    if (me?.id) {
+                      const uid = me.id;
+                      (async () => {
+                        try {
+                          await sb.from("community_channel_reads")
+                            .upsert(
+                              { user_id: uid, channel_id: ch.id, last_read_at: new Date().toISOString() },
+                              { onConflict: "user_id,channel_id" }
+                            );
+                        } catch {}
+                      })();
+                    }
                     router.push(`/dashboard/community/channel/${ch.id}`);
                   }}
                   style={{

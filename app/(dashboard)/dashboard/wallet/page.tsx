@@ -480,8 +480,9 @@ export default function WalletPage() {
         </>
           {/* Available Balance — bank card in dark mode */}
           <div style={isDark ? {
-            background: "linear-gradient(135deg, #0A1628 0%, #050D18 50%, #071422 100%)",
-            border: "1px solid rgba(212,168,32,0.2)",
+            background: "linear-gradient(145deg, #040A14 0%, #010204 55%, #030A15 100%)",
+            border: "1.5px solid rgba(212,168,32,0.45)",
+            boxShadow: "0 8px 32px rgba(0,0,0,0.7), inset 0 1px 0 rgba(212,168,32,0.07)",
             borderRadius: 20, padding: "20px 22px", position: "relative", overflow: "hidden",
           } : {
             background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)",
