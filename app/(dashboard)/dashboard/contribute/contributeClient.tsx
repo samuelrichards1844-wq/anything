@@ -91,9 +91,10 @@ export default function ContributePage() {
   const [success,      setSuccess]      = useState(false);
   const [error,        setError]        = useState("");
   const [txResult,     setTxResult]     = useState<{ transaction_id?: string; total_charged?: number; surcharge?: number } | null>(null);
-  const [pendingMembers, setPendingMembers] = useState<Recipient[]>([]);
-  const [pendingLoading, setPendingLoading] = useState(false);
-  const [contributedIds, setContributedIds] = useState<Set<string>>(new Set());
+  const [pendingMembers,     setPendingMembers]     = useState<Recipient[]>([]);
+  const [pendingLoading,     setPendingLoading]     = useState(false);
+  const [contributionCounts, setContributionCounts] = useState<Record<string, number>>({});
+  const [repeatConfirmed,    setRepeatConfirmed]    = useState(false);
 
   const amountRef      = useRef<HTMLInputElement>(null);
   const preId          = searchParams.get("recipient_id");
@@ -107,15 +108,19 @@ export default function ContributePage() {
       const { data } = await sb.from("profiles").select("*").eq("id", user.id).single();
       if (data) setMe(data);
 
-      // Fetch contributions made this year by current user
+      // Count voluntary contributions made this year per recipient
       const startOfYear = `${new Date().getFullYear()}-01-01`;
       const { data: myContribs } = await sb
-        .from("scheduled_contributions")
+        .from("birthday_contributions")
         .select("recipient_id")
         .eq("contributor_id", user.id)
         .eq("status", "paid")
         .gte("due_date", startOfYear);
-      setContributedIds(new Set((myContribs || []).map((c: any) => c.recipient_id)));
+      const counts: Record<string, number> = {};
+      (myContribs || []).forEach((c: any) => {
+        counts[c.recipient_id] = (counts[c.recipient_id] || 0) + 1;
+      });
+      setContributionCounts(counts);
 
       // Pre-fill from birthday page navigation
       if (preId) {
@@ -270,6 +275,7 @@ export default function ContributePage() {
     setUsername(""); setSearchResult(null); setRecipient(null);
     setSameCommunity(false); setVerified(false); setVerifyErr("");
     setWalletInput(""); setSearchErr(""); setAmount(""); setMessage("");
+    setRepeatConfirmed(false);
   }
 
   const days     = daysUntil(recipient?.date_of_birth);
@@ -278,7 +284,8 @@ export default function ContributePage() {
   const tierMin  = { starter:1000, standard:5000, premium:10000, elite:25000 }[(me?.tier || "starter") as "starter"|"standard"|"premium"|"elite"] || 1000;
   const tierMax  = { starter:4999, standard:9999, premium:24999, elite:99999 }[(me?.tier || "starter") as "starter"|"standard"|"premium"|"elite"] || 4999;
   const isContributorVerified = me?.is_verified === true;
-  const canSubmit = !!recipient && verified && !!amount && Number(amount) > 0 && isContributorVerified;
+  const priorCount = contributionCounts[recipient?.id || ""] || 0;
+  const canSubmit = !!recipient && verified && !!amount && Number(amount) > 0 && isContributorVerified && (priorCount === 0 || repeatConfirmed);
 
   const goldText: React.CSSProperties = {
     background: "linear-gradient(135deg,#D4A820,#F0C93A)",
@@ -606,10 +613,48 @@ export default function ContributePage() {
                 </div>
               )}
 
-              {recipient && contributedIds.has(recipient.id) && (
-                <div style={{ marginBottom: 14, padding: "10px 14px", background: "rgba(34,197,94,0.06)", border: "1px solid rgba(34,197,94,0.15)", borderRadius: 10, display: "flex", alignItems: "center", gap: 8 }}>
-                  <CheckCircle2 size={14} color="#22C55E" strokeWidth={2} style={{ flexShrink: 0 }} />
-                  <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>You have already contributed for this birthday this year</span>
+              {/* Repeat contribution warning */}
+              {recipient && priorCount >= 1 && priorCount < 3 && (
+                <div style={{ marginBottom: 14, padding: "14px 16px", background: "rgba(249,115,22,0.07)", border: "1px solid rgba(249,115,22,0.3)", borderRadius: 12 }}>
+                  <div style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: repeatConfirmed ? 0 : 12 }}>
+                    <AlertTriangle size={15} color="#F97316" style={{ flexShrink: 0, marginTop: 1 }} />
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: "#FDBA74", marginBottom: 2 }}>
+                        You've already contributed {priorCount === 1 ? "once" : "twice"} for this birthday
+                      </div>
+                      <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5 }}>
+                        This will be your <strong style={{ color: "#F97316" }}>{priorCount === 1 ? "2nd" : "3rd"}</strong> contribution
+                        {priorCount === 2 ? " — the maximum allowed" : ""}.
+                        Please confirm you want to proceed.
+                      </div>
+                    </div>
+                  </div>
+                  {!repeatConfirmed ? (
+                    <button
+                      onClick={() => setRepeatConfirmed(true)}
+                      style={{
+                        width: "100%", padding: "9px", borderRadius: 10, border: "none", cursor: "pointer",
+                        background: "rgba(249,115,22,0.15)", outline: "1px solid rgba(249,115,22,0.35)",
+                        color: "#FDBA74", fontSize: 13, fontWeight: 700,
+                      }}
+                    >
+                      Yes, I want to contribute a {priorCount === 1 ? "2nd" : "3rd"} time →
+                    </button>
+                  ) : (
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#22C55E", marginTop: 4 }}>
+                      <CheckCircle2 size={13} color="#22C55E" strokeWidth={2.5} />
+                      Confirmed — you can now submit
+                    </div>
+                  )}
+                </div>
+              )}
+              {/* Hard cap reached */}
+              {recipient && priorCount >= 3 && (
+                <div style={{ marginBottom: 14, padding: "12px 14px", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.25)", borderRadius: 10, display: "flex", gap: 8, alignItems: "center" }}>
+                  <AlertCircle size={14} color="#EF4444" style={{ flexShrink: 0 }} />
+                  <span style={{ fontSize: 12, color: "#FCA5A5" }}>
+                    You have made 3 contributions for this birthday — the maximum allowed.
+                  </span>
                 </div>
               )}
 

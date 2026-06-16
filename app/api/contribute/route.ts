@@ -66,6 +66,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Birthday contribution window is not open for this member" }, { status: 400 });
   }
 
+  // Enforce max 3 voluntary contributions per birthday
+  const startOfYear = `${new Date().getFullYear()}-01-01`;
+  const { count: existingCount } = await admin
+    .from("birthday_contributions")
+    .select("*", { count: "exact", head: true })
+    .eq("contributor_id", user.id)
+    .eq("recipient_id", recipient_id)
+    .eq("status", "paid")
+    .gte("due_date", startOfYear);
+  if ((existingCount || 0) >= 3) {
+    return NextResponse.json(
+      { error: "You have already made 3 contributions for this birthday — that is the maximum allowed." },
+      { status: 400 }
+    );
+  }
+
   // Calculate surcharge
   const surcharge    = Math.round(amount * 0.04 * 100) / 100;
   const totalCharged = Math.round((amount + surcharge) * 100) / 100;
@@ -105,7 +121,7 @@ export async function POST(req: NextRequest) {
       .eq("id", user.id);
 
     // 2. Insert birthday_contribution record
-    const { data: contribRow, error: insertErr } = await admin
+    const { error: insertErr } = await admin
       .from("birthday_contributions")
       .insert({
         contributor_id:    user.id,
