@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useLayoutEffect } from "react";
+import { useEffect, useRef, useState, useLayoutEffect, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import ChatInputBar from "@/components/chat/ChatInputBar";
@@ -41,6 +41,8 @@ type DM = {
   gift_cely: number;
   is_read: boolean;
   created_at: string;
+  reply_to_id?: string;
+  edited_at?: string;
 };
 
 type GiftTier = { label: string; range: string; color: string; cely: number };
@@ -235,12 +237,20 @@ export default function DMChatPage() {
   const [input,       setInput]       = useState("");
   const [sending,     setSending]     = useState(false);
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
-  const [showGift,    setShowGift]    = useState(false);
+  const [showGift,     setShowGift]     = useState(false);
+  const [contextMsg,   setContextMsg]   = useState<DM | null>(null);
+  const [replyTo,      setReplyTo]      = useState<DM | null>(null);
+  const [editingMsg,   setEditingMsg]   = useState<DM | null>(null);
+  const [forwardMsg,   setForwardMsg]   = useState<DM | null>(null);
+  const [forwardUsers, setForwardUsers] = useState<{id:string;full_name:string;avatar_url?:string;role:string}[]>([]);
+  const [confirmDelete,setConfirmDelete]= useState(false);
+  const [msgCopied,    setMsgCopied]    = useState(false);
 
   const msgContainerRef  = useRef<HTMLDivElement>(null);
   const typingChannelRef = useRef<ReturnType<typeof sb.channel> | null>(null);
   const inputRef         = useRef<HTMLTextAreaElement>(null);
   const bottomRef        = useRef<HTMLDivElement>(null);
+  const longPressRef     = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const days = activeUser ? daysUntil(activeUser.date_of_birth) : null;
 
@@ -319,6 +329,14 @@ export default function DMChatPage() {
       const theirs = msg.sender_id === activeUser.id && msg.receiver_id === me.id;
       if (!mine && !theirs) return;
       setMessages(prev => prev.find(m => m.id === msg.id) ? prev : [...prev, msg]);
+    }).on("postgres_changes", {
+      event: "UPDATE", schema: "public", table: "direct_messages",
+    }, (payload) => {
+      setMessages(prev => prev.map(m => m.id === (payload.new as DM).id ? (payload.new as DM) : m));
+    }).on("postgres_changes", {
+      event: "DELETE", schema: "public", table: "direct_messages",
+    }, (payload) => {
+      setMessages(prev => prev.filter(m => m.id !== (payload.old as any).id));
     }).subscribe();
     return () => { ch.unsubscribe(); };
   }, [me?.id, activeUser?.id]);
@@ -365,12 +383,15 @@ export default function DMChatPage() {
   async function sendMessage(content: string, type = "text", giftLabel?: string, giftCely = 0) {
     if (!me || !activeUser || sending || !content.trim()) return;
     setSending(true);
+    const replyToId = replyTo?.id ?? null;
+    setReplyTo(null);
     const newMsg: DM = {
       id: `local_${Date.now()}`,
       sender_id: me.id, receiver_id: activeUser.id,
       content, type, gift_amount: 0,
       gift_label: giftLabel, gift_cely: giftCely,
       is_read: false, created_at: new Date().toISOString(),
+      reply_to_id: replyToId ?? undefined,
     };
     if (activeUser.id.startsWith("demo")) {
       setMessages(prev => [...prev, newMsg]);
@@ -381,6 +402,7 @@ export default function DMChatPage() {
       sender_id: me.id, receiver_id: activeUser.id,
       content, type, gift_amount: 0,
       gift_label: giftLabel, gift_cely: giftCely,
+      reply_to_id: replyToId,
     }).select().single();
     if (data) setMessages(prev => [...prev, data as DM]);
     // Fire-and-forget push to recipient
@@ -396,7 +418,60 @@ export default function DMChatPage() {
     setSending(false);
   }
 
-  function handleSend() { if (input.trim()) { sendMessage(input.trim()); setInput(""); } }
+  async function handleSend() {
+    const content = input.trim();
+    if (!content || !me || !activeUser) return;
+    if (editingMsg) {
+      const isDemoOrLocal = activeUser.id.startsWith("demo") || editingMsg.id.startsWith("local_");
+      if (!isDemoOrLocal) {
+        await sb.from("direct_messages")
+          .update({ content, edited_at: new Date().toISOString() })
+          .eq("id", editingMsg.id);
+      }
+      setMessages(prev => prev.map(m =>
+        m.id === editingMsg.id ? { ...m, content, edited_at: new Date().toISOString() } : m
+      ));
+      setEditingMsg(null);
+      setInput("");
+      return;
+    }
+    sendMessage(content);
+    setInput("");
+  }
+
+  async function handleDelete(msg: DM) {
+    if (!me || msg.sender_id !== me.id) return;
+    setMessages(prev => prev.filter(m => m.id !== msg.id));
+    if (!activeUser?.id.startsWith("demo") && !msg.id.startsWith("local_")) {
+      await sb.from("direct_messages").delete().eq("id", msg.id);
+    }
+  }
+
+  async function openForward(msg: DM) {
+    setForwardMsg(msg);
+    setContextMsg(null);
+    const { data } = await sb.from("profiles")
+      .select("id, full_name, avatar_url, role")
+      .neq("id", me?.id || "")
+      .limit(40);
+    setForwardUsers((data || []) as {id:string;full_name:string;avatar_url?:string;role:string}[]);
+  }
+
+  async function handleForward(toUserId: string) {
+    if (!forwardMsg || !me || toUserId.startsWith("demo")) return;
+    await sb.from("direct_messages").insert({
+      sender_id: me.id, receiver_id: toUserId,
+      content: forwardMsg.content, type: "text", gift_amount: 0, gift_cely: 0,
+    });
+    setForwardMsg(null);
+    setForwardUsers([]);
+  }
+
+  const replyMap = useMemo(() =>
+    Object.fromEntries(messages.map(m => [m.id, m])),
+    [messages]
+  );
+
   function handleGift(label: string, cely: number) {
     setShowGift(false);
     sendMessage(`🎁 Sent a ${label} gift`, "gift", label, cely);
@@ -502,7 +577,18 @@ export default function DMChatPage() {
             const showTime = i === messages.length - 1 || messages[i + 1]?.sender_id !== msg.sender_id;
 
             return (
-              <div key={msg.id} style={{ display: "flex", flexDirection: isMe ? "row-reverse" : "row", alignItems: "flex-end", gap: 8, marginBottom: 2 }}>
+              <div
+                key={msg.id}
+                style={{ display: "flex", flexDirection: isMe ? "row-reverse" : "row", alignItems: "flex-end", gap: 8, marginBottom: 2 }}
+                onTouchStart={() => {
+                  longPressRef.current = setTimeout(() => {
+                    setContextMsg(msg); setConfirmDelete(false);
+                    if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(50);
+                  }, 500);
+                }}
+                onTouchEnd={() => { if (longPressRef.current) { clearTimeout(longPressRef.current); longPressRef.current = null; } }}
+                onTouchMove={() => { if (longPressRef.current) { clearTimeout(longPressRef.current); longPressRef.current = null; } }}
+              >
                 {!isMe && (
                   <div style={{ width: 32, flexShrink: 0 }}>
                     {showAv && activeUser && <Avatar user={activeUser} size={32} onClick={() => router.push(`/dashboard/users/${activeUser.id}`)} />}
@@ -525,6 +611,18 @@ export default function DMChatPage() {
                     </div>
                   ) : (
                     <div className={isMe ? "chat-bubble-sent" : "chat-bubble-recv"} style={{ padding: "10px 14px", background: isMe ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.08)", borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px" }}>
+                      {msg.reply_to_id && replyMap[msg.reply_to_id] && (
+                        <div style={{
+                          marginBottom: 6, padding: "5px 9px",
+                          background: isMe ? "rgba(5,13,24,0.18)" : "rgba(255,255,255,0.1)",
+                          borderLeft: `3px solid ${isMe ? "rgba(5,13,24,0.4)" : "rgba(255,255,255,0.3)"}`,
+                          borderRadius: 6, fontSize: 11,
+                          color: isMe ? "rgba(5,13,24,0.6)" : "rgba(255,255,255,0.55)",
+                          overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                        }}>
+                          {replyMap[msg.reply_to_id].content}
+                        </div>
+                      )}
                       <div style={{ fontSize: 14, color: isMe ? "#050D18" : "white", lineHeight: 1.55, wordBreak: "break-word" }}>
                         {msg.content}
                       </div>
@@ -532,7 +630,7 @@ export default function DMChatPage() {
                   )}
                   {showTime && (
                     <div style={{ fontSize: 10, color: "var(--text-disabled)", marginTop: 3, paddingLeft: 4, paddingRight: 4 }}>
-                      {fullTime(msg.created_at)}{isMe && " · Sent"}
+                      {fullTime(msg.created_at)}{isMe && " · Sent"}{msg.edited_at && " · Edited"}
                     </div>
                   )}
                 </div>
@@ -556,6 +654,32 @@ export default function DMChatPage() {
           <div ref={bottomRef} />
         </div>
 
+        {/* Reply / Editing bars */}
+        {replyTo && (
+          <div style={{ padding: "8px 14px", background: "var(--bg-card)", borderTop: "1px solid var(--border-subtle)", display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "#D4A820", marginBottom: 1 }}>
+                Replying to {replyTo.sender_id === me?.id ? "yourself" : activeUser?.full_name?.split(" ")[0]}
+              </div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {replyTo.content}
+              </div>
+            </div>
+            <button onClick={() => setReplyTo(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", fontSize: 18, lineHeight: 1, padding: "0 4px", flexShrink: 0 }}>✕</button>
+          </div>
+        )}
+        {editingMsg && (
+          <div style={{ padding: "8px 14px", background: "rgba(212,168,32,0.06)", borderTop: "1px solid rgba(212,168,32,0.2)", display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "#D4A820", marginBottom: 1 }}>Editing message</div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {editingMsg.content}
+              </div>
+            </div>
+            <button onClick={() => { setEditingMsg(null); setInput(""); }} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", fontSize: 18, lineHeight: 1, padding: "0 4px", flexShrink: 0 }}>✕</button>
+          </div>
+        )}
+
         {/* Input */}
         <ChatInputBar
           autoFocus
@@ -576,6 +700,105 @@ export default function DMChatPage() {
           }
         />
       </div>
+
+      {/* ── Context menu ── */}
+      {contextMsg && (
+        <div
+          onClick={() => { setContextMsg(null); setConfirmDelete(false); }}
+          style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(0,0,0,0.55)", backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)" }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: "var(--bg-secondary)", borderRadius: "20px 20px 0 0", paddingBottom: "calc(20px + env(safe-area-inset-bottom))" }}
+          >
+            <div style={{ display: "flex", justifyContent: "center", padding: "10px 0 8px" }}>
+              <div style={{ width: 36, height: 4, background: "var(--border-strong)", borderRadius: 2 }} />
+            </div>
+            <div style={{ padding: "0 18px 12px", borderBottom: "1px solid var(--border-subtle)" }}>
+              <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 3 }}>
+                {contextMsg.sender_id === me?.id ? "Your message" : `From ${activeUser?.full_name?.split(" ")[0]}`}
+              </div>
+              <div style={{ fontSize: 13, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {contextMsg.content}
+              </div>
+            </div>
+            {confirmDelete ? (
+              <div style={{ padding: "16px 18px" }}>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 5 }}>Delete this message?</div>
+                <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 16 }}>This cannot be undone.</div>
+                <div style={{ display: "flex", gap: 10 }}>
+                  <button onClick={() => setConfirmDelete(false)} style={{ flex: 1, padding: "12px", borderRadius: 10, background: "var(--bg-card)", border: "1px solid var(--border-default)", color: "var(--text-primary)", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>Cancel</button>
+                  <button onClick={async () => { await handleDelete(contextMsg); setContextMsg(null); setConfirmDelete(false); }} style={{ flex: 1, padding: "12px", borderRadius: 10, background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", color: "#EF4444", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Delete</button>
+                </div>
+              </div>
+            ) : (
+              <div>
+                {([
+                  { label: "Reply",   icon: "↩",  show: true,                              action: () => { setReplyTo(contextMsg); setContextMsg(null); } },
+                  { label: "Copy",    icon: "⎘",  show: true,                              action: () => { navigator.clipboard.writeText(contextMsg.content).catch(() => {}); setMsgCopied(true); setTimeout(() => setMsgCopied(false), 1500); setContextMsg(null); } },
+                  { label: "Edit",    icon: "✎",  show: contextMsg.sender_id === me?.id,   action: () => { setEditingMsg(contextMsg); setInput(contextMsg.content); setContextMsg(null); } },
+                  { label: "Forward", icon: "↗",  show: true,                              action: () => openForward(contextMsg) },
+                  { label: "Delete",  icon: "🗑", show: contextMsg.sender_id === me?.id,   action: () => setConfirmDelete(true) },
+                ] as { label: string; icon: string; show: boolean; action: () => void }[])
+                  .filter(a => a.show)
+                  .map(a => (
+                    <button
+                      key={a.label}
+                      onClick={a.action}
+                      style={{
+                        display: "flex", alignItems: "center", gap: 16,
+                        width: "100%", padding: "15px 18px",
+                        background: "none", border: "none", cursor: "pointer",
+                        borderBottom: "1px solid var(--border-subtle)", textAlign: "left",
+                        color: a.label === "Delete" ? "#EF4444" : "var(--text-primary)",
+                      }}
+                    >
+                      <span style={{ fontSize: 18, width: 24, textAlign: "center" }}>{a.icon}</span>
+                      <span style={{ fontSize: 15, fontWeight: 600 }}>{a.label === "Copy" && msgCopied ? "Copied!" : a.label}</span>
+                    </button>
+                  ))
+                }
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Forward sheet ── */}
+      {forwardMsg && (
+        <div
+          onClick={() => { setForwardMsg(null); setForwardUsers([]); }}
+          style={{ position: "fixed", inset: 0, zIndex: 301, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)" }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: "var(--bg-secondary)", borderRadius: "20px 20px 0 0", maxHeight: "65vh", display: "flex", flexDirection: "column", paddingBottom: "calc(20px + env(safe-area-inset-bottom))" }}
+          >
+            <div style={{ display: "flex", justifyContent: "center", padding: "10px 0 8px", flexShrink: 0 }}>
+              <div style={{ width: 36, height: 4, background: "var(--border-strong)", borderRadius: 2 }} />
+            </div>
+            <div style={{ padding: "0 18px 14px", flexShrink: 0 }}>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 16, color: "var(--text-primary)" }}>Forward to…</div>
+            </div>
+            <div style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain" }}>
+              {forwardUsers.length === 0 ? (
+                <div style={{ padding: "20px", textAlign: "center", fontSize: 13, color: "var(--text-muted)" }}>Loading contacts…</div>
+              ) : forwardUsers.map(u => (
+                <button
+                  key={u.id}
+                  onClick={() => handleForward(u.id)}
+                  style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "12px 18px", background: "none", border: "none", cursor: "pointer", borderBottom: "1px solid var(--border-subtle)", textAlign: "left" }}
+                >
+                  <div style={{ width: 36, height: 36, borderRadius: "50%", background: "linear-gradient(135deg,#D4A820,#F0C93A)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "#050D18", flexShrink: 0 }}>
+                    {u.full_name?.[0]?.toUpperCase() || "?"}
+                  </div>
+                  <span style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)" }}>{u.full_name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

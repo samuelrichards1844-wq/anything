@@ -193,7 +193,7 @@ export default function CommunityPage() {
       const cid = prof.community_id;
       setCommId(cid);
 
-      const [commRes, chansRes, memsRes, actRes, contribActRes] = await Promise.all([
+      const [commRes, chansRes, memsRes, actRes] = await Promise.all([
         sb.from("sub_communities").select("name,member_count").eq("id", cid).single(),
         sb.from("community_channels").select("*").eq("community_id", cid).order("position"),
         sb.from("profiles")
@@ -202,12 +202,17 @@ export default function CommunityPage() {
         sb.from("community_messages")
           .select("id,user_id,author_name,author_role,channel,content,cely_earned,created_at")
           .eq("community_id", cid).order("created_at", { ascending: false }).limit(15),
-        sb.from("transactions")
-          .select("id,type,amount,description,created_at,user_id,recipient_id")
-          .in("type", ["contribution", "birthday_payout_unlocked"])
-          .order("created_at", { ascending: false })
-          .limit(15),
       ]);
+
+      const memberIds = ((memsRes.data || []) as { id: string }[]).map(m => m.id);
+      const contribActRes = memberIds.length > 0
+        ? await sb.from("transactions")
+            .select("id,type,amount,description,created_at,user_id,recipient_id")
+            .in("type", ["contribution", "birthday_payout_unlocked"])
+            .in("user_id", memberIds)
+            .order("created_at", { ascending: false })
+            .limit(20)
+        : { data: [] };
 
       if (commRes.data?.name) setCommName(commRes.data.name);
 

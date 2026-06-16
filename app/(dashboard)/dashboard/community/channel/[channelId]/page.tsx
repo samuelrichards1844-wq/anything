@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Skeleton } from "@/components/loading/Skeleton";
@@ -25,6 +25,7 @@ type Msg = {
   id: string; community_id: string; channel: string;
   user_id: string; author_name: string; author_role: string; author_tier?: string;
   content: string; cely_earned: number; created_at: string;
+  reply_to_id?: string; edited_at?: string;
 };
 
 // ── Constants ──────────────────────────────────────────────────────────────
@@ -100,18 +101,26 @@ export default function ChannelChatPage() {
   const router      = useRouter();
   const sb          = createClient();
 
-  const [loading,     setLoading]     = useState(true);
-  const [me,          setMe]          = useState<Profile | null>(null);
-  const [channel,     setChannel]     = useState<Channel | null>(null);
-  const [messages,    setMessages]    = useState<Msg[]>([]);
-  const [input,       setInput]       = useState("");
-  const [sending,     setSending]     = useState(false);
-  const [onlineCount, setOnlineCount] = useState(1);
-  const [typingNames, setTypingNames] = useState<string[]>([]);
+  const [loading,      setLoading]      = useState(true);
+  const [me,           setMe]           = useState<Profile | null>(null);
+  const [channel,      setChannel]      = useState<Channel | null>(null);
+  const [messages,     setMessages]     = useState<Msg[]>([]);
+  const [input,        setInput]        = useState("");
+  const [sending,      setSending]      = useState(false);
+  const [onlineCount,  setOnlineCount]  = useState(1);
+  const [typingNames,  setTypingNames]  = useState<string[]>([]);
+  const [contextMsg,   setContextMsg]   = useState<Msg | null>(null);
+  const [replyTo,      setReplyTo]      = useState<Msg | null>(null);
+  const [editingMsg,   setEditingMsg]   = useState<Msg | null>(null);
+  const [forwardMsg,   setForwardMsg]   = useState<Msg | null>(null);
+  const [forwardUsers, setForwardUsers] = useState<{id:string;full_name:string;avatar_url?:string;role:string}[]>([]);
+  const [confirmDelete,setConfirmDelete]= useState(false);
+  const [msgCopied,    setMsgCopied]    = useState(false);
 
   const msgEndRef   = useRef<HTMLDivElement>(null);
   const presRef     = useRef<ReturnType<typeof sb.channel> | null>(null);
   const typingRef   = useRef<ReturnType<typeof sb.channel> | null>(null);
+  const longPressRef= useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { setNavVisible } = useNavVisibility();
   useEffect(() => { setNavVisible(false); return () => setNavVisible(true); }, []);
@@ -137,7 +146,7 @@ export default function ChannelChatPage() {
       setChannel(ch);
 
       const { data: msgs } = await sb.from("community_messages")
-        .select("id,community_id,channel,user_id,author_name,author_role,author_tier,content,cely_earned,created_at")
+        .select("id,community_id,channel,user_id,author_name,author_role,author_tier,content,cely_earned,created_at,reply_to_id,edited_at")
         .eq("channel_id", channelId)
         .order("created_at", { ascending: true })
         .limit(100);
@@ -173,6 +182,18 @@ export default function ChannelChatPage() {
           );
           return [...cleaned, newMsg];
         });
+      })
+      .on("postgres_changes", {
+        event: "UPDATE", schema: "public", table: "community_messages",
+        filter: `channel_id=eq.${channelId}`,
+      }, (payload) => {
+        setMessages(prev => prev.map(m => m.id === (payload.new as Msg).id ? (payload.new as Msg) : m));
+      })
+      .on("postgres_changes", {
+        event: "DELETE", schema: "public", table: "community_messages",
+        filter: `channel_id=eq.${channelId}`,
+      }, (payload) => {
+        setMessages(prev => prev.filter(m => m.id !== (payload.old as any).id));
       })
       .subscribe();
     return () => { sub.unsubscribe(); };
@@ -238,16 +259,34 @@ export default function ChannelChatPage() {
   }
 
   async function sendMessage() {
-    if (!input.trim() || !me || !channel || sending) return;
-    setSending(true);
     const content = input.trim();
+    if (!content || !me || !channel || sending) return;
+    setSending(true);
+
+    if (editingMsg && !editingMsg.id.startsWith("opt-") && !editingMsg.id.startsWith("s")) {
+      await sb.from("community_messages")
+        .update({ content, edited_at: new Date().toISOString() })
+        .eq("id", editingMsg.id);
+      setMessages(prev => prev.map(m =>
+        m.id === editingMsg.id ? { ...m, content, edited_at: new Date().toISOString() } : m
+      ));
+      setEditingMsg(null);
+      setInput("");
+      setSending(false);
+      return;
+    }
+    if (editingMsg) { setEditingMsg(null); setInput(""); setSending(false); return; }
+
+    const replyToId = replyTo?.id ?? null;
     setInput("");
+    setReplyTo(null);
 
     const optimistic: Msg = {
       id: `opt-${Date.now()}`, community_id: channel.community_id,
       channel: channel.name, user_id: me.id, author_name: me.full_name,
       author_role: me.role, content, cely_earned: 25,
       created_at: new Date().toISOString(),
+      reply_to_id: replyToId ?? undefined,
     };
     setMessages(prev => [...prev, optimistic]);
 
@@ -257,8 +296,8 @@ export default function ChannelChatPage() {
         channel_id: channelId, user_id: me.id, author_name: me.full_name,
         author_role: me.role, author_tier: me.tier || "starter",
         content, cely_earned: 25,
+        reply_to_id: replyToId,
       });
-      // Fire-and-forget push to all other community members
       fetch("/api/chat/channel-notify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -274,6 +313,37 @@ export default function ChannelChatPage() {
 
     setSending(false);
   }
+
+  async function handleDelete(msg: Msg) {
+    if (!me || msg.user_id !== me.id || msg.id.startsWith("opt-") || msg.id.startsWith("s")) return;
+    setMessages(prev => prev.filter(m => m.id !== msg.id));
+    await sb.from("community_messages").delete().eq("id", msg.id);
+  }
+
+  async function openForward(msg: Msg) {
+    setForwardMsg(msg);
+    setContextMsg(null);
+    const { data } = await sb.from("profiles")
+      .select("id, full_name, avatar_url, role")
+      .neq("id", me?.id || "")
+      .limit(40);
+    setForwardUsers((data || []) as {id:string;full_name:string;avatar_url?:string;role:string}[]);
+  }
+
+  async function handleForward(toUserId: string) {
+    if (!forwardMsg || !me) return;
+    await sb.from("direct_messages").insert({
+      sender_id: me.id, receiver_id: toUserId,
+      content: forwardMsg.content, type: "text", gift_amount: 0, gift_cely: 0,
+    });
+    setForwardMsg(null);
+    setForwardUsers([]);
+  }
+
+  const replyMap = useMemo(() =>
+    Object.fromEntries(messages.map(m => [m.id, m])),
+    [messages]
+  );
 
   // ── Render ────────────────────────────────────────────────────────────
 
@@ -410,6 +480,14 @@ export default function ChannelChatPage() {
                     marginBottom: groupEnd ? 14 : 3,
                     animation: "ch-in 0.18s ease",
                   }}
+                  onTouchStart={() => {
+                    longPressRef.current = setTimeout(() => {
+                      setContextMsg(msg); setConfirmDelete(false);
+                      if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(50);
+                    }, 500);
+                  }}
+                  onTouchEnd={() => { if (longPressRef.current) { clearTimeout(longPressRef.current); longPressRef.current = null; } }}
+                  onTouchMove={() => { if (longPressRef.current) { clearTimeout(longPressRef.current); longPressRef.current = null; } }}
                 >
                   {/* Avatar slot (left side only) */}
                   {!isMe && (
@@ -447,6 +525,18 @@ export default function ChannelChatPage() {
                         : "0 1px 3px rgba(0,0,0,0.06)",
                       wordBreak: "break-word",
                     }}>
+                      {msg.reply_to_id && replyMap[msg.reply_to_id] && (
+                        <div style={{
+                          marginBottom: 6, padding: "5px 9px",
+                          background: isMe ? "rgba(5,13,24,0.18)" : "rgba(0,0,0,0.06)",
+                          borderLeft: `3px solid ${isMe ? "rgba(5,13,24,0.4)" : "var(--border-strong)"}`,
+                          borderRadius: 6, fontSize: 11,
+                          color: isMe ? "rgba(5,13,24,0.6)" : "var(--text-muted)",
+                          overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                        }}>
+                          {replyMap[msg.reply_to_id].content}
+                        </div>
+                      )}
                       <div style={{
                         fontSize: 14, lineHeight: 1.52,
                         color: isMe ? "#050D18" : "var(--text-primary)",
@@ -467,7 +557,7 @@ export default function ChannelChatPage() {
                             +{msg.cely_earned} $CELY
                           </span>
                         )}
-                        <span>{timeLabel(msg.created_at)}</span>
+                        <span>{timeLabel(msg.created_at)}{msg.edited_at && " · Edited"}</span>
                       </div>
                     )}
                   </div>
@@ -498,6 +588,32 @@ export default function ChannelChatPage() {
         )}
       </div>
 
+      {/* ── Reply / Editing bars ── */}
+      {replyTo && (
+        <div style={{ padding: "8px 14px", background: "var(--bg-secondary)", borderTop: "1px solid var(--border-subtle)", display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: "#D4A820", marginBottom: 1 }}>
+              Replying to {replyTo.user_id === me?.id ? "yourself" : replyTo.author_name.split(" ")[0]}
+            </div>
+            <div style={{ fontSize: 12, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {replyTo.content}
+            </div>
+          </div>
+          <button onClick={() => setReplyTo(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", fontSize: 18, lineHeight: 1, padding: "0 4px", flexShrink: 0 }}>✕</button>
+        </div>
+      )}
+      {editingMsg && (
+        <div style={{ padding: "8px 14px", background: "rgba(212,168,32,0.06)", borderTop: "1px solid rgba(212,168,32,0.2)", display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: "#D4A820", marginBottom: 1 }}>Editing message</div>
+            <div style={{ fontSize: 12, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {editingMsg.content}
+            </div>
+          </div>
+          <button onClick={() => { setEditingMsg(null); setInput(""); }} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", fontSize: 18, lineHeight: 1, padding: "0 4px", flexShrink: 0 }}>✕</button>
+        </div>
+      )}
+
       {/* ── Input ── */}
       <ChatInputBar
         value={input}
@@ -508,6 +624,105 @@ export default function ChannelChatPage() {
         placeholder={`Message #${channel?.name || "channel"}`}
         disabled={sending || loading}
       />
+
+      {/* ── Context menu ── */}
+      {contextMsg && (
+        <div
+          onClick={() => { setContextMsg(null); setConfirmDelete(false); }}
+          style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(0,0,0,0.55)", backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)" }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: "var(--bg-secondary)", borderRadius: "20px 20px 0 0", paddingBottom: "calc(20px + env(safe-area-inset-bottom))" }}
+          >
+            <div style={{ display: "flex", justifyContent: "center", padding: "10px 0 8px" }}>
+              <div style={{ width: 36, height: 4, background: "var(--border-strong)", borderRadius: 2 }} />
+            </div>
+            <div style={{ padding: "0 18px 12px", borderBottom: "1px solid var(--border-subtle)" }}>
+              <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 3 }}>
+                {contextMsg.user_id === me?.id ? "Your message" : `From ${contextMsg.author_name.split(" ")[0]}`}
+              </div>
+              <div style={{ fontSize: 13, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {contextMsg.content}
+              </div>
+            </div>
+            {confirmDelete ? (
+              <div style={{ padding: "16px 18px" }}>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 5 }}>Delete this message?</div>
+                <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 16 }}>This cannot be undone.</div>
+                <div style={{ display: "flex", gap: 10 }}>
+                  <button onClick={() => setConfirmDelete(false)} style={{ flex: 1, padding: "12px", borderRadius: 10, background: "var(--bg-card)", border: "1px solid var(--border-default)", color: "var(--text-primary)", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>Cancel</button>
+                  <button onClick={async () => { await handleDelete(contextMsg); setContextMsg(null); setConfirmDelete(false); }} style={{ flex: 1, padding: "12px", borderRadius: 10, background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", color: "#EF4444", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Delete</button>
+                </div>
+              </div>
+            ) : (
+              <div>
+                {([
+                  { label: "Reply",   icon: "↩",  show: true,                            action: () => { setReplyTo(contextMsg); setContextMsg(null); } },
+                  { label: "Copy",    icon: "⎘",  show: true,                            action: () => { navigator.clipboard.writeText(contextMsg.content).catch(() => {}); setMsgCopied(true); setTimeout(() => setMsgCopied(false), 1500); setContextMsg(null); } },
+                  { label: "Edit",    icon: "✎",  show: contextMsg.user_id === me?.id,   action: () => { setEditingMsg(contextMsg); setInput(contextMsg.content); setContextMsg(null); } },
+                  { label: "Forward", icon: "↗",  show: true,                            action: () => openForward(contextMsg) },
+                  { label: "Delete",  icon: "🗑", show: contextMsg.user_id === me?.id,   action: () => setConfirmDelete(true) },
+                ] as { label: string; icon: string; show: boolean; action: () => void }[])
+                  .filter(a => a.show)
+                  .map(a => (
+                    <button
+                      key={a.label}
+                      onClick={a.action}
+                      style={{
+                        display: "flex", alignItems: "center", gap: 16,
+                        width: "100%", padding: "15px 18px",
+                        background: "none", border: "none", cursor: "pointer",
+                        borderBottom: "1px solid var(--border-subtle)", textAlign: "left",
+                        color: a.label === "Delete" ? "#EF4444" : "var(--text-primary)",
+                      }}
+                    >
+                      <span style={{ fontSize: 18, width: 24, textAlign: "center" }}>{a.icon}</span>
+                      <span style={{ fontSize: 15, fontWeight: 600 }}>{a.label === "Copy" && msgCopied ? "Copied!" : a.label}</span>
+                    </button>
+                  ))
+                }
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Forward sheet ── */}
+      {forwardMsg && (
+        <div
+          onClick={() => { setForwardMsg(null); setForwardUsers([]); }}
+          style={{ position: "fixed", inset: 0, zIndex: 301, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)" }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: "var(--bg-secondary)", borderRadius: "20px 20px 0 0", maxHeight: "65vh", display: "flex", flexDirection: "column", paddingBottom: "calc(20px + env(safe-area-inset-bottom))" }}
+          >
+            <div style={{ display: "flex", justifyContent: "center", padding: "10px 0 8px", flexShrink: 0 }}>
+              <div style={{ width: 36, height: 4, background: "var(--border-strong)", borderRadius: 2 }} />
+            </div>
+            <div style={{ padding: "0 18px 14px", flexShrink: 0 }}>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 16, color: "var(--text-primary)" }}>Forward to…</div>
+            </div>
+            <div style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain" }}>
+              {forwardUsers.length === 0 ? (
+                <div style={{ padding: "20px", textAlign: "center", fontSize: 13, color: "var(--text-muted)" }}>Loading contacts…</div>
+              ) : forwardUsers.map(u => (
+                <button
+                  key={u.id}
+                  onClick={() => handleForward(u.id)}
+                  style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "12px 18px", background: "none", border: "none", cursor: "pointer", borderBottom: "1px solid var(--border-subtle)", textAlign: "left" }}
+                >
+                  <div style={{ width: 36, height: 36, borderRadius: "50%", background: "linear-gradient(135deg,#D4A820,#F0C93A)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "#050D18", flexShrink: 0 }}>
+                    {u.full_name?.[0]?.toUpperCase() || "?"}
+                  </div>
+                  <span style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)" }}>{u.full_name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
