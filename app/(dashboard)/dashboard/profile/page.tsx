@@ -9,6 +9,7 @@ import { Spinner } from "@/components/loading/Spinner";
 import BirthdayProgressBar from "@/components/BirthdayProgressBar";
 import RoleBadge from "@/components/RoleBadge";
 import RoleHeroCard from "@/components/roles/RoleHeroCard";
+import { getRoleConfig } from "@/lib/roles/config";
 import HealthScoreWidget from "@/components/HealthScoreWidget";
 import KYCVerificationForm from "@/components/kyc/KYCVerificationForm";
 import VerifiedBadge from "@/components/VerifiedBadge";
@@ -615,13 +616,13 @@ export default function ProfilePage() {
             </div>
             {[
               {
-                role: "newcomer", label: "Newcomer", mult: "×1.00", color: "#888888",
+                role: "newcomer", mult: "×1.00",
                 requirements: [
                   { text: "Register on Celeray", check: () => true },
                 ],
               },
               {
-                role: "contributor", label: "Contributor", mult: "×1.05", color: "#1A8FBF",
+                role: "contributor", mult: "×1.05",
                 requirements: [
                   { text: "Be a member for 3+ months", check: () => Math.floor((Date.now() - new Date(profile.created_at).getTime()) / (1000*60*60*24*30)) >= 3 },
                   { text: "Set a username", check: () => !!profile.username },
@@ -630,7 +631,7 @@ export default function ProfilePage() {
                 ],
               },
               {
-                role: "reliable", label: "Reliable", mult: "×1.10", color: "#22C55E",
+                role: "reliable", mult: "×1.10",
                 requirements: [
                   { text: "Be a member for 6+ months", check: () => Math.floor((Date.now() - new Date(profile.created_at).getTime()) / (1000*60*60*24*30)) >= 6 },
                   { text: "Engagement score 40+", check: () => es >= 40 },
@@ -639,7 +640,7 @@ export default function ProfilePage() {
                 ],
               },
               {
-                role: "champion", label: "Champion", mult: "×1.20", color: "#D4A820",
+                role: "champion", mult: "×1.20",
                 requirements: [
                   { text: "Be a member for 12+ months", check: () => Math.floor((Date.now() - new Date(profile.created_at).getTime()) / (1000*60*60*24*30)) >= 12 },
                   { text: "Engagement score 70+", check: () => es >= 70 },
@@ -648,7 +649,7 @@ export default function ProfilePage() {
                 ],
               },
               {
-                role: "odogwu", label: "Odogwu", mult: "×1.40", color: "#8B5CF6",
+                role: "odogwu", mult: "×1.40",
                 requirements: [
                   { text: "Be at Champion for 12+ months", check: () => false },
                   { text: "Account health 90+", check: () => ahs >= 90 },
@@ -657,51 +658,61 @@ export default function ProfilePage() {
                 ],
               },
             ].map((r) => {
-              const roles = ["newcomer","contributor","reliable","champion","odogwu"];
-              const current = roles.indexOf(profile.role);
-              const thisIdx = roles.indexOf(r.role);
+              const roles    = ["newcomer","contributor","reliable","champion","odogwu"];
+              const current  = roles.indexOf(profile.role);
+              const thisIdx  = roles.indexOf(r.role);
               const isDone    = thisIdx < current;
               const isCurrent = thisIdx === current;
               const isOpen    = expandedRole === r.role;
-              const ROLE_ICON_MAP: Record<string, string> = { newcomer:"🏷️", contributor:"⚡", reliable:"🛡️", champion:"🏆", odogwu:"👑" };
+              const cfg       = getRoleConfig(r.role);
+              const { Icon }  = cfg;
               return (
                 <div key={r.role}>
                   <button
                     onClick={() => setExpandedRole(isOpen ? null : r.role)}
-                    style={{
-                      width: "100%", background: "none", border: "none", cursor: "pointer", padding: 0, textAlign: "left",
-                    }}
+                    style={{ width: "100%", background: "none", border: "none", cursor: "pointer", padding: 0, textAlign: "left" }}
                   >
                     <div style={{
                       display: "flex", alignItems: "center", gap: 12,
-                      padding: "10px 12px", borderRadius: 10, marginBottom: 4,
-                      background: isCurrent ? `${r.color}12` : "transparent",
-                      border: `1px solid ${isCurrent ? r.color + "33" : "transparent"}`,
+                      padding: "10px 12px", borderRadius: 12, marginBottom: 4,
+                      background: isCurrent ? `${cfg.color}12` : "transparent",
+                      border: `1px solid ${isCurrent ? cfg.borderColor : "transparent"}`,
+                      boxShadow: isCurrent ? `0 0 14px ${cfg.glow}` : "none",
                       transition: "all 0.15s",
                     }}>
+                      {/* Icon circle */}
                       <div style={{
-                        width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
-                        background: isDone ? r.color : isCurrent ? `${r.color}33` : "var(--bg-input)",
-                        display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12,
-                        border: `2px solid ${isDone || isCurrent ? r.color : "var(--border-strong)"}` ,
+                        width: 36, height: 36, borderRadius: "50%", flexShrink: 0,
+                        background: isDone ? cfg.gradient : isCurrent ? `${cfg.color}20` : "var(--bg-input)",
+                        border: `2px solid ${isDone || isCurrent ? cfg.borderColor : "var(--border-strong)"}`,
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        boxShadow: isCurrent ? `0 0 8px ${cfg.glow}` : "none",
                       }}>
-                        {isDone ? "✓" : isCurrent ? ROLE_ICON_MAP[r.role] : "○"}
+                        {isDone ? (
+                          <span style={{ fontSize: 12, color: cfg.textColor, fontWeight: 800 }}>✓</span>
+                        ) : (
+                          <span style={{ display: "flex", alignItems: "center", animation: isCurrent ? cfg.iconAnimation : "none" }}>
+                            <Icon size={16} strokeWidth={2} color={isCurrent ? cfg.color : "var(--text-disabled)"} />
+                          </span>
+                        )}
                       </div>
+                      {/* Label */}
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <span style={{ fontSize: 13, fontWeight: 700, color: isCurrent || isDone ? r.color : "var(--text-disabled)" }}>
-                            {r.label}
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                          <span style={{ fontSize: 13, fontWeight: 700, color: isCurrent || isDone ? cfg.color : "var(--text-disabled)" }}>
+                            {cfg.name}
                           </span>
                           {isCurrent && (
-                            <span style={{ fontSize: 10, padding: "1px 7px", borderRadius: 99, background: `${r.color}22`, color: r.color, fontWeight: 700 }}>
+                            <span style={{ fontSize: 10, padding: "1px 7px", borderRadius: 99, background: `${cfg.color}22`, color: cfg.color, fontWeight: 700, border: `1px solid ${cfg.borderColor}` }}>
                               CURRENT
                             </span>
                           )}
                         </div>
                         <div style={{ fontSize: 11, color: "var(--text-disabled)" }}>{r.requirements.length} requirements</div>
                       </div>
+                      {/* Multiplier + chevron */}
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <div style={{ fontSize: 13, fontWeight: 800, color: isDone || isCurrent ? r.color : "var(--text-disabled)", fontFamily: "Syne, sans-serif" }}>
+                        <div style={{ fontSize: 13, fontWeight: 800, fontFamily: "Syne, sans-serif", color: isDone || isCurrent ? cfg.color : "var(--text-disabled)" }}>
                           {r.mult}
                         </div>
                         <span style={{ fontSize: 14, color: "var(--text-disabled)", transition: "transform 0.2s", display: "inline-block", transform: isOpen ? "rotate(90deg)" : "rotate(0deg)" }}>›</span>
@@ -709,7 +720,7 @@ export default function ProfilePage() {
                     </div>
                   </button>
                   {isOpen && (
-                    <div style={{ margin: "0 12px 8px 52px", padding: "10px 14px", background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 10 }}>
+                    <div style={{ margin: "0 12px 8px 60px", padding: "10px 14px", background: `${cfg.color}08`, border: `1px solid ${cfg.borderColor}`, borderRadius: 10 }}>
                       {r.requirements.map(req => {
                         const met = req.check();
                         return (

@@ -82,7 +82,7 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
     }}>
 
       {/* ── AVATAR ── */}
-      <div style={{ width: 100, flexShrink: 0, position: "relative", overflow: "hidden", background: `${pill.color}1a` }}>
+      <div style={{ width: 100, flexShrink: 0, alignSelf: "stretch", position: "relative", overflow: "hidden", background: `${pill.color}1a` }}>
         {member.avatar_url ? (
           <>
             <img
@@ -93,7 +93,7 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
                 const fb = e.currentTarget.nextElementSibling as HTMLElement | null;
                 if (fb) fb.removeAttribute("hidden");
               }}
-              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }}
             />
             <div hidden style={{
               position: "absolute", inset: 0,

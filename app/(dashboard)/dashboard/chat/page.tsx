@@ -27,6 +27,7 @@ type UserProfile = {
   is_verified: boolean;
   bio?: string;
   date_of_birth?: string;
+  avatar_url?: string;
   community_id?: string;
   community_name?: string;
   community_code?: string;
@@ -142,6 +143,7 @@ function Avatar({ user, size = 40, showOnline = false }: {
   user: UserProfile; size?: number; showOnline?: boolean;
 }) {
   const ac = avatarColor(user.full_name || "");
+  const [imgErr, setImgErr] = useState(false);
   return (
     <div style={{ position: "relative", flexShrink: 0, width: size, height: size }}>
       <div style={{
@@ -150,8 +152,17 @@ function Avatar({ user, size = 40, showOnline = false }: {
         display: "flex", alignItems: "center", justifyContent: "center",
         fontFamily: "Syne, sans-serif", fontWeight: 800,
         fontSize: size * 0.38, color: "white", border: `2px solid ${ac}55`,
+        overflow: "hidden", position: "relative",
       }}>
         {user.full_name?.[0]?.toUpperCase() || "?"}
+        {user.avatar_url && !imgErr && (
+          <img
+            src={user.avatar_url}
+            alt={user.full_name}
+            onError={() => setImgErr(true)}
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
+          />
+        )}
       </div>
       {showOnline && (
         <div style={{ position: "absolute", bottom: 1, right: 1, width: size * 0.28, height: size * 0.28, borderRadius: "50%", background: "#22C55E", border: "2px solid var(--bg-secondary)", pointerEvents: "none" }} />
@@ -187,7 +198,7 @@ const ConvoItem = memo(function ConvoItem({
       style={{
         ...swipe.style,
         display: "flex", alignItems: "center", gap: 10,
-        minHeight: 56, padding: "8px 14px", cursor: "pointer",
+        minHeight: 68, padding: "12px 14px", cursor: "pointer",
         transition: "background 0.15s",
         background: hovered ? "var(--bg-card-hover)" : "transparent",
       }}
@@ -331,7 +342,7 @@ function ChatContent() {
   const convoVirtualizer = useVirtualizer({
     count: filteredConvos.length,
     getScrollElement: () => listScrollRef.current,
-    estimateSize: () => 56,
+    estimateSize: () => 68,
     overscan: 5,
   });
 
@@ -377,7 +388,7 @@ function ChatContent() {
           </button>
 
           {/* Search input */}
-          <div style={{ position: "relative", marginBottom: 12 }}>
+          <div style={{ position: "relative" }}>
             <Search
               size={16}
               strokeWidth={2}
@@ -398,9 +409,18 @@ function ChatContent() {
               onChange={e => setSearch(e.target.value)}
             />
           </div>
+        </div>
 
-          {/* Filter pills — inside hero, below search */}
+        {/* Card surface — filter pills + conversation list */}
+        <div style={{
+          flex: 1, display: "flex", flexDirection: "column",
+          background: "var(--bg-secondary)", borderRadius: "24px 24px 0 0",
+          marginTop: -16, position: "relative", zIndex: 2, overflow: "hidden",
+        }}>
+
+          {/* Filter pills — top of curved container */}
           <div style={{
+            padding: "14px 16px 10px", flexShrink: 0,
             display: "flex", gap: 6, overflowX: "auto",
             opacity: search ? 0 : 1,
             pointerEvents: search ? "none" : "auto",
@@ -416,74 +436,72 @@ function ChatContent() {
                   flexShrink: 0,
                   background: convoFilter === f
                     ? "linear-gradient(135deg,#D4A820,#F0C93A)"
-                    : "var(--hero-pill-bg)",
-                  color: convoFilter === f ? "#050D18" : "var(--hero-pill-text)",
+                    : "var(--bg-card-hover)",
+                  color: convoFilter === f ? "#050D18" : "var(--text-secondary)",
                 }}
               >
                 {f === "all" ? "All" : f === "unread" ? "Unread" : f === "dms" ? "DMs" : "Community"}
               </button>
             ))}
           </div>
-        </div>
 
-        {/* Card surface — conversation list */}
-        <div
-          ref={listScrollRef}
-          className="scroll-container"
-          style={{
-            flex: 1, overflowY: "auto", overscrollBehavior: "contain",
-            paddingTop: 8, paddingBottom: 80,
-            background: "var(--bg-secondary)", borderRadius: "24px 24px 0 0",
-            marginTop: -16, position: "relative", zIndex: 2,
-          }}
-        >
-          {search ? (
-            <div>
-              <div style={{ padding: "4px 14px 8px", fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
-                Search results
+          {/* Scrollable conversation list */}
+          <div
+            ref={listScrollRef}
+            className="scroll-container"
+            style={{
+              flex: 1, overflowY: "auto", overscrollBehavior: "contain",
+              paddingTop: 4, paddingBottom: 80,
+            }}
+          >
+            {search ? (
+              <div>
+                <div style={{ padding: "4px 14px 8px", fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                  Search results
+                </div>
+                {searchResults.length === 0 ? (
+                  <div style={{ padding: "20px 14px", fontSize: 13, color: "var(--text-muted)", textAlign: "center" }}>No users found</div>
+                ) : searchResults.map(u => (
+                  <ConvoItem
+                    key={u.id}
+                    convo={{ user: u, unreadCount: 0 }}
+                    onClick={() => router.push(`/dashboard/chat/${u.id}`)}
+                    onAvatarClick={() => router.push(`/dashboard/users/${u.id}`)}
+                  />
+                ))}
               </div>
-              {searchResults.length === 0 ? (
-                <div style={{ padding: "20px 14px", fontSize: 13, color: "var(--text-muted)", textAlign: "center" }}>No users found</div>
-              ) : searchResults.map(u => (
-                <ConvoItem
-                  key={u.id}
-                  convo={{ user: u, unreadCount: 0 }}
-                  onClick={() => router.push(`/dashboard/chat/${u.id}`)}
-                  onAvatarClick={() => router.push(`/dashboard/users/${u.id}`)}
-                />
-              ))}
-            </div>
-          ) : (
-            <div style={{ height: convoVirtualizer.getTotalSize(), position: "relative", minHeight: "100%" }}>
-              {convoVirtualizer.getVirtualItems().map(vItem => {
-                const c = filteredConvos[vItem.index];
-                if (!c) return null;
-                return (
-                  <div
-                    key={c.user.id}
-                    style={{
-                      position: "absolute", top: 0, left: 0, width: "100%",
-                      height: vItem.size,
-                      transform: `translateY(${vItem.start}px)`,
-                      willChange: "transform",
-                    }}
-                  >
-                    <ConvoItem
-                      convo={c}
-                      onClick={() => router.push(`/dashboard/chat/${c.user.id}`)}
-                      onAvatarClick={() => router.push(`/dashboard/users/${c.user.id}`)}
-                      onArchive={() => setArchivedIds(prev => new Set([...prev, c.user.id]))}
-                      onPin={() => setPinnedIds(prev => {
-                        const s = new Set(prev);
-                        s.has(c.user.id) ? s.delete(c.user.id) : s.add(c.user.id);
-                        return s;
-                      })}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          )}
+            ) : (
+              <div style={{ height: convoVirtualizer.getTotalSize(), position: "relative", minHeight: "100%" }}>
+                {convoVirtualizer.getVirtualItems().map(vItem => {
+                  const c = filteredConvos[vItem.index];
+                  if (!c) return null;
+                  return (
+                    <div
+                      key={c.user.id}
+                      style={{
+                        position: "absolute", top: 0, left: 0, width: "100%",
+                        height: vItem.size,
+                        transform: `translateY(${vItem.start}px)`,
+                        willChange: "transform",
+                      }}
+                    >
+                      <ConvoItem
+                        convo={c}
+                        onClick={() => router.push(`/dashboard/chat/${c.user.id}`)}
+                        onAvatarClick={() => router.push(`/dashboard/users/${c.user.id}`)}
+                        onArchive={() => setArchivedIds(prev => new Set([...prev, c.user.id]))}
+                        onPin={() => setPinnedIds(prev => {
+                          const s = new Set(prev);
+                          s.has(c.user.id) ? s.delete(c.user.id) : s.add(c.user.id);
+                          return s;
+                        })}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </>

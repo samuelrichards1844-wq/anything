@@ -24,6 +24,7 @@ type UserProfile = {
   is_verified: boolean;
   bio?: string;
   date_of_birth?: string;
+  avatar_url?: string;
   community_id?: string;
   community_name?: string;
   community_code?: string;
@@ -143,8 +144,9 @@ const DEMO_DMS: Record<string, DM[]> = {
 function Avatar({ user, size = 40, onClick, showOnline = false }: {
   user: UserProfile; size?: number; onClick?: () => void; showOnline?: boolean;
 }) {
-  const ac     = avatarColor(user.full_name || "");
-  const minTap = onClick ? Math.max(size, 44) : size;
+  const ac      = avatarColor(user.full_name || "");
+  const minTap  = onClick ? Math.max(size, 44) : size;
+  const [imgErr, setImgErr] = useState(false);
   return (
     <div
       onClick={onClick}
@@ -156,9 +158,17 @@ function Avatar({ user, size = 40, onClick, showOnline = false }: {
         display: "flex", alignItems: "center", justifyContent: "center",
         fontFamily: "Syne, sans-serif", fontWeight: 800,
         fontSize: size * 0.38, color: "white", border: `2px solid ${ac}55`,
-        flexShrink: 0,
+        flexShrink: 0, overflow: "hidden", position: "relative",
       }}>
         {user.full_name?.[0]?.toUpperCase() || "?"}
+        {user.avatar_url && !imgErr && (
+          <img
+            src={user.avatar_url}
+            alt={user.full_name}
+            onError={() => setImgErr(true)}
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
+          />
+        )}
       </div>
       {showOnline && (
         <div style={{ position: "absolute", bottom: (minTap - size) / 2 + 1, right: (minTap - size) / 2 + 1, width: size * 0.28, height: size * 0.28, borderRadius: "50%", background: "#22C55E", border: "2px solid var(--bg-primary)", pointerEvents: "none" }} />
