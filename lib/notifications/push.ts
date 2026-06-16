@@ -53,3 +53,21 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
       .in("id", expiredIds);
   }
 }
+
+export async function sendPushToCommunity(
+  communityId: string,
+  excludeUserId: string,
+  payload: PushPayload
+): Promise<void> {
+  const { data: members } = await supabaseAdmin
+    .from("community_members")
+    .select("user_id")
+    .eq("community_id", communityId)
+    .neq("user_id", excludeUserId);
+
+  if (!members || members.length === 0) return;
+
+  await Promise.allSettled(
+    members.map(m => sendPushToUser(m.user_id, payload))
+  );
+}

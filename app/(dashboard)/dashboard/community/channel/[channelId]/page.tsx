@@ -258,6 +258,18 @@ export default function ChannelChatPage() {
         author_role: me.role, author_tier: me.tier || "starter",
         content, cely_earned: 25,
       });
+      // Fire-and-forget push to all other community members
+      fetch("/api/chat/channel-notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          communityId: channel.community_id,
+          channelId,
+          channelName: channel.name,
+          senderName: me.full_name,
+          content,
+        }),
+      });
     } catch {}
 
     setSending(false);
