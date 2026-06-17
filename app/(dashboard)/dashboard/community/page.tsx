@@ -205,13 +205,10 @@ export default function CommunityPage() {
       ]);
 
       const memberIds = ((memsRes.data || []) as { id: string }[]).map(m => m.id);
-      const contribActRes = memberIds.length > 0
-        ? await sb.from("transactions")
-            .select("id,type,amount,description,created_at,user_id,recipient_id")
-            .in("type", ["contribution", "birthday_payout_unlocked"])
-            .in("user_id", memberIds)
-            .order("created_at", { ascending: false })
-            .limit(20)
+      const contribActRes: { data: any[] } = memberIds.length > 0
+        ? await fetch(`/api/community/activity?community_id=${cid}`)
+            .then(r => r.ok ? r.json() : { data: [] })
+            .catch(() => ({ data: [] }))
         : { data: [] };
 
       if (commRes.data?.name) setCommName(commRes.data.name);
