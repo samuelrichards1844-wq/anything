@@ -187,6 +187,7 @@ export default function ProfilePage() {
   useScrollLock(showKycSheet);
   const [expandedRole, setExpandedRole] = useState<string | null>(null);
   const [engagementOpen, setEngagementOpen] = useState(false);
+  const [engagementLog, setEngagementLog] = useState<{ id: string; change_amount: number; reason: string; created_at: string }[]>([]);
 
   useEffect(() => {
     async function load() {
@@ -213,6 +214,14 @@ export default function ProfilePage() {
         setEditTier(p.tier || "standard");
         setEditAddress(p.shipping_address || "");
         setEditShipPhone(p.shipping_phone || "");
+
+        const { data: logData } = await supabase
+          .from("engagement_score_log")
+          .select("id, change_amount, reason, created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(50);
+        setEngagementLog(logData || []);
       }
       setLoading(false);
     }
@@ -551,62 +560,44 @@ export default function ProfilePage() {
               </button>
             </div>
             <div style={{ display: "flex", justifyContent: "center", alignItems: "center", position: "relative", marginBottom: 16 }}>
-              <CircularRing value={es} color="#1A8FBF" size={120} />
+              <CircularRing value={Math.round((es / 10000) * 100)} color="#1A8FBF" size={120} />
               <div style={{ position: "absolute", textAlign: "center" }}>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "#1A8FBF" }}>{es}</div>
-                <div style={{ fontSize: 10, color: "var(--text-label)" }}>/ 100</div>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "#1A8FBF" }}>{es < 1000 ? es : ((es / 1000) % 1 === 0 ? (es / 1000).toFixed(0) : (es / 1000).toFixed(1)) + "k"}</div>
+                <div style={{ fontSize: 10, color: "var(--text-label)" }}>/ 10k</div>
               </div>
             </div>
             <div style={{ fontSize: 11, color: "var(--text-label)", textAlign: "center", marginBottom: 10 }}>
-              Chat, tasks, gifts &amp; birthday activity
+              Points earned from contributions &amp; activity
             </div>
-            {engagementOpen && (() => {
-                const monthsOld = Math.floor((Date.now() - new Date(profile.created_at).getTime()) / (1000 * 60 * 60 * 24 * 30));
-                const engTasks = [
-                  { label: "Create your account", done: true },
-                  { label: "Set a username", done: !!profile.username },
-                  { label: "Write a bio", done: !!profile.bio },
-                  { label: "Verify your identity", done: profile.is_verified },
-                  { label: "Join a community", done: !!profile.community_id },
-                  { label: "Send a message in community chat", done: es > 0 },
-                  { label: "Be active for 3+ months", done: monthsOld >= 3 },
-                  { label: "Reach engagement score 30+", done: es >= 30 },
-                  { label: "Reach engagement score 60+", done: es >= 60 },
-                  { label: "Reach engagement score 90+", done: es >= 90 },
-                ];
-                const pendingTasks = engTasks.filter(t => !t.done);
-                const doneTasks = engTasks.filter(t => t.done);
-                return (
-                  <div style={{ marginTop: 14, borderTop: "1px solid var(--border-subtle)", paddingTop: 14 }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 10 }}>
-                      {doneTasks.length}/{engTasks.length} tasks complete
-                    </div>
-                    {pendingTasks.length > 0 && (
-                      <>
-                        <div style={{ fontSize: 10, color: "var(--text-disabled)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Pending</div>
-                        {pendingTasks.map(t => (
-                          <div key={t.label} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 0", borderBottom: "1px solid var(--border-subtle)" }}>
-                            <div style={{ width: 18, height: 18, borderRadius: "50%", border: "1.5px solid var(--border-strong)", flexShrink: 0 }} />
-                            <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{t.label}</span>
-                          </div>
-                        ))}
-                        <div style={{ marginTop: 8 }} />
-                      </>
-                    )}
-                    {doneTasks.length > 0 && (
-                      <>
-                        <div style={{ fontSize: 10, color: "rgba(34,197,94,0.55)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Completed</div>
-                        {doneTasks.map(t => (
-                          <div key={t.label} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 0", borderBottom: "1px solid var(--border-subtle)" }}>
-                            <div style={{ width: 18, height: 18, borderRadius: "50%", background: "rgba(34,197,94,0.12)", border: "1.5px solid #22C55E44", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, color: "#22C55E" }}>✓</div>
-                            <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>{t.label}</span>
-                          </div>
-                        ))}
-                      </>
-                    )}
+            {engagementOpen && (
+              <div style={{ marginTop: 14, borderTop: "1px solid var(--border-subtle)", paddingTop: 14 }}>
+                {engagementLog.length === 0 ? (
+                  <div style={{ textAlign: "center", padding: "18px 0" }}>
+                    <div style={{ fontSize: 24, marginBottom: 8 }}>📭</div>
+                    <div style={{ fontSize: 12, color: "var(--text-disabled)", lineHeight: 1.6 }}>No engagement history yet.<br />Start contributing to earn points.</div>
                   </div>
-                );
-              })()}
+                ) : (
+                  <>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 10 }}>
+                      {engagementLog.length} event{engagementLog.length !== 1 ? "s" : ""}
+                    </div>
+                    {engagementLog.map(entry => (
+                      <div key={entry.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--border-subtle)", gap: 8 }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: 12, color: "var(--text-secondary)", fontWeight: 500 }}>{entry.reason}</div>
+                          <div style={{ fontSize: 10, color: "var(--text-disabled)", marginTop: 2 }}>
+                            {new Date(entry.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
+                          </div>
+                        </div>
+                        <div style={{ fontSize: 13, fontWeight: 800, color: entry.change_amount > 0 ? "#1A8FBF" : "#EF4444", flexShrink: 0, fontFamily: "Syne, sans-serif" }}>
+                          {entry.change_amount > 0 ? "+" : ""}{entry.change_amount} pts
+                        </div>
+                      </div>
+                    ))}
+                  </>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Role progress — expandable */}
@@ -617,9 +608,21 @@ export default function ProfilePage() {
             {[
               {
                 role: "newcomer", mult: "×1.00",
-                requirements: [
-                  { text: "Register on Celeray", check: () => true },
-                ],
+                requirements: (() => {
+                  const monthsOld = Math.floor((Date.now() - new Date(profile.created_at).getTime()) / (1000 * 60 * 60 * 24 * 30));
+                  return [
+                    { text: "Create your account",              check: () => true },
+                    { text: "Set a username",                   check: () => !!profile.username },
+                    { text: "Write a bio",                      check: () => !!profile.bio },
+                    { text: "Verify your identity",             check: () => profile.is_verified },
+                    { text: "Join a community",                 check: () => !!profile.community_id },
+                    { text: "Earn your first engagement point", check: () => es > 0 },
+                    { text: "Be active for 3+ months",          check: () => monthsOld >= 3 },
+                    { text: "Reach engagement score 3,000+",    check: () => es >= 3000 },
+                    { text: "Reach engagement score 6,000+",    check: () => es >= 6000 },
+                    { text: "Reach engagement score 9,000+",    check: () => es >= 9000 },
+                  ];
+                })(),
               },
               {
                 role: "contributor", mult: "×1.05",
@@ -634,7 +637,7 @@ export default function ProfilePage() {
                 role: "reliable", mult: "×1.10",
                 requirements: [
                   { text: "Be a member for 6+ months", check: () => Math.floor((Date.now() - new Date(profile.created_at).getTime()) / (1000*60*60*24*30)) >= 6 },
-                  { text: "Engagement score 40+", check: () => es >= 40 },
+                  { text: "Engagement score 4,000+", check: () => es >= 4000 },
                   { text: "Join a community", check: () => !!profile.community_id },
                   { text: "Account health 70+", check: () => ahs >= 70 },
                 ],
@@ -643,7 +646,7 @@ export default function ProfilePage() {
                 role: "champion", mult: "×1.20",
                 requirements: [
                   { text: "Be a member for 12+ months", check: () => Math.floor((Date.now() - new Date(profile.created_at).getTime()) / (1000*60*60*24*30)) >= 12 },
-                  { text: "Engagement score 70+", check: () => es >= 70 },
+                  { text: "Engagement score 7,000+", check: () => es >= 7000 },
                   { text: "Account health 80+", check: () => ahs >= 80 },
                   { text: "Be at Reliable for 6+ months", check: () => false },
                 ],
@@ -653,7 +656,7 @@ export default function ProfilePage() {
                 requirements: [
                   { text: "Be at Champion for 12+ months", check: () => false },
                   { text: "Account health 90+", check: () => ahs >= 90 },
-                  { text: "Engagement score 90+", check: () => es >= 90 },
+                  { text: "Engagement score 9,000+", check: () => es >= 9000 },
                   { text: "Zero missed contributions", check: () => ahs >= 95 },
                 ],
               },

@@ -145,6 +145,8 @@ export default function SignupPage() {
   function goStep3() {
     setError("");
     if (!fullName.trim()) { setError("Full name is required."); return; }
+    if (!username.trim()) { setError("Username is required."); return; }
+    if (!location.trim()) { setError("Location is required."); return; }
     setStep(3);
   }
 
@@ -159,7 +161,13 @@ export default function SignupPage() {
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/auth/confirm`,
-          data: { full_name: fullName, tier },
+          data: {
+            full_name: fullName,
+            tier,
+            username:  username.trim().replace("@", "") || null,
+            phone:     phone.trim() || null,
+            location:  location.trim() || null,
+          },
         },
       });
 
@@ -170,13 +178,6 @@ export default function SignupPage() {
       }
 
       if (data.user) {
-        // Update profile
-        await supabase.from("profiles").update({
-          phone:    phone || null,
-          username: username?.trim().replace("@","") || null,
-          location: location.trim() || null,
-        }).eq("id", data.user.id);
-
         // Join community if code provided
         if (communityCode.trim()) {
           await fetch("/api/community/join", {
@@ -352,7 +353,7 @@ export default function SignupPage() {
                     <input style={INPUT} type="text" placeholder="As on your government ID" value={fullName} onChange={e => setFullName(e.target.value)} />
                   </div>
                   <div>
-                    <label style={LABEL}>Username</label>
+                    <label style={LABEL}>Username <span style={{ color:"#EF4444" }}>*</span></label>
                     <div style={{ position:"relative" }}>
                       <span style={{ position:"absolute", left:14, top:"50%", transform:"translateY(-50%)", color:"rgba(255,255,255,0.3)", fontSize:15 }}>@</span>
                       <input style={{ ...INPUT, paddingLeft:28 }} type="text" placeholder="your_username" value={username} onChange={e => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,""))} />
@@ -364,7 +365,7 @@ export default function SignupPage() {
                   </div>
 
                   <div>
-                    <label style={LABEL}>Your location <span style={{ color:"rgba(255,255,255,0.25)", fontWeight:400, textTransform:"none", letterSpacing:0 }}>— optional</span></label>
+                    <label style={LABEL}>Your location <span style={{ color:"#EF4444" }}>*</span></label>
                     <button
                       type="button"
                       onClick={detectLocation}

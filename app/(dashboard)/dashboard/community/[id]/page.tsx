@@ -791,7 +791,7 @@ export default function CommunityDetailsPage() {
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                 <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
                   <div style={{ fontSize: 16, fontWeight: 800, color: "#1A8FBF", fontFamily: "Syne, sans-serif", marginBottom: 2 }}>
-                    {modProfile.engagement_score || 0}/100
+                    {(() => { const n = modProfile.engagement_score || 0; return n < 1000 ? n : ((n/1000)%1===0?(n/1000).toFixed(0):(n/1000).toFixed(1))+"k"; })()}
                   </div>
                   <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Engagement</div>
                 </div>

@@ -1033,7 +1033,7 @@ export default function CommunityPage() {
                       </div>
                       {m.engagement_score > 0 && (
                         <div style={{ fontSize: 10, fontWeight: 700, color: "#D4A820", flexShrink: 0 }}>
-                          {m.engagement_score}pts
+                          {(() => { const n = m.engagement_score || 0; return n < 1000 ? n : ((n/1000)%1===0?(n/1000).toFixed(0):(n/1000).toFixed(1))+"k"; })()}pts
                         </div>
                       )}
                     </button>

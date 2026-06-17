@@ -14,6 +14,12 @@ interface Props {
   engagement_score?: number;
 }
 
+function fmtES(n: number) {
+  if (n < 1000) return String(n);
+  const k = n / 1000;
+  return (k % 1 === 0 ? k.toFixed(0) : k.toFixed(1)) + "k";
+}
+
 export default function RoleHeroCard({ role, account_health = 0, engagement_score = 0 }: Props) {
   const cfg  = getRoleConfig(role);
   const rank = ROLE_RANK[role?.toLowerCase() ?? "newcomer"] ?? 1;
@@ -79,7 +85,7 @@ export default function RoleHeroCard({ role, account_health = 0, engagement_scor
           fontFamily: "DM Sans, sans-serif",
         }}>
           <Zap size={12} strokeWidth={2} />
-          Engagement {engagement_score}/100
+          Engagement {fmtES(engagement_score)}
         </div>
       </div>
     </div>

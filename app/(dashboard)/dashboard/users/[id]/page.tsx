@@ -97,20 +97,20 @@ function calcRoleProgress(profile: Profile): number {
     ],
     contributor: [
       () => months >= 6,
-      () => es >= 40,
+      () => es >= 4000,
       () => !!profile.community_id,
       () => ah >= 70,
     ],
     reliable: [
       () => months >= 12,
-      () => es >= 70,
+      () => es >= 7000,
       () => ah >= 80,
       () => false, // "Be at Reliable for 6+ months" — cannot verify from snapshot
     ],
     champion: [
       () => false, // "Be at Champion for 12+ months"
       () => ah >= 90,
-      () => es >= 90,
+      () => es >= 9000,
       () => ah >= 95,
     ],
   };

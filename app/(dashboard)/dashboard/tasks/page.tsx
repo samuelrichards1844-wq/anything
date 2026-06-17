@@ -266,7 +266,7 @@ export default function TasksPage() {
           { Icon: CheckCircle2, label: "Tasks completed",  val: totalCompleted,                                   color: "#22C55E" },
           { Icon: Target,       label: "Tasks available",   val: totalAvailable,                                   color: "#1A8FBF" },
           { Icon: Coins,        label: "$CELY from tasks",  val: totalCelyFromTasks.toLocaleString(),              color: "#F0C93A" },
-          { Icon: BarChart2,    label: "Engagement Score",  val: `${profile?.engagement_score || 0}/100`,          color: "#8B5CF6" },
+          { Icon: BarChart2,    label: "Engagement Score",  val: (() => { const n = profile?.engagement_score || 0; return n < 1000 ? String(n) : ((n/1000)%1===0?(n/1000).toFixed(0):(n/1000).toFixed(1))+"k"; })(),  color: "#8B5CF6" },
           { Icon: Trophy,       label: "Tasks claimed",     val: totalClaimed,                                     color: "#D4A820" },
           { Icon: Lock,         label: "Locked tasks",      val: tasks.length - totalAvailable,                    color: "var(--icon-muted)" },
         ].map(s => (
