@@ -18,29 +18,64 @@ export default function ConfirmClient() {
     async function confirm() {
       const token_hash = searchParams.get("token_hash");
       const type       = searchParams.get("type") as "signup" | "recovery" | null;
+      const code       = searchParams.get("code");
 
-      if (!token_hash || !type) {
-        setStatus("error");
-        setMessage("Invalid confirmation link. Please try signing up again.");
+      // Case 1: token_hash flow (email template uses {{ .TokenHash }})
+      if (token_hash && type) {
+        const { error } = await supabase.auth.verifyOtp({ token_hash, type });
+        if (error) {
+          setStatus("error");
+          setMessage(
+            error.message.includes("expired")
+              ? "This link has expired. Please sign up again to get a new confirmation email."
+              : "Confirmation failed. Please try again or contact support."
+          );
+          return;
+        }
+        setStatus("success");
+        setTimeout(() => router.push(type === "recovery" ? "/auth/reset-password" : "/dashboard"), 2000);
         return;
       }
 
-      const { error } = await supabase.auth.verifyOtp({ token_hash, type });
-
-      if (error) {
-        setStatus("error");
-        setMessage(
-          error.message.includes("expired")
-            ? "This link has expired. Please sign up again to get a new confirmation email."
-            : "Confirmation failed. Please try again or contact support."
-        );
+      // Case 2: PKCE code exchange (default Supabase redirect via supabase.co/auth/v1/verify)
+      if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        if (error) {
+          setStatus("error");
+          setMessage(
+            error.message.includes("expired")
+              ? "This link has expired. Please sign up again to get a new confirmation email."
+              : "Confirmation failed. Please try again or contact support."
+          );
+          return;
+        }
+        setStatus("success");
+        setTimeout(() => router.push("/dashboard"), 2000);
         return;
       }
 
-      setStatus("success");
-      setTimeout(() => {
-        router.push(type === "recovery" ? "/auth/reset-password" : "/dashboard");
-      }, 2000);
+      // Case 3: implicit flow — access_token in URL hash fragment
+      const hash = typeof window !== "undefined" ? window.location.hash : "";
+      if (hash) {
+        const params       = new URLSearchParams(hash.substring(1));
+        const access_token  = params.get("access_token");
+        const refresh_token = params.get("refresh_token") || "";
+        const hashType      = params.get("type");
+        if (access_token) {
+          const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+          if (error) {
+            setStatus("error");
+            setMessage("Confirmation failed. Please try again or contact support.");
+            return;
+          }
+          setStatus("success");
+          setTimeout(() => router.push(hashType === "recovery" ? "/auth/reset-password" : "/dashboard"), 2000);
+          return;
+        }
+      }
+
+      setStatus("error");
+      setMessage("Invalid confirmation link. Please try signing up again.");
     }
 
     confirm();
