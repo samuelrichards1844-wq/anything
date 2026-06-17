@@ -90,31 +90,55 @@ export default function TasksPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const [profileRes, claimedRes] = await Promise.all([
+      const [profileRes, claimedRes, txRes, msgCountRes] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", user.id).single(),
         supabase.from("transactions")
           .select("description")
           .eq("user_id", user.id)
           .eq("type", "task_reward"),
+        supabase.from("transactions")
+          .select("type, amount, recipient_id")
+          .eq("user_id", user.id)
+          .in("type", ["wallet_topup", "credit", "contribution", "gift_sent"]),
+        supabase.from("community_messages")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", user.id),
       ]);
 
       if (profileRes.data) {
         const prof = profileRes.data as Profile;
         setProfile(prof);
 
-        // Rebuild claimed set from persisted transaction records
         const claimed = new Set<string>(
           (claimedRes.data || []).map((t: any) => t.description as string).filter(Boolean)
         );
         setClaimedIds(claimed);
 
+        const txData = txRes.data || [];
+        const hasTopup      = txData.some(t => t.type === "wallet_topup" || t.type === "credit");
+        const contributions = txData.filter(t => t.type === "contribution");
+        const gifts         = txData.filter(t => t.type === "gift_sent");
+        const msgCount      = msgCountRes.count || 0;
+
+        const distinctGiftRecipients = (minAmount: number) =>
+          new Set(gifts.filter(g => Number(g.amount) >= minAmount).map(g => g.recipient_id).filter(Boolean)).size;
+
         setTasks(prev => prev.map(t => {
-          if (t.id === "t01" && prof.is_verified)                    return { ...t, completed: true, progress: 1 };
-          if (t.id === "t02" && prof.full_name)                      return { ...t, completed: true, progress: 1 };
-          if (t.id === "t19" && ROLE_ORDER.indexOf(prof.role) >= 1)  return { ...t, completed: true, progress: 1 };
-          if (t.id === "t20" && ROLE_ORDER.indexOf(prof.role) >= 2)  return { ...t, completed: true, progress: 1 };
-          if (t.id === "t21") return { ...t, progress: Math.min(prof.cely_balance || 0, 10000) };
-          if (t.id === "t22") return { ...t, progress: Math.min(prof.cely_balance || 0, 50000) };
+          if (t.id === "t01") return { ...t, completed: !!prof.is_verified, progress: prof.is_verified ? 1 : 0 };
+          if (t.id === "t02") return { ...t, completed: !!prof.full_name, progress: prof.full_name ? 1 : 0 };
+          if (t.id === "t03") return { ...t, completed: hasTopup, progress: hasTopup ? 1 : 0 };
+          if (t.id === "t04") return { ...t, completed: msgCount > 0, progress: Math.min(msgCount, 1) };
+          if (t.id === "t05") return { ...t, completed: contributions.length > 0, progress: Math.min(contributions.length, 1) };
+          if (t.id === "t06") return { ...t, completed: contributions.length >= 3, progress: Math.min(contributions.length, 3) };
+          if (t.id === "t09") return { ...t, completed: gifts.length > 0, progress: Math.min(gifts.length, 1) };
+          if (t.id === "t10") { const d = distinctGiftRecipients(1000);  return { ...t, completed: d >= 5,  progress: Math.min(d, 5) }; }
+          if (t.id === "t11") { const d = distinctGiftRecipients(5000);  return { ...t, completed: d >= 5,  progress: Math.min(d, 5) }; }
+          if (t.id === "t12") { const d = distinctGiftRecipients(10000); return { ...t, completed: d >= 1,  progress: d >= 1 ? 1 : 0 }; }
+          if (t.id === "t13") { const d = distinctGiftRecipients(25000); return { ...t, completed: d >= 1,  progress: d >= 1 ? 1 : 0 }; }
+          if (t.id === "t19") return { ...t, completed: ROLE_ORDER.indexOf(prof.role) >= 1, progress: ROLE_ORDER.indexOf(prof.role) >= 1 ? 1 : 0 };
+          if (t.id === "t20") return { ...t, completed: ROLE_ORDER.indexOf(prof.role) >= 2, progress: ROLE_ORDER.indexOf(prof.role) >= 2 ? 1 : 0 };
+          if (t.id === "t21") return { ...t, progress: Math.min(prof.cely_balance || 0, 10000), completed: (prof.cely_balance || 0) >= 10000 };
+          if (t.id === "t22") return { ...t, progress: Math.min(prof.cely_balance || 0, 50000), completed: (prof.cely_balance || 0) >= 50000 };
           return t;
         }));
       }
