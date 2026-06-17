@@ -579,7 +579,8 @@ export default function DMChatPage() {
             return (
               <div
                 key={msg.id}
-                style={{ display: "flex", flexDirection: isMe ? "row-reverse" : "row", alignItems: "flex-end", gap: 8, marginBottom: 2 }}
+                style={{ display: "flex", flexDirection: isMe ? "row-reverse" : "row", alignItems: "flex-end", gap: 8, marginBottom: 2, WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none" }}
+                onContextMenu={e => e.preventDefault()}
                 onTouchStart={() => {
                   longPressRef.current = setTimeout(() => {
                     setContextMsg(msg); setConfirmDelete(false);

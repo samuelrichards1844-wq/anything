@@ -479,7 +479,9 @@ export default function ChannelChatPage() {
                     gap: 8,
                     marginBottom: groupEnd ? 14 : 3,
                     animation: "ch-in 0.18s ease",
+                  WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none",
                   }}
+                  onContextMenu={e => e.preventDefault()}
                   onTouchStart={() => {
                     longPressRef.current = setTimeout(() => {
                       setContextMsg(msg); setConfirmDelete(false);
