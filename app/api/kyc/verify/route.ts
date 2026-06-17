@@ -172,6 +172,7 @@ export async function POST(req: NextRequest) {
       nin_hash:        ninHash,
       verified_name:   premblyFullName,
       verified_dob:    normalizedDob,
+      date_of_birth:   normalizedDob,
       kyc_status:      "verified",
       kyc_provider:    appId ? "prembly" : "mock",
       kyc_reference:   ninData.nin ?? null,

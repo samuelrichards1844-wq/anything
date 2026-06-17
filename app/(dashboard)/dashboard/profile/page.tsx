@@ -1103,7 +1103,7 @@ export default function ProfilePage() {
         >
           <div
             onClick={e => e.stopPropagation()}
-            style={{ width: "100%", maxWidth: 520, background: "var(--bg-card)", borderRadius: "20px 20px 0 0", padding: "28px 24px 36px", animation: "sheet-enter 0.25s ease-out forwards" }}
+            style={{ width: "100%", maxWidth: 520, background: "var(--bg-secondary)", borderRadius: "20px 20px 0 0", padding: "28px 24px calc(36px + env(safe-area-inset-bottom))", animation: "sheet-enter 0.25s ease-out forwards" }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
               <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 17, color: "var(--text-primary)" }}>NIN Verification</div>
