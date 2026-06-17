@@ -100,65 +100,43 @@ function DraggableFAB() {
   const [expanded, setExpanded] = useState(false);
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
-  const [holdProgress, setHoldProgress] = useState(0);
-  const [dragReady, setDragReady] = useState(false);
-  const [isActive, setIsActive] = useState(false);
-
-  const HOLD_MS = 650;
-  const CIRCUMFERENCE = 2 * Math.PI * 26;
+  const [isDown, setIsDown] = useState(false);
 
   const r = useRef({
-    holding: false, hasMoved: false, longPressed: false,
+    down: false, hasMoved: false,
     startX: 0, startY: 0, startPX: 0, startPY: 0,
-    holdStart: 0, raf: 0 as any,
   });
 
   function onDown(clientX: number, clientY: number, px: number, py: number) {
     const s = r.current;
-    s.holding = true; s.hasMoved = false; s.longPressed = false;
-    s.holdStart = Date.now();
+    s.down = true; s.hasMoved = false;
     s.startX = clientX; s.startY = clientY;
     s.startPX = px; s.startPY = py;
-    setIsActive(true); setDragReady(false); setHoldProgress(0);
-    const tick = () => {
-      if (!s.holding) return;
-      const p = Math.min((Date.now() - s.holdStart) / HOLD_MS, 1);
-      setHoldProgress(p);
-      if (p < 1) { s.raf = requestAnimationFrame(tick); }
-      else { s.longPressed = true; setDragReady(true); }
-    };
-    s.raf = requestAnimationFrame(tick);
+    setIsDown(true);
   }
 
   function onMove(clientX: number, clientY: number) {
     const s = r.current;
-    if (!s.holding) return;
+    if (!s.down) return;
     const dx = clientX - s.startX, dy = clientY - s.startY;
-    if (!s.longPressed) {
-      if (Math.abs(dx) + Math.abs(dy) > 8) {
-        cancelAnimationFrame(s.raf); s.holding = false;
-        setIsActive(false); setHoldProgress(0); setDragReady(false);
-      }
-      return;
+    if (Math.abs(dx) + Math.abs(dy) > 4) {
+      if (!s.hasMoved) { s.hasMoved = true; setExpanded(false); setIsDragging(true); }
+      setPos({ x: s.startPX + dx, y: s.startPY + dy });
     }
-    if (!s.hasMoved) { s.hasMoved = true; setExpanded(false); }
-    setIsDragging(true);
-    setPos({ x: s.startPX + dx, y: s.startPY + dy });
   }
 
   function onUp() {
     const s = r.current;
-    cancelAnimationFrame(s.raf);
-    const wasLong = s.longPressed, moved = s.hasMoved;
-    s.holding = false; s.hasMoved = false; s.longPressed = false;
-    setIsActive(false); setHoldProgress(0); setDragReady(false); setIsDragging(false);
-    if (!wasLong && !moved) setExpanded(e => !e);
+    const moved = s.hasMoved;
+    s.down = false; s.hasMoved = false;
+    setIsDown(false); setIsDragging(false);
+    if (!moved) setExpanded(e => !e);
   }
 
   useEffect(() => {
-    if (!isActive) return;
+    if (!isDown) return;
     const mm = (e: MouseEvent) => onMove(e.clientX, e.clientY);
-    const tm = (e: TouchEvent) => onMove(e.touches[0].clientX, e.touches[0].clientY);
+    const tm = (e: TouchEvent) => { if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY); };
     const up = () => onUp();
     window.addEventListener("mousemove", mm);
     window.addEventListener("mouseup", up);
@@ -170,7 +148,7 @@ function DraggableFAB() {
       window.removeEventListener("touchmove", tm);
       window.removeEventListener("touchend", up);
     };
-  }, [isActive]);
+  }, [isDown]);
 
   const actions = [
     { label: "Tasks",          href: "/dashboard/tasks",                  icon: <CheckCircle  size={14} strokeWidth={2} />, color: undefined },
@@ -211,42 +189,22 @@ function DraggableFAB() {
         </div>
       )}
       <div style={{ position: "relative", width: 50, height: 50 }}>
-        {holdProgress > 0 && (
-          <svg
-            style={{ position: "absolute", top: -4, left: -4, width: 58, height: 58, pointerEvents: "none" }}
-            viewBox="0 0 58 58"
-          >
-            <circle cx={29} cy={29} r={26} fill="none" style={{ stroke: "var(--border-strong)" }} strokeWidth={2.5} />
-            <circle
-              cx={29} cy={29} r={26} fill="none"
-              stroke={dragReady ? "#F0C93A" : "#D4A820"}
-              strokeWidth={2.5}
-              strokeDasharray={CIRCUMFERENCE}
-              strokeDashoffset={dragReady ? 0 : CIRCUMFERENCE * (1 - holdProgress)}
-              strokeLinecap="round"
-              transform="rotate(-90 29 29)"
-              style={{ filter: "drop-shadow(0 0 5px rgba(212,168,32,0.7))", transition: "stroke-dashoffset 0.05s linear" }}
-            />
-          </svg>
-        )}
         <button
           onContextMenu={e => e.preventDefault()}
           onMouseDown={(e) => { onDown(e.clientX, e.clientY, pos.x, pos.y); e.preventDefault(); }}
           onTouchStart={(e) => onDown(e.touches[0].clientX, e.touches[0].clientY, pos.x, pos.y)}
           style={{
             width: 50, height: 50, borderRadius: "50%",
-            background: dragReady
-              ? "linear-gradient(135deg,#ffffff,#F0C93A)"
-              : "linear-gradient(135deg,#D4A820,#F0C93A)",
+            background: "linear-gradient(135deg,#D4A820,#F0C93A)",
             border: "none",
-            cursor: isDragging ? "grabbing" : dragReady ? "grab" : "pointer",
+            cursor: isDragging ? "grabbing" : "pointer",
             display: "flex", alignItems: "center", justifyContent: "center",
-            boxShadow: dragReady
-              ? "0 4px 24px rgba(212,168,32,0.5)"
+            boxShadow: isDragging
+              ? "0 6px 28px rgba(212,168,32,0.6)"
               : "0 4px 20px rgba(212,168,32,0.45)",
             color: "#050D18",
             transition: isDragging ? "none" : "transform 0.2s, box-shadow 0.2s",
-            transform: (expanded && !dragReady) ? "rotate(45deg)" : "rotate(0deg)",
+            transform: expanded ? "rotate(45deg)" : "rotate(0deg)",
           }}
         >
           <Plus size={22} strokeWidth={2.5} />
