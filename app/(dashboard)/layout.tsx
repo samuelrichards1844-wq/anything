@@ -186,7 +186,7 @@ function DraggableFAB() {
     <div style={{
       position: "fixed", bottom: 90, right: 20, zIndex: 400,
       transform: `translate(${pos.x}px, ${pos.y}px)`,
-      userSelect: "none", touchAction: "none",
+      userSelect: "none", touchAction: "none", WebkitTouchCallout: "none",
     }}>
       {expanded && !isDragging && (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8, marginBottom: 10 }}>
@@ -230,6 +230,7 @@ function DraggableFAB() {
           </svg>
         )}
         <button
+          onContextMenu={e => e.preventDefault()}
           onMouseDown={(e) => { onDown(e.clientX, e.clientY, pos.x, pos.y); e.preventDefault(); }}
           onTouchStart={(e) => onDown(e.touches[0].clientX, e.touches[0].clientY, pos.x, pos.y)}
           style={{
