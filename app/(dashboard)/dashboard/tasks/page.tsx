@@ -89,17 +89,30 @@ export default function TasksPage() {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-      if (data) {
-        const prof = data as Profile;
+
+      const [profileRes, claimedRes] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", user.id).single(),
+        supabase.from("transactions")
+          .select("description")
+          .eq("user_id", user.id)
+          .eq("type", "task_reward"),
+      ]);
+
+      if (profileRes.data) {
+        const prof = profileRes.data as Profile;
         setProfile(prof);
 
-        // Auto-mark tasks based on profile state
+        // Rebuild claimed set from persisted transaction records
+        const claimed = new Set<string>(
+          (claimedRes.data || []).map((t: any) => t.description as string).filter(Boolean)
+        );
+        setClaimedIds(claimed);
+
         setTasks(prev => prev.map(t => {
-          if (t.id === "t01" && prof.is_verified)              return { ...t, completed: true, progress: 1 };
-          if (t.id === "t02" && prof.full_name)                return { ...t, completed: true, progress: 1 };
-          if (t.id === "t19" && ROLE_ORDER.indexOf(prof.role) >= 1) return { ...t, completed: true, progress: 1 };
-          if (t.id === "t20" && ROLE_ORDER.indexOf(prof.role) >= 2) return { ...t, completed: true, progress: 1 };
+          if (t.id === "t01" && prof.is_verified)                    return { ...t, completed: true, progress: 1 };
+          if (t.id === "t02" && prof.full_name)                      return { ...t, completed: true, progress: 1 };
+          if (t.id === "t19" && ROLE_ORDER.indexOf(prof.role) >= 1)  return { ...t, completed: true, progress: 1 };
+          if (t.id === "t20" && ROLE_ORDER.indexOf(prof.role) >= 2)  return { ...t, completed: true, progress: 1 };
           if (t.id === "t21") return { ...t, progress: Math.min(prof.cely_balance || 0, 10000) };
           if (t.id === "t22") return { ...t, progress: Math.min(prof.cely_balance || 0, 50000) };
           return t;
@@ -113,16 +126,32 @@ export default function TasksPage() {
     if (!profile || claiming || !task.completed || claimedIds.has(task.id)) return;
     setClaiming(task.id);
 
+    // Re-fetch fresh balances to avoid overwriting concurrent changes
+    const { data: fresh } = await supabase
+      .from("profiles")
+      .select("cely_balance, engagement_score")
+      .eq("id", profile.id)
+      .single();
+
+    const baseCely = fresh?.cely_balance ?? profile.cely_balance ?? 0;
+    const baseEs   = fresh?.engagement_score ?? profile.engagement_score ?? 0;
+    const newCely  = baseCely + task.reward_cely;
+    const newEs    = Math.min(baseEs + task.reward_es, 100);
+
     await supabase.from("profiles").update({
-      cely_balance:    (profile.cely_balance    || 0) + task.reward_cely,
-      engagement_score: Math.min((profile.engagement_score || 0) + task.reward_es, 100),
+      cely_balance:     newCely,
+      engagement_score: newEs,
     }).eq("id", profile.id);
 
-    setProfile(p => p ? {
-      ...p,
-      cely_balance:     (p.cely_balance    || 0) + task.reward_cely,
-      engagement_score:  Math.min((p.engagement_score || 0) + task.reward_es, 100),
-    } : p);
+    // Persist the claim so it survives page reloads
+    await supabase.from("transactions").insert({
+      user_id:   profile.id,
+      type:      "task_reward",
+      amount:    task.reward_cely,
+      description: task.id,
+      status:    "completed",
+      direction: "credit",
+    });
 
     await supabase.from("notifications").insert({
       user_id: profile.id,
@@ -131,9 +160,10 @@ export default function TasksPage() {
       type:    "success",
     });
 
+    setProfile(p => p ? { ...p, cely_balance: newCely, engagement_score: newEs } : p);
     setClaimedIds(prev => new Set([...prev, task.id]));
     setClaiming(null);
-    setToast(`+${task.reward_cely.toLocaleString()} $CELY claimed! ${task.reward_es > 0 ? `+${task.reward_es} Engagement Score` : ""}`);
+    setToast(`+${task.reward_cely.toLocaleString()} $CELY claimed!${task.reward_es > 0 ? ` +${task.reward_es} Engagement Score` : ""}`);
     setTimeout(() => setToast(""), 4000);
   }
 
