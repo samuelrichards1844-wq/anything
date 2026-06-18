@@ -159,12 +159,13 @@ export async function POST(req: NextRequest) {
 
     // 5. Contributor transaction record
     await admin.from("transactions").insert({
-      user_id:     user.id,
-      type:        "contribution",
-      amount:      totalCharged,
-      cely_amount: 0,
-      description: `${txnId} — Birthday contribution for ${recipient.full_name} (₦${amount} + ₦${surcharge} surcharge)`,
-      status:      "completed",
+      user_id:      user.id,
+      recipient_id: recipient_id,
+      type:         "contribution",
+      amount:       totalCharged,
+      cely_amount:  0,
+      description:  `${txnId} — Birthday contribution for ${recipient.full_name} (₦${amount} + ₦${surcharge} surcharge)`,
+      status:       "completed",
     });
 
     // 6. Health change for contributor

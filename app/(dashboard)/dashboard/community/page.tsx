@@ -291,7 +291,7 @@ export default function CommunityPage() {
               userName: sender?.full_name || "Unknown",
               userRole: sender?.role || "newcomer",
               amount: t.amount,
-              recipientName: recipientProfile?.full_name || t.description?.match(/for (.+)/)?.[1] || "someone",
+              recipientName: recipientProfile?.full_name || t.description?.match(/for ([^(]+)/)?.[1]?.trim() || "someone",
               createdAt: t.created_at,
             };
           });

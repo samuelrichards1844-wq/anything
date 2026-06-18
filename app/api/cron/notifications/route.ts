@@ -208,6 +208,16 @@ async function job3_birthdayAlerts3Day(today: Date, year: number) {
 
 async function job4_todayBirthdayReminder(today: Date) {
   const todayStr = fmtDate(today);
+  const year     = today.getUTCFullYear();
+
+  // Bucket by UTC hour so each run only sends once per time window
+  const hour = today.getUTCHours();
+  let alertType: string;
+  if      (hour < 11) alertType = "today_morning";
+  else if (hour < 15) alertType = "today_afternoon";
+  else if (hour < 20) alertType = "today_evening";
+  else                alertType = "today_late";
+
   const { data: profiles } = await supabaseAdmin
     .from("profiles")
     .select("id, full_name, date_of_birth, community_id")
@@ -221,31 +231,59 @@ async function job4_todayBirthdayReminder(today: Date) {
     const dob = new Date(person.date_of_birth);
     if (!isSameMonthDay(dob, today)) continue;
 
-    const { data: contributors } = await supabaseAdmin
-      .from("scheduled_contributions")
-      .select("contributor_id")
-      .eq("recipient_id", person.id)
-      .eq("due_date", todayStr)
-      .in("status", ["paid", "grace"]);
+    // Who has already paid (scheduled or direct)
+    const [{ data: scheduledPaid }, { data: directPaid }] = await Promise.all([
+      supabaseAdmin.from("scheduled_contributions")
+        .select("contributor_id").eq("recipient_id", person.id)
+        .eq("due_date", todayStr).in("status", ["paid", "covered"]),
+      supabaseAdmin.from("birthday_contributions")
+        .select("contributor_id").eq("recipient_id", person.id).eq("status", "paid"),
+    ]);
 
-    const contributorIds = (contributors || []).map(c => c.contributor_id);
-    const excludeIds     = [...contributorIds, person.id];
+    const paidIds  = new Set([
+      ...(scheduledPaid || []).map(c => c.contributor_id),
+      ...(directPaid   || []).map(c => c.contributor_id),
+      person.id,
+    ]);
 
     const { data: allMembers } = await supabaseAdmin
       .from("community_members")
       .select("user_id")
-      .eq("community_id", person.community_id)
-      .not("user_id", "in", `(${excludeIds.join(",")})`);
+      .eq("community_id", person.community_id);
 
-    const nonContributorIds = (allMembers || []).map(m => m.user_id);
-    if (nonContributorIds.length > 0) {
-      await sendNotificationToMany(nonContributorIds, {
+    const unpaidIds = (allMembers || []).map(m => m.user_id).filter(id => !paidIds.has(id));
+
+    for (const userId of unpaidIds) {
+      // Dedup: only send once per alert type per birthday per year
+      const { data: alreadySent } = await supabaseAdmin
+        .from("birthday_alert_log")
+        .select("id")
+        .eq("notified_user", userId)
+        .eq("birthday_user", person.id)
+        .eq("alert_type", alertType)
+        .eq("year", year)
+        .maybeSingle();
+
+      if (alreadySent) continue;
+
+      const urgency = alertType === "today_late"
+        ? `Only a few hours left — the window closes at midnight.`
+        : `The contribution window closes at midnight tonight.`;
+
+      await sendNotification({
+        userId,
         title:     `Today is ${person.full_name}'s birthday`,
-        message:   `The contribution window closes at midnight tonight. Contribute now for ${person.full_name}'s birthday payout.`,
+        message:   `${urgency} Contribute now for ${person.full_name}'s birthday payout.`,
         type:      "birthday",
         actionUrl: `/dashboard/contribute?recipient=${person.id}`,
+        metadata:  { birthday_user_id: person.id },
       });
-      sent += nonContributorIds.length;
+
+      await supabaseAdmin.from("birthday_alert_log").insert({
+        notified_user: userId, birthday_user: person.id, alert_type: alertType, year,
+      }).maybeSingle();
+
+      sent++;
     }
   }
   return sent;

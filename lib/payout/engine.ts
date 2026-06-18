@@ -204,14 +204,53 @@ export async function processTodayContributions(): Promise<{
     .eq("due_date", today)
     .eq("status", "pending");
 
+  // Batch-fetch recipient names for descriptions and notifications
+  const recipientIds = [...new Set((due || []).map((sc: any) => sc.recipient_id).filter(Boolean))];
+  const recipientMap: Record<string, string> = {};
+  if (recipientIds.length > 0) {
+    const { data: recs } = await supabase
+      .from("profiles").select("id, full_name").in("id", recipientIds);
+    for (const r of recs || []) recipientMap[r.id] = r.full_name;
+  }
+
   let debited   = 0;
   let defaulted = 0;
   const results: ContributionResult[] = [];
 
   for (const sc of due || []) {
-    const contributor = (sc.profiles as any);
-    const balance     = contributor?.wallet_balance || 0;
-    const amount      = Number(sc.amount);
+    const contributor   = (sc.profiles as any);
+    const balance       = contributor?.wallet_balance || 0;
+    const amount        = Number(sc.amount);
+    const recipientName = recipientMap[sc.recipient_id] || "a community member";
+    const contributorName = contributor?.full_name || "A community member";
+
+    // ── ZERO-AMOUNT: check for direct payment, penalise if none ──
+    if (amount === 0) {
+      const { count: directCount } = await supabase
+        .from("birthday_contributions")
+        .select("id", { count: "exact", head: true })
+        .eq("contributor_id", sc.contributor_id)
+        .eq("recipient_id", sc.recipient_id)
+        .eq("status", "paid");
+
+      if ((directCount || 0) > 0) {
+        await supabase.from("scheduled_contributions")
+          .update({ status: "covered" }).eq("id", sc.id);
+        results.push({ scheduled_id: sc.id, success: false, reason: "covered" });
+      } else {
+        await supabase.from("scheduled_contributions")
+          .update({ status: "defaulted" }).eq("id", sc.id);
+        await supabase.rpc("calculate_health_change", {
+          p_user_id: sc.contributor_id, p_reason: "missed_contribution",
+        }).maybeSingle();
+        await supabase.rpc("increment_contributions_missed", {
+          p_user_id: sc.contributor_id, p_community_id: sc.community_id,
+        }).maybeSingle();
+        defaulted++;
+        results.push({ scheduled_id: sc.id, success: false, reason: "defaulted" });
+      }
+      continue;
+    }
 
     if (balance >= amount) {
       // ── SUCCESSFUL DEBIT ──
@@ -221,7 +260,6 @@ export async function processTodayContributions(): Promise<{
         consecutive_payments: (contributor?.consecutive_payments || 0) + 1,
       }).eq("id", sc.contributor_id);
 
-      // Use a simpler update to avoid rpc complexity
       await supabase.rpc("increment_total_contributed", {
         p_user_id: sc.contributor_id,
         p_amount:  amount,
@@ -233,108 +271,73 @@ export async function processTodayContributions(): Promise<{
         .eq("id", sc.id);
 
       await supabase.from("transactions").insert({
-        user_id:     sc.contributor_id,
-        type:        "contribution",
-        amount:      amount,
-        cely_amount: 25,
-        description: `Birthday contribution for community member`,
-        status:      "completed",
+        user_id:      sc.contributor_id,
+        recipient_id: sc.recipient_id,
+        type:         "contribution",
+        amount:       amount,
+        cely_amount:  25,
+        description:  `Birthday contribution for ${recipientName} (scheduled)`,
+        status:       "completed",
       });
-
-      // Award $CELY for on-time payment
-      await supabase.from("profiles").update({
-        cely_balance:     supabase.rpc as any,
-        engagement_score: supabase.rpc as any,
-      }).eq("id", sc.contributor_id);
 
       await supabase.rpc("award_contribution_cely", {
         p_user_id: sc.contributor_id,
       }).match(() => null);
 
-      // Update community member stats
       await supabase.from("community_members")
         .update({ contributions_made: supabase.rpc as any })
         .eq("user_id", sc.contributor_id)
         .eq("community_id", sc.community_id);
 
+      // Notify both parties
+      await sendNotification({
+        userId:    sc.contributor_id,
+        title:     `Contribution sent for ${recipientName}`,
+        message:   `₦${amount.toLocaleString("en-NG")} was automatically contributed for ${recipientName}'s birthday.`,
+        type:      "contribution",
+        actionUrl: "/dashboard/birthdays",
+        metadata:  { recipient_id: sc.recipient_id, amount },
+      });
+      await sendNotification({
+        userId:    sc.recipient_id,
+        title:     `${contributorName} contributed for your birthday`,
+        message:   `₦${amount.toLocaleString("en-NG")} was automatically contributed by ${contributorName} toward your birthday payout.`,
+        type:      "birthday",
+        actionUrl: `/dashboard/birthdays/${sc.recipient_id}`,
+        metadata:  { contributor_id: sc.contributor_id, amount },
+      });
+
       debited++;
       results.push({ scheduled_id: sc.id, success: true, reason: "debited", amount });
 
     } else {
-      // ── DEFAULT: COVER FROM RESERVE FUND ──
-      const { data: community } = await supabase
-        .from("sub_communities")
-        .select("reserve_balance")
-        .eq("id", sc.community_id)
-        .single();
+      // ── WALLET INSUFFICIENT: check direct payment first ──
+      const { count: directCount } = await supabase
+        .from("birthday_contributions")
+        .select("id", { count: "exact", head: true })
+        .eq("contributor_id", sc.contributor_id)
+        .eq("recipient_id", sc.recipient_id)
+        .eq("status", "paid");
 
-      const reserveBalance = community?.reserve_balance || 0;
-
-      if (reserveBalance >= amount) {
-        // Wallet unfunded but reserve covers it — penalise lightly
-        await supabase
-          .from("sub_communities")
-          .update({ reserve_balance: reserveBalance - amount })
-          .eq("id", sc.community_id);
-
-        await supabase
-          .from("scheduled_contributions")
-          .update({ status: "covered_by_reserve", paid_at: new Date().toISOString() })
-          .eq("id", sc.id);
-
-        await supabase.rpc("calculate_health_change", {
-          p_user_id: sc.contributor_id,
-          p_reason:  "wallet_unfunded_on_due_date",
-        }).maybeSingle();
-      } else {
-        // Full default — no reserve coverage
-        await supabase
-          .from("scheduled_contributions")
-          .update({ status: "defaulted" })
-          .eq("id", sc.id);
-
-        await supabase.rpc("calculate_health_change", {
-          p_user_id: sc.contributor_id,
-          p_reason:  "missed_contribution",
-        }).maybeSingle();
-
-        await supabase.rpc("increment_contributions_missed", {
-          p_user_id:     sc.contributor_id,
-          p_community_id: sc.community_id,
-        }).maybeSingle();
-
-        defaulted++;
-        results.push({ scheduled_id: sc.id, success: false, reason: "defaulted" });
+      if ((directCount || 0) > 0) {
+        // Already paid directly — mark covered, no penalty
+        await supabase.from("scheduled_contributions")
+          .update({ status: "covered" }).eq("id", sc.id);
+        results.push({ scheduled_id: sc.id, success: false, reason: "covered" });
         continue;
       }
 
-      defaulted++;
-      results.push({ scheduled_id: sc.id, success: false, reason: "covered_by_reserve" });
-    }
-  }
+      // Wallet insufficient, no direct payment — leave pending, penalty fires at midnight
+      await sendNotification({
+        userId:    sc.contributor_id,
+        title:     "Last chance — contribute before midnight",
+        message:   `You haven't contributed for ${recipientName}'s birthday and your wallet is empty. Pay before midnight to avoid a health score penalty.`,
+        type:      "warning",
+        actionUrl: `/dashboard/contribute?recipient=${sc.recipient_id}`,
+        metadata:  { recipient_id: sc.recipient_id, amount },
+      });
 
-  // Add 4% of all debited amounts to reserve fund
-  const reserveContribution = (debited > 0)
-    ? (due || [])
-        .filter((_, i) => results[i]?.success)
-        .reduce((sum, sc) => sum + Number(sc.amount) * 0.04, 0)
-    : 0;
-
-  if (reserveContribution > 0) {
-    // Group by community and add to reserve
-    const communityReserves = new Map<string, number>();
-    for (let i = 0; i < (due || []).length; i++) {
-      if (results[i]?.success) {
-        const sc = (due || [])[i];
-        const current = communityReserves.get(sc.community_id) || 0;
-        communityReserves.set(sc.community_id, current + Number(sc.amount) * 0.04);
-      }
-    }
-    for (const [communityId, amount] of communityReserves) {
-      await supabase.rpc("add_to_reserve", {
-        p_community_id: communityId,
-        p_amount:       amount,
-      }).match(() => null);
+      results.push({ scheduled_id: sc.id, success: false, reason: "pending_unfunded" });
     }
   }
 
@@ -578,23 +581,30 @@ export async function runDailyBirthdayJob(): Promise<DailyJobResult> {
   // 7. 30-day clean record bonus
   try {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
-    const { data: paidContribs } = await supabase
-      .from("birthday_contributions")
-      .select("contributor_id")
-      .eq("status", "paid")
-      .gte("contribution_date", thirtyDaysAgo);
 
-    const candidateIds = [...new Set((paidContribs || []).map((c: any) => c.contributor_id))];
+    // Candidates: anyone who paid via direct OR scheduled contribution in last 30 days
+    const [{ data: directPaid }, { data: scheduledPaid }] = await Promise.all([
+      supabase.from("birthday_contributions").select("contributor_id")
+        .eq("status", "paid").gte("contribution_date", thirtyDaysAgo),
+      supabase.from("scheduled_contributions").select("contributor_id")
+        .eq("status", "paid").gte("paid_at", thirtyDaysAgo),
+    ]);
+
+    const candidateIds = [...new Set([
+      ...(directPaid || []).map((c: any) => c.contributor_id),
+      ...(scheduledPaid || []).map((c: any) => c.contributor_id),
+    ])];
 
     for (const uid of candidateIds) {
-      const { count } = await supabase
-        .from("birthday_contributions")
-        .select("id", { count: "exact", head: true })
-        .eq("contributor_id", uid)
-        .eq("status", "missed")
-        .gte("due_date", thirtyDaysAgo);
+      // Check for any miss in either table in the last 30 days
+      const [{ count: directMissed }, { count: scheduledDefaulted }] = await Promise.all([
+        supabase.from("birthday_contributions").select("id", { count: "exact", head: true })
+          .eq("contributor_id", uid).eq("status", "missed").gte("due_date", thirtyDaysAgo),
+        supabase.from("scheduled_contributions").select("id", { count: "exact", head: true })
+          .eq("contributor_id", uid).eq("status", "defaulted").gte("due_date", thirtyDaysAgo),
+      ]);
 
-      if ((count ?? 0) === 0) {
+      if ((directMissed ?? 0) === 0 && (scheduledDefaulted ?? 0) === 0) {
         await supabase.rpc("calculate_health_change", {
           p_user_id: uid,
           p_reason:  "30_day_clean_record",
