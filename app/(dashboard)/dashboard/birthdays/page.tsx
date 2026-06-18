@@ -500,6 +500,7 @@ export default function BirthdaysPage() {
   const [mySchedule,     setMySchedule]     = useState<any[]>([]);
   const [myPayouts,      setMyPayouts]      = useState<any[]>([]);
   const [communityInfo,  setCommunityInfo]  = useState<any | null>(null);
+  const [assignmentMap,  setAssignmentMap]  = useState<Record<string, { is_mandatory: boolean }>>({});
 
   useEffect(() => {
     async function load() {
@@ -640,6 +641,19 @@ export default function BirthdaysPage() {
             setMyBdayProgress({ received: (myProg as any).received, expected: (myProg as any).expected, pct: (myProg as any).progress_pct });
           }
         }
+      }
+
+      // Fetch birthday assignments for current user
+      const { data: assignments } = await supabase
+        .from("birthday_assignments")
+        .select("recipient_id, is_mandatory")
+        .eq("contributor_id", user.id)
+        .eq("year", new Date().getFullYear())
+        .eq("status", "pending");
+      if (assignments) {
+        const map: Record<string, { is_mandatory: boolean }> = {};
+        for (const a of assignments) map[a.recipient_id] = { is_mandatory: a.is_mandatory };
+        setAssignmentMap(map);
       }
 
       setLoading(false);
@@ -1008,7 +1022,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(239,68,68,0.15)", color: "#EF4444", fontSize: 11, fontWeight: 700 }}>{today.length}</div>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {today.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} progress={bdayProgress[m.id]} />)}
+                {today.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} progress={bdayProgress[m.id]} assignment={assignmentMap[m.id]} />)}
               </div>
             </div>
           )}
@@ -1021,7 +1035,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(249,115,22,0.15)", color: "#F97316", fontSize: 11, fontWeight: 700 }}>{thisWeek.length}</div>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {thisWeek.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} progress={bdayProgress[m.id]} />)}
+                {thisWeek.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} progress={bdayProgress[m.id]} assignment={assignmentMap[m.id]} />)}
               </div>
             </div>
           )}
@@ -1034,7 +1048,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(212,168,32,0.15)", color: "#D4A820", fontSize: 11, fontWeight: 700 }}>{thisMonth.length}</div>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {thisMonth.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} />)}
+                {thisMonth.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} assignment={assignmentMap[m.id]} />)}
               </div>
             </div>
           )}
@@ -1047,7 +1061,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "var(--bg-card-hover)", color: "var(--text-muted)", fontSize: 11, fontWeight: 700 }}>{upcoming.length}</div>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {upcoming.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} />)}
+                {upcoming.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} assignment={assignmentMap[m.id]} />)}
               </div>
             </div>
           )}
@@ -1085,7 +1099,7 @@ export default function BirthdaysPage() {
                   const m = filtered[vItem.index];
                   return (
                     <div key={m.id} style={{ position: "absolute", top: 0, left: 0, width: "100%", transform: `translateY(${vItem.start}px)`, padding: "0 0 12px" }}>
-                      <BirthdayListCard member={m} myHealth={me?.account_health ?? 0} onGift={mm => router.push(`/dashboard/contribute?recipient_id=${mm.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} />
+                      <BirthdayListCard member={m} myHealth={me?.account_health ?? 0} onGift={mm => router.push(`/dashboard/contribute?recipient_id=${mm.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} assignment={assignmentMap[m.id]} />
                     </div>
                   );
                 })}
@@ -1112,7 +1126,7 @@ export default function BirthdaysPage() {
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {savedMembers.map(m => (
-                <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved />
+                <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved assignment={assignmentMap[m.id]} />
               ))}
             </div>
           )}

@@ -26,11 +26,16 @@ export interface BirthdayMember {
   days?: number;
 }
 
+export type BirthdayAssignment = {
+  is_mandatory: boolean;
+};
+
 interface Props {
   member: BirthdayMember;
   myHealth?: number;
   progress?: BdayProgress;
   isSaved?: boolean;
+  assignment?: BirthdayAssignment;
   onGift: (member: BirthdayMember) => void;
   onSave?: (member: BirthdayMember) => void;
 }
@@ -47,10 +52,13 @@ function fmtDate(dob: string): string {
   return new Date(dob).toLocaleDateString("en-NG", { day: "numeric", month: "long" });
 }
 
-export default function BirthdayListCard({ member, myHealth = 0, progress, isSaved, onGift, onSave }: Props) {
+export default function BirthdayListCard({ member, myHealth = 0, progress, isSaved, assignment, onGift, onSave }: Props) {
   const days       = member.days ?? (member.date_of_birth ? calcDays(member.date_of_birth) : 999);
   const windowOpen = days <= 3 || (days <= 5 && myHealth >= 95);
   const isToday    = days === 0;
+
+  const isMandatory = assignment?.is_mandatory === true;
+  const isOptional  = assignment !== undefined && !assignment.is_mandatory;
 
   const pill    = ROLE_PILL[member.role?.toLowerCase() ?? "newcomer"] ?? ROLE_PILL.newcomer;
   const initial = member.full_name?.[0]?.toUpperCase() ?? "?";
@@ -69,16 +77,26 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
   const target    = progress?.expected ?? 0;
   const pct       = target > 0 ? Math.min((collected / target) * 100, 100) : 0;
 
+  // Button colours driven by assignment state
+  const btnBg = windowOpen
+    ? isMandatory
+      ? "linear-gradient(135deg,#EF4444,#F97316)"
+      : "linear-gradient(135deg,#D4A820,#F0C93A)"
+    : "var(--bg-card-hover)";
+
+  const btnIconColor = windowOpen ? "#050D18" : "var(--icon-muted)";
+
   return (
     <div style={{
-      background: "var(--bg-secondary)",
+      background:   "var(--bg-secondary)",
       borderRadius: 16,
-      border: "1px solid var(--border-default)",
-      display: "flex",
+      border:       "1px solid var(--border-default)",
+      borderLeft:   isMandatory ? "3px solid #EF4444" : undefined,
+      display:      "flex",
       flexDirection: "row",
-      overflow: "hidden",
-      minHeight: 100,
-      position: "relative",
+      overflow:     "hidden",
+      minHeight:    100,
+      position:     "relative",
     }}>
 
       {/* ── AVATAR ── */}
@@ -214,15 +232,28 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
       </div>
 
       {/* ── CONTRIBUTE BUTTON ── */}
-      <div style={{ display: "flex", alignItems: "center", paddingRight: 14, flexShrink: 0 }}>
+      <div style={{
+        display: "flex", flexDirection: "column",
+        alignItems: "center", justifyContent: "center",
+        paddingRight: 14, flexShrink: 0, gap: 4,
+      }}>
+        {/* Assignment label */}
+        {assignment && (
+          <span style={{
+            fontSize: 9, fontWeight: 800, letterSpacing: "0.06em",
+            textTransform: "uppercase",
+            color: isMandatory ? "#EF4444" : "#D4A820",
+          }}>
+            {isMandatory ? "Assigned" : "Advised"}
+          </span>
+        )}
+
         <button
           onClick={() => onGift(member)}
           disabled={!windowOpen}
           style={{
             width: 40, height: 40, borderRadius: "50%",
-            background: windowOpen
-              ? "linear-gradient(135deg,#D4A820,#F0C93A)"
-              : "var(--bg-card-hover)",
+            background: btnBg,
             border: "none",
             cursor: windowOpen ? "pointer" : "not-allowed",
             display: "flex", alignItems: "center", justifyContent: "center",
@@ -231,7 +262,7 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
             transition: "opacity 0.2s",
           }}
         >
-          <Gift size={18} color={windowOpen ? "#050D18" : "var(--icon-muted)"} strokeWidth={2} />
+          <Gift size={18} color={btnIconColor} strokeWidth={2} />
         </button>
       </div>
     </div>

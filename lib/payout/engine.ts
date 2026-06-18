@@ -332,7 +332,7 @@ export async function processTodayContributions(): Promise<{
         userId:    sc.contributor_id,
         title:     "Last chance — contribute before midnight",
         message:   `You haven't contributed for ${recipientName}'s birthday and your wallet is empty. Pay before midnight to avoid a health score penalty.`,
-        type:      "warning",
+        type:      "reminder",
         actionUrl: `/dashboard/contribute?recipient=${sc.recipient_id}`,
         metadata:  { recipient_id: sc.recipient_id, amount },
       });
@@ -401,6 +401,31 @@ export async function processTodayPayouts(): Promise<{
         target_type: "profile",
         details:     `Birthday payout of ₦${Number(data.total || 0).toLocaleString("en-NG")} processed for ${person.full_name}`,
       }).match(() => null);
+
+      // Populate payout breakdown for the slideshow
+      const yr = new Date().getFullYear();
+      const [{ data: targetData }, { count: mandatoryCount }, { count: optionalCount }] = await Promise.all([
+        supabase.rpc("get_target_pool_size", { p_recipient_id: person.id, p_year: yr }),
+        supabase.from("birthday_assignments").select("id", { count: "exact", head: true })
+          .eq("recipient_id", person.id).eq("year", yr).eq("is_mandatory", true).eq("status", "paid"),
+        supabase.from("birthday_assignments").select("id", { count: "exact", head: true })
+          .eq("recipient_id", person.id).eq("year", yr).eq("is_mandatory", false).eq("status", "paid"),
+      ]);
+      const td = targetData as any;
+      await supabase.from("birthday_payout_breakdown").upsert({
+        recipient_id:      person.id,
+        year:              yr,
+        total_received:    Number(data.total || 0),
+        contributor_count: Number(data.contributor_count || 0),
+        mandatory_count:   mandatoryCount ?? 0,
+        optional_count:    optionalCount  ?? 0,
+        base_pool:         Number(td?.base_pool    || 0),
+        gen_bonus:         Number(td?.gen_bonus    || 0),
+        health_bonus:      Number(td?.health_bonus || 0),
+        role_bonus:        Number(td?.role_bonus   || 0),
+        target_pool:       Number(td?.target_pool  || 0),
+        updated_at:        new Date().toISOString(),
+      }, { onConflict: "recipient_id,year" }).match(() => null);
 
       const payoutAmount = Number(data.total || 0);
       const contribCount = Number(data.contributor_count || 0);

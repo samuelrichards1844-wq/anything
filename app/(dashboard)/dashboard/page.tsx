@@ -12,6 +12,7 @@ import {
 import TwoTonePage from "@/components/layout/TwoTonePage";
 import PromoCarousel from "@/components/dashboard/PromoCarousel";
 import RoleHeroCard from "@/components/roles/RoleHeroCard";
+import BirthdaySlideshow from "@/components/birthday/BirthdaySlideshow";
 type Profile = {
   id: string;
   full_name: string;
@@ -131,6 +132,12 @@ export default function DashboardPage() {
   const [quarterlyTotal,   setQuarterlyTotal]   = useState(0);
   const [pendingCount,     setPendingCount]     = useState(0);
   const [projToggle,       setProjToggle]       = useState<"month" | "quarter">("month");
+  const [paceToggle,       setPaceToggle]       = useState<"month" | "quarter" | "year">("year");
+  const [paceMade,         setPaceMade]         = useState(0);
+  const [paceCommSize,     setPaceCommSize]     = useState(0);
+  const [showSlideshow,    setShowSlideshow]    = useState(false);
+  const [slideshowData,    setSlideshowData]    = useState<any | null>(null);
+  const [currentUserId,    setCurrentUserId]    = useState<string | null>(null);
   const [bdayExpanded,     setBdayExpanded]     = useState(false);
 
   useEffect(() => {
@@ -210,6 +217,45 @@ export default function DashboardPage() {
         }
       }
 
+      // Slideshow check: show if it's birthday, not yet shown, and breakdown exists
+      setCurrentUserId(user.id);
+      if (prof && isBirthdayToday(prof.date_of_birth)) {
+        const yr = new Date().getFullYear();
+        let alreadySeen = false;
+        try { alreadySeen = !!localStorage.getItem(`celeray-slideshow-${user.id}-${yr}`); } catch {}
+        if (!alreadySeen) {
+          const { data: breakdown } = await supabase
+            .from("birthday_payout_breakdown")
+            .select("*")
+            .eq("recipient_id", user.id)
+            .eq("year", yr)
+            .maybeSingle();
+          if (breakdown) {
+            setSlideshowData(breakdown);
+            setShowSlideshow(true);
+          }
+        }
+      }
+
+      // Contribution Pace data
+      if (prof?.community_id) {
+        const yr = now.getFullYear();
+        const [paidRes, sizeRes] = await Promise.all([
+          supabase
+            .from("scheduled_contributions")
+            .select("id", { count: "exact", head: true })
+            .eq("contributor_id", user.id)
+            .in("status", ["paid", "covered"])
+            .gte("due_date", `${yr}-01-01`),
+          supabase
+            .from("community_members")
+            .select("id", { count: "exact", head: true })
+            .eq("community_id", prof.community_id),
+        ]);
+        setPaceMade(paidRes.count ?? 0);
+        setPaceCommSize(sizeRes.count ?? 0);
+      }
+
       setLoading(false);
     }
     load();
@@ -237,6 +283,18 @@ export default function DashboardPage() {
   if (!profile) return null;
 
   const isBirthday = isBirthdayToday(profile.date_of_birth);
+
+  if (showSlideshow && slideshowData && currentUserId) {
+    return (
+      <BirthdaySlideshow
+        userId={currentUserId}
+        year={new Date().getFullYear()}
+        firstName={profile.full_name?.split(" ")[0] || "there"}
+        breakdown={slideshowData}
+        onDone={() => setShowSlideshow(false)}
+      />
+    );
+  }
   const daysLeft   = daysUntilBirthday(profile.date_of_birth);
   const role       = profile.role  || "newcomer";
   const tier       = profile.tier  || "standard";
@@ -537,19 +595,60 @@ export default function DashboardPage() {
           );
         })()}
 
-        {/* Row 3: Pending Contributions */}
-        <Link href="/dashboard/contribute?filter=pending" style={{ textDecoration: "none", display: "block" }}>
-          <div className="stat-card dash-card" style={{ background: "rgba(249,115,22,0.06)", border: `1px solid rgba(249,115,22,${pendingCount > 0 ? "0.3" : "0.1"})`, borderRadius: 16, padding: "18px", height: "100%", boxSizing: "border-box" }}>
-            <Clock size={18} color="#F97316" strokeWidth={1.8} style={{ marginBottom: 10 }} />
-            <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: pendingCount > 0 ? "#F97316" : "var(--text-primary)", marginBottom: 2 }}>
-              {pendingCount}
+        {/* Row 3: Contribution Pace */}
+        {(() => {
+          const now2      = new Date();
+          const yr        = now2.getFullYear();
+          const annualTgt = Math.floor(paceCommSize * 0.5);
+
+          // Monthly target: proportion of year elapsed × annual target
+          const dayOfYear = Math.ceil((now2.getTime() - new Date(yr, 0, 1).getTime()) / 86400000);
+          const monthlyTgt  = Math.floor(annualTgt * (dayOfYear / 365));
+
+          // Quarterly target
+          const qtr      = Math.floor(now2.getMonth() / 3);
+          const qStart   = new Date(yr, qtr * 3, 1);
+          const qEnd     = new Date(yr, (qtr + 1) * 3, 1);
+          const qFrac    = (now2.getTime() - qStart.getTime()) / (qEnd.getTime() - qStart.getTime());
+          const qtrTgt   = Math.floor(annualTgt * 0.25 * Math.min(qFrac, 1));
+
+          const tgt  = paceToggle === "year" ? annualTgt : paceToggle === "quarter" ? qtrTgt : monthlyTgt;
+          const pct  = tgt > 0 ? Math.min((paceMade / tgt) * 100, 100) : 0;
+          const barColor = pct < 50 ? "#EF4444" : pct < 70 ? "#F97316" : "#22C55E";
+          const label    = paceToggle === "year" ? "Annual" : paceToggle === "quarter" ? "Quarter" : "Month";
+
+          return (
+            <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px", height: "100%", boxSizing: "border-box" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                <BarChart2 size={16} color={barColor} strokeWidth={1.8} />
+                <div style={{ display: "flex", gap: 2, background: "rgba(255,255,255,0.06)", borderRadius: 8, padding: 2 }}>
+                  {(["month", "quarter", "year"] as const).map(t => (
+                    <button key={t} onClick={() => setPaceToggle(t)} style={{
+                      padding: "2px 6px", borderRadius: 6, border: "none", cursor: "pointer", fontSize: 9, fontWeight: 700,
+                      background: paceToggle === t ? `${barColor}33` : "transparent",
+                      color: paceToggle === t ? barColor : "var(--text-muted)",
+                      transition: "all 0.18s",
+                    }}>
+                      {t === "month" ? "Mo" : t === "quarter" ? "Qtr" : "Yr"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", marginBottom: 1 }}>
+                {paceMade}<span style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 500 }}>/{tgt}</span>
+              </div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>
+                {label} Pace
+              </div>
+              <div style={{ height: 4, background: "var(--border-strong)", borderRadius: 99, overflow: "hidden", marginBottom: 6 }}>
+                <div style={{ height: "100%", width: `${pct}%`, background: barColor, borderRadius: 99, transition: "width 0.8s" }} />
+              </div>
+              <Link href="/dashboard/contribute?filter=pending" style={{ fontSize: 10, color: barColor, fontWeight: 700, textDecoration: "none" }}>
+                {pct >= 100 ? "On track ✓" : "Contribute →"}
+              </Link>
             </div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>Pending</div>
-            <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>
-              {pendingCount === 0 ? "All caught up" : "This month · Tap to pay"}
-            </div>
-          </div>
-        </Link>
+          );
+        })()}
       </div>
 
       {/* ── SCROLLABLE TAB STRIP ── */}

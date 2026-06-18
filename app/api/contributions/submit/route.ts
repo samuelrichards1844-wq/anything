@@ -52,6 +52,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: data.error }, { status: 400 });
   }
 
+  // Mark any pending birthday assignment as paid
+  supabaseAdmin
+    .from("birthday_assignments")
+    .update({ status: "paid", contribution_id: data.transaction_id })
+    .eq("contributor_id", user.id)
+    .eq("recipient_id", recipient_id)
+    .eq("year", new Date().getFullYear())
+    .eq("status", "pending")
+    .then(() => {}, () => {});
+
   // Fetch names, shared community, and birthday date in parallel
   const [{ data: recipient }, { data: contributorProfile }, { data: recipientCommunities }, { data: birthdayProgress }] = await Promise.all([
     supabaseAdmin.from("profiles").select("full_name").eq("id", recipient_id).single(),
