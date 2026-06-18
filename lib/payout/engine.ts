@@ -271,7 +271,7 @@ export async function processTodayContributions(): Promise<{
       const reserveBalance = community?.reserve_balance || 0;
 
       if (reserveBalance >= amount) {
-        // Use reserve to cover
+        // Wallet unfunded but reserve covers it — penalise lightly
         await supabase
           .from("sub_communities")
           .update({ reserve_balance: reserveBalance - amount })
@@ -281,33 +281,27 @@ export async function processTodayContributions(): Promise<{
           .from("scheduled_contributions")
           .update({ status: "covered_by_reserve", paid_at: new Date().toISOString() })
           .eq("id", sc.id);
+
+        await supabase.rpc("calculate_health_change", {
+          p_user_id: sc.contributor_id,
+          p_reason:  "wallet_unfunded_on_due_date",
+        }).maybeSingle();
       } else {
-        // Mark as defaulted
+        // Full default — no reserve coverage
         await supabase
           .from("scheduled_contributions")
           .update({ status: "defaulted" })
           .eq("id", sc.id);
 
-        // Penalise Account Health Score
-        const currentAHS = contributor?.account_health_score || 100;
-        await supabase.from("profiles").update({
-          account_health_score:  Math.max(currentAHS - 15, 0),
-          consecutive_payments:  0,
-        }).eq("id", sc.contributor_id);
+        await supabase.rpc("calculate_health_change", {
+          p_user_id: sc.contributor_id,
+          p_reason:  "missed_contribution",
+        }).maybeSingle();
 
-        // Update community member miss count
-        await supabase.from("community_members")
-          .update({ contributions_missed: supabase.rpc as any })
-          .eq("user_id", sc.contributor_id)
-          .eq("community_id", sc.community_id);
-
-        // Notify defaulter
-        await supabase.from("notifications").insert({
-          user_id: sc.contributor_id,
-          title:   "⚠️ Missed contribution — account health reduced",
-          message: `You missed a birthday contribution of ₦${amount.toLocaleString("en-NG")}. Your Account Health Score has been reduced by 15 points. Please top up your wallet to avoid further penalties.`,
-          type:    "warning",
-        });
+        await supabase.rpc("increment_contributions_missed", {
+          p_user_id:     sc.contributor_id,
+          p_community_id: sc.community_id,
+        }).maybeSingle();
 
         defaulted++;
         results.push({ scheduled_id: sc.id, success: false, reason: "defaulted" });
@@ -546,6 +540,55 @@ export async function runDailyBirthdayJob(): Promise<DailyJobResult> {
     result.total_paid_out    = payouts.total_paid;
   } catch (e) {
     errors.push(`Payouts failed: ${e}`);
+  }
+
+  // 4. 30-day inactivity penalty
+  try {
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const { data: inactiveUsers } = await supabase
+      .from("profiles")
+      .select("id")
+      .lt("created_at", thirtyDaysAgo)
+      .or(`last_activity_at.is.null,last_activity_at.lt.${thirtyDaysAgo}`);
+
+    for (const u of inactiveUsers || []) {
+      await supabase.rpc("calculate_health_change", {
+        p_user_id: u.id,
+        p_reason:  "30_day_inactivity",
+      }).maybeSingle();
+    }
+  } catch (e) {
+    errors.push(`Inactivity penalties failed: ${e}`);
+  }
+
+  // 5. 30-day clean record bonus
+  try {
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+    const { data: paidContribs } = await supabase
+      .from("birthday_contributions")
+      .select("contributor_id")
+      .eq("status", "paid")
+      .gte("contribution_date", thirtyDaysAgo);
+
+    const candidateIds = [...new Set((paidContribs || []).map((c: any) => c.contributor_id))];
+
+    for (const uid of candidateIds) {
+      const { count } = await supabase
+        .from("birthday_contributions")
+        .select("id", { count: "exact", head: true })
+        .eq("contributor_id", uid)
+        .eq("status", "missed")
+        .gte("due_date", thirtyDaysAgo);
+
+      if ((count ?? 0) === 0) {
+        await supabase.rpc("calculate_health_change", {
+          p_user_id: uid,
+          p_reason:  "30_day_clean_record",
+        }).maybeSingle();
+      }
+    }
+  } catch (e) {
+    errors.push(`Clean record bonuses failed: ${e}`);
   }
 
   return result;

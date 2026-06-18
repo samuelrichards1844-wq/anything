@@ -52,12 +52,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: data.error }, { status: 400 });
   }
 
-  // Fetch names + shared community (non-blocking — fire and forget)
-  const [{ data: recipient }, { data: contributorProfile }, { data: recipientCommunities }] = await Promise.all([
+  // Fetch names, shared community, and birthday date in parallel
+  const [{ data: recipient }, { data: contributorProfile }, { data: recipientCommunities }, { data: birthdayProgress }] = await Promise.all([
     supabaseAdmin.from("profiles").select("full_name").eq("id", recipient_id).single(),
     supabaseAdmin.from("profiles").select("full_name").eq("id", user.id).single(),
     supabaseAdmin.from("community_members").select("community_id").eq("user_id", recipient_id),
+    supabaseAdmin.from("birthday_progress").select("birthday_date").eq("user_id", recipient_id).eq("birthday_year", new Date().getFullYear()).maybeSingle(),
   ]);
+
+  // Determine timing-based health reason
+  const birthdayDate = birthdayProgress?.birthday_date ? new Date(birthdayProgress.birthday_date) : null;
+  let healthReason = "contribution_on_due_date";
+  if (birthdayDate) {
+    const today    = new Date();
+    const bd       = new Date(birthdayDate.getFullYear(), birthdayDate.getMonth(), birthdayDate.getDate());
+    const td       = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const daysEarly = Math.max(0, Math.floor((bd.getTime() - td.getTime()) / 86400000));
+    if      (daysEarly >= 3) healthReason = "contribution_3plus_days_early";
+    else if (daysEarly >= 1) healthReason = "contribution_1_2_days_early";
+    else                     healthReason = "contribution_on_due_date";
+  }
+  supabaseAdmin.rpc("calculate_health_change", { p_user_id: user.id, p_reason: healthReason }).then(() => {}).catch(() => {});
 
   // Find a community that both contributor and recipient share
   const recipientCommunityIds = (recipientCommunities ?? []).map((r: { community_id: string }) => r.community_id);
