@@ -545,7 +545,7 @@ export default function CommunityPage() {
         {/* View breakdown pill */}
         <div style={{ display: "flex", justifyContent: "center" }}>
           <button
-            onClick={() => commId && router.push(`/dashboard/community/${commId}`)}
+            onClick={() => commId && router.push(`/dashboard/community/${commId}/breakdown`)}
             style={{
               display: "flex", alignItems: "center", gap: 6,
               padding: "7px 18px", borderRadius: 99, border: "none", cursor: "pointer",
