@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
     else if (daysEarly >= 1) healthReason = "contribution_1_2_days_early";
     else                     healthReason = "contribution_on_due_date";
   }
-  supabaseAdmin.rpc("calculate_health_change", { p_user_id: user.id, p_reason: healthReason }).then(() => {}).catch(() => {});
+  supabaseAdmin.rpc("calculate_health_change", { p_user_id: user.id, p_reason: healthReason }).then(() => {}, () => {});
 
   // Find a community that both contributor and recipient share
   const recipientCommunityIds = (recipientCommunities ?? []).map((r: { community_id: string }) => r.community_id);
