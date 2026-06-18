@@ -92,6 +92,7 @@ export default function ContributePage() {
   const [success,      setSuccess]      = useState(false);
   const [error,        setError]        = useState("");
   const [txResult,     setTxResult]     = useState<{ transaction_id?: string; total_charged?: number; surcharge?: number } | null>(null);
+  const [minContrib,         setMinContrib]         = useState<number>(1000);
   const [pendingMembers,     setPendingMembers]     = useState<Recipient[]>([]);
   const [pendingLoading,     setPendingLoading]     = useState(false);
   const [contributionCounts, setContributionCounts] = useState<Record<string, number>>({});
@@ -107,7 +108,17 @@ export default function ContributePage() {
       const { data: { user } } = await sb.auth.getUser();
       if (!user) return;
       const { data } = await sb.from("profiles").select("*").eq("id", user.id).single();
-      if (data) setMe(data);
+      if (data) {
+        setMe(data);
+        if (data.community_id) {
+          const { data: comm } = await sb
+            .from("sub_communities")
+            .select("min_contribution_amount")
+            .eq("id", data.community_id)
+            .single();
+          if (comm?.min_contribution_amount) setMinContrib(Number(comm.min_contribution_amount));
+        }
+      }
 
       // Count voluntary contributions made this year per recipient
       const startOfYear = `${new Date().getFullYear()}-01-01`;
@@ -245,7 +256,7 @@ export default function ContributePage() {
     setError("");
 
     const amt = Number(amount);
-    if (amt <= 0) { setError("Amount must be greater than 0."); setSubmitting(false); return; }
+    if (amt <= 0) { setError("Please enter an amount."); setSubmitting(false); return; }
 
     if (currency === "ngn") {
       const res = await fetch("/api/contributions/submit", {
@@ -282,8 +293,6 @@ export default function ContributePage() {
   const days     = daysUntil(recipient?.date_of_birth);
   const isBDay   = days === 0;
   const inWindow = days !== null && days <= 3;
-  const tierMin  = { starter:1000, standard:5000, premium:10000, elite:25000 }[(me?.tier || "starter") as "starter"|"standard"|"premium"|"elite"] || 1000;
-  const tierMax  = { starter:4999, standard:9999, premium:24999, elite:99999 }[(me?.tier || "starter") as "starter"|"standard"|"premium"|"elite"] || 4999;
   const isContributorVerified = me?.is_verified === true;
   const priorCount = contributionCounts[recipient?.id || ""] || 0;
   const canSubmit = !!recipient && verified && !!amount && Number(amount) > 0 && isContributorVerified && (priorCount === 0 || repeatConfirmed);
@@ -316,10 +325,7 @@ export default function ContributePage() {
           <div style={{ maxWidth: 520, background: "rgba(34,197,94,0.06)", border: "1px solid rgba(34,197,94,0.2)", borderRadius: 16, padding: "28px 24px", textAlign: "center" }}>
             <CheckCircle size={44} color="#22C55E" strokeWidth={1.5} style={{ marginBottom: 12 }} />
             <p style={{ color: "var(--text-muted)", fontSize: 15, lineHeight: 1.7, marginBottom: 8 }}>
-              ₦{Number(amount).toLocaleString("en-NG")} contributed for {recipient?.full_name}&apos;s birthday.
-              {txResult?.total_charged && (
-                <> Total charged: ₦{Number(txResult.total_charged).toLocaleString("en-NG")} <span style={{ color: "var(--text-disabled)", fontSize: 12 }}>(incl. 4% reserve)</span></>
-              )}
+              ₦{Number(amount).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} contributed for {recipient?.full_name}&apos;s birthday.
             </p>
             {txResult?.transaction_id && (
               <p style={{ color: "var(--text-disabled)", fontSize: 12, marginBottom: 16, fontFamily: "monospace" }}>Ref: {txResult.transaction_id}</p>
@@ -571,20 +577,25 @@ export default function ContributePage() {
                     ref={amountRef}
                     style={{ ...INPUT, paddingLeft: currency === "cely" ? 60 : 28 }}
                     type="number"
-                    placeholder={`${tierMin.toLocaleString()} – ${tierMax.toLocaleString()}`}
+                    placeholder="Enter amount to contribute"
                     value={amount}
-                    min={tierMin}
+                    min={1}
                     onChange={e => setAmount(e.target.value)}
                   />
                 </div>
                 <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
-                  {[tierMin, Math.round((tierMin + tierMax) / 2), tierMax].map(n => (
+                  {[minContrib, minContrib * 2, minContrib * 5].map(n => (
                     <button key={n} onClick={() => setAmount(n.toString())} style={{ padding: "4px 10px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 11, fontWeight: 700, background: amount === n.toString() ? "rgba(212,168,32,0.12)" : "var(--bg-card)", color: amount === n.toString() ? "#F0C93A" : "var(--text-muted)", outline: amount === n.toString() ? "1px solid rgba(212,168,32,0.25)" : "1px solid var(--border-default)" }}>
                       {currency === "ngn" ? "₦" : ""}{n.toLocaleString("en-NG")}
                     </button>
                   ))}
                 </div>
-                {me && <div style={{ fontSize: 11, color: "var(--text-disabled)", marginTop: 6 }}>Your {me.tier} tier range: ₦{tierMin.toLocaleString("en-NG")} – ₦{tierMax.toLocaleString("en-NG")}</div>}
+                {minContrib > 0 && (
+                  <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--text-disabled)", marginTop: 6 }}>
+                    <span style={{ fontSize: 12 }}>ℹ</span>
+                    Community suggested minimum: ₦{minContrib.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                )}
               </div>
 
               {/* ── MESSAGE ── */}
@@ -599,24 +610,6 @@ export default function ContributePage() {
                 />
                 <div style={{ fontSize: 11, color: "var(--text-disabled)", textAlign: "right", marginTop: 3 }}>{message.length}/200</div>
               </div>
-
-              {/* ── SURCHARGE BREAKDOWN ── */}
-              {currency === "ngn" && amount && Number(amount) > 0 && (
-                <div style={{ marginBottom: 16, padding: "12px 14px", background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.15)", borderRadius: 10, fontSize: 13 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                    <span style={{ color: "var(--text-muted)" }}>Contribution</span>
-                    <span style={{ color: "var(--text-primary)", fontWeight: 600 }}>₦{Number(amount).toLocaleString("en-NG")}</span>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                    <span style={{ color: "var(--text-muted)" }}>4% community reserve</span>
-                    <span style={{ color: "#D4A820", fontWeight: 600 }}>₦{(Number(amount) * 0.04).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                  </div>
-                  <div style={{ borderTop: "1px solid rgba(212,168,32,0.2)", paddingTop: 8, display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--text-primary)", fontWeight: 700 }}>Total charged</span>
-                    <span style={{ color: "var(--text-primary)", fontWeight: 800, fontFamily: "Syne, sans-serif" }}>₦{(Number(amount) * 1.04).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                  </div>
-                </div>
-              )}
 
               {/* Repeat contribution warning */}
               {recipient && priorCount >= 1 && priorCount < 3 && (

@@ -8,15 +8,11 @@ const supabase = createClient(
 
 // ── TYPES ────────────────────────────────────────────────────────
 export type DailyJobResult = {
-  date:                  string;
-  reminders_48h_sent:    number;
-  reminders_24h_sent:    number;
-  contributions_debited: number;
-  contributions_defaulted: number;
-  payouts_processed:     number;
-  payouts_failed:        number;
-  total_paid_out:        number;
-  errors:                string[];
+  date:              string;
+  payouts_processed: number;
+  payouts_failed:    number;
+  total_paid_out:    number;
+  errors:            string[];
 };
 
 export type ContributionResult = {
@@ -531,36 +527,14 @@ export async function runBirthdayEngine(): Promise<any> {
 export async function runDailyBirthdayJob(): Promise<DailyJobResult> {
   const errors: string[] = [];
   const result: DailyJobResult = {
-    date:                    new Date().toISOString().split("T")[0],
-    reminders_48h_sent:      0,
-    reminders_24h_sent:      0,
-    contributions_debited:   0,
-    contributions_defaulted: 0,
-    payouts_processed:       0,
-    payouts_failed:          0,
-    total_paid_out:          0,
+    date:              new Date().toISOString().split("T")[0],
+    payouts_processed: 0,
+    payouts_failed:    0,
+    total_paid_out:    0,
     errors,
   };
 
-  // 1. Send reminders
-  try {
-    const reminders = await sendBirthdayReminders();
-    result.reminders_48h_sent = reminders.sent_48h;
-    result.reminders_24h_sent = reminders.sent_24h;
-  } catch (e) {
-    errors.push(`Reminders failed: ${e}`);
-  }
-
-  // 2. Debit contributions for today's birthdays
-  try {
-    const contributions = await processTodayContributions();
-    result.contributions_debited   = contributions.debited;
-    result.contributions_defaulted = contributions.defaulted;
-  } catch (e) {
-    errors.push(`Contributions failed: ${e}`);
-  }
-
-  // 3. Process birthday payouts
+  // 1. Process birthday payouts (manual contributions only — no auto-debit)
   try {
     const payouts = await processTodayPayouts();
     result.payouts_processed = payouts.processed;
@@ -570,14 +544,7 @@ export async function runDailyBirthdayJob(): Promise<DailyJobResult> {
     errors.push(`Payouts failed: ${e}`);
   }
 
-  // 4a. Process overdue contributions (debit or default + health penalty)
-  try {
-    await supabase.rpc("process_overdue_contributions").single();
-  } catch (e) {
-    errors.push(`Overdue contributions failed: ${e}`);
-  }
-
-  // 4b. Catch up any overdue birthday payouts (missed cron runs)
+  // 2. Catch up any overdue birthday payouts (missed cron runs)
   try {
     await supabase.rpc("process_overdue_birthday_payouts").single();
   } catch (e) {

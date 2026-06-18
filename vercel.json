@@ -27,10 +27,6 @@
     {
       "path": "/api/cron/notifications",
       "schedule": "0 22 * * *"
-    },
-    {
-      "path": "/api/cron/assignment-engine",
-      "schedule": "0 1 * * *"
     }
   ]
 }

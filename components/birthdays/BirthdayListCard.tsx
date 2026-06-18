@@ -1,8 +1,8 @@
 "use client";
 
-import { Calendar, Clock, Zap, Bookmark, Gift } from "lucide-react";
+import { Calendar, Clock, Zap, Bookmark, Gift, Users } from "lucide-react";
 
-type BdayProgress = { received: number; expected: number; pct: number };
+type BdayProgress = { received: number; contributor_count?: number };
 
 const ROLE_PILL: Record<string, { bg: string; color: string; border: string; label: string }> = {
   newcomer:    { bg: "rgba(136,136,136,0.12)", color: "#888888", border: "1px solid rgba(136,136,136,0.2)",  label: "Newcomer"    },
@@ -26,16 +26,11 @@ export interface BirthdayMember {
   days?: number;
 }
 
-export type BirthdayAssignment = {
-  is_mandatory: boolean;
-};
-
 interface Props {
   member: BirthdayMember;
   myHealth?: number;
   progress?: BdayProgress;
   isSaved?: boolean;
-  assignment?: BirthdayAssignment;
   onGift: (member: BirthdayMember) => void;
   onSave?: (member: BirthdayMember) => void;
 }
@@ -52,13 +47,10 @@ function fmtDate(dob: string): string {
   return new Date(dob).toLocaleDateString("en-NG", { day: "numeric", month: "long" });
 }
 
-export default function BirthdayListCard({ member, myHealth = 0, progress, isSaved, assignment, onGift, onSave }: Props) {
+export default function BirthdayListCard({ member, myHealth = 0, progress, isSaved, onGift, onSave }: Props) {
   const days       = member.days ?? (member.date_of_birth ? calcDays(member.date_of_birth) : 999);
   const windowOpen = days <= 3 || (days <= 5 && myHealth >= 95);
   const isToday    = days === 0;
-
-  const isMandatory = assignment?.is_mandatory === true;
-  const isOptional  = assignment !== undefined && !assignment.is_mandatory;
 
   const pill    = ROLE_PILL[member.role?.toLowerCase() ?? "newcomer"] ?? ROLE_PILL.newcomer;
   const initial = member.full_name?.[0]?.toUpperCase() ?? "?";
@@ -73,25 +65,14 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
     return `in ${days} day${days !== 1 ? "s" : ""}`;
   })();
 
-  const collected = progress?.received ?? 0;
-  const target    = progress?.expected ?? 0;
-  const pct       = target > 0 ? Math.min((collected / target) * 100, 100) : 0;
-
-  // Button colours driven by assignment state
-  const btnBg = windowOpen
-    ? isMandatory
-      ? "linear-gradient(135deg,#EF4444,#F97316)"
-      : "linear-gradient(135deg,#D4A820,#F0C93A)"
-    : "var(--bg-card-hover)";
-
-  const btnIconColor = windowOpen ? "#050D18" : "var(--icon-muted)";
+  const collected      = progress?.received ?? 0;
+  const contributorCount = progress?.contributor_count ?? 0;
 
   return (
     <div style={{
       background:   "var(--bg-secondary)",
       borderRadius: 16,
       border:       "1px solid var(--border-default)",
-      borderLeft:   isMandatory ? "3px solid #EF4444" : undefined,
       display:      "flex",
       flexDirection: "row",
       overflow:     "hidden",
@@ -194,24 +175,33 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
           {dateLabel}
         </div>
 
-        {/* Progress bar (window open) or countdown */}
+        {/* Progress (window open) or countdown */}
         {windowOpen ? (
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <div style={{ flex: 1, height: 6, borderRadius: 99, background: "var(--border-strong)", overflow: "hidden" }}>
-              {progress && target > 0 ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+            <div style={{ height: 6, borderRadius: 99, background: "var(--border-strong)", overflow: "hidden" }}>
+              {collected > 0 ? (
                 <div style={{
-                  height: "100%", width: `${pct}%`,
-                  background: pct >= 100 ? "#22C55E" : "linear-gradient(90deg,#D4A820,#F0C93A)",
+                  height: "100%",
+                  width: `${Math.min((collected / Math.max(collected, 1)) * 100, 100)}%`,
+                  background: "linear-gradient(90deg,#D4A820,#F0C93A)",
                   borderRadius: 99, transition: "width 0.4s ease",
                 }} />
               ) : (
-                <div className="shimmer" style={{ height: "100%", width: "35%", borderRadius: 99 }} />
+                <div className="shimmer" style={{ height: "100%", width: "20%", borderRadius: 99 }} />
               )}
             </div>
-            {progress && (
-              <span style={{ fontSize: 10, fontWeight: 700, color: "#D4A820", flexShrink: 0 }}>
-                ₦{collected.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
+            {collected > 0 && (
+              <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10 }}>
+                <span style={{ fontWeight: 700, color: "#D4A820" }}>
+                  ₦{collected.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} collected
+                </span>
+                {contributorCount > 0 && (
+                  <span style={{ display: "flex", alignItems: "center", gap: 3, color: "var(--text-muted)" }}>
+                    <Users size={9} strokeWidth={2} />
+                    {contributorCount} contributor{contributorCount !== 1 ? "s" : ""}
+                  </span>
+                )}
+              </div>
             )}
           </div>
         ) : countdownText ? (
@@ -235,25 +225,16 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
       <div style={{
         display: "flex", flexDirection: "column",
         alignItems: "center", justifyContent: "center",
-        paddingRight: 14, flexShrink: 0, gap: 4,
+        paddingRight: 14, flexShrink: 0,
       }}>
-        {/* Assignment label */}
-        {assignment && (
-          <span style={{
-            fontSize: 9, fontWeight: 800, letterSpacing: "0.06em",
-            textTransform: "uppercase",
-            color: isMandatory ? "#EF4444" : "#D4A820",
-          }}>
-            {isMandatory ? "Assigned" : "Advised"}
-          </span>
-        )}
-
         <button
           onClick={() => onGift(member)}
           disabled={!windowOpen}
           style={{
             width: 40, height: 40, borderRadius: "50%",
-            background: btnBg,
+            background: windowOpen
+              ? "linear-gradient(135deg,#D4A820,#F0C93A)"
+              : "var(--bg-card-hover)",
             border: "none",
             cursor: windowOpen ? "pointer" : "not-allowed",
             display: "flex", alignItems: "center", justifyContent: "center",
@@ -262,7 +243,7 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
             transition: "opacity 0.2s",
           }}
         >
-          <Gift size={18} color={btnIconColor} strokeWidth={2} />
+          <Gift size={18} color={windowOpen ? "#050D18" : "var(--icon-muted)"} strokeWidth={2} />
         </button>
       </div>
     </div>

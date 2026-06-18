@@ -23,6 +23,33 @@ export async function POST(req: NextRequest) {
   if (!userId) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   if (!code?.trim()) return NextResponse.json({ error: "Community code is required" }, { status: 400 });
 
+  // 4-month account age gate
+  const { data: joinProfile } = await supabaseAdmin
+    .from("profiles")
+    .select("created_at, is_verified")
+    .eq("id", userId)
+    .single();
+
+  if (joinProfile) {
+    const fourMonthsAgo = new Date();
+    fourMonthsAgo.setMonth(fourMonthsAgo.getMonth() - 4);
+    if (new Date(joinProfile.created_at) > fourMonthsAgo) {
+      const eligible = new Date(joinProfile.created_at);
+      eligible.setMonth(eligible.getMonth() + 4);
+      const eligibleStr = eligible.toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" });
+      return NextResponse.json(
+        { error: `Your account must be at least 4 months old to join a community. You will be eligible on ${eligibleStr}.` },
+        { status: 403 }
+      );
+    }
+    if (!joinProfile.is_verified) {
+      return NextResponse.json(
+        { error: "Your identity must be verified before you can join a community. Complete KYC in your profile settings." },
+        { status: 403 }
+      );
+    }
+  }
+
   const { data, error } = await supabaseAdmin.rpc("join_community_by_code", {
     p_user_id: userId,
     p_code:    code.trim().toUpperCase(),
