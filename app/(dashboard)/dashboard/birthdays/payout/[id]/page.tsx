@@ -23,6 +23,7 @@ type Contributor = {
   contribution_date: string;
   message: string | null;
   days_early: number;
+  source?: "direct" | "scheduled";
   contributor: {
     full_name: string;
     username?: string;
@@ -78,15 +79,47 @@ export default function PayoutDetailPage() {
       if (error || !p) { setNotFound(true); setLoading(false); return; }
       setPayout(p as Payout);
 
-      const { data: contribs } = await supabase
-        .from("birthday_contributions")
-        .select("id, amount, contribution_date, message, days_early, contributor:contributor_id(full_name, username, role)")
-        .eq("recipient_id", user.id)
-        .eq("due_date", p.birthday_date)
-        .eq("status", "paid")
-        .order("contribution_date", { ascending: true });
+      // Fetch both direct contributions and scheduled contributions in parallel
+      const [{ data: directContribs }, { data: scheduledContribs }] = await Promise.all([
+        supabase
+          .from("birthday_contributions")
+          .select("id, amount, contribution_date, message, days_early, contributor:contributor_id(full_name, username, role)")
+          .eq("recipient_id", user.id)
+          .eq("due_date", p.birthday_date)
+          .eq("status", "paid")
+          .order("contribution_date", { ascending: true }),
+        supabase
+          .from("scheduled_contributions")
+          .select("id, amount, due_date, contributor:contributor_id(full_name, username, role)")
+          .eq("recipient_id", user.id)
+          .eq("due_date", p.birthday_date)
+          .in("status", ["paid", "covered_by_reserve"])
+          .order("due_date", { ascending: true }),
+      ]);
 
-      if (contribs) setContributors(contribs as unknown as Contributor[]);
+      const direct = (directContribs ?? []).map((c: any) => ({
+        id:                c.id,
+        amount:            c.amount,
+        contribution_date: c.contribution_date,
+        message:           c.message,
+        days_early:        c.days_early,
+        contributor:       c.contributor,
+        source:            "direct" as const,
+      }));
+
+      const scheduled = (scheduledContribs ?? []).map((c: any) => ({
+        id:                c.id,
+        amount:            c.amount,
+        contribution_date: c.due_date,
+        message:           null,
+        days_early:        0,
+        contributor:       c.contributor,
+        source:            "scheduled" as const,
+      }));
+
+      // Merge, sorted by amount descending so largest contributors appear first
+      const merged = [...direct, ...scheduled].sort((a, b) => Number(b.amount) - Number(a.amount));
+      setContributors(merged as unknown as Contributor[]);
       setLoading(false);
     }
     load();
@@ -243,14 +276,21 @@ export default function PayoutDetailPage() {
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2, flexWrap: "wrap" }}>
                     <span style={{ fontSize: 10, fontWeight: 700, color: ROLE_COLORS[role] ?? "#888", textTransform: "capitalize" }}>{role}</span>
                     <span style={{ fontSize: 10, color: "var(--text-disabled)" }}>·</span>
                     <span style={{ fontSize: 10, color: "var(--text-muted)" }}>
                       {new Date(c.contribution_date).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
                     </span>
-                    <span style={{ fontSize: 10, color: "var(--text-disabled)" }}>·</span>
-                    <span style={{ fontSize: 10, color: c.days_early > 0 ? "#22C55E" : "var(--text-muted)", fontWeight: 600 }}>{early}</span>
+                    {c.source === "direct" && (
+                      <>
+                        <span style={{ fontSize: 10, color: "var(--text-disabled)" }}>·</span>
+                        <span style={{ fontSize: 10, color: c.days_early > 0 ? "#22C55E" : "var(--text-muted)", fontWeight: 600 }}>{early}</span>
+                      </>
+                    )}
+                    <span style={{ fontSize: 9, padding: "1px 6px", borderRadius: 99, fontWeight: 700, background: c.source === "direct" ? "rgba(139,92,246,0.12)" : "rgba(26,143,191,0.12)", color: c.source === "direct" ? "#8B5CF6" : "#1A8FBF" }}>
+                      {c.source === "direct" ? "Direct" : "Scheduled"}
+                    </span>
                   </div>
                   {c.message && (
                     <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 4, fontStyle: "italic" }}>"{c.message}"</div>
