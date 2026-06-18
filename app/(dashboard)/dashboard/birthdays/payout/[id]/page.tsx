@@ -130,7 +130,7 @@ export default function PayoutDetailPage() {
     );
   }
 
-  const isPaid    = payout.status === "paid";
+  const isPaid    = payout.status === "completed" || payout.status === "paid";
   const bdYear    = new Date(payout.birthday_date).getFullYear();
   const mult      = `×${Number(payout.reputation_multiplier ?? 1).toFixed(2)}`;
   const bdDisplay = new Date(payout.birthday_date).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" });

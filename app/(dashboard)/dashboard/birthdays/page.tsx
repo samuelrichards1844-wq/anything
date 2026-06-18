@@ -1137,7 +1137,7 @@ export default function BirthdaysPage() {
                 </div>
               </div>
             ) : myPayouts.map((p: any) => {
-              const isPaid = p.status === "paid";
+              const isPaid = p.status === "completed" || p.status === "paid";
               const mult   = p.reputation_multiplier ? `×${Number(p.reputation_multiplier).toFixed(2)}` : "×1.00";
               const bdYear = new Date(p.birthday_date).getFullYear();
               return (

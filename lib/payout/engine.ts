@@ -542,7 +542,14 @@ export async function runDailyBirthdayJob(): Promise<DailyJobResult> {
     errors.push(`Payouts failed: ${e}`);
   }
 
-  // 4. 30-day inactivity penalty
+  // 4. Catch up any overdue birthday payouts (missed cron runs)
+  try {
+    await supabase.rpc("process_overdue_birthday_payouts").single();
+  } catch (e) {
+    errors.push(`Overdue payouts failed: ${e}`);
+  }
+
+  // 6. 30-day inactivity penalty
   try {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
     const { data: inactiveUsers } = await supabase
@@ -561,7 +568,7 @@ export async function runDailyBirthdayJob(): Promise<DailyJobResult> {
     errors.push(`Inactivity penalties failed: ${e}`);
   }
 
-  // 5. 30-day clean record bonus
+  // 7. 30-day clean record bonus
   try {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
     const { data: paidContribs } = await supabase
