@@ -542,7 +542,14 @@ export async function runDailyBirthdayJob(): Promise<DailyJobResult> {
     errors.push(`Payouts failed: ${e}`);
   }
 
-  // 4. Catch up any overdue birthday payouts (missed cron runs)
+  // 4a. Process overdue contributions (debit or default + health penalty)
+  try {
+    await supabase.rpc("process_overdue_contributions").single();
+  } catch (e) {
+    errors.push(`Overdue contributions failed: ${e}`);
+  }
+
+  // 4b. Catch up any overdue birthday payouts (missed cron runs)
   try {
     await supabase.rpc("process_overdue_birthday_payouts").single();
   } catch (e) {

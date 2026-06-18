@@ -23,9 +23,11 @@ export default function SettingsPage() {
   const [automation, setAutomation] = useState({
     contributions: false, wishes: false,
   });
-  const [defaultMsg,   setDefaultMsg]   = useState("");
-  const [autoToast,    setAutoToast]    = useState("");
-  const [savingMsg,    setSavingMsg]    = useState(false);
+  const [defaultMsg,        setDefaultMsg]        = useState("");
+  const [contributionAmount, setContributionAmount] = useState("");
+  const [autoToast,         setAutoToast]          = useState("");
+  const [savingMsg,         setSavingMsg]          = useState(false);
+  const [savingAmount,      setSavingAmount]       = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -39,6 +41,7 @@ export default function SettingsPage() {
           wishes:        data.automate_wishes ?? false,
         });
         setDefaultMsg(data.default_birthday_message ?? "");
+        setContributionAmount(data.contribution_amount ? String(data.contribution_amount) : "");
         setNotifs({
           messages:  data.notif_messages  ?? true,
           gifts:     data.notif_gifts     ?? true,
@@ -81,6 +84,25 @@ export default function SettingsPage() {
     await supabase.from("profiles").update({ default_birthday_message: defaultMsg }).eq("id", user.id);
     setSavingMsg(false);
     setAutoToast("Message saved");
+    setTimeout(() => setAutoToast(""), 2500);
+  }
+
+  async function saveContributionAmount() {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const amount = Number(contributionAmount);
+    if (isNaN(amount) || amount < 0) return;
+    setSavingAmount(true);
+    await supabase.from("profiles").update({ contribution_amount: amount }).eq("id", user.id);
+    // Update all future pending scheduled contributions with the new amount
+    await supabase
+      .from("scheduled_contributions")
+      .update({ amount })
+      .eq("contributor_id", user.id)
+      .eq("status", "pending")
+      .gte("due_date", new Date().toISOString().split("T")[0]);
+    setSavingAmount(false);
+    setAutoToast("Contribution amount saved");
     setTimeout(() => setAutoToast(""), 2500);
   }
 
@@ -334,6 +356,58 @@ export default function SettingsPage() {
               </div>
             </div>
             <Toggle on={automation.contributions} onChange={() => toggleAutomation("contributions")} />
+          </div>
+        </div>
+
+        {/* Contribution amount */}
+        <div style={{ padding: "14px 16px", borderBottom: `1px solid ${divider}` }}>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, background: iconBg, display: "flex", alignItems: "center", justifyContent: "center", color: iconColor }}>
+              <Zap size={18} />
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 14, fontWeight: 600, color: text, marginBottom: 2 }}>Auto-contribution amount</div>
+              <div style={{ fontSize: 12, color: textMuted, lineHeight: 1.5, marginBottom: 10 }}>
+                How much will be auto-debited from your wallet for each community member's birthday. Applies to all scheduled contributions going forward.
+              </div>
+              <div style={{ position: "relative", maxWidth: 260 }}>
+                <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: textMuted, fontSize: 14, pointerEvents: "none", fontWeight: 600 }}>₦</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={contributionAmount}
+                  onChange={e => setContributionAmount(e.target.value)}
+                  placeholder="e.g. 5000"
+                  style={{
+                    width: "100%", padding: "10px 12px 10px 28px", borderRadius: 10,
+                    background: isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.04)",
+                    border: `1px solid ${cardBorder}`,
+                    color: text, fontSize: 14, fontFamily: "DM Sans, sans-serif", outline: "none",
+                  }}
+                  onFocus={e => (e.target.style.borderColor = "#D4A820")}
+                  onBlur={e => (e.target.style.borderColor = cardBorder)}
+                />
+              </div>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 8, maxWidth: 260 }}>
+                <span style={{ fontSize: 11, color: textMuted }}>
+                  {contributionAmount && !isNaN(Number(contributionAmount)) && Number(contributionAmount) > 0
+                    ? `₦${Number(contributionAmount).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} per birthday`
+                    : "Not set"}
+                </span>
+                <button
+                  onClick={saveContributionAmount}
+                  disabled={savingAmount || !contributionAmount || isNaN(Number(contributionAmount))}
+                  style={{
+                    padding: "6px 16px", borderRadius: 8, border: "none", cursor: "pointer",
+                    background: "linear-gradient(135deg,#D4A820,#F0C93A)",
+                    color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 12,
+                    opacity: savingAmount || !contributionAmount ? 0.6 : 1,
+                  }}
+                >
+                  {savingAmount ? "Saving…" : "Save"}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
