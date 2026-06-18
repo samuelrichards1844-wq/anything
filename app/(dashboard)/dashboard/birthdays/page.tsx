@@ -862,11 +862,6 @@ export default function BirthdaysPage() {
     </button>
   );
 
-  const PAYOUTS = [
-    { year: 2024, amount: 47500,  contributors: 28, label: "Standard", multiplier: "×1.00" },
-    { year: 2025, amount: 73200,  contributors: 30, label: "Standard", multiplier: "×1.05", upcoming: true },
-  ];
-
   const myWallet = me?.wallet_balance || 0;
 
   return (
@@ -1131,44 +1126,68 @@ export default function BirthdaysPage() {
             <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
               Your Birthday Payout History
             </div>
-            {PAYOUTS.map(p => (
-              <div
-                key={p.year}
-                style={{
-                  padding: "18px 20px", borderRadius: 14, marginBottom: 10,
-                  background: p.upcoming ? "rgba(212,168,32,0.06)" : "var(--bg-card)",
-                  border: `1px solid ${p.upcoming ? "rgba(212,168,32,0.2)" : "var(--border-subtle)"}`,
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <span style={{ fontSize: 24 }}>🎂</span>
-                    <div>
-                      <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)" }}>
-                        {p.year} Birthday Payout
-                      </div>
-                      <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                        {p.contributors} contributors · {p.multiplier} multiplier
-                      </div>
-                    </div>
-                  </div>
-                  <div style={{ textAlign: "right" }}>
-                    <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: p.upcoming ? "#F0C93A" : "#22C55E" }}>
-                      ₦{p.amount.toLocaleString()}
-                    </div>
-                    <div style={{ fontSize: 11, padding: "2px 8px", borderRadius: 99, display: "inline-block", marginTop: 3, background: p.upcoming ? "rgba(212,168,32,0.12)" : "rgba(34,197,94,0.12)", color: p.upcoming ? "#F0C93A" : "#22C55E", fontWeight: 700 }}>
-                      {p.upcoming ? "⏳ Upcoming" : "✓ Received"}
-                    </div>
-                  </div>
+            {myPayouts.length === 0 ? (
+              <div style={{ textAlign: "center", padding: "40px 16px" }}>
+                <div style={{ fontSize: 44, marginBottom: 12 }}>🎂</div>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 8 }}>
+                  No payouts yet
                 </div>
-                <div style={{ height: 4, background: "var(--border-strong)", borderRadius: 99, overflow: "hidden" }}>
-                  <div style={{ height: "100%", width: `${(p.contributors / 30) * 100}%`, background: p.upcoming ? "linear-gradient(90deg,#D4A820,#F0C93A)" : "linear-gradient(90deg,#22C55E88,#22C55E)", borderRadius: 99 }} />
-                </div>
-                <div style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: 6 }}>
-                  {p.contributors} of 30 community members contributed
+                <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7 }}>
+                  Your birthday payout will appear here after your community contributes for you.
                 </div>
               </div>
-            ))}
+            ) : myPayouts.map((p: any) => {
+              const isPaid = p.status === "paid";
+              const mult   = p.reputation_multiplier ? `×${Number(p.reputation_multiplier).toFixed(2)}` : "×1.00";
+              const bdYear = new Date(p.birthday_date).getFullYear();
+              return (
+                <Link
+                  key={p.id}
+                  href={`/dashboard/birthdays/payout/${p.id}`}
+                  style={{ textDecoration: "none", display: "block" }}
+                >
+                  <div
+                    style={{
+                      padding: "18px 20px", borderRadius: 14, marginBottom: 10,
+                      background: isPaid ? "var(--bg-card)" : "rgba(212,168,32,0.06)",
+                      border: `1px solid ${isPaid ? "var(--border-subtle)" : "rgba(212,168,32,0.2)"}`,
+                      cursor: "pointer", transition: "border-color 0.2s",
+                    }}
+                    onMouseOver={e => { e.currentTarget.style.borderColor = isPaid ? "rgba(34,197,94,0.3)" : "rgba(212,168,32,0.4)"; }}
+                    onMouseOut={e => { e.currentTarget.style.borderColor = isPaid ? "var(--border-subtle)" : "rgba(212,168,32,0.2)"; }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <span style={{ fontSize: 24 }}>🎂</span>
+                        <div>
+                          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)" }}>
+                            {bdYear} Birthday Payout
+                          </div>
+                          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                            {p.contributors_count ?? 0} contributors · {mult} multiplier · Tap for details →
+                          </div>
+                        </div>
+                      </div>
+                      <div style={{ textAlign: "right" }}>
+                        <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: isPaid ? "#22C55E" : "#F0C93A" }}>
+                          ₦{Number(p.total_payout ?? 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </div>
+                        <div style={{ fontSize: 11, padding: "2px 8px", borderRadius: 99, display: "inline-block", marginTop: 3, background: isPaid ? "rgba(34,197,94,0.12)" : "rgba(212,168,32,0.12)", color: isPaid ? "#22C55E" : "#F0C93A", fontWeight: 700 }}>
+                          {isPaid ? "✓ Received" : "⏳ Pending"}
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{ height: 4, background: "var(--border-strong)", borderRadius: 99, overflow: "hidden" }}>
+                      <div style={{ height: "100%", width: isPaid ? "100%" : `${Math.min(((p.contributors_count ?? 0) / 30) * 100, 100)}%`, background: isPaid ? "linear-gradient(90deg,#22C55E88,#22C55E)" : "linear-gradient(90deg,#D4A820,#F0C93A)", borderRadius: 99 }} />
+                    </div>
+                    <div style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: 6 }}>
+                      {new Date(p.birthday_date).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })}
+                      {p.processed_at ? ` · Paid ${new Date(p.processed_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}` : ""}
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
 
           <div style={{ background: "rgba(212,168,32,0.04)", border: "1px solid rgba(212,168,32,0.12)", borderRadius: 16, padding: "22px" }}>
