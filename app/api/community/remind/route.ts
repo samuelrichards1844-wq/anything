@@ -54,13 +54,13 @@ export async function POST(req: NextRequest) {
     .neq("user_id", recipient_id);
 
   const { data: contributors } = await supabaseAdmin
-    .from("transactions")
-    .select("user_id")
-    .eq("type", "birthday_contribution")
-    .eq("metadata->>recipient_id", recipient_id)
-    .gte("created_at", `${new Date().getFullYear()}-01-01`);
+    .from("scheduled_contributions")
+    .select("contributor_id")
+    .eq("recipient_id", recipient_id)
+    .eq("status", "paid")
+    .gte("due_date", `${new Date().getFullYear()}-01-01`);
 
-  const contributorIds = new Set((contributors || []).map((c: any) => c.user_id));
+  const contributorIds = new Set((contributors || []).map((c: any) => c.contributor_id));
   const unpaidIds = (allMembers || [])
     .map(m => m.user_id)
     .filter(id => !contributorIds.has(id));
