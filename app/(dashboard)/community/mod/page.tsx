@@ -71,15 +71,72 @@ function HealthRing({ value, size = 34 }: { value: number; size?: number }) {
   );
 }
 
-// ── Member row with inline remove confirm ──────────────────────────
+type ContribDetail = {
+  made:   Array<{ recipient_name: string; amount: number; date: string }>;
+  missed: Array<{ recipient_name: string; due_date: string }>;
+};
+
+function StatBar({ value, max = 100, color }: { value: number; max?: number; color: string }) {
+  const pct = Math.min((value / max) * 100, 100);
+  return (
+    <div style={{ height: 6, borderRadius: 99, background: "var(--border-strong)", overflow: "hidden" }}>
+      <div style={{ height: "100%", width: `${pct}%`, borderRadius: 99, background: color, transition: "width 0.4s" }} />
+    </div>
+  );
+}
+
+// ── Member row — click to expand full profile ──────────────────────
 function MemberRow({ member, currentUserId, onRemoved }: {
   member: Member; currentUserId: string; onRemoved: (id: string) => void;
 }) {
-  const [confirming, setConfirming] = useState(false);
-  const [removing,   setRemoving]   = useState(false);
-  const [err,        setErr]        = useState("");
-  const isSelf  = member.user_id === currentUserId;
-  const color   = ROLE_COLOR[member.role] || "#888";
+  const [expanded,      setExpanded]      = useState(false);
+  const [detail,        setDetail]        = useState<ContribDetail | null>(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [confirming,    setConfirming]    = useState(false);
+  const [removing,      setRemoving]      = useState(false);
+  const [err,           setErr]           = useState("");
+  const isSelf = member.user_id === currentUserId;
+  const color  = ROLE_COLOR[member.role] || "#888";
+  const healthColor = member.account_health >= 75 ? "#22C55E" : member.account_health >= 50 ? "#F97316" : "#EF4444";
+
+  async function loadDetail() {
+    if (detail || loadingDetail) return;
+    setLoadingDetail(true);
+    const { data: rows } = await sb
+      .from("scheduled_contributions")
+      .select("amount, paid_at, due_date, status, recipient_id")
+      .eq("contributor_id", member.user_id)
+      .in("status", ["paid", "defaulted"])
+      .order("paid_at", { ascending: false, nullsFirst: false });
+
+    const recipientIds = [...new Set((rows ?? []).map((r: any) => r.recipient_id))];
+    let nameMap: Record<string, string> = {};
+    if (recipientIds.length) {
+      const { data: profiles } = await sb
+        .from("profiles").select("id, full_name").in("id", recipientIds);
+      for (const p of profiles ?? []) nameMap[(p as any).id] = (p as any).full_name;
+    }
+
+    const made:   ContribDetail["made"]   = [];
+    const missed: ContribDetail["missed"] = [];
+    for (const r of rows ?? [] as any[]) {
+      const name = nameMap[(r as any).recipient_id] ?? "Unknown";
+      if ((r as any).status === "paid") {
+        made.push({ recipient_name: name, amount: Number((r as any).amount), date: (r as any).paid_at });
+      } else {
+        missed.push({ recipient_name: name, due_date: (r as any).due_date });
+      }
+    }
+    setDetail({ made, missed });
+    setLoadingDetail(false);
+  }
+
+  function toggle() {
+    const next = !expanded;
+    setExpanded(next);
+    if (next) loadDetail();
+    if (!next) { setConfirming(false); setErr(""); }
+  }
 
   async function doRemove() {
     setRemoving(true); setErr("");
@@ -96,9 +153,21 @@ function MemberRow({ member, currentUserId, onRemoved }: {
     }
   }
 
+  const joinedDate = member.joined_at
+    ? new Date(member.joined_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })
+    : "—";
+
   return (
     <div style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "13px 20px" }}>
+      {/* ── Clickable row header ── */}
+      <button
+        onClick={toggle}
+        style={{
+          width: "100%", textAlign: "left", background: "none", border: "none",
+          display: "flex", alignItems: "center", gap: 12, padding: "13px 20px",
+          cursor: "pointer",
+        }}
+      >
         {/* Avatar */}
         <div style={{
           width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
@@ -118,7 +187,7 @@ function MemberRow({ member, currentUserId, onRemoved }: {
             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {member.full_name}
             </span>
-            {member.is_verified && <span style={{ fontSize: 10, color: "#22C55E", flexShrink: 0 }}>✓</span>}
+            {member.is_verified && <span style={{ fontSize: 11, color: "#22C55E", flexShrink: 0 }}>✓</span>}
             {isSelf && <span style={{ fontSize: 10, color: "#D4A820", fontWeight: 700, flexShrink: 0 }}>You</span>}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 3 }}>
@@ -137,46 +206,163 @@ function MemberRow({ member, currentUserId, onRemoved }: {
           </div>
         </div>
 
-        {/* Health ring */}
-        <HealthRing value={member.account_health} />
+        <ChevronDown size={15} color="var(--icon-muted)"
+          style={{ transform: expanded ? "rotate(180deg)" : "none", transition: "transform 0.2s", flexShrink: 0 }} />
+      </button>
 
-        {/* Remove button */}
-        {!isSelf && (
-          <button
-            onClick={() => setConfirming(c => !c)}
-            style={{
-              width: 32, height: 32, borderRadius: "50%", flexShrink: 0, border: "none",
-              background: confirming ? "rgba(239,68,68,0.15)" : "rgba(239,68,68,0.07)",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              cursor: "pointer", transition: "background 0.15s",
-            }}
-          >
-            <UserX size={14} color="#EF4444" strokeWidth={2} />
-          </button>
-        )}
-      </div>
+      {/* ── Expanded detail panel ── */}
+      {expanded && (
+        <div style={{ padding: "0 20px 18px", display: "flex", flexDirection: "column", gap: 16 }}>
 
-      {/* Inline confirmation */}
-      {confirming && (
-        <div style={{
-          margin: "0 20px 14px",
-          padding: "12px 14px", borderRadius: 12,
-          background: "rgba(239,68,68,0.05)",
-          border: "1px solid rgba(239,68,68,0.2)",
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-            <AlertTriangle size={13} color="#EF4444" strokeWidth={2} />
-            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>
-              Remove <strong>{member.full_name.split(" ")[0]}</strong>?
-            </span>
+          {/* Meta row */}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <div style={{
+              padding: "5px 12px", borderRadius: 99, fontSize: 11, fontWeight: 600,
+              background: "var(--bg-card-hover)", color: "var(--text-muted)",
+              border: "1px solid var(--border-subtle)",
+            }}>
+              Joined {joinedDate}
+            </div>
+            <div style={{
+              padding: "5px 12px", borderRadius: 99, fontSize: 11, fontWeight: 700,
+              background: `${color}18`, color, border: `1px solid ${color}33`,
+            }}>
+              {ROLE_LABEL[member.role] || member.role}
+            </div>
+            {member.is_verified && (
+              <div style={{
+                padding: "5px 12px", borderRadius: 99, fontSize: 11, fontWeight: 700,
+                background: "rgba(34,197,94,0.1)", color: "#22C55E",
+                border: "1px solid rgba(34,197,94,0.25)",
+                display: "flex", alignItems: "center", gap: 4,
+              }}>
+                <CheckCircle size={11} strokeWidth={2} /> Verified
+              </div>
+            )}
           </div>
-          <div style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.5, marginBottom: 10 }}>
-            They lose access immediately and are notified. Contribution history is preserved.
+
+          {/* Health + Engagement bars */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
+                <span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Account Health</span>
+                <span style={{ fontSize: 11, fontWeight: 800, color: healthColor }}>{member.account_health}/100</span>
+              </div>
+              <StatBar value={member.account_health} color={healthColor} />
+            </div>
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
+                <span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Engagement Score</span>
+                <span style={{ fontSize: 11, fontWeight: 800, color: "#8B5CF6" }}>{member.engagement_score}</span>
+              </div>
+              <StatBar value={member.engagement_score} color="#8B5CF6" />
+            </div>
           </div>
-          {err && <div style={{ fontSize: 11, color: "#EF4444", marginBottom: 8 }}>{err}</div>}
-          <div style={{ display: "flex", gap: 8 }}>
-            <button onClick={doRemove} disabled={removing} style={{
-              padding: "7px 16px", borderRadius: 8, border: "none",
+
+          {/* Contribution history */}
+          {loadingDetail ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {[...Array(3)].map((_, i) => (
+                <div key={i} style={{ height: 36, borderRadius: 8 }} className="shimmer" />
+              ))}
+            </div>
+          ) : detail && (
+            <>
+              {/* Made */}
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>
+                  Contributions Made ({detail.made.length})
+                </div>
+                {detail.made.length === 0 ? (
+                  <div style={{ fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" }}>None yet</div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {detail.made.map((c, i) => (
+                      <div key={i} style={{
+                        display: "flex", alignItems: "center", justifyContent: "space-between",
+                        padding: "8px 12px", borderRadius: 10,
+                        background: "rgba(34,197,94,0.05)", border: "1px solid rgba(34,197,94,0.12)",
+                      }}>
+                        <div>
+                          <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-primary)" }}>
+                            → {c.recipient_name}
+                          </div>
+                          <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>
+                            {new Date(c.date).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
+                          </div>
+                        </div>
+                        <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 13, color: "#22C55E" }}>
+                          ₦{fmt(c.amount)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Missed */}
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>
+                  Contributions Missed ({detail.missed.length})
+                </div>
+                {detail.missed.length === 0 ? (
+                  <div style={{ fontSize: 12, color: "#22C55E", fontWeight: 600 }}>None — clean record ✓</div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {detail.missed.map((c, i) => (
+                      <div key={i} style={{
+                        display: "flex", alignItems: "center", justifyContent: "space-between",
+                        padding: "8px 12px", borderRadius: 10,
+                        background: "rgba(239,68,68,0.05)", border: "1px solid rgba(239,68,68,0.12)",
+                      }}>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-primary)" }}>
+                          {c.recipient_name}'s birthday
+                        </div>
+                        <div style={{ fontSize: 10, color: "#EF4444", fontWeight: 600 }}>
+                          {new Date(c.due_date).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* Remove section */}
+          {!isSelf && (
+            <div>
+              {!confirming ? (
+                <button
+                  onClick={() => setConfirming(true)}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 7,
+                    padding: "9px 16px", borderRadius: 10, border: "1px solid rgba(239,68,68,0.25)",
+                    background: "rgba(239,68,68,0.06)", color: "#EF4444",
+                    fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 12,
+                    cursor: "pointer",
+                  }}
+                >
+                  <UserX size={13} strokeWidth={2} /> Remove from community
+                </button>
+              ) : (
+                <div style={{
+                  padding: "12px 14px", borderRadius: 12,
+                  background: "rgba(239,68,68,0.05)", border: "1px solid rgba(239,68,68,0.2)",
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                    <AlertTriangle size={13} color="#EF4444" strokeWidth={2} />
+                    <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>
+                      Remove <strong>{member.full_name.split(" ")[0]}</strong>?
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.5, marginBottom: 10 }}>
+                    They lose access immediately and are notified. Contribution history is preserved.
+                  </div>
+                  {err && <div style={{ fontSize: 11, color: "#EF4444", marginBottom: 8 }}>{err}</div>}
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button onClick={doRemove} disabled={removing} style={{
+                      padding: "7px 16px", borderRadius: 8, border: "none",
               background: "linear-gradient(135deg,#EF4444,#DC2626)",
               color: "white", fontWeight: 700, fontSize: 12,
               cursor: removing ? "default" : "pointer", opacity: removing ? 0.6 : 1,
@@ -190,7 +376,11 @@ function MemberRow({ member, currentUserId, onRemoved }: {
             }}>
               Cancel
             </button>
-          </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>
