@@ -435,7 +435,8 @@ async function markOneRead(id: string) {
   const isFullBleed = FULL_BLEED.has(pathname) ||
                       pathname.startsWith("/dashboard/community/") ||
                       pathname.startsWith("/dashboard/chat/") ||
-                      pathname.startsWith("/dashboard/users/");
+                      pathname.startsWith("/dashboard/users/") ||
+                      pathname.startsWith("/community/");
 
   const goldText = {
     background: "linear-gradient(135deg,#D4A820,#F0C93A)",

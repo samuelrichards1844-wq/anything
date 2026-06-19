@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { ArrowLeft, Users, Trophy, MapPin, X, Copy, Check, Shield, LogOut, Settings, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Users, Trophy, MapPin, X, Copy, Check, Shield, LogOut, Settings } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 
 const ROLE_COLORS: Record<string, string> = {
@@ -111,12 +111,6 @@ export default function CommunityDetailsPage() {
   const [leavingComm, setLeavingComm]     = useState(false);
   const [copied, setCopied]               = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [minContrib, setMinContrib]       = useState<number>(1000);
-  const [editingMin, setEditingMin]       = useState(false);
-  const [minInput, setMinInput]           = useState("");
-  const [savingMin, setSavingMin]         = useState(false);
-  const [minSaved, setMinSaved]           = useState(false);
-  const [minError, setMinError]           = useState("");
 
   useEffect(() => { load(); }, [id]);
 
@@ -156,9 +150,6 @@ export default function CommunityDetailsPage() {
       }
 
       if (comm) {
-        const communityMin = Number(comm.min_contribution_amount || 1000);
-        setMinContrib(communityMin);
-        setMinInput(String(communityMin));
         setCommunity({
           id: comm.id,
           name: comm.community_name || comm.name || "Community",
@@ -171,7 +162,7 @@ export default function CommunityDetailsPage() {
           memberCount: memCount,
           avatarColor: comm.banner_color || "#1A8FBF",
           mod_id: comm.mod_id,
-          min_contribution_amount: communityMin,
+          min_contribution_amount: Number(comm.min_contribution_amount || 1000),
         });
       } else {
         console.log("[Community] comm is null — using fallback community info");
@@ -219,28 +210,6 @@ export default function CommunityDetailsPage() {
     setTimeout(() => setCopied(false), 2000);
   }
 
-  async function saveMinContrib() {
-    const val = Number(minInput);
-    if (!val || val < 100) { setMinError("Minimum must be at least ₦100."); return; }
-    setSavingMin(true);
-    setMinError("");
-    const res = await fetch("/api/community/settings", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ min_contribution_amount: val }),
-    });
-    setSavingMin(false);
-    if (!res.ok) {
-      const d = await res.json();
-      setMinError(d.error || "Failed to save.");
-      return;
-    }
-    setMinContrib(val);
-    setEditingMin(false);
-    setMinSaved(true);
-    setTimeout(() => setMinSaved(false), 3000);
-  }
-
   const roleRanked  = [...members].sort((a, b) => (ROLE_RANK[b.role] || 0) - (ROLE_RANK[a.role] || 0));
   const nairaRanked = [...members].sort((a, b) => (b.wallet_balance || 0) - (a.wallet_balance || 0));
   const rankedList  = activeTab === "role" ? roleRanked : nairaRanked;
@@ -268,13 +237,29 @@ export default function CommunityDetailsPage() {
     <TwoTonePage
       heroPaddingBottom={88}
       hero={<>
-        {/* Back */}
-        <button
-          onClick={() => router.back()}
-          style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 20, background: "none", border: "none", cursor: "pointer", color: "var(--hero-muted)", fontSize: 13, fontWeight: 600, fontFamily: "DM Sans, sans-serif" }}
-        >
-          <ArrowLeft size={15} strokeWidth={2} />
-        </button>
+        {/* Back + Mod settings icon */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
+          <button
+            onClick={() => router.back()}
+            style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: "none", cursor: "pointer", color: "var(--hero-muted)", fontSize: 13, fontWeight: 600, fontFamily: "DM Sans, sans-serif" }}
+          >
+            <ArrowLeft size={15} strokeWidth={2} />
+          </button>
+          {community && currentUserId === community.mod_id && (
+            <button
+              onClick={() => router.push("/community/mod")}
+              style={{
+                width: 36, height: 36, borderRadius: "50%",
+                background: "rgba(139,92,246,0.15)",
+                border: "1px solid rgba(139,92,246,0.35)",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                cursor: "pointer",
+              }}
+            >
+              <Settings size={16} color="#A78BFA" strokeWidth={2} />
+            </button>
+          )}
+        </div>
 
         {/* Avatar */}
         <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}>
@@ -460,115 +445,6 @@ export default function CommunityDetailsPage() {
           </button>
         )}
       </div>
-
-      {/* ── Mod contribution settings (mod only) ── */}
-      {community.mod_id && currentUserId === community.mod_id && (
-        <div style={{
-          background: "var(--card-solid, #0A1628)",
-          border: "1px solid rgba(139,92,246,0.25)",
-          borderRadius: 16, padding: "18px 20px",
-          marginBottom: 10,
-        }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <div style={{
-                width: 32, height: 32, borderRadius: "50%", flexShrink: 0,
-                background: "rgba(139,92,246,0.12)", border: "1px solid rgba(139,92,246,0.25)",
-                display: "flex", alignItems: "center", justifyContent: "center",
-              }}>
-                <Settings size={14} color="#A78BFA" strokeWidth={2} />
-              </div>
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: "#A78BFA", textTransform: "uppercase", letterSpacing: "0.07em" }}>
-                  Mod Settings
-                </div>
-                <div style={{ fontSize: 11, color: "var(--text-faint)", marginTop: 1 }}>Only visible to you</div>
-              </div>
-            </div>
-            {minSaved && (
-              <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, color: "#22C55E" }}>
-                <CheckCircle2 size={13} color="#22C55E" strokeWidth={2.5} />
-                Saved
-              </div>
-            )}
-          </div>
-
-          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-faint)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>
-            Minimum contribution per member
-          </div>
-
-          {editingMin ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ display: "flex", gap: 8 }}>
-                <div style={{ position: "relative", flex: 1 }}>
-                  <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)", fontSize: 14, pointerEvents: "none" }}>₦</span>
-                  <input
-                    type="number"
-                    value={minInput}
-                    onChange={e => { setMinInput(e.target.value); setMinError(""); }}
-                    min={100}
-                    style={{
-                      width: "100%", padding: "10px 12px 10px 28px",
-                      background: "rgba(255,255,255,0.05)", border: "1px solid rgba(139,92,246,0.35)",
-                      borderRadius: 10, fontSize: 15, fontWeight: 700,
-                      color: "var(--text-primary)", outline: "none",
-                      fontFamily: "Syne, sans-serif",
-                    }}
-                    autoFocus
-                    onKeyDown={e => { if (e.key === "Enter") saveMinContrib(); if (e.key === "Escape") { setEditingMin(false); setMinInput(String(minContrib)); setMinError(""); } }}
-                  />
-                </div>
-                <button
-                  onClick={saveMinContrib}
-                  disabled={savingMin}
-                  style={{
-                    padding: "10px 18px", borderRadius: 10, border: "none", cursor: "pointer",
-                    background: "linear-gradient(135deg,#8B5CF6,#A78BFA)",
-                    color: "white", fontWeight: 700, fontSize: 13, flexShrink: 0,
-                    opacity: savingMin ? 0.6 : 1,
-                  }}
-                >
-                  {savingMin ? "Saving…" : "Save"}
-                </button>
-                <button
-                  onClick={() => { setEditingMin(false); setMinInput(String(minContrib)); setMinError(""); }}
-                  style={{
-                    padding: "10px 14px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.1)",
-                    background: "transparent", color: "var(--text-muted)", cursor: "pointer", fontSize: 13, flexShrink: 0,
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
-              {minError && <div style={{ fontSize: 12, color: "#EF4444" }}>{minError}</div>}
-              <div style={{ fontSize: 11, color: "var(--text-faint)", lineHeight: 1.5 }}>
-                Members will not be able to submit a contribution below this amount. Set ₦100 as the floor if you want no practical minimum.
-              </div>
-            </div>
-          ) : (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <div>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "#A78BFA" }}>
-                  ₦{minContrib.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </div>
-                <div style={{ fontSize: 11, color: "var(--text-faint)", marginTop: 2 }}>
-                  Members cannot contribute less than this amount
-                </div>
-              </div>
-              <button
-                onClick={() => { setEditingMin(true); setMinInput(String(minContrib)); }}
-                style={{
-                  padding: "8px 16px", borderRadius: 10,
-                  background: "rgba(139,92,246,0.1)", border: "1px solid rgba(139,92,246,0.25)",
-                  color: "#A78BFA", fontWeight: 700, fontSize: 13, cursor: "pointer", flexShrink: 0,
-                }}
-              >
-                Edit
-              </button>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* ── Mod details ── */}
       {modProfile && (
