@@ -18,6 +18,7 @@ function fmt(n: number) {
 type Community = {
   id: string; name: string; tier: string; member_count: number; max_members: number;
   reserve_balance: number; community_code: string; min_contribution_amount: number; minimum_label: string;
+  min_months_until_birthday: number;
 };
 type Member = {
   user_id: string; full_name: string; role: string;
@@ -498,6 +499,7 @@ export default function ModDashboardPage() {
   const [ledger,        setLedger]        = useState<LedgerRow[]>([]);
   const [minAmt,        setMinAmt]        = useState("");
   const [minLabel,      setMinLabel]      = useState("");
+  const [minMonths,     setMinMonths]     = useState(3);
   const [saving,        setSaving]        = useState(false);
   const [saveMsg,       setSaveMsg]       = useState("");
   const [toast,         setToast]         = useState("");
@@ -517,13 +519,14 @@ export default function ModDashboardPage() {
 
     const { data: comm } = await sb
       .from("sub_communities")
-      .select("id,name,tier,member_count,max_members,reserve_balance,community_code,min_contribution_amount,minimum_label")
+      .select("id,name,tier,member_count,max_members,reserve_balance,community_code,min_contribution_amount,minimum_label,min_months_until_birthday")
       .eq("id", prof.community_id).eq("mod_id", user.id).single();
     if (!comm) { setNotMod(true); setLoading(false); return; }
 
     setCommunity(comm as Community);
     setMinAmt(String(comm.min_contribution_amount ?? ""));
     setMinLabel(comm.minimum_label ?? "Suggested minimum");
+    setMinMonths(comm.min_months_until_birthday ?? 3);
 
     // Members + their community_members stats
     const { data: cm } = await sb
@@ -607,7 +610,7 @@ export default function ModDashboardPage() {
     e.preventDefault(); setSaving(true); setSaveMsg("");
     const res = await fetch("/api/community/settings", {
       method: "PATCH", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ min_contribution_amount: Number(minAmt), minimum_label: minLabel }),
+      body: JSON.stringify({ min_contribution_amount: Number(minAmt), minimum_label: minLabel, min_months_until_birthday: minMonths }),
     });
     setSaving(false);
     setSaveMsg(res.ok ? "Saved." : "Failed to save.");
@@ -958,6 +961,37 @@ export default function ModDashboardPage() {
                       color: "var(--text-primary)", fontSize: 14, boxSizing: "border-box", outline: "none",
                     }}
                   />
+                </div>
+              </div>
+
+              <div style={{
+                background: "var(--bg-card)", border: "1px solid var(--border-default)",
+                borderRadius: 14, padding: "20px", display: "flex", flexDirection: "column", gap: 12,
+              }}>
+                <div>
+                  <label style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: 8 }}>
+                    Birthday proximity gate
+                  </label>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 8 }}>
+                    {[2, 3, 4, 5, 6].map(n => (
+                      <button
+                        key={n} type="button"
+                        onClick={() => setMinMonths(n)}
+                        style={{
+                          padding: "10px 0", borderRadius: 10, border: "none",
+                          background: minMonths === n ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-input)",
+                          color: minMonths === n ? "#050D18" : "var(--text-primary)",
+                          fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 13,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {n}mo
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 6 }}>
+                    Members can only join if their birthday is at least {minMonths} month{minMonths !== 1 ? "s" : ""} away. Prevents joining just before a payout.
+                  </div>
                 </div>
               </div>
 

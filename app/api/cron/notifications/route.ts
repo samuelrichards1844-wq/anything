@@ -150,18 +150,16 @@ async function job_todayBirthdayReminder(today: Date) {
     const dob = new Date(person.date_of_birth);
     if (!isSameMonthDay(dob, today)) continue;
 
-    // Who has already paid
-    const [{ data: scheduledPaid }, { data: directPaid }] = await Promise.all([
-      supabaseAdmin.from("scheduled_contributions")
-        .select("contributor_id").eq("recipient_id", person.id)
-        .eq("due_date", todayStr).in("status", ["paid", "covered"]),
-      supabaseAdmin.from("birthday_contributions")
-        .select("contributor_id").eq("recipient_id", person.id).eq("status", "paid"),
-    ]);
+    // Who has already paid (via scheduled_contributions — the only active system)
+    const { data: scheduledPaid } = await supabaseAdmin
+      .from("scheduled_contributions")
+      .select("contributor_id")
+      .eq("recipient_id", person.id)
+      .gte("due_date", `${year}-01-01`)
+      .eq("status", "paid");
 
     const paidIds = new Set([
       ...(scheduledPaid || []).map(c => c.contributor_id),
-      ...(directPaid   || []).map(c => c.contributor_id),
       person.id,
     ]);
 

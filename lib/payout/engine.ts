@@ -223,7 +223,7 @@ export async function processTodayContributions(): Promise<{
     // ── ZERO-AMOUNT: check for direct payment, penalise if none ──
     if (amount === 0) {
       const { count: directCount } = await supabase
-        .from("birthday_contributions")
+        .from("scheduled_contributions")
         .select("id", { count: "exact", head: true })
         .eq("contributor_id", sc.contributor_id)
         .eq("recipient_id", sc.recipient_id)
@@ -231,8 +231,8 @@ export async function processTodayContributions(): Promise<{
 
       if ((directCount || 0) > 0) {
         await supabase.from("scheduled_contributions")
-          .update({ status: "covered" }).eq("id", sc.id);
-        results.push({ scheduled_id: sc.id, success: false, reason: "covered" });
+          .update({ status: "skipped" }).eq("id", sc.id);
+        results.push({ scheduled_id: sc.id, success: false, reason: "skipped" });
       } else {
         await supabase.from("scheduled_contributions")
           .update({ status: "defaulted" }).eq("id", sc.id);
@@ -307,19 +307,19 @@ export async function processTodayContributions(): Promise<{
       results.push({ scheduled_id: sc.id, success: true, reason: "debited", amount });
 
     } else {
-      // ── WALLET INSUFFICIENT: check direct payment first ──
+      // ── WALLET INSUFFICIENT: check if already paid manually ──
       const { count: directCount } = await supabase
-        .from("birthday_contributions")
+        .from("scheduled_contributions")
         .select("id", { count: "exact", head: true })
         .eq("contributor_id", sc.contributor_id)
         .eq("recipient_id", sc.recipient_id)
         .eq("status", "paid");
 
       if ((directCount || 0) > 0) {
-        // Already paid directly — mark covered, no penalty
+        // Already paid — mark skipped, no penalty
         await supabase.from("scheduled_contributions")
-          .update({ status: "covered" }).eq("id", sc.id);
-        results.push({ scheduled_id: sc.id, success: false, reason: "covered" });
+          .update({ status: "skipped" }).eq("id", sc.id);
+        results.push({ scheduled_id: sc.id, success: false, reason: "skipped" });
         continue;
       }
 
@@ -574,29 +574,18 @@ export async function runDailyBirthdayJob(): Promise<DailyJobResult> {
   try {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
 
-    // Candidates: anyone who paid via direct OR scheduled contribution in last 30 days
-    const [{ data: directPaid }, { data: scheduledPaid }] = await Promise.all([
-      supabase.from("birthday_contributions").select("contributor_id")
-        .eq("status", "paid").gte("contribution_date", thirtyDaysAgo),
-      supabase.from("scheduled_contributions").select("contributor_id")
-        .eq("status", "paid").gte("paid_at", thirtyDaysAgo),
-    ]);
+    const { data: scheduledPaid } = await supabase
+      .from("scheduled_contributions").select("contributor_id")
+      .eq("status", "paid").gte("paid_at", thirtyDaysAgo);
 
-    const candidateIds = [...new Set([
-      ...(directPaid || []).map((c: any) => c.contributor_id),
-      ...(scheduledPaid || []).map((c: any) => c.contributor_id),
-    ])];
+    const candidateIds = [...new Set((scheduledPaid || []).map((c: any) => c.contributor_id))];
 
     for (const uid of candidateIds) {
-      // Check for any miss in either table in the last 30 days
-      const [{ count: directMissed }, { count: scheduledDefaulted }] = await Promise.all([
-        supabase.from("birthday_contributions").select("id", { count: "exact", head: true })
-          .eq("contributor_id", uid).eq("status", "missed").gte("due_date", thirtyDaysAgo),
-        supabase.from("scheduled_contributions").select("id", { count: "exact", head: true })
-          .eq("contributor_id", uid).eq("status", "defaulted").gte("due_date", thirtyDaysAgo),
-      ]);
+      const { count: scheduledDefaulted } = await supabase
+        .from("scheduled_contributions").select("id", { count: "exact", head: true })
+        .eq("contributor_id", uid).eq("status", "defaulted").gte("due_date", thirtyDaysAgo);
 
-      if ((directMissed ?? 0) === 0 && (scheduledDefaulted ?? 0) === 0) {
+      if ((scheduledDefaulted ?? 0) === 0) {
         await supabase.rpc("calculate_health_change", {
           p_user_id: uid,
           p_reason:  "30_day_clean_record",

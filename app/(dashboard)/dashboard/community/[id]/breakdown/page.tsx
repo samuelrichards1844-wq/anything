@@ -134,14 +134,7 @@ export default function CommunityBreakdownPage() {
         setCommunity({ ...comm, member_count: count ?? 0 });
       }
 
-      // Load direct birthday contributions for this community
-      const { data: directContribs } = await supabase
-        .from("birthday_contributions")
-        .select("id, contributor_id, recipient_id, amount, surcharge, contribution_date, due_date, status, message, days_early, contributor:contributor_id(full_name, username, role), recipient:recipient_id(full_name, username, role)")
-        .eq("community_id", communityId)
-        .order("contribution_date", { ascending: false });
-
-      // Load scheduled contributions for this community
+      // Load contributions for this community (scheduled_contributions is the active system)
       const { data: scheduledContribs } = await supabase
         .from("scheduled_contributions")
         .select("id, contributor_id, recipient_id, amount, due_date, status, paid_at, contributor:contributor_id(full_name, username, role), recipient:recipient_id(full_name, username, role)")
@@ -149,25 +142,7 @@ export default function CommunityBreakdownPage() {
         .in("status", ["paid", "covered_by_reserve", "defaulted"])
         .order("due_date", { ascending: false });
 
-      const direct: ContribRow[] = (directContribs ?? []).map((c: any) => ({
-        id:                   c.id,
-        contributor_id:       c.contributor_id,
-        contributor_name:     c.contributor?.full_name ?? "Unknown",
-        contributor_role:     c.contributor?.role ?? "newcomer",
-        contributor_username: c.contributor?.username,
-        recipient_id:         c.recipient_id,
-        recipient_name:       c.recipient?.full_name ?? "Unknown",
-        recipient_role:       c.recipient?.role ?? "newcomer",
-        amount:               Number(c.amount),
-        surcharge:            Number(c.surcharge ?? 0),
-        contribution_date:    c.contribution_date,
-        status:               c.status,
-        message:              c.message,
-        days_early:           c.days_early ?? 0,
-        source:               "direct",
-      }));
-
-      const scheduled: ContribRow[] = (scheduledContribs ?? []).map((c: any) => ({
+      const rows: ContribRow[] = (scheduledContribs ?? []).map((c: any) => ({
         id:                   c.id,
         contributor_id:       c.contributor_id,
         contributor_name:     c.contributor?.full_name ?? "Unknown",
@@ -185,7 +160,7 @@ export default function CommunityBreakdownPage() {
         source:               "scheduled",
       }));
 
-      setContributions([...direct, ...scheduled].sort((a, b) =>
+      setContributions(rows.sort((a, b) =>
         new Date(b.contribution_date).getTime() - new Date(a.contribution_date).getTime()
       ));
 

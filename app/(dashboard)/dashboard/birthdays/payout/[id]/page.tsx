@@ -79,46 +79,25 @@ export default function PayoutDetailPage() {
       if (error || !p) { setNotFound(true); setLoading(false); return; }
       setPayout(p as Payout);
 
-      // Fetch both direct contributions and scheduled contributions in parallel
-      const [{ data: directContribs }, { data: scheduledContribs }] = await Promise.all([
-        supabase
-          .from("birthday_contributions")
-          .select("id, amount, contribution_date, message, days_early, contributor:contributor_id(full_name, username, role)")
-          .eq("recipient_id", user.id)
-          .eq("due_date", p.birthday_date)
-          .eq("status", "paid")
-          .order("contribution_date", { ascending: true }),
-        supabase
-          .from("scheduled_contributions")
-          .select("id, amount, due_date, contributor:contributor_id(full_name, username, role)")
-          .eq("recipient_id", user.id)
-          .eq("due_date", p.birthday_date)
-          .in("status", ["paid", "covered_by_reserve"])
-          .order("due_date", { ascending: true }),
-      ]);
+      const year = new Date(p.birthday_date).getFullYear();
+      const { data: scheduledContribs } = await supabase
+        .from("scheduled_contributions")
+        .select("id, amount, due_date, paid_at, contributor:contributor_id(full_name, username, role)")
+        .eq("recipient_id", user.id)
+        .in("status", ["paid", "covered_by_reserve"])
+        .gte("due_date", `${year}-01-01`)
+        .lte("due_date", `${year}-12-31`)
+        .order("paid_at", { ascending: true });
 
-      const direct = (directContribs ?? []).map((c: any) => ({
+      const merged = (scheduledContribs ?? []).map((c: any) => ({
         id:                c.id,
         amount:            c.amount,
-        contribution_date: c.contribution_date,
-        message:           c.message,
-        days_early:        c.days_early,
-        contributor:       c.contributor,
-        source:            "direct" as const,
-      }));
-
-      const scheduled = (scheduledContribs ?? []).map((c: any) => ({
-        id:                c.id,
-        amount:            c.amount,
-        contribution_date: c.due_date,
+        contribution_date: c.paid_at || c.due_date,
         message:           null,
         days_early:        0,
         contributor:       c.contributor,
         source:            "scheduled" as const,
-      }));
-
-      // Merge, sorted by amount descending so largest contributors appear first
-      const merged = [...direct, ...scheduled].sort((a, b) => Number(b.amount) - Number(a.amount));
+      })).sort((a, b) => Number(b.amount) - Number(a.amount));
       setContributors(merged as unknown as Contributor[]);
       setLoading(false);
     }
