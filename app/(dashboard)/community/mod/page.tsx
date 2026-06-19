@@ -27,7 +27,7 @@ type Member = {
 };
 type BirthdayRow = {
   user_id: string; full_name: string; date_of_birth: string; days: number;
-  progress?: { collected_amount: number; contributor_count: number; is_active: boolean; payout_processed: boolean };
+  progress?: { collected_amount: number; contributor_count: number; is_active: boolean; payout_processed: boolean; birthday_date?: string };
 };
 type LedgerRow = {
   id: string; amount: number; description: string; created_at: string;
@@ -391,13 +391,27 @@ function MemberRow({ member, currentUserId, onRemoved }: {
 function BirthdayCard({ row, onRemind }: { row: BirthdayRow; onRemind: (id: string, name: string) => void }) {
   const [expanded,   setExpanded]   = useState(false);
   const [remindSent, setRemindSent] = useState(false);
-  const p          = row.progress;
-  const collected  = p?.collected_amount ?? 0;
-  const cnt        = p?.contributor_count ?? 0;
-  const windowOpen = p?.is_active && !p?.payout_processed;
-  const done       = p?.payout_processed;
-  const statusColor = done ? "#22C55E" : windowOpen ? "#D4A820" : "var(--text-muted)";
-  const statusLabel = done ? "Paid out" : windowOpen ? "Window open" : row.days === 0 ? "Today" : `in ${row.days}d`;
+  const p           = row.progress;
+  const collected   = p?.collected_amount ?? 0;
+  const cnt         = p?.contributor_count ?? 0;
+  const done        = p?.payout_processed ?? false;
+
+  // Determine if the birthday date has already passed this year
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const bdStr = p?.birthday_date ?? (() => {
+    const dob = new Date(row.date_of_birth);
+    return new Date(today.getFullYear(), dob.getMonth(), dob.getDate()).toISOString().slice(0, 10);
+  })();
+  const bdDate = new Date(bdStr);
+  bdDate.setHours(0, 0, 0, 0);
+  const birthdayPassed = bdDate < today;
+
+  const windowOpen    = (p?.is_active ?? false) && !done && !birthdayPassed;
+  const pendingPayout = (p?.is_active ?? false) && !done && birthdayPassed;
+
+  const statusColor = done ? "#22C55E" : pendingPayout ? "#F97316" : windowOpen ? "#D4A820" : "var(--text-muted)";
+  const statusLabel = done ? "Paid out" : pendingPayout ? "Pending payout" : windowOpen ? "Window open" : row.days === 0 ? "Today" : `in ${row.days}d`;
 
   return (
     <div style={{ borderBottom: "1px solid var(--border-subtle)" }}>
@@ -548,7 +562,7 @@ export default function ModDashboardPage() {
       if (rows.length > 0) {
         const { data: progList } = await sb
           .from("birthday_progress")
-          .select("user_id, collected_amount, contributor_count, is_active, payout_processed")
+          .select("user_id, collected_amount, contributor_count, is_active, payout_processed, birthday_date")
           .in("user_id", rows.map(r => r.user_id)).eq("birthday_year", yr);
         const progMap: Record<string, any> = {};
         for (const p of progList || []) progMap[p.user_id] = p;
