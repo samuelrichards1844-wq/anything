@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   Users, Settings, Calendar, BarChart2, Bell,
   ChevronDown, CheckCircle, Shield, UserX, AlertTriangle,
-  Heart, Zap,
+  Heart, Zap, TrendingUp, ArrowUpRight, ArrowDownRight, Minus,
 } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 
@@ -25,10 +25,17 @@ type Member = {
   account_health: number; engagement_score: number;
   is_verified: boolean; avatar_url?: string; created_at: string;
   contributions_made: number; contributions_missed: number; joined_at: string;
+  total_contributed: number;
 };
 type BirthdayRow = {
   user_id: string; full_name: string; date_of_birth: string; days: number;
+  avatar_url?: string;
   progress?: { collected_amount: number; contributor_count: number; is_active: boolean; payout_processed: boolean; birthday_date?: string };
+};
+type ReportData = {
+  contribs: any[];
+  defaults: any[];
+  payouts:  any[];
 };
 type LedgerRow = {
   id: string; amount: number; description: string; created_at: string;
@@ -82,6 +89,24 @@ function StatBar({ value, max = 100, color }: { value: number; max?: number; col
   return (
     <div style={{ height: 6, borderRadius: 99, background: "var(--border-strong)", overflow: "hidden" }}>
       <div style={{ height: "100%", width: `${pct}%`, borderRadius: 99, background: color, transition: "width 0.4s" }} />
+    </div>
+  );
+}
+
+function Avatar({ name, url, size = 40, color = "#888" }: { name: string; url?: string; size?: number; color?: string }) {
+  if (url) return (
+    <img src={url} alt={name} style={{
+      width: size, height: size, borderRadius: "50%", objectFit: "cover", flexShrink: 0,
+    }} />
+  );
+  return (
+    <div style={{
+      width: size, height: size, borderRadius: "50%", flexShrink: 0,
+      background: `linear-gradient(135deg,${color},${color}66)`,
+      display: "flex", alignItems: "center", justifyContent: "center",
+      fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: size * 0.4, color: "white",
+    }}>
+      {name?.[0]?.toUpperCase() ?? "?"}
     </div>
   );
 }
@@ -170,14 +195,7 @@ function MemberRow({ member, currentUserId, onRemoved }: {
         }}
       >
         {/* Avatar */}
-        <div style={{
-          width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
-          background: `linear-gradient(135deg,${color},${color}66)`,
-          display: "flex", alignItems: "center", justifyContent: "center",
-          fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "white",
-        }}>
-          {member.full_name?.[0]?.toUpperCase() ?? "?"}
-        </div>
+        <Avatar name={member.full_name} url={member.avatar_url} size={40} color={color} />
 
         {/* Name + meta */}
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -202,6 +220,9 @@ function MemberRow({ member, currentUserId, onRemoved }: {
               {member.contributions_made} made
               {member.contributions_missed > 0 && (
                 <span style={{ color: "#EF4444" }}> · {member.contributions_missed} missed</span>
+              )}
+              {member.total_contributed > 0 && (
+                <span style={{ color: "#22C55E" }}> · ₦{fmt(member.total_contributed)}</span>
               )}
             </span>
           </div>
@@ -423,14 +444,7 @@ function BirthdayCard({ row, onRemind }: { row: BirthdayRow; onRemind: (id: stri
           padding: "13px 20px", display: "flex", alignItems: "center", gap: 12, cursor: "pointer",
         }}
       >
-        <div style={{
-          width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
-          background: "rgba(212,168,32,0.12)", border: "1px solid rgba(212,168,32,0.2)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "#D4A820",
-        }}>
-          {row.full_name?.[0]?.toUpperCase()}
-        </div>
+        <Avatar name={row.full_name} url={row.avatar_url} size={40} color="#D4A820" />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{
             fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 14,
@@ -498,14 +512,17 @@ export default function ModDashboardPage() {
   const [birthdays,     setBirthdays]     = useState<BirthdayRow[]>([]);
   const [ledger,        setLedger]        = useState<LedgerRow[]>([]);
   const [minAmt,        setMinAmt]        = useState("");
-  const [minLabel,      setMinLabel]      = useState("");
-  const [minMonths,     setMinMonths]     = useState(3);
-  const [saving,        setSaving]        = useState(false);
-  const [saveMsg,       setSaveMsg]       = useState("");
-  const [toast,         setToast]         = useState("");
-  const [activeTab,     setActiveTab]     = useState<"birthdays" | "members" | "settings">("birthdays");
-  const [memberSearch,  setMemberSearch]  = useState("");
-  const [sortBy,        setSortBy]        = useState<"health" | "engagement" | "name" | "joined">("health");
+  const [minLabel,       setMinLabel]       = useState("");
+  const [minMonths,      setMinMonths]      = useState(3);
+  const [saving,         setSaving]         = useState(false);
+  const [saveMsg,        setSaveMsg]        = useState("");
+  const [toast,          setToast]          = useState("");
+  const [activeTab,      setActiveTab]      = useState<"birthdays" | "members" | "settings" | "reports">("birthdays");
+  const [memberSearch,   setMemberSearch]   = useState("");
+  const [sortBy,         setSortBy]         = useState<"health" | "engagement" | "name" | "joined">("health");
+  const [reportData,     setReportData]     = useState<ReportData | null>(null);
+  const [reportLoading,  setReportLoading]  = useState(false);
+  const [reportFilter,   setReportFilter]   = useState<"all" | "contributions" | "defaults" | "payouts">("all");
 
   useEffect(() => { load(); }, []);
 
@@ -531,7 +548,7 @@ export default function ModDashboardPage() {
     // Members + their community_members stats
     const { data: cm } = await sb
       .from("community_members")
-      .select("user_id, contributions_made, contributions_missed, joined_at, profiles(id, full_name, role, account_health, engagement_score, is_verified, avatar_url, created_at, date_of_birth)")
+      .select("user_id, contributions_made, contributions_missed, joined_at, profiles(id, full_name, role, account_health, engagement_score, is_verified, avatar_url, created_at, date_of_birth, total_contributed)")
       .eq("community_id", prof.community_id);
 
     if (cm) {
@@ -547,6 +564,7 @@ export default function ModDashboardPage() {
         contributions_made:   row.contributions_made ?? 0,
         contributions_missed: row.contributions_missed ?? 0,
         joined_at:            row.joined_at ?? "",
+        total_contributed:    Number(row.profiles?.total_contributed ?? 0),
       }));
       setMembers(memberList);
 
@@ -558,7 +576,7 @@ export default function ModDashboardPage() {
         if (!dob) continue;
         const days = calcDays(dob);
         if (days > 90 && days < 275) continue;
-        rows.push({ user_id: row.user_id, full_name: row.profiles?.full_name ?? "", date_of_birth: dob, days });
+        rows.push({ user_id: row.user_id, full_name: row.profiles?.full_name ?? "", date_of_birth: dob, days, avatar_url: row.profiles?.avatar_url });
       }
       rows.sort((a, b) => a.days - b.days);
 
@@ -606,6 +624,32 @@ export default function ModDashboardPage() {
     toast_("Member removed.");
   }
 
+  async function loadReports() {
+    if (reportLoading || reportData) return;
+    setReportLoading(true);
+    const communityId = community!.id;
+    const year        = new Date().getFullYear();
+    const yearStart   = `${year}-01-01`;
+
+    const [{ data: contribs }, { data: defaults }, { data: payouts }] = await Promise.all([
+      sb.from("scheduled_contributions")
+        .select("id, contributor_id, recipient_id, amount, paid_at, contributor:contributor_id(full_name), recipient:recipient_id(full_name)")
+        .eq("community_id", communityId).eq("status", "paid")
+        .gte("paid_at", yearStart).order("paid_at", { ascending: false }),
+      sb.from("scheduled_contributions")
+        .select("id, contributor_id, recipient_id, due_date, contributor:contributor_id(full_name), recipient:recipient_id(full_name)")
+        .eq("community_id", communityId).eq("status", "defaulted")
+        .gte("due_date", yearStart).order("due_date", { ascending: false }),
+      sb.from("birthday_progress")
+        .select("user_id, collected_amount, contributor_count, birthday_date, payout_processed, profiles:user_id(full_name)")
+        .in("user_id", members.map(m => m.user_id))
+        .eq("birthday_year", year).eq("payout_processed", true),
+    ]);
+
+    setReportData({ contribs: contribs ?? [], defaults: defaults ?? [], payouts: payouts ?? [] });
+    setReportLoading(false);
+  }
+
   async function saveSettings(e: React.FormEvent) {
     e.preventDefault(); setSaving(true); setSaveMsg("");
     const res = await fetch("/api/community/settings", {
@@ -632,9 +676,10 @@ export default function ModDashboardPage() {
     });
 
   const TABS = [
-    { id: "birthdays", label: "Birthdays", Icon: Calendar },
-    { id: "members",   label: `Members`,   Icon: Users    },
-    { id: "settings",  label: "Settings",  Icon: Settings },
+    { id: "birthdays", label: "Birthdays", Icon: Calendar    },
+    { id: "members",   label: "Members",   Icon: Users       },
+    { id: "reports",   label: "Reports",   Icon: TrendingUp  },
+    { id: "settings",  label: "Settings",  Icon: Settings    },
   ] as const;
 
   // ── Loading skeleton ───────────────────────────────────────────
@@ -735,7 +780,7 @@ export default function ModDashboardPage() {
               return (
                 <button
                   key={id}
-                  onClick={() => setActiveTab(id as typeof activeTab)}
+                  onClick={() => { setActiveTab(id as typeof activeTab); if (id === "reports") loadReports(); }}
                   style={{
                     flex: 1, padding: "9px 6px", borderRadius: 9, border: "none", cursor: "pointer",
                     background: active ? "var(--bg-secondary)" : "transparent",
@@ -778,7 +823,7 @@ export default function ModDashboardPage() {
                     No birthdays in the next 90 days.
                   </div>
                 ) : (
-                  <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 14, overflow: "hidden" }}>
+                  <div style={{ background: "var(--bg-card)", borderRadius: 14, overflow: "hidden" }}>
                     {upcoming.map(b => <BirthdayCard key={b.user_id} row={b} onRemind={handleRemind} />)}
                   </div>
                 )}
@@ -790,7 +835,7 @@ export default function ModDashboardPage() {
                   <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 13, color: "var(--text-muted)", marginBottom: 10 }}>
                     Paid out this year ({processed.length})
                   </div>
-                  <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 14, overflow: "hidden" }}>
+                  <div style={{ background: "var(--bg-card)", borderRadius: 14, overflow: "hidden" }}>
                     {processed.map((b, i) => (
                       <div key={b.user_id} style={{
                         display: "flex", alignItems: "center", gap: 12, padding: "12px 20px",
@@ -812,7 +857,7 @@ export default function ModDashboardPage() {
                 <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--text-primary)", marginBottom: 12 }}>
                   Recent contributions
                 </div>
-                <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 14, overflow: "hidden" }}>
+                <div style={{ background: "var(--bg-card)", borderRadius: 14, overflow: "hidden" }}>
                   {ledger.length === 0 ? (
                     <div style={{ padding: "28px", textAlign: "center", fontSize: 13, color: "var(--text-muted)" }}>
                       No contributions recorded yet.
@@ -894,7 +939,7 @@ export default function ModDashboardPage() {
               </div>
 
               {/* List */}
-              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 14, overflow: "hidden" }}>
+              <div style={{ background: "var(--bg-card)", borderRadius: 14, overflow: "hidden" }}>
                 {filteredMembers.length === 0 ? (
                   <div style={{ padding: "32px", textAlign: "center", fontSize: 13, color: "var(--text-muted)" }}>
                     {memberSearch ? "No members match your search." : "No members yet."}
@@ -913,7 +958,7 @@ export default function ModDashboardPage() {
                 ].map(s => (
                   <div key={s.label} style={{
                     padding: "14px 10px", borderRadius: 12, textAlign: "center",
-                    background: "var(--bg-card)", border: "1px solid var(--border-default)",
+                    background: "var(--bg-card)",
                   }}>
                     <s.Icon size={14} color={s.color} strokeWidth={2} style={{ marginBottom: 5 }} />
                     <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: s.color }}>{s.value}</div>
@@ -928,7 +973,7 @@ export default function ModDashboardPage() {
           {activeTab === "settings" && (
             <form onSubmit={saveSettings} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <div style={{
-                background: "var(--bg-card)", border: "1px solid var(--border-default)",
+                background: "var(--bg-card)",
                 borderRadius: 14, padding: "20px", display: "flex", flexDirection: "column", gap: 16,
               }}>
                 <div>
@@ -965,7 +1010,7 @@ export default function ModDashboardPage() {
               </div>
 
               <div style={{
-                background: "var(--bg-card)", border: "1px solid var(--border-default)",
+                background: "var(--bg-card)",
                 borderRadius: 14, padding: "20px", display: "flex", flexDirection: "column", gap: 12,
               }}>
                 <div>
@@ -1016,6 +1061,158 @@ export default function ModDashboardPage() {
               </div>
             </form>
           )}
+
+          {/* ══ REPORTS tab ════════════════════════════════════════ */}
+          {activeTab === "reports" && (() => {
+            const year = new Date().getFullYear();
+            const rd   = reportData;
+
+            const totalContributed = rd ? rd.contribs.reduce((s: number, c: any) => s + Number(c.amount), 0) : 0;
+            const totalPaidOut     = rd ? rd.payouts.reduce((s: number, p: any)  => s + Number(p.collected_amount), 0) : 0;
+            const totalDefaults    = rd ? rd.defaults.length : 0;
+            const reserveBalance   = community!.reserve_balance || 0;
+
+            // Build unified timeline
+            type Event = { key: string; type: "contribution" | "default" | "payout"; date: string; label: string; sublabel: string; amount: number; };
+            const events: Event[] = rd ? [
+              ...rd.contribs.map((c: any) => ({
+                key:      `c-${c.id}`,
+                type:     "contribution" as const,
+                date:     c.paid_at,
+                label:    (c.contributor as any)?.full_name ?? "Member",
+                sublabel: `→ ${(c.recipient as any)?.full_name ?? "Member"}`,
+                amount:   Number(c.amount),
+              })),
+              ...rd.defaults.map((c: any) => ({
+                key:      `d-${c.id}`,
+                type:     "default" as const,
+                date:     c.due_date,
+                label:    (c.contributor as any)?.full_name ?? "Member",
+                sublabel: `missed → ${(c.recipient as any)?.full_name ?? "Member"}`,
+                amount:   0,
+              })),
+              ...rd.payouts.map((p: any) => ({
+                key:      `p-${p.user_id}`,
+                type:     "payout" as const,
+                date:     p.birthday_date,
+                label:    (p.profiles as any)?.full_name ?? "Member",
+                sublabel: `${p.contributor_count} contributors`,
+                amount:   Number(p.collected_amount),
+              })),
+            ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()) : [];
+
+            const filtered = reportFilter === "all" ? events
+              : events.filter(e => {
+                if (reportFilter === "contributions") return e.type === "contribution";
+                if (reportFilter === "defaults")      return e.type === "default";
+                if (reportFilter === "payouts")       return e.type === "payout";
+                return true;
+              });
+
+            const typeStyle: Record<string, { color: string; bg: string; label: string }> = {
+              contribution: { color: "#22C55E", bg: "rgba(34,197,94,0.08)",   label: "Contribution" },
+              default:      { color: "#EF4444", bg: "rgba(239,68,68,0.08)",   label: "Missed"       },
+              payout:       { color: "#D4A820", bg: "rgba(212,168,32,0.08)",  label: "Payout"       },
+            };
+
+            return (
+              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+
+                {/* Summary tiles */}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 10 }}>
+                  {[
+                    { label: "Contributed",   value: `₦${fmt(totalContributed)}`, color: "#22C55E", Icon: ArrowUpRight   },
+                    { label: "Paid out",      value: `₦${fmt(totalPaidOut)}`,     color: "#D4A820", Icon: ArrowUpRight   },
+                    { label: "Defaults",      value: String(totalDefaults),        color: totalDefaults > 0 ? "#EF4444" : "#22C55E", Icon: ArrowDownRight },
+                    { label: "Reserve fund",  value: `₦${fmt(reserveBalance)}`,   color: "#60C4E8", Icon: Minus          },
+                  ].map(s => (
+                    <div key={s.label} style={{
+                      background: "var(--bg-card)", borderRadius: 14, padding: "14px 16px",
+                      display: "flex", alignItems: "center", gap: 10,
+                    }}>
+                      <s.Icon size={16} color={s.color} strokeWidth={2} style={{ flexShrink: 0 }} />
+                      <div>
+                        <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: s.color, lineHeight: 1 }}>
+                          {s.value}
+                        </div>
+                        <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 3, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                          {s.label} · {year}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Filter strip */}
+                <div style={{ display: "flex", gap: 6 }}>
+                  {(["all", "contributions", "defaults", "payouts"] as const).map(f => (
+                    <button key={f} onClick={() => setReportFilter(f)} style={{
+                      padding: "6px 14px", borderRadius: 99, border: "none", cursor: "pointer",
+                      fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 11,
+                      background: reportFilter === f ? "#D4A820" : "var(--bg-input)",
+                      color: reportFilter === f ? "#050D18" : "var(--text-muted)",
+                      textTransform: "capitalize",
+                    }}>
+                      {f}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Event feed */}
+                {reportLoading ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    {[...Array(5)].map((_, i) => <div key={i} style={{ height: 56, borderRadius: 12 }} className="shimmer" />)}
+                  </div>
+                ) : filtered.length === 0 ? (
+                  <div style={{ padding: "40px 0", textAlign: "center", fontSize: 13, color: "var(--text-muted)" }}>
+                    No events for {year}.
+                  </div>
+                ) : (
+                  <div style={{ background: "var(--bg-card)", borderRadius: 14, overflow: "hidden" }}>
+                    {filtered.map((e, i) => {
+                      const ts = typeStyle[e.type];
+                      return (
+                        <div key={e.key} style={{
+                          display: "flex", alignItems: "center", gap: 12, padding: "12px 16px",
+                          borderBottom: i < filtered.length - 1 ? "1px solid var(--border-subtle)" : "none",
+                        }}>
+                          {/* Left accent */}
+                          <div style={{ width: 3, height: 36, borderRadius: 99, background: ts.color, flexShrink: 0 }} />
+
+                          {/* Body */}
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                              <span style={{
+                                fontSize: 9, fontWeight: 800, padding: "2px 7px", borderRadius: 99,
+                                background: ts.bg, color: ts.color, textTransform: "uppercase", letterSpacing: "0.06em", flexShrink: 0,
+                              }}>
+                                {ts.label}
+                              </span>
+                              <span style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                {e.label}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2, display: "flex", gap: 8 }}>
+                              <span>{e.sublabel}</span>
+                              <span>·</span>
+                              <span>{new Date(e.date).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}</span>
+                            </div>
+                          </div>
+
+                          {/* Amount */}
+                          {e.amount > 0 && (
+                            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: ts.color, flexShrink: 0 }}>
+                              ₦{fmt(e.amount)}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
         </div>
       </TwoTonePage>
