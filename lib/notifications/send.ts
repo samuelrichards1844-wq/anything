@@ -45,7 +45,7 @@ export async function sendNotification(payload: NotificationPayload): Promise<vo
       .select(prefCol)
       .eq("id", payload.userId)
       .single();
-    if (prefs && prefs[prefCol] === false) return;
+    if (prefs && (prefs as Record<string, unknown>)[prefCol] === false) return;
   }
 
   const { error } = await supabaseAdmin.from("notifications").insert({
@@ -78,7 +78,7 @@ export async function sendNotificationToMany(
       .select(`id, ${prefCol}`)
       .in("id", userIds);
     targetIds = (prefs || [])
-      .filter(p => p[prefCol] !== false)
+      .filter(p => (p as Record<string, unknown>)[prefCol] !== false)
       .map(p => p.id);
   }
 
