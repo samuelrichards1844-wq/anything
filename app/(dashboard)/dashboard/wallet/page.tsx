@@ -146,6 +146,11 @@ export default function WalletPage() {
   const [txnCopied, setTxnCopied] = useState<string | null>(null);
   const [isDark, setIsDark] = useState(false);
 
+  // Smart alert preferences
+  type AlertPrefs = { low_balance: boolean; monthly_projection: boolean; birthday_due: boolean; auto_debit: boolean; };
+  const [alertPrefs, setAlertPrefs] = useState<AlertPrefs>({ low_balance: true, monthly_projection: true, birthday_due: true, auto_debit: false });
+  const [savingPref, setSavingPref] = useState<string | null>(null);
+
   useEffect(() => {
     setIsDark(document.documentElement.getAttribute("data-theme") !== "light");
     const obs = new MutationObserver(() => {
@@ -165,7 +170,16 @@ export default function WalletPage() {
       if (!user) return;
       if (user.email) setUserEmail(user.email);
       const { data: prof } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-      if (prof) setProfile(prof as Profile);
+      if (prof) {
+        setProfile(prof as Profile);
+        const prefs = (prof as any).notification_preferences;
+        if (prefs) setAlertPrefs({
+          low_balance:         prefs.low_balance         ?? true,
+          monthly_projection:  prefs.monthly_projection  ?? true,
+          birthday_due:        prefs.birthday_due         ?? true,
+          auto_debit:          prefs.auto_debit           ?? false,
+        });
+      }
       const { data: t } = await supabase
         .from("transactions").select("*").eq("user_id", user.id)
         .order("created_at", { ascending: false }).limit(50);
@@ -429,6 +443,18 @@ export default function WalletPage() {
 
   if (!profile) return null;
 
+  async function togglePref(key: keyof AlertPrefs) {
+    const newVal = !alertPrefs[key];
+    setAlertPrefs(p => ({ ...p, [key]: newVal }));
+    setSavingPref(key);
+    await fetch("/api/wallet/preferences", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ [key]: newVal }),
+    });
+    setSavingPref(null);
+  }
+
   const walletBal     = profile.wallet_balance || 0;
   const lockedBal     = profile.balance_locked || 0;
   const celyBal       = profile.cely_balance   || 0;
@@ -518,7 +544,7 @@ export default function WalletPage() {
                 {([
                   { label: "Top Up",   color: "#D4A820",               tab: "topup" as const },
                   { label: "Withdraw", color: "#F0C93A",               tab: "withdraw" as const },
-                  { label: "History",  color: "rgba(255,255,255,0.5)", tab: "history" as const },
+                  { label: "History",  color: "#F0C93A", tab: "history" as const },
                 ] as const).map(a => (
                   <button key={a.label} onClick={() => setActiveTab(a.tab)} style={{
                     flex: 1, padding: "8px 4px", borderRadius: 9, border: "none",
@@ -721,42 +747,49 @@ export default function WalletPage() {
             </button>
           </div>
 
-          {/* Alerts & preset withdrawals */}
+          {/* Smart Alerts */}
           <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "22px" }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
               Smart Alerts
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {[
-                { icon: <Bell       size={15} strokeWidth={2} />, title: "Low balance alert",        desc: "Notify me when balance drops below ₦5,000",           active: true,  color: "#D4A820" },
-                { icon: <Calendar   size={15} strokeWidth={2} />, title: "Monthly spend projection", desc: "Send projection on the 1st of every month",            active: true,  color: "#1A8FBF" },
-                { icon: <Cake       size={15} strokeWidth={2} />, title: "Birthday contribution due", desc: "Alert 48h and 24h before contribution deadline",      active: true,  color: "#22C55E" },
-                { icon: <CreditCard size={15} strokeWidth={2} />, title: "Auto-debit notification",  desc: "Confirm before processing scheduled debits",           active: false, color: "#8B5CF6" },
-              ].map((a) => (
-                <div key={a.title} style={{
-                  display: "flex", alignItems: "center", gap: 12, padding: "12px 14px",
-                  background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 10,
-                }}>
-                  <div style={{ flexShrink: 0, color: a.color, display: "flex" }}>{a.icon}</div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", marginBottom: 1 }}>{a.title}</div>
-                    <div style={{ fontSize: 11, color: "var(--text-label)", lineHeight: 1.5 }}>{a.desc}</div>
-                  </div>
-                  <div style={{
-                    width: 36, height: 20, borderRadius: 99, cursor: "pointer", flexShrink: 0,
-                    background: a.active ? `linear-gradient(90deg,${a.color}88,${a.color})` : "var(--border-strong)",
-                    position: "relative", transition: "all 0.3s",
+              {([
+                { key: "low_balance"        as const, icon: <Bell       size={15} strokeWidth={2} />, title: "Low balance alert",         desc: "Notify when wallet drops below ₦5,000",              color: "#D4A820" },
+                { key: "monthly_projection" as const, icon: <Calendar   size={15} strokeWidth={2} />, title: "Monthly spend projection",   desc: "Projection sent on the 1st of every month",          color: "#1A8FBF" },
+                { key: "birthday_due"       as const, icon: <Cake       size={15} strokeWidth={2} />, title: "Birthday contribution due",  desc: "Alert 48h and 24h before contribution deadline",     color: "#22C55E" },
+                { key: "auto_debit"         as const, icon: <CreditCard size={15} strokeWidth={2} />, title: "Auto-debit notification",    desc: "Notify when a scheduled contribution is processed",  color: "#8B5CF6" },
+              ] as const).map((a) => {
+                const active    = alertPrefs[a.key];
+                const isSaving  = savingPref === a.key;
+                return (
+                  <div key={a.key} style={{
+                    display: "flex", alignItems: "center", gap: 12, padding: "12px 14px",
+                    background: "var(--bg-secondary)", border: "1px solid var(--border-subtle)", borderRadius: 10,
                   }}>
-                    <div style={{
-                      position: "absolute", top: 3, width: 14, height: 14, borderRadius: "50%", background: "white",
-                      left: a.active ? 19 : 3, transition: "left 0.3s",
-                    }} />
+                    <div style={{ flexShrink: 0, color: a.color, display: "flex" }}>{a.icon}</div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", marginBottom: 1 }}>{a.title}</div>
+                      <div style={{ fontSize: 11, color: "var(--text-label)", lineHeight: 1.5 }}>{a.desc}</div>
+                    </div>
+                    <button
+                      onClick={() => togglePref(a.key)}
+                      disabled={isSaving}
+                      style={{
+                        width: 40, height: 22, borderRadius: 99, border: "none",
+                        cursor: isSaving ? "default" : "pointer", flexShrink: 0,
+                        background: active ? `linear-gradient(90deg,${a.color}99,${a.color})` : "var(--border-strong)",
+                        position: "relative", transition: "background 0.25s",
+                        opacity: isSaving ? 0.6 : 1,
+                      }}
+                    >
+                      <div style={{
+                        position: "absolute", top: 4, width: 14, height: 14, borderRadius: "50%", background: "white",
+                        left: active ? 22 : 4, transition: "left 0.25s",
+                      }} />
+                    </button>
                   </div>
-                </div>
-              ))}
-            </div>
-            <div style={{ marginTop: 14, padding: "10px 14px", background: "rgba(26,143,191,0.08)", border: "1px solid rgba(26,143,191,0.15)", borderRadius: 10, fontSize: 12, color: "var(--text-muted)", lineHeight: 1.6 }}>
-              Full alert customisation and preset withdrawal scheduling coming in the next update.
+                );
+              })}
             </div>
           </div>
 

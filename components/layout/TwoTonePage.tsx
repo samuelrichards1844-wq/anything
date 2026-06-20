@@ -18,9 +18,9 @@ export const HERO_CSS = `
     --hero-text: var(--text-primary);
     --hero-muted: var(--text-muted);
     --hero-faint: var(--text-disabled);
-    --hero-pill-bg: rgba(0,0,0,0.06);
+    --hero-pill-bg: #ffffff;
     --hero-pill-text: var(--text-muted);
-    --hero-border: rgba(0,0,0,0.08);
+    --hero-border: rgba(0,0,0,0.10);
     --hero-online-border: var(--bg-primary);
   }
   .two-tone-scroll::-webkit-scrollbar { width: 3px; }

@@ -6,10 +6,9 @@ import {
 import { useSearchParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Spinner } from "@/components/loading/Spinner";
-import { ArrowLeft, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { HERO_CSS } from "@/components/layout/TwoTonePage";
 import { useSwipeAction } from "@/lib/scroll/useSwipeAction";
-import { useVirtualizer } from "@tanstack/react-virtual";
 import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
 
 // ─── TYPES ───────────────────────────────────────────────────────────────────
@@ -198,7 +197,7 @@ const ConvoItem = memo(function ConvoItem({
       style={{
         ...swipe.style,
         display: "flex", alignItems: "center", gap: 10,
-        minHeight: 68, padding: "12px 14px", cursor: "pointer",
+        padding: "10px 16px", cursor: "pointer",
         transition: "background 0.15s",
         background: hovered ? "var(--bg-card-hover)" : "transparent",
       }}
@@ -264,8 +263,6 @@ function ChatContent() {
   const [pinnedIds,   setPinnedIds]   = useState<Set<string>>(new Set());
   const [search,      setSearch]      = useState("");
   const [allUsers,    setAllUsers]    = useState<UserProfile[]>([]);
-
-  const listScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { setNavVisible(false); return () => setNavVisible(true); }, []);
 
@@ -339,13 +336,6 @@ function ChatContent() {
     return list;
   }, [convos, convoFilter, archivedIds, pinnedIds]);
 
-  const convoVirtualizer = useVirtualizer({
-    count: filteredConvos.length,
-    getScrollElement: () => listScrollRef.current,
-    estimateSize: () => 68,
-    overscan: 5,
-  });
-
   const searchResults = search
     ? allUsers.filter(u =>
         u.full_name.toLowerCase().includes(search.toLowerCase()) ||
@@ -363,46 +353,31 @@ function ChatContent() {
         .chat-list-search::placeholder { color: var(--hero-muted); }
       `}</style>
 
+      {/* Single scroll surface — everything flows naturally */}
       <div style={{
         height: "calc(var(--visual-viewport-height, 100dvh) - 60px)",
-        display: "flex", flexDirection: "column",
-        overflow: "hidden", overscrollBehavior: "none",
+        overflowY: "auto",
+        overscrollBehavior: "contain",
         background: "var(--hero-bg)",
         transform: "translateY(var(--viewport-offset-top, 0px))",
       }}>
-        {/* Dark hero — back button + search + filter pills */}
-        <div style={{ padding: "14px 16px 18px", flexShrink: 0 }}>
 
-          {/* Back button */}
-          <button
-            onClick={() => router.back()}
-            style={{
-              display: "flex", alignItems: "center", gap: 6,
-              marginBottom: 14, background: "none", border: "none",
-              cursor: "pointer", color: "var(--hero-muted)",
-              fontSize: 13, fontWeight: 600, fontFamily: "DM Sans, sans-serif",
-              padding: 0,
-            }}
-          >
-            <ArrowLeft size={15} strokeWidth={2} />
-          </button>
-
-          {/* Search input */}
+        {/* ── Search bar (dark hero) — scrolls out first ── */}
+        <div style={{ padding: "14px 16px 20px" }}>
           <div style={{ position: "relative" }}>
             <Search
-              size={16}
+              size={15}
               strokeWidth={2}
               style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", pointerEvents: "none", color: "var(--hero-muted)" }}
             />
             <input
               className="chat-list-search"
               style={{
-                width: "100%", padding: "10px 16px 10px 36px",
+                width: "100%", padding: "9px 16px 9px 34px",
                 background: "var(--hero-pill-bg)", borderRadius: 99,
-                border: "1px solid var(--hero-border)", outline: "none",
+                border: "none", outline: "none",
                 color: "var(--hero-text)", fontSize: 13,
                 fontFamily: "DM Sans, sans-serif", boxSizing: "border-box" as const,
-                minHeight: 44,
               }}
               placeholder="Search users…"
               value={search}
@@ -411,26 +386,28 @@ function ChatContent() {
           </div>
         </div>
 
-        {/* Card surface — filter pills + conversation list */}
+        {/* ── Card surface — filter pills scroll out second, then list ── */}
         <div style={{
-          flex: 1, display: "flex", flexDirection: "column",
-          background: "var(--bg-secondary)", borderRadius: "24px 24px 0 0",
-          marginTop: -16, position: "relative", zIndex: 2, overflow: "hidden",
+          background: "var(--bg-secondary)",
+          borderRadius: "22px 22px 0 0",
+          marginTop: -16,
+          minHeight: "calc(var(--visual-viewport-height, 100dvh) + 60px)",
         }}>
 
-          {/* Filter pills — top of curved container */}
+          {/* Filter pills */}
           <div style={{
-            padding: "14px 16px 10px", flexShrink: 0,
+            padding: "12px 16px 8px",
             display: "flex", gap: 6, overflowX: "auto",
             opacity: search ? 0 : 1,
             pointerEvents: search ? "none" : "auto",
+            transition: "opacity 0.15s",
           }}>
             {(["all", "unread", "dms", "community"] as const).map(f => (
               <button
                 key={f}
                 onClick={() => setConvoFilter(f)}
                 style={{
-                  padding: "0 12px", height: 32,
+                  padding: "0 12px", height: 28,
                   borderRadius: 99, border: "none", cursor: "pointer",
                   fontSize: 11, fontWeight: 700, whiteSpace: "nowrap",
                   flexShrink: 0,
@@ -445,22 +422,15 @@ function ChatContent() {
             ))}
           </div>
 
-          {/* Scrollable conversation list */}
-          <div
-            ref={listScrollRef}
-            className="scroll-container"
-            style={{
-              flex: 1, overflowY: "auto", overscrollBehavior: "contain",
-              paddingTop: 4, paddingBottom: 80,
-            }}
-          >
+          {/* Conversation list */}
+          <div style={{ paddingTop: 2, paddingBottom: 100 }}>
             {search ? (
-              <div>
-                <div style={{ padding: "4px 14px 8px", fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+              <>
+                <div style={{ padding: "4px 16px 6px", fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
                   Search results
                 </div>
                 {searchResults.length === 0 ? (
-                  <div style={{ padding: "20px 14px", fontSize: 13, color: "var(--text-muted)", textAlign: "center" }}>No users found</div>
+                  <div style={{ padding: "20px 16px", fontSize: 13, color: "var(--text-muted)", textAlign: "center" }}>No users found</div>
                 ) : searchResults.map(u => (
                   <ConvoItem
                     key={u.id}
@@ -469,37 +439,22 @@ function ChatContent() {
                     onAvatarClick={() => router.push(`/dashboard/users/${u.id}`)}
                   />
                 ))}
-              </div>
+              </>
             ) : (
-              <div style={{ height: convoVirtualizer.getTotalSize(), position: "relative", minHeight: "100%" }}>
-                {convoVirtualizer.getVirtualItems().map(vItem => {
-                  const c = filteredConvos[vItem.index];
-                  if (!c) return null;
-                  return (
-                    <div
-                      key={c.user.id}
-                      style={{
-                        position: "absolute", top: 0, left: 0, width: "100%",
-                        height: vItem.size,
-                        transform: `translateY(${vItem.start}px)`,
-                        willChange: "transform",
-                      }}
-                    >
-                      <ConvoItem
-                        convo={c}
-                        onClick={() => router.push(`/dashboard/chat/${c.user.id}`)}
-                        onAvatarClick={() => router.push(`/dashboard/users/${c.user.id}`)}
-                        onArchive={() => setArchivedIds(prev => new Set([...prev, c.user.id]))}
-                        onPin={() => setPinnedIds(prev => {
-                          const s = new Set(prev);
-                          s.has(c.user.id) ? s.delete(c.user.id) : s.add(c.user.id);
-                          return s;
-                        })}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
+              filteredConvos.map(c => (
+                <ConvoItem
+                  key={c.user.id}
+                  convo={c}
+                  onClick={() => router.push(`/dashboard/chat/${c.user.id}`)}
+                  onAvatarClick={() => router.push(`/dashboard/users/${c.user.id}`)}
+                  onArchive={() => setArchivedIds(prev => new Set([...prev, c.user.id]))}
+                  onPin={() => setPinnedIds(prev => {
+                    const s = new Set(prev);
+                    s.has(c.user.id) ? s.delete(c.user.id) : s.add(c.user.id);
+                    return s;
+                  })}
+                />
+              ))
             )}
           </div>
         </div>

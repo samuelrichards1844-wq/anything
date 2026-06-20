@@ -753,16 +753,16 @@ export default function ModDashboardPage() {
               { label: "Reserve",    value: `₦${(community!.reserve_balance || 0).toLocaleString("en-NG")}`, Icon: BarChart2, color: "#22C55E" },
             ].map(s => (
               <div key={s.label} style={{
-                background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)",
+                background: "var(--hero-pill-bg)", border: "1px solid var(--hero-border)",
                 borderRadius: 12, padding: "12px 14px",
                 display: "flex", alignItems: "center", gap: 10,
               }}>
-                <s.Icon size={16} color={s.color} strokeWidth={1.8} style={{ flexShrink: 0 }} />
+                <s.Icon size={15} color={s.color} strokeWidth={1.8} style={{ flexShrink: 0 }} />
                 <div>
-                  <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--hero-text)", lineHeight: 1 }}>
+                  <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 13, color: "var(--hero-text)", lineHeight: 1 }}>
                     {s.value}
                   </div>
-                  <div style={{ fontSize: 10, color: "var(--hero-muted)", marginTop: 3, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                  <div style={{ fontSize: 9, color: "var(--hero-muted)", marginTop: 3, textTransform: "uppercase", letterSpacing: "0.05em" }}>
                     {s.label}
                   </div>
                 </div>
@@ -1017,20 +1017,21 @@ export default function ModDashboardPage() {
                   <label style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: 8 }}>
                     Birthday proximity gate
                   </label>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 8 }}>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                     {[2, 3, 4, 5, 6].map(n => (
                       <button
                         key={n} type="button"
                         onClick={() => setMinMonths(n)}
                         style={{
-                          padding: "10px 0", borderRadius: 10, border: "none",
-                          background: minMonths === n ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-input)",
-                          color: minMonths === n ? "#050D18" : "var(--text-primary)",
-                          fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 13,
-                          cursor: "pointer",
+                          padding: "7px 18px", borderRadius: 99, cursor: "pointer",
+                          fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 13,
+                          border: minMonths === n ? "1.5px solid rgba(212,168,32,0.45)" : "1.5px solid var(--border-subtle)",
+                          background: minMonths === n ? "rgba(212,168,32,0.10)" : "var(--bg-secondary)",
+                          color: minMonths === n ? "#C49A18" : "var(--text-muted)",
+                          transition: "all 0.15s",
                         }}
                       >
-                        {n}mo
+                        {n} months
                       </button>
                     ))}
                   </div>
@@ -1132,7 +1133,7 @@ export default function ModDashboardPage() {
                     }}>
                       <s.Icon size={16} color={s.color} strokeWidth={2} style={{ flexShrink: 0 }} />
                       <div>
-                        <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: s.color, lineHeight: 1 }}>
+                        <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 13, color: s.color, lineHeight: 1 }}>
                           {s.value}
                         </div>
                         <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 3, textTransform: "uppercase", letterSpacing: "0.05em" }}>

@@ -29,6 +29,13 @@ async function getWishlistCount(userId: string): Promise<number> {
   return count ?? 0;
 }
 
+type NotifPrefs = { low_balance?: boolean; monthly_projection?: boolean; birthday_due?: boolean; auto_debit?: boolean; };
+
+function prefEnabled(prefs: NotifPrefs | null | undefined, key: keyof NotifPrefs, defaultVal = true): boolean {
+  if (!prefs || prefs[key] === undefined) return defaultVal;
+  return !!prefs[key];
+}
+
 // ── Single merged function: fires when a birthday window opens ────
 // For health >= 95: window opens 5 days before birthday
 // For everyone else: window opens 3 days before birthday
@@ -59,11 +66,14 @@ async function job_birthdayWindowOpen(today: Date, year: number) {
 
     const { data: members } = await supabaseAdmin
       .from("community_members")
-      .select("user_id")
+      .select("user_id, profiles!inner(notification_preferences)")
       .eq("community_id", person.community_id)
       .neq("user_id", person.id);
 
     for (const member of members || []) {
+      const prefs = (member.profiles as any)?.notification_preferences as NotifPrefs | null;
+      if (!prefEnabled(prefs, "birthday_due")) continue;
+
       const { data: alreadySent } = await supabaseAdmin
         .from("birthday_alert_log")
         .select("id")
@@ -94,7 +104,16 @@ async function job_birthdayWindowOpen(today: Date, year: number) {
       sent++;
     }
 
-    // Notify birthday person that their window is open
+    // Notify birthday person (birthday_due pref applies to self too)
+    const { data: selfProfile } = await supabaseAdmin
+      .from("profiles")
+      .select("notification_preferences")
+      .eq("id", person.id)
+      .single();
+
+    const selfPrefs = selfProfile?.notification_preferences as NotifPrefs | null;
+    if (!prefEnabled(selfPrefs, "birthday_due")) continue;
+
     const { data: selfNotified } = await supabaseAdmin
       .from("birthday_alert_log")
       .select("id")
@@ -127,8 +146,7 @@ async function job_birthdayWindowOpen(today: Date, year: number) {
 
 // ── Birthday-day reminders to unpaid members ──────────────────────
 async function job_todayBirthdayReminder(today: Date) {
-  const todayStr = fmtDate(today);
-  const year     = today.getUTCFullYear();
+  const year = today.getUTCFullYear();
 
   const hour = today.getUTCHours();
   let alertType: string;
@@ -150,7 +168,6 @@ async function job_todayBirthdayReminder(today: Date) {
     const dob = new Date(person.date_of_birth);
     if (!isSameMonthDay(dob, today)) continue;
 
-    // Who has already paid (via scheduled_contributions — the only active system)
     const { data: scheduledPaid } = await supabaseAdmin
       .from("scheduled_contributions")
       .select("contributor_id")
@@ -165,16 +182,19 @@ async function job_todayBirthdayReminder(today: Date) {
 
     const { data: allMembers } = await supabaseAdmin
       .from("community_members")
-      .select("user_id")
+      .select("user_id, profiles!inner(notification_preferences)")
       .eq("community_id", person.community_id);
 
-    const unpaidIds = (allMembers || []).map(m => m.user_id).filter(id => !paidIds.has(id));
+    const unpaidMembers = (allMembers || []).filter(m => !paidIds.has(m.user_id));
 
-    for (const userId of unpaidIds) {
+    for (const member of unpaidMembers) {
+      const prefs = (member.profiles as any)?.notification_preferences as NotifPrefs | null;
+      if (!prefEnabled(prefs, "birthday_due")) continue;
+
       const { data: alreadySent } = await supabaseAdmin
         .from("birthday_alert_log")
         .select("id")
-        .eq("notified_user", userId)
+        .eq("notified_user", member.user_id)
         .eq("birthday_user", person.id)
         .eq("alert_type", alertType)
         .eq("year", year)
@@ -187,7 +207,7 @@ async function job_todayBirthdayReminder(today: Date) {
         : "The contribution window closes at midnight tonight.";
 
       await sendNotification({
-        userId,
+        userId:    member.user_id,
         title:     `Today is ${person.full_name}'s birthday`,
         message:   `${urgency} Contribute now for ${person.full_name}'s birthday payout.`,
         type:      "birthday",
@@ -196,7 +216,7 @@ async function job_todayBirthdayReminder(today: Date) {
       });
 
       await supabaseAdmin.from("birthday_alert_log").insert({
-        notified_user: userId, birthday_user: person.id, alert_type: alertType, year,
+        notified_user: member.user_id, birthday_user: person.id, alert_type: alertType, year,
       }).maybeSingle();
 
       sent++;
@@ -232,29 +252,77 @@ async function job_windowClosingSoon(today: Date) {
   return sent;
 }
 
-// ── Low wallet balance nudge (Mondays only) ───────────────────────
-async function job_lowBalanceMonday(today: Date) {
-  if (today.getDay() !== 1) return 0;
-
+// ── Low wallet balance nudge (daily, ₦5,000 threshold) ───────────
+async function job_lowBalance(today: Date) {
   const thirtyDaysAgo = new Date(today);
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
   const { data: users } = await supabaseAdmin
     .from("profiles")
-    .select("id")
+    .select("id, wallet_balance, notification_preferences")
     .not("community_id", "is", null)
     .eq("is_verified", true)
-    .lt("wallet_balance", 1)
+    .lt("wallet_balance", 5000)
     .lt("created_at", thirtyDaysAgo.toISOString());
 
   let sent = 0;
   for (const u of users || []) {
+    const prefs = u.notification_preferences as NotifPrefs | null;
+    if (!prefEnabled(prefs, "low_balance")) continue;
+
+    const balance = Number(u.wallet_balance ?? 0);
     await sendNotification({
       userId:    u.id,
-      title:     "Your wallet is empty",
-      message:   "Add funds to your Celeray wallet to ensure your birthday contributions go through. Missed contributions affect your account health.",
+      title:     "Your wallet balance is low",
+      message:   `Your wallet has ₦${balance.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}. Top up to avoid missing birthday contributions.`,
       type:      "reminder",
       actionUrl: "/dashboard/wallet",
+    });
+    sent++;
+  }
+  return sent;
+}
+
+// ── Monthly spend projection (1st of every month) ─────────────────
+async function job_monthlyProjection(today: Date) {
+  if (today.getDate() !== 1) return 0;
+
+  const year  = today.getFullYear();
+  const month = today.getMonth() + 1;
+  const monthStr = String(month).padStart(2, "0");
+  const startStr = `${year}-${monthStr}-01`;
+  const endStr   = new Date(year, month, 0).toISOString().split("T")[0];
+
+  const { data: users } = await supabaseAdmin
+    .from("profiles")
+    .select("id, full_name, notification_preferences")
+    .not("community_id", "is", null)
+    .eq("is_verified", true);
+
+  let sent = 0;
+  for (const u of users || []) {
+    const prefs = u.notification_preferences as NotifPrefs | null;
+    if (!prefEnabled(prefs, "monthly_projection")) continue;
+
+    const { data: pending } = await supabaseAdmin
+      .from("scheduled_contributions")
+      .select("amount")
+      .eq("contributor_id", u.id)
+      .in("status", ["pending"])
+      .gte("due_date", startStr)
+      .lte("due_date", endStr);
+
+    if (!pending || pending.length === 0) continue;
+
+    const total = pending.reduce((sum, row) => sum + Number(row.amount ?? 0), 0);
+    const monthName = today.toLocaleDateString("en-NG", { month: "long", year: "numeric" });
+
+    await sendNotification({
+      userId:    u.id,
+      title:     `${monthName} contribution projection`,
+      message:   `You have ${pending.length} contribution${pending.length > 1 ? "s" : ""} scheduled this month totalling ₦${total.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`,
+      type:      "reminder",
+      actionUrl: "/dashboard/birthdays",
     });
     sent++;
   }
@@ -351,8 +419,11 @@ async function handler() {
   try { results.window_closing       = await job_windowClosingSoon(today); }
   catch (e) { results.window_closing_error = String(e); }
 
-  try { results.low_balance          = await job_lowBalanceMonday(today); }
+  try { results.low_balance          = await job_lowBalance(today); }
   catch (e) { results.low_balance_error = String(e); }
+
+  try { results.monthly_projection   = await job_monthlyProjection(today); }
+  catch (e) { results.monthly_projection_error = String(e); }
 
   try { await job_onboardingReminders(today); results.onboarding_reminders = "done"; }
   catch (e) { results.onboarding_reminders_error = String(e); }
