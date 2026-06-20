@@ -636,7 +636,6 @@ export default function DashboardPage() {
       {/* ── TAB: OVERVIEW (Role & Reputation) ── */}
       {activeTab === "overview" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <RoleHeroCard role={role} account_health={profile.account_health} engagement_score={profile.engagement_score} />
 
           {/* Account Health + Engagement Score side by side */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
@@ -702,6 +701,7 @@ export default function DashboardPage() {
               </div>
             </Link>
           </div>
+          <RoleHeroCard role={role} account_health={profile.account_health} engagement_score={profile.engagement_score} />
         </div>
       )}
 
