@@ -42,10 +42,11 @@ export async function sendNotification(payload: NotificationPayload): Promise<vo
   if (prefCol) {
     const { data: prefs } = await supabaseAdmin
       .from("profiles")
-      .select(prefCol)
+      .select("notif_messages, notif_gifts, notif_birthdays, notif_system")
       .eq("id", payload.userId)
       .single();
-    if (prefs && (prefs as Record<string, unknown>)[prefCol] === false) return;
+    const row = prefs as unknown as Record<string, unknown> | null;
+    if (row && row[prefCol] === false) return;
   }
 
   const { error } = await supabaseAdmin.from("notifications").insert({
@@ -75,11 +76,12 @@ export async function sendNotificationToMany(
   if (prefCol) {
     const { data: prefs } = await supabaseAdmin
       .from("profiles")
-      .select(`id, ${prefCol}`)
+      .select("id, notif_messages, notif_gifts, notif_birthdays, notif_system")
       .in("id", userIds);
-    targetIds = (prefs || [])
-      .filter(p => (p as Record<string, unknown>)[prefCol] !== false)
-      .map(p => p.id);
+    const rows = (prefs || []) as unknown as Array<Record<string, unknown>>;
+    targetIds = rows
+      .filter(p => p[prefCol] !== false)
+      .map(p => p["id"] as string);
   }
 
   if (targetIds.length === 0) return;
