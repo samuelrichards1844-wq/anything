@@ -556,9 +556,18 @@ export default function WalletPage() {
             </div>
           </div>
 
-          {/* Birthday Fund — when locked balance exists */}
+          {/* Birthday Fund — when locked balance exists and birthday was at most 1 day ago */}
           {lockedBal > 0 && (() => {
             const bdayDate = birthdayProgress?.birthday_date ? new Date(birthdayProgress.birthday_date) : null;
+            const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+
+            // Hide from 2 days after the birthday onward
+            if (bdayDate) {
+              const bdayStart = new Date(bdayDate); bdayStart.setHours(0, 0, 0, 0);
+              const daysPast = Math.floor((todayStart.getTime() - bdayStart.getTime()) / 86400000);
+              if (daysPast > 1) return null;
+            }
+
             const nowH = new Date();
             const bdayDays = bdayDate
               ? Math.max(0, Math.ceil((bdayDate.getTime() - nowH.setHours(0,0,0,0)) / 86400000))
