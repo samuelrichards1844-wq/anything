@@ -27,7 +27,27 @@ export interface NotificationPayload {
   metadata?:  Record<string, unknown>;
 }
 
+// Maps notification types to the profiles column that gates them.
+// Types not listed here are always sent regardless of prefs.
+const TYPE_PREF_COL: Partial<Record<NotificationType, string>> = {
+  chat:     "notif_messages",
+  gift:     "notif_gifts",
+  birthday: "notif_birthdays",
+  system:   "notif_system",
+};
+
 export async function sendNotification(payload: NotificationPayload): Promise<void> {
+  // Check user preference before sending
+  const prefCol = TYPE_PREF_COL[payload.type];
+  if (prefCol) {
+    const { data: prefs } = await supabaseAdmin
+      .from("profiles")
+      .select(prefCol)
+      .eq("id", payload.userId)
+      .single();
+    if (prefs && prefs[prefCol] === false) return;
+  }
+
   const { error } = await supabaseAdmin.from("notifications").insert({
     user_id:    payload.userId,
     title:      payload.title,
@@ -48,7 +68,23 @@ export async function sendNotificationToMany(
   payload: Omit<NotificationPayload, "userId">
 ): Promise<void> {
   if (userIds.length === 0) return;
-  const rows = userIds.map(uid => ({
+
+  // Filter out users who have opted out of this notification type
+  const prefCol = TYPE_PREF_COL[payload.type];
+  let targetIds = userIds;
+  if (prefCol) {
+    const { data: prefs } = await supabaseAdmin
+      .from("profiles")
+      .select(`id, ${prefCol}`)
+      .in("id", userIds);
+    targetIds = (prefs || [])
+      .filter(p => p[prefCol] !== false)
+      .map(p => p.id);
+  }
+
+  if (targetIds.length === 0) return;
+
+  const rows = targetIds.map(uid => ({
     user_id:    uid,
     title:      payload.title,
     message:    payload.message,
@@ -59,7 +95,7 @@ export async function sendNotificationToMany(
   const { error } = await supabaseAdmin.from("notifications").insert(rows);
   if (error) console.error("[Notification] Bulk insert failed:", error.message);
   else Promise.allSettled(
-    userIds.map(uid => sendPushToUser(uid, {
+    targetIds.map(uid => sendPushToUser(uid, {
       title: payload.title, message: payload.message,
       type: payload.type, actionUrl: payload.actionUrl ?? "/dashboard",
     }))
