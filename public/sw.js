@@ -30,10 +30,25 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Fetch — network first, cache fallback
+function shouldCache(url) {
+  // Never cache API calls, Supabase endpoints, or dynamic data
+  if (url.includes("/api/")) return false;
+  if (url.includes("supabase.co")) return false;
+  if (url.includes("/rest/v1/")) return false;
+  if (url.includes("/auth/v1/")) return false;
+  if (url.includes("/realtime/v1/")) return false;
+  return true;
+}
+
+// Fetch — network first, cache fallback (static assets only)
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
-  if (!event.request.url.startsWith(self.location.origin)) return;
+  const url = event.request.url;
+  if (!url.startsWith(self.location.origin) && !shouldCache(url)) return;
+  if (!shouldCache(url)) {
+    // Pass API/Supabase requests straight through without caching
+    return;
+  }
 
   event.respondWith(
     fetch(event.request)

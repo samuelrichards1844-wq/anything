@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -7,9 +8,13 @@ const supabaseAdmin = createClient(
 );
 
 export async function POST(req: NextRequest) {
-  const { reference, user_id } = await req.json();
-  if (!reference || !user_id) {
-    return NextResponse.json({ error: "Missing reference or user_id" }, { status: 400 });
+  const supabase = await createServerSupabaseClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+
+  const { reference } = await req.json();
+  if (!reference) {
+    return NextResponse.json({ error: "Missing reference" }, { status: 400 });
   }
 
   // Verify transaction with Paystack
@@ -27,11 +32,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "No authorization code returned" }, { status: 400 });
   }
 
-  // Check if card is already saved (by authorization_code)
+  // Check if card is already saved (by authorization_code for this user)
   const { data: existing } = await supabaseAdmin
     .from("saved_cards")
     .select("id")
-    .eq("user_id", user_id)
+    .eq("user_id", user.id)
     .eq("authorization_code", auth.authorization_code)
     .maybeSingle();
 
@@ -43,17 +48,17 @@ export async function POST(req: NextRequest) {
   const { count } = await supabaseAdmin
     .from("saved_cards")
     .select("id", { count: "exact", head: true })
-    .eq("user_id", user_id);
+    .eq("user_id", user.id);
 
   const { data: card, error } = await supabaseAdmin.from("saved_cards").insert({
-    user_id,
+    user_id:            user.id,
     authorization_code: auth.authorization_code,
-    card_type: auth.card_type || "",
-    last4: auth.last4 || "",
-    exp_month: auth.exp_month || "",
-    exp_year: auth.exp_year || "",
-    bank: auth.bank || "",
-    is_default: (count ?? 0) === 0,
+    card_type:          auth.card_type || "",
+    last4:              auth.last4 || "",
+    exp_month:          auth.exp_month || "",
+    exp_year:           auth.exp_year || "",
+    bank:               auth.bank || "",
+    is_default:         (count ?? 0) === 0,
   }).select().single();
 
   if (error) {

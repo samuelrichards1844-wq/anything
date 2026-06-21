@@ -388,18 +388,18 @@ async function job_onboardingReminders(today: Date) {
 
 // ── Route handler ────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
-  const authHeader = req.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+  const isVercelCron = req.headers.get("x-vercel-cron") === "1";
+  const isAdminCall  = !!process.env.CRON_SECRET && req.headers.get("authorization") === `Bearer ${process.env.CRON_SECRET}`;
+  if (!isVercelCron && !isAdminCall) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   return handler();
 }
 
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+  const isVercelCron = req.headers.get("x-vercel-cron") === "1";
+  const isAdminCall  = !!process.env.CRON_SECRET && req.headers.get("authorization") === `Bearer ${process.env.CRON_SECRET}`;
+  if (!isVercelCron && !isAdminCall) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   return handler();

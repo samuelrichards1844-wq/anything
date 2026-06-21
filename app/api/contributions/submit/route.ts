@@ -35,6 +35,12 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
+  if (Number(amount) < 100) {
+    return NextResponse.json({ error: "Minimum contribution is ₦100" }, { status: 400 });
+  }
+  if (Number(amount) > 1_000_000) {
+    return NextResponse.json({ error: "Maximum contribution is ₦1,000,000 per transaction" }, { status: 400 });
+  }
 
   const { data, error } = await supabaseAdmin.rpc("submit_birthday_contribution", {
     p_contributor_id: user.id,

@@ -12,8 +12,7 @@ export async function GET(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 
-  const username       = req.nextUrl.searchParams.get("username")?.trim().replace("@", "");
-  const wallet_address = req.nextUrl.searchParams.get("wallet_address")?.trim();
+  const username = req.nextUrl.searchParams.get("username")?.trim().replace("@", "");
 
   if (!username) return NextResponse.json({ error: "username is required" }, { status: 400 });
 
@@ -27,7 +26,7 @@ export async function GET(req: NextRequest) {
   // Search profiles by username (case-insensitive) using service role so it crosses all communities
   const { data: found, error } = await supabaseAdmin
     .from("profiles")
-    .select("id, full_name, username, wallet_address, role, account_health, date_of_birth, community_id, avatar_url, is_verified, tier")
+    .select("id, full_name, username, role, account_health, community_id, avatar_url, is_verified, tier")
     .ilike("username", username)
     .neq("id", user.id)
     .maybeSingle();
@@ -38,27 +37,18 @@ export async function GET(req: NextRequest) {
 
   const same_community = found.community_id === caller?.community_id && !!caller?.community_id;
 
-  // Verify wallet address if provided
-  let verified = false;
-  if (wallet_address) {
-    verified = found.wallet_address === wallet_address;
-  }
-
   return NextResponse.json({
     same_community,
-    verified,
     profile: {
-      id:            found.id,
-      full_name:     found.full_name,
-      username:      found.username,
-      wallet_address: found.wallet_address,
-      role:          found.role,
+      id:             found.id,
+      full_name:      found.full_name,
+      username:       found.username,
+      role:           found.role,
       account_health: found.account_health,
-      date_of_birth: found.date_of_birth,
-      community_id:  found.community_id,
-      avatar_url:    found.avatar_url,
-      is_verified:   found.is_verified,
-      tier:          found.tier,
+      community_id:   found.community_id,
+      avatar_url:     found.avatar_url,
+      is_verified:    found.is_verified,
+      tier:           found.tier,
     },
   });
 }

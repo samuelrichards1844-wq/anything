@@ -26,7 +26,15 @@ export async function POST(req: NextRequest) {
     const amountNGN = Math.round((event.data?.amount || 0) / 100);
     const userId    = meta.user_id || meta.userId;
 
-    if (userId) {
+    if (userId && reference) {
+      // Idempotency: skip if reference already processed
+      const { data: existing } = await supabaseAdmin
+        .from("transactions")
+        .select("id")
+        .eq("reference", reference)
+        .maybeSingle();
+      if (existing) return NextResponse.json({ received: true });
+
       // Credit wallet
       await supabaseAdmin.rpc("credit_wallet", {
         p_user_id: userId,
@@ -38,6 +46,7 @@ export async function POST(req: NextRequest) {
         user_id:     userId,
         type:        "deposit",
         amount:      amountNGN,
+        reference:   reference,
         description: `Wallet funded via Paystack. Ref: ${reference}`,
         status:      "completed",
       });

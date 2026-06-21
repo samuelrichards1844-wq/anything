@@ -28,6 +28,10 @@ export default function SettingsPage() {
   const [autoToast,         setAutoToast]          = useState("");
   const [savingMsg,         setSavingMsg]          = useState(false);
   const [savingAmount,      setSavingAmount]       = useState(false);
+  const [showDeleteModal,   setShowDeleteModal]    = useState(false);
+  const [deleteConfirm,     setDeleteConfirm]      = useState("");
+  const [isDeleting,        setIsDeleting]         = useState(false);
+  const [deleteError,       setDeleteError]        = useState("");
 
   useEffect(() => {
     async function load() {
@@ -109,6 +113,26 @@ export default function SettingsPage() {
   async function handleLogout() {
     await supabase.auth.signOut();
     router.push("/");
+  }
+
+  async function handleDeleteAccount() {
+    if (deleteConfirm !== "DELETE MY ACCOUNT") return;
+    setIsDeleting(true);
+    setDeleteError("");
+    try {
+      const res = await fetch("/api/account/delete", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmation: deleteConfirm }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setDeleteError(data.error); setIsDeleting(false); return; }
+      await supabase.auth.signOut();
+      router.push("/");
+    } catch {
+      setDeleteError("An error occurred. Please try again.");
+      setIsDeleting(false);
+    }
   }
 
   const bg        = isDark ? "#050D18"             : "#EEF2FF";
@@ -484,12 +508,71 @@ export default function SettingsPage() {
           danger
           onClick={handleLogout}
         />
+        <Row
+          icon={<Shield size={18} />}
+          label="Delete Account"
+          sub="Permanently remove your account and all data"
+          danger
+          onClick={() => { setShowDeleteModal(true); setDeleteConfirm(""); setDeleteError(""); }}
+        />
       </Section>
 
       <div style={{ textAlign: "center", marginTop: 12, fontSize: 12, color: textMuted }}>
         Celeray v1.0 · Testnet
       </div>
       </div>
+
+      {/* Account deletion confirmation modal */}
+      {showDeleteModal && (
+        <div
+          style={{ position: "fixed", inset: 0, zIndex: 500, background: "rgba(0,0,0,0.7)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}
+          onClick={() => !isDeleting && setShowDeleteModal(false)}
+        >
+          <div
+            style={{ background: isDark ? "#0E1620" : "#fff", borderRadius: 20, padding: 28, maxWidth: 380, width: "100%", border: "1px solid rgba(239,68,68,0.2)" }}
+            onClick={e => e.stopPropagation()}
+          >
+            <div style={{ fontSize: 18, fontWeight: 800, color: "#EF4444", marginBottom: 8 }}>Delete account?</div>
+            <div style={{ fontSize: 13, color: isDark ? "#94A3B8" : "#475569", lineHeight: 1.6, marginBottom: 20 }}>
+              This permanently deletes your profile, contribution history, and all personal data. This cannot be undone. Make sure your wallet balance is zero before continuing.
+            </div>
+            <div style={{ fontSize: 12, color: isDark ? "#64748B" : "#94A3B8", marginBottom: 8 }}>
+              Type <strong style={{ color: "#EF4444" }}>DELETE MY ACCOUNT</strong> to confirm:
+            </div>
+            <input
+              value={deleteConfirm}
+              onChange={e => setDeleteConfirm(e.target.value)}
+              placeholder="DELETE MY ACCOUNT"
+              disabled={isDeleting}
+              style={{
+                width: "100%", padding: "10px 14px", borderRadius: 10, fontSize: 14,
+                background: isDark ? "#0A1628" : "#F1F5F9",
+                border: `1px solid ${deleteConfirm === "DELETE MY ACCOUNT" ? "#EF4444" : "rgba(239,68,68,0.2)"}`,
+                color: isDark ? "#F1F5F9" : "#0F172A", outline: "none", boxSizing: "border-box",
+              }}
+            />
+            {deleteError && (
+              <div style={{ fontSize: 12, color: "#EF4444", marginTop: 8 }}>{deleteError}</div>
+            )}
+            <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+              <button
+                onClick={() => setShowDeleteModal(false)}
+                disabled={isDeleting}
+                style={{ flex: 1, padding: "10px 0", borderRadius: 10, border: "1px solid var(--border-default)", background: "transparent", cursor: "pointer", fontSize: 14, fontWeight: 600, color: isDark ? "#94A3B8" : "#475569" }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDeleteAccount}
+                disabled={isDeleting || deleteConfirm !== "DELETE MY ACCOUNT"}
+                style={{ flex: 1, padding: "10px 0", borderRadius: 10, border: "none", background: deleteConfirm === "DELETE MY ACCOUNT" ? "#EF4444" : "rgba(239,68,68,0.3)", cursor: deleteConfirm === "DELETE MY ACCOUNT" ? "pointer" : "not-allowed", fontSize: 14, fontWeight: 700, color: "#fff" }}
+              >
+                {isDeleting ? "Deleting…" : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </TwoTonePage>
   );
 }

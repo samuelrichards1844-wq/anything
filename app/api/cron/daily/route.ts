@@ -2,11 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { runDailyBirthdayJob } from "@/lib/payout/engine";
 
 export async function POST(req: NextRequest) {
-  // Verify the cron secret
-  const authHeader = req.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
-
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+  const isVercelCron = req.headers.get("x-vercel-cron") === "1";
+  const isAdminCall  = !!process.env.CRON_SECRET && req.headers.get("authorization") === `Bearer ${process.env.CRON_SECRET}`;
+  if (!isVercelCron && !isAdminCall) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

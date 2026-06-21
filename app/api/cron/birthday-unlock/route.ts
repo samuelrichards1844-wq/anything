@@ -7,11 +7,9 @@ const supabaseAdmin = createClient(
 );
 
 export async function GET(req: NextRequest) {
-  const secret =
-    req.headers.get("x-cron-secret") ??
-    req.nextUrl.searchParams.get("secret");
-
-  if (!secret || secret !== process.env.CRON_SECRET) {
+  const isVercelCron = req.headers.get("x-vercel-cron") === "1";
+  const isAdminCall  = !!process.env.CRON_SECRET && req.headers.get("authorization") === `Bearer ${process.env.CRON_SECRET}`;
+  if (!isVercelCron && !isAdminCall) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

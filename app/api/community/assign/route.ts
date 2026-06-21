@@ -12,16 +12,12 @@ export async function POST(req: NextRequest) {
   const supabase = await createServerSupabaseClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  // Allow unauthenticated calls during signup (user_id passed in body)
-  let userId = user?.id;
-
-  const body = await req.json();
-  const { code, user_id } = body;
-
-  if (!userId && user_id) userId = user_id;
+  const userId = user?.id;
   if (!userId) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
+
+  const { code } = await req.json();
   if (!code?.trim()) {
     return NextResponse.json({ error: "Community code is required" }, { status: 400 });
   }

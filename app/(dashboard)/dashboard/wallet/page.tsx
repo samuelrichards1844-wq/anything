@@ -340,84 +340,83 @@ export default function WalletPage() {
     }
   }
 
-  async function creditWallet(amount: number, ref: string) {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user || !profile) return;
-    const method = topupMethod === "bank" ? "Bank Transfer" : topupMethod === "card" ? "Debit Card" : topupMethod === "ussd" ? "USSD" : "Crypto";
-    await supabase.from("transactions").insert({
-      user_id: user.id, type: "credit", amount, cely_amount: 0,
-      description: `Wallet top-up via ${method} (ref: ${ref})`, status: "completed",
-    });
-    await supabase.from("profiles").update({ wallet_balance: (profile.wallet_balance || 0) + amount }).eq("id", user.id);
-    setProfile(p => p ? { ...p, wallet_balance: (p.wallet_balance || 0) + amount } : p);
-    const { data: t } = await supabase.from("transactions").select("*").eq("user_id", user.id)
-      .order("created_at", { ascending: false }).limit(50);
-    if (t) setTxns(t as Transaction[]);
+  // Called after Paystack confirms payment — UI only, no DB writes.
+  // The server-side webhook (/api/payments/webhook) handles the actual credit.
+  function onTopupConfirmed() {
     setTopupLoading(false);
     setTopupSuccess(true);
     setTopupAmount("");
-    setTimeout(() => setTopupSuccess(false), 4000);
+    // Reload transactions after a short delay to pick up the webhook credit
+    setTimeout(async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: t } = await supabase.from("transactions").select("*")
+        .eq("user_id", user.id).order("created_at", { ascending: false }).limit(50);
+      if (t) setTxns(t as Transaction[]);
+      const { data: prof } = await supabase.from("profiles").select("wallet_balance").eq("id", user.id).single();
+      if (prof) setProfile(p => p ? { ...p, wallet_balance: prof.wallet_balance } : p);
+    }, 3000);
+    setTimeout(() => setTopupSuccess(false), 6000);
   }
 
   function handleTopup() {
     if (!profile || !topupAmount || Number(topupAmount) <= 0) return;
     const amount = Number(topupAmount);
 
-    // Use Paystack for NGN payments (bank / card / USSD)
     if (topupCurrency === "ngn" && topupMethod !== "crypto" && window.PaystackPop) {
       setTopupLoading(true);
       const handler = window.PaystackPop.setup({
         key: process.env.NEXT_PUBLIC_PAYSTACK_KEY || "",
         email: userEmail,
-        amount: amount * 100, // kobo
+        amount: amount * 100,
         currency: "NGN",
         ref: `cel-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         channels: topupMethod === "card" ? ["card"] : topupMethod === "ussd" ? ["ussd"] : ["bank_transfer", "card", "ussd"],
-        metadata: { custom_fields: [{ display_name: "User ID", variable_name: "user_id", value: profile.id }] },
-        callback: (res: any) => { creditWallet(amount, res.reference); },
+        metadata: { user_id: profile.id, custom_fields: [{ display_name: "User ID", variable_name: "user_id", value: profile.id }] },
+        callback: () => { onTopupConfirmed(); },
         onClose: () => { setTopupLoading(false); },
       });
       handler.openIframe();
     } else {
-      // Simulation for crypto / CELY / no key configured
-      setTopupLoading(true);
-      creditWallet(amount, `sim-${Date.now()}`);
+      // Crypto/CELY top-up: show instructions only, no automatic credit
+      setTopupLoading(false);
     }
   }
 
   async function handleWithdraw() {
     if (!profile || !withdrawAmount || Number(withdrawAmount) <= 0) return;
     const amount = Number(withdrawAmount);
-    if (amount > profile.wallet_balance) return;
+    if (amount > (profile.wallet_balance || 0)) return;
+    if (!withdrawBank || !withdrawAccount || !withdrawName) return;
     setWithdrawLoading(true);
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
-    await supabase.from("transactions").insert({
-      user_id: user.id,
-      type: "debit",
-      amount,
-      cely_amount: 0,
-      description: `Withdrawal to ${withdrawBank || "bank account"} — ${withdrawAccount}`,
-      status: "completed",
-    });
-
-    await supabase.from("profiles").update({
-      wallet_balance: (profile.wallet_balance || 0) - amount,
-    }).eq("id", user.id);
-
-    setProfile((p) => p ? { ...p, wallet_balance: (p.wallet_balance || 0) - amount } : p);
-
-    const { data: t } = await supabase
-      .from("transactions").select("*").eq("user_id", user.id)
-      .order("created_at", { ascending: false }).limit(50);
-    if (t) setTxns(t as Transaction[]);
-
-    setWithdrawLoading(false);
-    setWithdrawSuccess(true);
-    setWithdrawAmount(""); setWithdrawBank(""); setWithdrawAccount(""); setWithdrawName("");
-    setTimeout(() => setWithdrawSuccess(false), 3000);
+    try {
+      const res = await fetch("/api/payments/withdraw", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount,
+          bank_name:      withdrawBank,
+          account_number: withdrawAccount,
+          account_name:   withdrawName,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        console.error("[Withdraw]", data.error);
+        setWithdrawLoading(false);
+        return;
+      }
+      // Optimistically reflect deduction in UI
+      setProfile(p => p ? { ...p, wallet_balance: (p.wallet_balance || 0) - amount } : p);
+      setWithdrawLoading(false);
+      setWithdrawSuccess(true);
+      setWithdrawAmount(""); setWithdrawBank(""); setWithdrawAccount(""); setWithdrawName("");
+      setTimeout(() => setWithdrawSuccess(false), 5000);
+    } catch (err) {
+      console.error("[Withdraw] network error", err);
+      setWithdrawLoading(false);
+    }
   }
 
   if (loading) {

@@ -190,6 +190,7 @@ function DraggableFAB() {
       )}
       <div style={{ position: "relative", width: 50, height: 50 }}>
         <button
+          aria-label={expanded ? "Close quick actions" : "Open quick actions"}
           onContextMenu={e => e.preventDefault()}
           onMouseDown={(e) => { onDown(e.clientX, e.clientY, pos.x, pos.y); e.preventDefault(); }}
           onTouchStart={(e) => onDown(e.touches[0].clientX, e.touches[0].clientY, pos.x, pos.y)}
@@ -738,6 +739,7 @@ async function markOneRead(id: string) {
             <button
               className="mobile-topbar-menu mobile-hamburger"
               onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation menu"
               style={{ background: "none", border: "none", color: "var(--text-primary)", fontSize: 20, cursor: "pointer", padding: 4 }}
             >
               ☰
@@ -761,6 +763,7 @@ async function markOneRead(id: string) {
             setNotifOpen(s => !s);
           }
         }}
+    aria-label="Notifications"
     style={{
       position: "relative",
       background: "var(--bg-input)",
@@ -827,6 +830,7 @@ async function markOneRead(id: string) {
           )}
           <button
             onClick={() => setNotifOpen(false)}
+            aria-label="Close notifications"
             style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: "2px" }}
           >
             <X size={16} />
@@ -988,6 +992,7 @@ async function markOneRead(id: string) {
             {/* Chat icon */}
             <Link
               href="/dashboard/chat"
+              aria-label="Messages"
               style={{
                 width: 36, height: 36, borderRadius: "50%",
                 background: pathname.startsWith("/dashboard/chat")
