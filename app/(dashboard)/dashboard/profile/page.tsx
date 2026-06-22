@@ -1148,6 +1148,7 @@ export default function ProfilePage() {
             <KYCVerificationForm
               onSuccess={handleKycSuccess}
               onCancel={() => setShowKycSheet(false)}
+              initialDob={profile?.date_of_birth ? profile.date_of_birth.slice(0, 10) : undefined}
             />
           </div>
         </div>

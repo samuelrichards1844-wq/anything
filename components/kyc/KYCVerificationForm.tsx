@@ -4,8 +4,9 @@ import { useState } from "react";
 import { CheckCircle, Shield, Eye, EyeOff, Loader } from "lucide-react";
 
 interface Props {
-  onSuccess?: (verifiedName: string) => void;
-  onCancel?:  () => void;
+  onSuccess?:  (verifiedName: string) => void;
+  onCancel?:   () => void;
+  initialDob?: string;
 }
 
 const INPUT: React.CSSProperties = {
@@ -20,10 +21,10 @@ const LABEL: React.CSSProperties = {
   display: "block", marginBottom: 6, letterSpacing: "0.03em",
 };
 
-export default function KYCVerificationForm({ onSuccess, onCancel }: Props) {
+export default function KYCVerificationForm({ onSuccess, onCancel, initialDob }: Props) {
   const [nin,      setNin]      = useState("");
   const [fullName, setFullName] = useState("");
-  const [dob,      setDob]      = useState("");
+  const [dob,      setDob]      = useState(initialDob ?? "");
   const [showNin,  setShowNin]  = useState(false);
   const [loading,  setLoading]  = useState(false);
   const [error,    setError]    = useState("");
