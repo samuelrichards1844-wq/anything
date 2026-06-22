@@ -160,6 +160,7 @@ export default function ProfilePage() {
   const [editName, setEditName]         = useState("");
   const [editUsername, setEditUsername] = useState("");
   const [editPhone, setEditPhone]       = useState("");
+  const [editDob, setEditDob]           = useState("");
   const [editBio, setEditBio]           = useState("");
   const [editTier, setEditTier]         = useState("");
 
@@ -190,6 +191,15 @@ export default function ProfilePage() {
   const [engagementLog, setEngagementLog] = useState<{ id: string; change_amount: number; reason: string; created_at: string }[]>([]);
 
   useEffect(() => {
+    try {
+      const tab = new URLSearchParams(window.location.search).get("tab") as Tab | null;
+      if (tab && (["Overview", "Edit Profile", "Verification", "Security", "Notifications"] as const).includes(tab as any)) {
+        setActiveTab(tab);
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
@@ -210,6 +220,7 @@ export default function ProfilePage() {
         setEditName(p.full_name || "");
         setEditUsername(p.username || "");
         setEditPhone(p.phone || "");
+        setEditDob(p.date_of_birth ? p.date_of_birth.slice(0, 10) : "");
         setEditBio(p.bio || "");
         setEditTier(p.tier || "standard");
         setEditAddress(p.shipping_address || "");
@@ -237,16 +248,18 @@ export default function ProfilePage() {
     if (!profile) return;
     setSaving(true);
     setError("");
-    const { error: err } = await supabase.from("profiles").update({
-      full_name:  editName,
-      username:   editUsername || null,
-      phone:      editPhone,
-      bio:        editBio,
-    }).eq("id", profile.id);
+    const updates: Record<string, unknown> = {
+      full_name: editName,
+      username:  editUsername || null,
+      phone:     editPhone,
+      bio:       editBio,
+    };
+    if (!profile.date_of_birth && editDob) updates.date_of_birth = editDob;
+    const { error: err } = await supabase.from("profiles").update(updates).eq("id", profile.id);
 
     if (err) { setError(err.message); setSaving(false); return; }
 
-    setProfile((p) => p ? { ...p, full_name: editName, username: editUsername, phone: editPhone, bio: editBio } : p);
+    setProfile((p) => p ? { ...p, full_name: editName, username: editUsername, phone: editPhone, bio: editBio, ...(!p.date_of_birth && editDob ? { date_of_birth: editDob } : {}) } : p);
     setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
@@ -920,6 +933,24 @@ export default function ProfilePage() {
               <div>
                 <label style={LABEL}>Phone number</label>
                 <input style={INPUT} type="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} placeholder="+234 800 000 0000" />
+              </div>
+
+              <div>
+                <label style={LABEL}>Date of birth{!profile.date_of_birth && <span style={{ color: "#EF4444" }}> *</span>}</label>
+                {profile.date_of_birth ? (
+                  <div style={{ padding: "13px 16px", background: "var(--bg-input)", border: "1px solid var(--border-input)", borderRadius: 12, fontSize: 15, color: "var(--text-muted)" }}>
+                    {new Date(profile.date_of_birth).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })}
+                    <span style={{ fontSize: 11, marginLeft: 10, color: "var(--text-disabled)" }}>Cannot be changed</span>
+                  </div>
+                ) : (
+                  <>
+                    <input style={INPUT} type="date" value={editDob} onChange={(e) => setEditDob(e.target.value)}
+                      max={new Date(Date.now() - 18 * 365.25 * 86400000).toISOString().slice(0, 10)} />
+                    <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 6 }}>
+                      Your birthday determines when your community sends you contributions. This can only be set once.
+                    </div>
+                  </>
+                )}
               </div>
 
               <div>

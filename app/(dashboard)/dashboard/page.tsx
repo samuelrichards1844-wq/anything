@@ -472,7 +472,7 @@ export default function DashboardPage() {
         <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px" }}>
           <Wallet size={18} color="#22C55E" strokeWidth={1.8} style={{ marginBottom: 10 }} />
           <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            ₦{(profile.wallet_balance || 0).toLocaleString("en-NG")}
+            ₦{fmt(profile.wallet_balance || 0)}
           </div>
           <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>Wallet</div>
           {(profile.balance_locked || 0) > 0 && (
@@ -496,16 +496,26 @@ export default function DashboardPage() {
 
         {/* Row 2: Your Birthday */}
         <div className="stat-card dash-card" style={{
-          background: daysLeft <= 30 ? "rgba(212,168,32,0.08)" : "rgba(255,255,255,0.03)",
-          border: `1px solid ${daysLeft <= 30 ? "rgba(212,168,32,0.25)" : "rgba(255,255,255,0.07)"}`,
+          background: profile.date_of_birth && daysLeft <= 30 ? "rgba(212,168,32,0.08)" : "rgba(255,255,255,0.03)",
+          border: `1px solid ${profile.date_of_birth && daysLeft <= 30 ? "rgba(212,168,32,0.25)" : "rgba(255,255,255,0.07)"}`,
           borderRadius: 16, padding: "18px",
         }}>
-          <Cake size={18} color={daysLeft <= 7 ? "#D4A820" : "var(--icon-muted)"} strokeWidth={1.8} style={{ marginBottom: 10 }} />
-          <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: daysLeft === 0 ? "#F0C93A" : "var(--text-primary)", marginBottom: 2 }}>
-            {daysLeft === 0 ? "🎉" : `${daysLeft}d`}
-          </div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>Your B-day</div>
-          <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{daysLeft === 0 ? "Payout processing!" : `${daysLeft} days away`}</div>
+          <Cake size={18} color={profile.date_of_birth && daysLeft <= 7 ? "#D4A820" : "var(--icon-muted)"} strokeWidth={1.8} style={{ marginBottom: 10 }} />
+          {profile.date_of_birth ? (
+            <>
+              <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: daysLeft === 0 ? "#F0C93A" : "var(--text-primary)", marginBottom: 2 }}>
+                {daysLeft === 0 ? "🎉" : `${daysLeft}d`}
+              </div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>Your B-day</div>
+              <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{daysLeft === 0 ? "Payout processing!" : `${daysLeft} days away`}</div>
+            </>
+          ) : (
+            <>
+              <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-muted)", marginBottom: 2 }}>—</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>Your B-day</div>
+              <Link href="/dashboard/profile?tab=Edit+Profile" style={{ fontSize: 11, color: "#D4A820", textDecoration: "none", fontWeight: 600 }}>Set birthday →</Link>
+            </>
+          )}
         </div>
 
         {/* Row 2: Loved One's Birthday */}
