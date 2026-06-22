@@ -5,7 +5,6 @@ export const metadata = { title: "Privacy Policy — Celeray" };
 export default function PrivacyPage() {
   return (
     <div style={{ minHeight: "100vh", background: "#050D18", color: "#E8EAF0", fontFamily: "DM Sans, sans-serif", padding: "0 0 80px" }}>
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap');`}</style>
 
       {/* Nav */}
       <nav style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "20px 24px", borderBottom: "1px solid rgba(255,255,255,0.08)", maxWidth: 760, margin: "0 auto" }}>

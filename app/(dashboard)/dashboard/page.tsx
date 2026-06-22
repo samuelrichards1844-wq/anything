@@ -140,8 +140,9 @@ export default function DashboardPage() {
 
   useEffect(() => {
     async function load() {
+      try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) { setLoading(false); return; }
       const { data: prof } = await supabase.from("profiles").select("*").eq("id", user.id).single();
       if (prof) setProfile(prof as Profile);
       const { data: t } = await supabase.from("transactions").select("*")
@@ -244,6 +245,10 @@ export default function DashboardPage() {
       }
 
       setLoading(false);
+      } catch (err) {
+        console.error("Dashboard load error:", err);
+        setLoading(false);
+      }
     }
     load();
   }, []);
@@ -267,7 +272,21 @@ export default function DashboardPage() {
       </div>
     </TwoTonePage>
   );
-  if (!profile) return null;
+  if (!profile) {
+    return (
+      <TwoTonePage hero={<div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)" }}>Setting up your profile…</div>}>
+        <div style={{ padding: "32px 18px", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, color: "var(--text-muted)", fontSize: 14 }}>
+          <div>Your profile is being prepared. This only takes a moment.</div>
+          <button
+            onClick={() => { setLoading(true); window.location.reload(); }}
+            style={{ padding: "10px 24px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}
+          >
+            Refresh
+          </button>
+        </div>
+      </TwoTonePage>
+    );
+  }
 
   const isBirthday = isBirthdayToday(profile.date_of_birth);
 

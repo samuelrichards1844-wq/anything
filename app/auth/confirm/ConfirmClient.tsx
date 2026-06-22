@@ -38,9 +38,18 @@ export default function ConfirmClient() {
       }
 
       // Case 2: PKCE code exchange (default Supabase redirect via supabase.co/auth/v1/verify)
+      // @supabase/ssr's detectSessionInUrl may auto-exchange the code before this runs.
+      // If that race completes first, exchangeCodeForSession returns "invalid_grant" but the
+      // session is already set — so fall through to the session check on failure.
       if (code) {
         const { error } = await supabase.auth.exchangeCodeForSession(code);
         if (error) {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session) {
+            setStatus("success");
+            setTimeout(() => router.push("/dashboard"), 2000);
+            return;
+          }
           setStatus("error");
           setMessage(
             error.message.includes("expired")
@@ -74,6 +83,16 @@ export default function ConfirmClient() {
         }
       }
 
+      // Fallback: no params in URL — @supabase/ssr's detectSessionInUrl may still be
+      // exchanging the PKCE code async. Give it a moment then check for a session.
+      await new Promise<void>(r => setTimeout(r, 1000));
+      const { data: { session: fallbackSession } } = await supabase.auth.getSession();
+      if (fallbackSession) {
+        setStatus("success");
+        setTimeout(() => router.push("/dashboard"), 2000);
+        return;
+      }
+
       setStatus("error");
       setMessage("Invalid confirmation link. Please try signing up again.");
     }
@@ -90,9 +109,6 @@ export default function ConfirmClient() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#050D18", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px", fontFamily: "DM Sans, sans-serif" }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
-      `}</style>
 
       <div style={{ width: "100%", maxWidth: 440, textAlign: "center" }}>
 

@@ -50,7 +50,6 @@ export default function ResetPasswordPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#050D18", display: "flex", flexDirection: "column", fontFamily: "DM Sans, sans-serif" }}>
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap');`}</style>
 
       <nav style={{ padding: "20px 24px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
         <Link href="/" style={{ textDecoration: "none" }}>

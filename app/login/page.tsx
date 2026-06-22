@@ -58,7 +58,6 @@ export default function LoginPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-primary, #050D18)", display: "flex", flexDirection: "column" }}>
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap');`}</style>
 
       <nav style={{ padding: "20px 24px", display: "flex", alignItems: "center", justifyContent: "space-between",
         borderBottom: "1px solid rgba(255,255,255,0.06)" }}>

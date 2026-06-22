@@ -29,7 +29,6 @@ export default function OnboardingPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-primary)", padding: "60px 24px", fontFamily: "'DM Sans', sans-serif" }}>
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap');`}</style>
 
       <div style={{ maxWidth: 640, margin: "0 auto", opacity: visible ? 1 : 0, transform: visible ? "translateY(0)" : "translateY(20px)", transition: "all 0.6s ease" }}>
 

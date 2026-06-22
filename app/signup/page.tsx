@@ -132,7 +132,6 @@ export default function SignupPage() {
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-primary)", fontFamily: "DM Sans, sans-serif", display: "flex", flexDirection: "column" }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
         input::placeholder { color: var(--text-placeholder, rgba(128,128,128,0.5)); }
         textarea::placeholder { color: var(--text-placeholder, rgba(128,128,128,0.5)); }
         input:focus { border-color: #D4A820 !important; }
