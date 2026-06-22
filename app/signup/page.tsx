@@ -24,9 +24,11 @@ export default function SignupPage() {
   const [geoLoading,  setGeoLoading]  = useState(false);
   const [geoError,    setGeoError]    = useState(false);
   const [showPass,    setShowPass]    = useState(false);
-  const [loading,     setLoading]     = useState(false);
-  const [error,       setError]       = useState("");
-  const [resendToast, setResendToast] = useState(false);
+  const [loading,        setLoading]        = useState(false);
+  const [error,          setError]          = useState("");
+  const [resendLoading,  setResendLoading]  = useState(false);
+  const [resendMsg,      setResendMsg]      = useState<{ ok: boolean; text: string } | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
 
   const goldText: React.CSSProperties = {
     background: "linear-gradient(135deg,#D4A820,#F0C93A)",
@@ -162,15 +164,32 @@ export default function SignupPage() {
               <p style={{ color: "var(--text-muted)", fontSize: 14, lineHeight: 1.7, maxWidth: 380, margin: "0 auto 24px" }}>
                 Click the link in the email to activate your account. Check spam if you don't see it within 2 minutes.
               </p>
+              {resendMsg && (
+                <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 600, color: resendMsg.ok ? "#22C55E" : "#FCA5A5" }}>
+                  {resendMsg.text}
+                </div>
+              )}
               <button
+                disabled={resendLoading || resendCooldown > 0}
                 onClick={async () => {
-                  await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: `${window.location.origin}/auth/confirm` } });
-                  setResendToast(true);
-                  setTimeout(() => setResendToast(false), 3000);
+                  setResendLoading(true);
+                  setResendMsg(null);
+                  const { error: resendErr } = await supabase.auth.resend({
+                    type: "signup", email,
+                    options: { emailRedirectTo: `${window.location.origin}/auth/confirm` },
+                  });
+                  setResendLoading(false);
+                  if (resendErr) {
+                    setResendMsg({ ok: false, text: resendErr.message || "Failed to resend. Please try again." });
+                  } else {
+                    setResendMsg({ ok: true, text: "Confirmation email sent! Check your inbox." });
+                    setResendCooldown(60);
+                    const t = setInterval(() => setResendCooldown(c => { if (c <= 1) { clearInterval(t); return 0; } return c - 1; }), 1000);
+                  }
                 }}
-                style={{ background: "none", border: "none", color: "#D4A820", fontSize: 14, fontWeight: 600, cursor: "pointer", textDecoration: "underline" }}
+                style={{ background: "none", border: "none", color: resendCooldown > 0 ? "var(--text-disabled)" : "#D4A820", fontSize: 14, fontWeight: 600, cursor: resendLoading || resendCooldown > 0 ? "not-allowed" : "pointer", textDecoration: resendCooldown > 0 ? "none" : "underline" }}
               >
-                Didn't receive it? Resend email
+                {resendLoading ? "Sending…" : resendCooldown > 0 ? `Resend available in ${resendCooldown}s` : "Didn't receive it? Resend email"}
               </button>
             </div>
           )}
@@ -343,12 +362,6 @@ export default function SignupPage() {
         </div>
       </div>
 
-      {resendToast && (
-        <div style={{ position: "fixed", bottom: 28, left: "50%", transform: "translateX(-50%)", zIndex: 9999, display: "flex", alignItems: "center", gap: 8, background: "var(--bg-card)", border: "1px solid #22C55E", borderRadius: 12, padding: "10px 18px", boxShadow: "var(--shadow-card)" }}>
-          <CheckCircle size={16} color="#22C55E" />
-          <span style={{ fontSize: 13, fontWeight: 600, color: "#22C55E", fontFamily: "DM Sans, sans-serif" }}>Confirmation email resent!</span>
-        </div>
-      )}
     </div>
   );
 }

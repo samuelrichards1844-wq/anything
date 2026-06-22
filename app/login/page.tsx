@@ -14,11 +14,16 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPass, setShowPass] = useState(false);
+  const [showResend, setShowResend] = useState(false);
+  const [resendLoading, setResendLoading] = useState(false);
+  const [resendMsg, setResendMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
 
   async function handleLogin() {
     if (!email || !password) { setError("Please fill in all fields."); return; }
     setLoading(true);
     setError("");
+    setShowResend(false);
     try {
       const { error: loginError } = await supabase.auth.signInWithPassword({ email, password });
       if (loginError) throw loginError;
@@ -27,8 +32,27 @@ export default function LoginPage() {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Invalid email or password.";
       setError(message);
+      if (message.toLowerCase().includes("email not confirmed")) setShowResend(true);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleResend() {
+    if (!email) { setResendMsg({ ok: false, text: "Enter your email address above first." }); return; }
+    setResendLoading(true);
+    setResendMsg(null);
+    const { error: resendErr } = await supabase.auth.resend({
+      type: "signup", email,
+      options: { emailRedirectTo: `${window.location.origin}/auth/confirm` },
+    });
+    setResendLoading(false);
+    if (resendErr) {
+      setResendMsg({ ok: false, text: resendErr.message || "Failed to resend. Please try again." });
+    } else {
+      setResendMsg({ ok: true, text: "Confirmation email sent! Check your inbox and spam folder." });
+      setResendCooldown(60);
+      const t = setInterval(() => setResendCooldown(c => { if (c <= 1) { clearInterval(t); return 0; } return c - 1; }), 1000);
     }
   }
 
@@ -103,6 +127,27 @@ export default function LoginPage() {
             <div style={{ marginTop: 16, padding: "12px 16px", background: "rgba(239,68,68,0.1)",
               border: "1px solid rgba(239,68,68,0.2)", borderRadius: 10, fontSize: 13, color: "#FCA5A5" }}>
               {error}
+            </div>
+          )}
+
+          {/* Resend confirmation — shown when login fails with "email not confirmed" */}
+          {showResend && (
+            <div style={{ marginTop: 12, padding: "14px 16px", background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.25)", borderRadius: 10 }}>
+              <div style={{ fontSize: 13, color: "#F0C93A", fontWeight: 600, marginBottom: 8 }}>
+                Your email isn't confirmed yet.
+              </div>
+              {resendMsg && (
+                <div style={{ fontSize: 12, color: resendMsg.ok ? "#86EFAC" : "#FCA5A5", marginBottom: 8 }}>
+                  {resendMsg.text}
+                </div>
+              )}
+              <button
+                disabled={resendLoading || resendCooldown > 0}
+                onClick={handleResend}
+                style={{ background: "none", border: "none", padding: 0, color: resendCooldown > 0 ? "rgba(255,255,255,0.3)" : "#D4A820", fontSize: 13, fontWeight: 600, cursor: resendLoading || resendCooldown > 0 ? "not-allowed" : "pointer", textDecoration: resendCooldown > 0 ? "none" : "underline" }}
+              >
+                {resendLoading ? "Sending…" : resendCooldown > 0 ? `Resend available in ${resendCooldown}s` : "Resend confirmation email →"}
+              </button>
             </div>
           )}
 
