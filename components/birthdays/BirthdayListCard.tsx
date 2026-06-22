@@ -1,16 +1,10 @@
 "use client";
 
 import { Calendar, Clock, Zap, Bookmark, Gift, Users } from "lucide-react";
+import RoleBadge from "@/components/RoleBadge";
+import { getRoleConfig } from "@/lib/roles/config";
 
 type BdayProgress = { received: number; contributor_count?: number };
-
-const ROLE_PILL: Record<string, { bg: string; color: string; border: string; label: string }> = {
-  newcomer:    { bg: "rgba(136,136,136,0.12)", color: "#888888", border: "1px solid rgba(136,136,136,0.2)",  label: "Newcomer"    },
-  contributor: { bg: "rgba(26,143,191,0.12)",  color: "#1A8FBF", border: "1px solid rgba(26,143,191,0.2)",  label: "Contributor" },
-  reliable:    { bg: "rgba(34,197,94,0.12)",   color: "#22C55E", border: "1px solid rgba(34,197,94,0.2)",   label: "Reliable"    },
-  champion:    { bg: "rgba(212,168,32,0.12)",  color: "#D4A820", border: "1px solid rgba(212,168,32,0.2)",  label: "Champion"    },
-  odogwu:      { bg: "rgba(139,92,246,0.12)",  color: "#8B5CF6", border: "1px solid rgba(139,92,246,0.2)",  label: "Odogwu"      },
-};
 
 export interface BirthdayMember {
   id: string;
@@ -52,7 +46,7 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
   const windowOpen = days <= 3 || (days <= 5 && myHealth >= 95);
   const isToday    = days === 0;
 
-  const pill    = ROLE_PILL[member.role?.toLowerCase() ?? "newcomer"] ?? ROLE_PILL.newcomer;
+  const roleCfg = getRoleConfig(member.role);
   const initial = member.full_name?.[0]?.toUpperCase() ?? "?";
 
   const dateLabel = isToday
@@ -81,7 +75,7 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
     }}>
 
       {/* ── AVATAR ── */}
-      <div style={{ width: 100, flexShrink: 0, alignSelf: "stretch", position: "relative", overflow: "hidden", background: `${pill.color}1a` }}>
+      <div style={{ width: 100, flexShrink: 0, alignSelf: "stretch", position: "relative", overflow: "hidden", background: `${roleCfg.color}1a` }}>
         {member.avatar_url ? (
           <>
             <img
@@ -97,7 +91,7 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
             <div hidden style={{
               position: "absolute", inset: 0,
               display: "flex", alignItems: "center", justifyContent: "center",
-              fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 36, color: pill.color,
+              fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 36, color: roleCfg.color,
             }}>
               {initial}
             </div>
@@ -106,7 +100,7 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
           <div style={{
             width: "100%", height: "100%", minHeight: 100,
             display: "flex", alignItems: "center", justifyContent: "center",
-            fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 36, color: pill.color,
+            fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 36, color: roleCfg.color,
           }}>
             {initial}
           </div>
@@ -161,12 +155,7 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
           }}>
             {member.full_name}
           </span>
-          <span style={{
-            padding: "3px 10px", borderRadius: 99, fontSize: 10, fontWeight: 700,
-            flexShrink: 0, background: pill.bg, color: pill.color, border: pill.border,
-          }}>
-            {pill.label}
-          </span>
+          <RoleBadge size="sm" role={member.role} />
         </div>
 
         {/* Birthday date */}

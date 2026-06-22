@@ -8,6 +8,7 @@ import {
   Heart, Zap, TrendingUp, ArrowUpRight, ArrowDownRight, Minus,
 } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
+import RoleBadge from "@/components/RoleBadge";
 
 const sb = createClient();
 
@@ -210,12 +211,7 @@ function MemberRow({ member, currentUserId, onRemoved }: {
             {isSelf && <span style={{ fontSize: 10, color: "#D4A820", fontWeight: 700, flexShrink: 0 }}>You</span>}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 3 }}>
-            <span style={{
-              fontSize: 10, fontWeight: 700, padding: "1px 7px", borderRadius: 99,
-              background: `${color}18`, color, border: `1px solid ${color}33`,
-            }}>
-              {ROLE_LABEL[member.role] || member.role}
-            </span>
+            <RoleBadge size="sm" role={member.role} />
             <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
               {member.contributions_made} made
               {member.contributions_missed > 0 && (
@@ -245,12 +241,7 @@ function MemberRow({ member, currentUserId, onRemoved }: {
             }}>
               Joined {joinedDate}
             </div>
-            <div style={{
-              padding: "5px 12px", borderRadius: 99, fontSize: 11, fontWeight: 700,
-              background: `${color}18`, color, border: `1px solid ${color}33`,
-            }}>
-              {ROLE_LABEL[member.role] || member.role}
-            </div>
+            <RoleBadge size="sm" role={member.role} />
             {member.is_verified && (
               <div style={{
                 padding: "5px 12px", borderRadius: 99, fontSize: 11, fontWeight: 700,
