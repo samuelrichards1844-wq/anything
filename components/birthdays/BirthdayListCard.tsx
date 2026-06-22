@@ -206,7 +206,7 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
           <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 15, color: "#8B5CF6" }}>
             {member.engagement_score}
           </span>
-          <span style={{ fontSize: 10, color: "var(--text-muted)" }}>/100</span>
+          <span style={{ fontSize: 10, color: "var(--text-muted)" }}>/10k</span>
         </div>
       </div>
 

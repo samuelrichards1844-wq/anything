@@ -150,45 +150,33 @@ export default function TasksPage() {
     if (!profile || claiming || !task.completed || claimedIds.has(task.id)) return;
     setClaiming(task.id);
 
-    // Re-fetch fresh balances to avoid overwriting concurrent changes
-    const { data: fresh } = await supabase
-      .from("profiles")
-      .select("cely_balance, engagement_score")
-      .eq("id", profile.id)
-      .single();
+    try {
+      const res = await fetch("/api/tasks/claim", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ taskId: task.id }),
+      });
 
-    const baseCely = fresh?.cely_balance ?? profile.cely_balance ?? 0;
-    const baseEs   = fresh?.engagement_score ?? profile.engagement_score ?? 0;
-    const newCely  = baseCely + task.reward_cely;
-    const newEs    = Math.min(baseEs + task.reward_es, 100);
+      const data = await res.json();
 
-    await supabase.from("profiles").update({
-      cely_balance:     newCely,
-      engagement_score: newEs,
-    }).eq("id", profile.id);
+      if (!res.ok) {
+        setToast(data.error || "Claim failed");
+        setTimeout(() => setToast(""), 4000);
+        setClaiming(null);
+        return;
+      }
 
-    // Persist the claim so it survives page reloads
-    await supabase.from("transactions").insert({
-      user_id:   profile.id,
-      type:      "task_reward",
-      amount:    task.reward_cely,
-      description: task.id,
-      status:    "completed",
-      direction: "credit",
-    });
-
-    await supabase.from("notifications").insert({
-      user_id: profile.id,
-      title:   `Task complete — ${task.title}`,
-      message: `You earned +${task.reward_cely.toLocaleString()} $CELY and +${task.reward_es} Engagement Score.`,
-      type:    "success",
-    });
-
-    setProfile(p => p ? { ...p, cely_balance: newCely, engagement_score: newEs } : p);
-    setClaimedIds(prev => new Set([...prev, task.id]));
-    setClaiming(null);
-    setToast(`+${task.reward_cely.toLocaleString()} $CELY claimed!${task.reward_es > 0 ? ` +${task.reward_es} Engagement Score` : ""}`);
-    setTimeout(() => setToast(""), 4000);
+      setProfile(p => p ? {
+        ...p,
+        cely_balance:     data.newCelyBalance,
+        engagement_score: data.newEngagementScore,
+      } : p);
+      setClaimedIds(prev => new Set([...prev, task.id]));
+      setToast(`+${task.reward_cely.toLocaleString()} $CELY claimed!${task.reward_es > 0 ? ` +${task.reward_es} Engagement Score` : ""}`);
+      setTimeout(() => setToast(""), 4000);
+    } finally {
+      setClaiming(null);
+    }
   }
 
   const roleIdx = ROLE_ORDER.indexOf(profile?.role || "newcomer");
