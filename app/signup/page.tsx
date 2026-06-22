@@ -15,7 +15,6 @@ type CommunityPreview = {
   name:           string;
   community_code: string;
   description:    string;
-  tier:           string;
   member_count:   number;
   max_members:    number;
   banner_color:   string;
@@ -92,7 +91,7 @@ export default function SignupPage() {
     setSearching(true);
     const { data } = await supabase
       .from("sub_communities")
-      .select("id, name, community_code, description, tier, member_count, max_members, banner_color")
+      .select("id, name, community_code, description, member_count, max_members, banner_color")
       .ilike("community_code", code.trim())
       .eq("is_active", true)
       .single();
@@ -476,7 +475,6 @@ export default function SignupPage() {
                             </div>
                             <div style={{ textAlign: "right", flexShrink: 0 }}>
                               <div style={{ fontSize: 12, fontWeight: 700, color: c.spots_left <= 10 ? "#F97316" : "#22C55E" }}>{c.spots_left} spots</div>
-                              <div style={{ fontSize: 10, color: "var(--text-muted)", textTransform: "capitalize" }}>{c.tier}</div>
                             </div>
                             {communityCode === c.community_code && <CheckCircle size={14} color="#22C55E" strokeWidth={2.5} />}
                           </button>

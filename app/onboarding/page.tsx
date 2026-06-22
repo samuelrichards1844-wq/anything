@@ -5,8 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 
 export default function OnboardingPage() {
   const supabase = createClient();
-  const [name, setName] = useState("there");
-  const [tier, setTier] = useState("standard");
+  const [name,    setName]    = useState("there");
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -14,11 +13,8 @@ export default function OnboardingPage() {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        const { data } = await supabase.from("profiles").select("full_name, tier").eq("id", user.id).single();
-        if (data) {
-          setName(data.full_name?.split(" ")[0] || "there");
-          setTier(data.tier || "standard");
-        }
+        const { data } = await supabase.from("profiles").select("full_name").eq("id", user.id).single();
+        if (data) setName(data.full_name?.split(" ")[0] || "there");
       }
     }
     load();
@@ -31,15 +27,8 @@ export default function OnboardingPage() {
     { icon: "✅", title: "Complete your first task",   body: "Check your Tasks tab. Complete 'First contribution' to start climbing the role ladder.",   cely: "+500 $CELY", color: "#8B5CF6" },
   ];
 
-  const tierColors: Record<string, string> = {
-    starter: "#1A8FBF", standard: "#D4A820", premium: "#8B5CF6", elite: "#EF4444"
-  };
-  const tierEmojis: Record<string, string> = {
-    starter: "🌱", standard: "⭐", premium: "💎", elite: "👑"
-  };
-
   return (
-    <div style={{ minHeight: "100vh", background: "#050D18", padding: "60px 24px", fontFamily: "'DM Sans', sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "var(--bg-primary)", padding: "60px 24px", fontFamily: "'DM Sans', sans-serif" }}>
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap');`}</style>
 
       <div style={{ maxWidth: 640, margin: "0 auto", opacity: visible ? 1 : 0, transform: visible ? "translateY(0)" : "translateY(20px)", transition: "all 0.6s ease" }}>
@@ -47,10 +36,10 @@ export default function OnboardingPage() {
         {/* Header */}
         <div style={{ textAlign: "center", marginBottom: 48 }}>
           <div style={{ fontSize: 64, marginBottom: 20 }}>🎉</div>
-          <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: "clamp(28px,5vw,40px)", color: "white", marginBottom: 12 }}>
+          <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: "clamp(28px,5vw,40px)", color: "var(--text-primary)", marginBottom: 12 }}>
             You're in, {name}!
           </h1>
-          <p style={{ color: "rgba(255,255,255,0.5)", fontSize: 16, lineHeight: 1.7, maxWidth: 480, margin: "0 auto" }}>
+          <p style={{ color: "var(--text-muted)", fontSize: 16, lineHeight: 1.7, maxWidth: 480, margin: "0 auto" }}>
             Your Celeray account is created. You've earned your first <span style={{ color: "#F0C93A", fontWeight: 700 }}>500 $CELY</span> just for joining. Here's what happens next.
           </p>
         </div>
@@ -58,14 +47,13 @@ export default function OnboardingPage() {
         {/* Status cards */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 32 }}>
           {[
-            { label: "Starting $CELY balance", val: "500 $CELY", icon: "🪙", color: "#D4A820" },
-            { label: "Your tier", val: `${tierEmojis[tier] || "⭐"} ${tier.charAt(0).toUpperCase() + tier.slice(1)}`, icon: "", color: tierColors[tier] || "#D4A820" },
-            { label: "Current role", val: "Newcomer", icon: "🏷️", color: "#888" },
-            { label: "Early Adopter", val: "Pending verification", icon: "⭐", color: "#F0C93A" },
+            { label: "Starting $CELY balance", val: "500 $CELY",              color: "#D4A820" },
+            { label: "Current role",            val: "🏷️ Newcomer",            color: "#888" },
+            { label: "Early Adopter",           val: "Pending verification",   color: "#F0C93A" },
+            { label: "Engagement Score",        val: "0 / 10,000",             color: "#8B5CF6" },
           ].map(s => (
-            <div key={s.label} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)",
-              borderRadius: 14, padding: "18px 16px" }}>
-              <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>
+            <div key={s.label} style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 14, padding: "18px 16px" }}>
+              <div style={{ fontSize: 11, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>
                 {s.label}
               </div>
               <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 17, color: s.color }}>
@@ -77,24 +65,23 @@ export default function OnboardingPage() {
 
         {/* Next steps */}
         <div style={{ marginBottom: 32 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase",
-            letterSpacing: "0.1em", marginBottom: 16 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 16 }}>
             Complete these to unlock Early Adopter badge
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {NEXT_STEPS.map((s, i) => (
-              <div key={i} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)",
-                borderRadius: 14, padding: "18px 20px", display: "flex", alignItems: "center", gap: 16,
-                transition: "all 0.2s", cursor: "pointer" }}
-                onMouseOver={e => (e.currentTarget.style.borderColor = "rgba(212,168,32,0.2)")}
-                onMouseOut={e => (e.currentTarget.style.borderColor = "rgba(255,255,255,0.07)")}>
+              <div
+                key={i}
+                style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 14, padding: "18px 20px", display: "flex", alignItems: "center", gap: 16, transition: "all 0.2s", cursor: "pointer" }}
+                onMouseOver={e => (e.currentTarget.style.borderColor = "rgba(212,168,32,0.3)")}
+                onMouseOut={e => (e.currentTarget.style.borderColor = "var(--border-default)")}
+              >
                 <div style={{ fontSize: 28, flexShrink: 0 }}>{s.icon}</div>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 700, color: "white", fontSize: 14, marginBottom: 3 }}>{s.title}</div>
-                  <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", lineHeight: 1.6 }}>{s.body}</div>
+                  <div style={{ fontWeight: 700, color: "var(--text-primary)", fontSize: 14, marginBottom: 3 }}>{s.title}</div>
+                  <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.6 }}>{s.body}</div>
                 </div>
-                <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 12,
-                  color: s.color, flexShrink: 0, textAlign: "right" }}>
+                <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 12, color: s.color, flexShrink: 0, textAlign: "right" }}>
                   {s.cely}
                 </div>
               </div>
@@ -107,7 +94,7 @@ export default function OnboardingPage() {
           Go to Dashboard →
         </Link>
 
-        <p style={{ textAlign: "center", fontSize: 12, color: "rgba(255,255,255,0.2)", marginTop: 16, lineHeight: 1.6 }}>
+        <p style={{ textAlign: "center", fontSize: 12, color: "var(--text-disabled)", marginTop: 16, lineHeight: 1.6 }}>
           Your $CELY balance starts accumulating immediately. The Early Adopter badge is confirmed after identity verification.
         </p>
       </div>
