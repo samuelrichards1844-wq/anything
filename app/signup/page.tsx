@@ -19,7 +19,6 @@ export default function SignupPage() {
   const [fullName,      setFullName]      = useState("");
   const [username,      setUsername]      = useState("");
   const [phone,       setPhone]       = useState("");
-  const [dob,         setDob]         = useState("");
   const [location,    setLocation]    = useState("");
   const [geoLoading,  setGeoLoading]  = useState(false);
   const [geoError,    setGeoError]    = useState(false);
@@ -85,7 +84,6 @@ export default function SignupPage() {
     setError("");
     if (!fullName.trim()) { setError("Full name is required."); return; }
     if (!username.trim()) { setError("Username is required."); return; }
-    if (!dob.trim()) { setError("Date of birth is required."); return; }
     if (!location.trim()) { setError("Location is required."); return; }
     await handleSubmit();
   }
@@ -104,7 +102,6 @@ export default function SignupPage() {
             username:      username.trim().replace("@", "") || null,
             phone:         phone.trim() || null,
             location:      location.trim() || null,
-            date_of_birth: dob.trim() || null,
           },
         },
       });
@@ -225,7 +222,7 @@ export default function SignupPage() {
                 </h1>
                 <p style={{ color: "var(--text-muted)", fontSize: 14 }}>
                   {step === 1 ? "Start earning $CELY from day one." :
-                   step === 2 ? "Your birthday determines your payout date." :
+                   step === 2 ? "Tell us a bit about yourself." :
                                "Verified members can receive birthday payouts. You can also skip and verify later."}
                 </p>
               </div>
@@ -296,14 +293,6 @@ export default function SignupPage() {
                   <div>
                     <label style={LABEL}>Phone number</label>
                     <input style={INPUT} type="tel" placeholder="+234 800 000 0000" value={phone} onChange={e => setPhone(e.target.value)} />
-                  </div>
-                  <div>
-                    <label style={LABEL}>Date of birth <span style={{ color: "#EF4444" }}>*</span></label>
-                    <input style={INPUT} type="date" value={dob} onChange={e => setDob(e.target.value)}
-                      max={new Date(Date.now() - 18 * 365.25 * 86400000).toISOString().slice(0, 10)} />
-                    <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 6 }}>
-                      Your birthday determines when your community sends you contributions.
-                    </div>
                   </div>
                   <div>
                     <label style={LABEL}>Your location <span style={{ color: "#EF4444" }}>*</span></label>
