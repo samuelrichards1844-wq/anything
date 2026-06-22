@@ -4,22 +4,10 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import {
-  Eye, EyeOff, CheckCircle, ArrowRight, Users,
-  Search, MapPin,
+  Eye, EyeOff, CheckCircle, ArrowRight, MapPin,
 } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
 import KYCVerificationForm from "@/components/kyc/KYCVerificationForm";
-
-type CommunityPreview = {
-  id:             string;
-  name:           string;
-  community_code: string;
-  description:    string;
-  member_count:   number;
-  max_members:    number;
-  banner_color:   string;
-  spots_left:     number;
-};
 
 export default function SignupPage() {
   const supabase = createClient();
@@ -30,20 +18,15 @@ export default function SignupPage() {
   const [confirmPass,   setConfirmPass]   = useState("");
   const [fullName,      setFullName]      = useState("");
   const [username,      setUsername]      = useState("");
-  const [phone,         setPhone]         = useState("");
-  const [dob,           setDob]           = useState("");
-  const [location,      setLocation]      = useState("");
-  const [geoLoading,    setGeoLoading]    = useState(false);
-  const [geoError,      setGeoError]      = useState(false);
-  const [communityCode, setCommunityCode] = useState("");
-  const [commPreview,   setCommPreview]   = useState<CommunityPreview | null>(null);
-  const [commSearch,    setCommSearch]    = useState("");
-  const [commResults,   setCommResults]   = useState<CommunityPreview[]>([]);
-  const [searching,     setSearching]     = useState(false);
-  const [showPass,      setShowPass]      = useState(false);
-  const [loading,       setLoading]       = useState(false);
-  const [error,         setError]         = useState("");
-  const [resendToast,   setResendToast]   = useState(false);
+  const [phone,       setPhone]       = useState("");
+  const [dob,         setDob]         = useState("");
+  const [location,    setLocation]    = useState("");
+  const [geoLoading,  setGeoLoading]  = useState(false);
+  const [geoError,    setGeoError]    = useState(false);
+  const [showPass,    setShowPass]    = useState(false);
+  const [loading,     setLoading]     = useState(false);
+  const [error,       setError]       = useState("");
+  const [resendToast, setResendToast] = useState(false);
 
   const goldText: React.CSSProperties = {
     background: "linear-gradient(135deg,#D4A820,#F0C93A)",
@@ -87,28 +70,6 @@ export default function SignupPage() {
     );
   }
 
-  async function lookupByCode(code: string) {
-    if (!code.trim()) { setCommPreview(null); return; }
-    setSearching(true);
-    const { data } = await supabase
-      .from("sub_communities")
-      .select("id, name, community_code, description, member_count, max_members, banner_color")
-      .ilike("community_code", code.trim())
-      .eq("is_active", true)
-      .single();
-
-    setCommPreview(data ? { ...data, spots_left: (data.max_members || 150) - (data.member_count || 0) } as CommunityPreview : null);
-    setSearching(false);
-  }
-
-  async function searchCommunities(q: string) {
-    if (!q.trim()) { setCommResults([]); return; }
-    setSearching(true);
-    const { data } = await supabase.rpc("search_communities", { p_query: q.trim() });
-    if (data) setCommResults(data as CommunityPreview[]);
-    setSearching(false);
-  }
-
   function goStep2() {
     setError("");
     if (!email.trim()) { setError("Email is required."); return; }
@@ -118,13 +79,13 @@ export default function SignupPage() {
     setStep(2);
   }
 
-  function goStep3() {
+  async function goSubmit() {
     setError("");
     if (!fullName.trim()) { setError("Full name is required."); return; }
     if (!username.trim()) { setError("Username is required."); return; }
     if (!dob.trim()) { setError("Date of birth is required."); return; }
     if (!location.trim()) { setError("Location is required."); return; }
-    setStep(3);
+    await handleSubmit();
   }
 
   async function handleSubmit() {
@@ -149,14 +110,7 @@ export default function SignupPage() {
       if (signUpError) { setError(signUpError.message); setLoading(false); return; }
 
       if (data.user) {
-        if (communityCode.trim()) {
-          await fetch("/api/community/join", {
-            method:  "POST",
-            headers: { "Content-Type": "application/json" },
-            body:    JSON.stringify({ code: communityCode.trim(), user_id: data.user.id }),
-          });
-        }
-        setStep(4);
+        setStep(3);
       }
     } catch {
       setError("Something went wrong. Please try again.");
@@ -165,7 +119,7 @@ export default function SignupPage() {
     }
   }
 
-  const stepLabels = ["Account", "Personal", "Community", "Verify Identity"];
+  const stepLabels = ["Account", "Personal", "Verify Identity"];
 
   const backBtn: React.CSSProperties = {
     flex: 1, padding: "13px", borderRadius: 12, border: "none",
@@ -192,7 +146,7 @@ export default function SignupPage() {
       </nav>
 
       <div style={{ flex: 1, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "40px 24px" }}>
-        <div style={{ width: "100%", maxWidth: step === 3 || step === 4 || step === 99 ? 640 : 480 }}>
+        <div style={{ width: "100%", maxWidth: step === 3 || step === 99 ? 640 : 480 }}>
 
           {/* ── STEP 99: Check email ── */}
           {step === 99 && (
@@ -205,11 +159,6 @@ export default function SignupPage() {
                 We sent a confirmation link to
               </p>
               <p style={{ color: "#F0C93A", fontWeight: 700, fontSize: 16, marginBottom: 24 }}>{email}</p>
-              {commPreview && (
-                <div style={{ padding: "14px 18px", background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.2)", borderRadius: 12, marginBottom: 20, fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.7 }}>
-                  🏘️ You'll be joining <strong style={{ color: "#F0C93A" }}>{commPreview.name}</strong> once your email is confirmed.
-                </div>
-              )}
               <p style={{ color: "var(--text-muted)", fontSize: 14, lineHeight: 1.7, maxWidth: 380, margin: "0 auto 24px" }}>
                 Click the link in the email to activate your account. Check spam if you don't see it within 2 minutes.
               </p>
@@ -230,7 +179,7 @@ export default function SignupPage() {
             <>
               {/* Progress stepper */}
               <div style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 36 }}>
-                {[1, 2, 3, 4].map(s => (
+                {[1, 2, 3].map(s => (
                   <div key={s} style={{ display: "flex", alignItems: "center", gap: 6 }}>
                     <div style={{
                       width: 28, height: 28, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
@@ -241,10 +190,10 @@ export default function SignupPage() {
                     }}>
                       {step > s ? <CheckCircle size={14} strokeWidth={3} /> : s}
                     </div>
-                    <span style={{ fontSize: 12, color: step === s ? "#D4A820" : "var(--text-muted)", fontWeight: step === s ? 700 : 400, display: s === 4 ? "none" : undefined }}>
+                    <span style={{ fontSize: 12, color: step === s ? "#D4A820" : "var(--text-muted)", fontWeight: step === s ? 700 : 400, display: s === 3 ? "none" : undefined }}>
                       {stepLabels[s - 1]}
                     </span>
-                    {s < 4 && <div style={{ width: 24, height: 1, background: step > s ? "#D4A820" : "var(--border-default)", margin: "0 2px" }} />}
+                    {s < 3 && <div style={{ width: 24, height: 1, background: step > s ? "#D4A820" : "var(--border-default)", margin: "0 2px" }} />}
                   </div>
                 ))}
               </div>
@@ -254,13 +203,11 @@ export default function SignupPage() {
                 <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 28, color: "var(--text-primary)", marginBottom: 6 }}>
                   {step === 1 ? <>Create your <span style={goldText}>account</span></> :
                    step === 2 ? <>Personal <span style={goldText}>details</span></> :
-                   step === 3 ? <>Join a <span style={goldText}>community</span></> :
                                <>Verify your <span style={goldText}>identity</span></>}
                 </h1>
                 <p style={{ color: "var(--text-muted)", fontSize: 14 }}>
                   {step === 1 ? "Start earning $CELY from day one." :
                    step === 2 ? "Your birthday determines your payout date." :
-                   step === 3 ? "Join an existing community or skip to be placed automatically." :
                                "Verified members can receive birthday payouts. You can also skip and verify later."}
                 </p>
               </div>
@@ -367,159 +314,15 @@ export default function SignupPage() {
                   </div>
                   <div style={{ display: "flex", gap: 10, marginTop: 4 }}>
                     <button onClick={() => setStep(1)} style={backBtn}>Back</button>
-                    <button onClick={goStep3} style={{ flex: 2, padding: "13px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-                      Continue <ArrowRight size={16} strokeWidth={2.5} />
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* ── STEP 3 ── */}
-              {step === 3 && (
-                <div>
-                  <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 16, padding: "20px", marginBottom: 20 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
-                      <Users size={16} color="#1A8FBF" strokeWidth={2} />
-                      <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)" }}>Join a Community</span>
-                      <span style={{ fontSize: 11, padding: "1px 8px", borderRadius: 99, background: "var(--bg-input)", color: "var(--text-muted)" }}>Optional</span>
-                    </div>
-                    <p style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7, marginBottom: 16 }}>
-                      Enter a community code or search by name. If you skip this, you'll be placed in an available community after verification.
-                    </p>
-
-                    {/* Code input */}
-                    <div style={{ marginBottom: 14 }}>
-                      <label style={LABEL}>Enter community code</label>
-                      <div style={{ display: "flex", gap: 8 }}>
-                        <input
-                          style={{ ...INPUT, flex: 1, textTransform: "uppercase", fontFamily: "monospace", letterSpacing: "0.05em" }}
-                          type="text"
-                          placeholder="e.g. CELY-MAIN01"
-                          value={communityCode}
-                          onChange={e => {
-                            const val = e.target.value.toUpperCase();
-                            setCommunityCode(val);
-                            if (val.length >= 8) lookupByCode(val);
-                            else setCommPreview(null);
-                          }}
-                        />
-                        <button
-                          onClick={() => lookupByCode(communityCode)}
-                          disabled={searching || !communityCode.trim()}
-                          style={{ padding: "0 14px", borderRadius: 12, border: "none", cursor: "pointer", background: "rgba(26,143,191,0.12)", outline: "1px solid rgba(26,143,191,0.25)", color: "#60C4E8", flexShrink: 0 }}
-                        >
-                          {searching ? <Spinner size={16} color="#60C4E8" /> : <Search size={16} />}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Code preview */}
-                    {commPreview && (
-                      <div style={{ padding: "14px", background: `${commPreview.banner_color || "#D4A820"}0A`, border: `1px solid ${commPreview.banner_color || "#D4A820"}33`, borderRadius: 12, marginBottom: 14 }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                          <div>
-                            <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 3 }}>{commPreview.name}</div>
-                            <div style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 6, fontFamily: "monospace" }}>{commPreview.community_code}</div>
-                            {commPreview.description && (
-                              <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5 }}>{commPreview.description}</div>
-                            )}
-                          </div>
-                          <div style={{ textAlign: "right", flexShrink: 0, marginLeft: 12 }}>
-                            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: commPreview.spots_left <= 10 ? "#F97316" : "#22C55E" }}>
-                              {commPreview.spots_left}
-                            </div>
-                            <div style={{ fontSize: 10, color: "var(--text-muted)" }}>spots left</div>
-                          </div>
-                        </div>
-                        {commPreview.spots_left === 0 && (
-                          <div style={{ marginTop: 8, fontSize: 12, color: "#FCA5A5" }}>
-                            This community is full. Try a different code.
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {communityCode.length >= 4 && !commPreview && !searching && (
-                      <div style={{ fontSize: 12, color: "var(--text-disabled)", marginBottom: 14 }}>
-                        No community found with that code.
-                      </div>
-                    )}
-
-                    {/* Divider */}
-                    <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
-                      <div style={{ flex: 1, height: 1, background: "var(--border-subtle)" }} />
-                      <span style={{ fontSize: 12, color: "var(--text-disabled)", fontWeight: 600 }}>or search by name</span>
-                      <div style={{ flex: 1, height: 1, background: "var(--border-subtle)" }} />
-                    </div>
-
-                    {/* Name search */}
-                    <div style={{ position: "relative", marginBottom: commResults.length > 0 ? 10 : 0 }}>
-                      <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", pointerEvents: "none", color: "var(--icon-muted)", display: "flex" }}>
-                        <Search size={15} />
-                      </span>
-                      <input
-                        style={{ ...INPUT, paddingLeft: 34 }}
-                        type="text"
-                        placeholder="Search community name…"
-                        value={commSearch}
-                        onChange={e => { setCommSearch(e.target.value); searchCommunities(e.target.value); }}
-                      />
-                    </div>
-
-                    {/* Search results */}
-                    {commResults.length > 0 && (
-                      <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 220, overflowY: "auto" }}>
-                        {commResults.map(c => (
-                          <button
-                            key={c.id}
-                            onClick={() => { setCommunityCode(c.community_code); setCommPreview(c); setCommSearch(""); setCommResults([]); }}
-                            style={{
-                              display: "flex", alignItems: "center", gap: 10, padding: "10px 12px",
-                              background: communityCode === c.community_code ? "rgba(212,168,32,0.1)" : "var(--bg-secondary)",
-                              border: `1px solid ${communityCode === c.community_code ? "rgba(212,168,32,0.3)" : "var(--border-default)"}`,
-                              borderRadius: 10, cursor: "pointer", textAlign: "left", transition: "all 0.2s",
-                            }}
-                          >
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{c.name}</div>
-                              <div style={{ fontSize: 11, color: "var(--text-muted)", fontFamily: "monospace" }}>{c.community_code}</div>
-                            </div>
-                            <div style={{ textAlign: "right", flexShrink: 0 }}>
-                              <div style={{ fontSize: 12, fontWeight: 700, color: c.spots_left <= 10 ? "#F97316" : "#22C55E" }}>{c.spots_left} spots</div>
-                            </div>
-                            {communityCode === c.community_code && <CheckCircle size={14} color="#22C55E" strokeWidth={2.5} />}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    {!communityCode && (
-                      <p style={{ fontSize: 12, color: "var(--text-disabled)", marginTop: 10, lineHeight: 1.6 }}>
-                        💡 If you skip this, you'll be automatically placed in an available community after verifying your identity.
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Buttons */}
-                  <div style={{ display: "flex", gap: 10 }}>
-                    <button onClick={() => setStep(2)} style={backBtn}>Back</button>
-                    <button
-                      onClick={handleSubmit}
-                      disabled={loading}
-                      style={{ flex: 2, padding: "13px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, cursor: loading ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, opacity: loading ? 0.7 : 1 }}
-                    >
+                    <button onClick={goSubmit} disabled={loading} style={{ flex: 2, padding: "13px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, cursor: loading ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, opacity: loading ? 0.7 : 1 }}>
                       {loading ? <><Spinner size={16} color="#050D18" /> Creating account…</> : <>Create Account <ArrowRight size={16} strokeWidth={2.5} /></>}
                     </button>
                   </div>
-
-                  <p style={{ textAlign: "center", fontSize: 13, color: "var(--text-disabled)", marginTop: 16 }}>
-                    By signing up you agree to our <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ color: "#D4A820", textDecoration: "none" }}>Terms of Service</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: "#D4A820", textDecoration: "none" }}>Privacy Policy</a>
-                  </p>
                 </div>
               )}
 
-              {/* ── STEP 4: KYC ── */}
-              {step === 4 && (
+              {/* ── STEP 3: KYC ── */}
+              {step === 3 && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                   <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "24px" }}>
                     <KYCVerificationForm

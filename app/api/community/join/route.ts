@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   const [{ data: joinProfile }, { data: community }] = await Promise.all([
     supabaseAdmin
       .from("profiles")
-      .select("created_at, is_verified, date_of_birth")
+      .select("is_verified, date_of_birth")
       .eq("id", userId)
       .single(),
     supabaseAdmin
@@ -38,44 +38,37 @@ export async function POST(req: NextRequest) {
   ]);
 
   if (joinProfile) {
-    const fourMonthsAgo = new Date();
-    fourMonthsAgo.setMonth(fourMonthsAgo.getMonth() - 4);
-    if (new Date(joinProfile.created_at) > fourMonthsAgo) {
-      const eligible = new Date(joinProfile.created_at);
-      eligible.setMonth(eligible.getMonth() + 4);
-      const eligibleStr = eligible.toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" });
+    if (!joinProfile.is_verified) {
       return NextResponse.json(
-        { error: `Your account must be at least 4 months old to join a community. You will be eligible on ${eligibleStr}.` },
+        { error: "Your identity must be verified via NIMC before you can join a community. Complete verification in your profile settings." },
         { status: 403 }
       );
     }
-    if (!joinProfile.is_verified) {
+
+    if (!joinProfile.date_of_birth) {
       return NextResponse.json(
-        { error: "Your identity must be verified before you can join a community. Complete KYC in your profile settings." },
+        { error: "You must set your date of birth before joining a community. Update it in your profile settings." },
         { status: 403 }
       );
     }
 
     // Birthday proximity gate
-    if (joinProfile.date_of_birth && community) {
-      const minMonths = community.min_months_until_birthday ?? 3;
-      const today     = new Date();
-      const dob       = new Date(joinProfile.date_of_birth);
-      let nextBday    = new Date(today.getFullYear(), dob.getMonth(), dob.getDate());
-      if (nextBday <= today) nextBday.setFullYear(today.getFullYear() + 1);
+    const minMonths = community?.min_months_until_birthday ?? 3;
+    const today     = new Date();
+    const dob       = new Date(joinProfile.date_of_birth);
+    let nextBday    = new Date(today.getFullYear(), dob.getMonth(), dob.getDate());
+    if (nextBday <= today) nextBday.setFullYear(today.getFullYear() + 1);
 
-      const monthsUntil =
-        (nextBday.getFullYear() - today.getFullYear()) * 12 +
-        (nextBday.getMonth() - today.getMonth()) +
-        (nextBday.getDate() < today.getDate() ? -1 : 0);
+    const monthsUntil =
+      (nextBday.getFullYear() - today.getFullYear()) * 12 +
+      (nextBday.getMonth() - today.getMonth()) +
+      (nextBday.getDate() < today.getDate() ? -1 : 0);
 
-      if (monthsUntil < minMonths) {
-        const bdayStr = nextBday.toLocaleDateString("en-NG", { day: "numeric", month: "long" });
-        return NextResponse.json(
-          { error: `Your birthday (${bdayStr}) is less than ${minMonths} months away. This community requires members to join at least ${minMonths} months before their birthday.` },
-          { status: 403 }
-        );
-      }
+    if (monthsUntil < minMonths) {
+      return NextResponse.json(
+        { error: `Your birthday has to be at least ${minMonths} months away to join this community. Your next birthday is in ${monthsUntil} month${monthsUntil === 1 ? "" : "s"}.` },
+        { status: 403 }
+      );
     }
   }
 
