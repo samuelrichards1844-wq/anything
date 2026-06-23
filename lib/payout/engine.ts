@@ -195,7 +195,7 @@ export async function processTodayContributions(): Promise<{
     .select(`
       id, contributor_id, recipient_id,
       community_id, amount,
-      profiles!contributor_id (wallet_balance, full_name, account_health_score, consecutive_payments)
+      profiles!contributor_id (wallet_balance, full_name, account_health, consecutive_payments)
     `)
     .eq("due_date", today)
     .eq("status", "pending");
@@ -551,8 +551,9 @@ export async function runDailyBirthdayJob(): Promise<DailyJobResult> {
     errors.push(`Overdue payouts failed: ${e}`);
   }
 
-  // 6. 30-day inactivity penalty
+  // 6. 30-day inactivity penalty (dedup: skip if DB engine already ran today)
   try {
+    const today = new Date().toISOString().split("T")[0];
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
     const { data: inactiveUsers } = await supabase
       .from("profiles")
@@ -561,17 +562,32 @@ export async function runDailyBirthdayJob(): Promise<DailyJobResult> {
       .or(`last_activity_at.is.null,last_activity_at.lt.${thirtyDaysAgo}`);
 
     for (const u of inactiveUsers || []) {
+      const { data: snap } = await supabase
+        .from("daily_activity_snapshots")
+        .select("health_30day_processed")
+        .eq("user_id", u.id)
+        .eq("activity_date", today)
+        .single();
+
+      if (snap?.health_30day_processed) continue;
+
       await supabase.rpc("calculate_health_change", {
         p_user_id: u.id,
         p_reason:  "30_day_inactivity",
       }).maybeSingle();
+
+      await supabase
+        .from("daily_activity_snapshots")
+        .upsert({ user_id: u.id, activity_date: today, health_30day_processed: true },
+          { onConflict: "user_id,activity_date" });
     }
   } catch (e) {
     errors.push(`Inactivity penalties failed: ${e}`);
   }
 
-  // 7. 30-day clean record bonus
+  // 7. 30-day clean record bonus (dedup: skip if DB engine already ran today)
   try {
+    const today = new Date().toISOString().split("T")[0];
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
 
     const { data: scheduledPaid } = await supabase
@@ -581,6 +597,15 @@ export async function runDailyBirthdayJob(): Promise<DailyJobResult> {
     const candidateIds = [...new Set((scheduledPaid || []).map((c: any) => c.contributor_id))];
 
     for (const uid of candidateIds) {
+      const { data: snap } = await supabase
+        .from("daily_activity_snapshots")
+        .select("health_30day_processed")
+        .eq("user_id", uid)
+        .eq("activity_date", today)
+        .single();
+
+      if (snap?.health_30day_processed) continue;
+
       const { count: scheduledDefaulted } = await supabase
         .from("scheduled_contributions").select("id", { count: "exact", head: true })
         .eq("contributor_id", uid).eq("status", "defaulted").gte("due_date", thirtyDaysAgo);
@@ -590,10 +615,36 @@ export async function runDailyBirthdayJob(): Promise<DailyJobResult> {
           p_user_id: uid,
           p_reason:  "30_day_clean_record",
         }).maybeSingle();
+
+        await supabase
+          .from("daily_activity_snapshots")
+          .upsert({ user_id: uid, activity_date: today, health_30day_processed: true },
+            { onConflict: "user_id,activity_date" });
       }
     }
   } catch (e) {
     errors.push(`Clean record bonuses failed: ${e}`);
+  }
+
+  // 8. Nightly role upgrade checks — batched to avoid timeout
+  try {
+    const { data: eligibleUsers } = await supabase
+      .from("profiles")
+      .select("id")
+      .not("community_id", "is", null)
+      .not("role", "in", '("odogwu","legend")');
+
+    const BATCH = 50;
+    for (let i = 0; i < (eligibleUsers || []).length; i += BATCH) {
+      const batch = (eligibleUsers || []).slice(i, i + BATCH);
+      await Promise.all(
+        batch.map(u =>
+          supabase.rpc("check_role_upgrade", { p_user_id: u.id }).maybeSingle()
+        )
+      );
+    }
+  } catch (e) {
+    errors.push(`Role upgrade checks failed: ${e}`);
   }
 
   return result;

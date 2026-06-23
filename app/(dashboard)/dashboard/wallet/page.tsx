@@ -244,16 +244,19 @@ export default function WalletPage() {
   async function saveBankAccount() {
     if (!bankName.trim() || !bankNumber.trim() || !bankAcctName.trim()) return;
     setSavingBank(true);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { setSavingBank(false); return; }
-    const isFirst = bankAccounts.length === 0;
-    const { data } = await supabase.from("saved_bank_accounts").insert({
-      user_id: user.id, bank_name: bankName.trim(), bank_code: bankCode.trim(),
-      account_number: bankNumber.trim(), account_name: bankAcctName.trim(),
-      is_default: isFirst,
-    }).select().single();
-    if (data) {
-      setBankAccounts(prev => isFirst ? [data as BankAccount] : [...prev, data as BankAccount]);
+    const res  = await fetch("/api/profile/bank-accounts", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({
+        bank_name:      bankName.trim(),
+        bank_code:      bankCode.trim(),
+        account_number: bankNumber.trim(),
+        account_name:   bankAcctName.trim(),
+      }),
+    });
+    const json = await res.json();
+    if (res.ok && json.data) {
+      setBankAccounts(prev => json.is_first ? [json.data as BankAccount] : [...prev, json.data as BankAccount]);
       setBankName(""); setBankCode(""); setBankNumber(""); setBankAcctName("");
       setAddingBank(false);
       setBankSaved(true);

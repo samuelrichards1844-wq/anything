@@ -774,12 +774,18 @@ setLoading(false);
   async function sendWish() {
     if (!me || !wishTarget || !wishMessage.trim()) return;
     setSendingWish(true);
-    const { data } = await supabase.from("birthday_wishes").insert({
-      sender_id: me.id, recipient_id: wishTarget.id,
-      message: wishMessage.trim(), is_public: wishPublic,
-    }).select("*, recipient:recipient_id(full_name,username,role)").single();
-    if (data) {
-      setWishesSent(prev => [data as BirthdayWish, ...prev]);
+    const res  = await fetch("/api/birthday/wish", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({
+        recipient_id: wishTarget.id,
+        message:      wishMessage.trim(),
+        is_public:    wishPublic,
+      }),
+    });
+    const json = await res.json();
+    if (res.ok && json.data) {
+      setWishesSent(prev => [json.data as BirthdayWish, ...prev]);
       setWishTarget(null);
       setWishMessage("");
       setWishSent(true);
@@ -922,10 +928,7 @@ setLoading(false);
                 })()}
               </div>
               <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
-                {birthdayDate(me.date_of_birth!)} · Your community will contribute for you · Payout multiplier:{" "}
-                <span style={{ color: ROLE_COLORS[me.role || "newcomer"], fontWeight: 700 }}>
-                  {{ newcomer:"×1.00",contributor:"×1.05",reliable:"×1.10",champion:"×1.20",odogwu:"×1.40" }[me.role || "newcomer"]}
-                </span>
+                {birthdayDate(me.date_of_birth!)} · Your community will contribute for you
               </div>
               {myBdayProgress && (
                 <div style={{ marginTop: 14 }}>
@@ -1138,7 +1141,6 @@ setLoading(false);
               </div>
             ) : myPayouts.map((p: any) => {
               const isPaid = p.status === "completed" || p.status === "paid";
-              const mult   = p.reputation_multiplier ? `×${Number(p.reputation_multiplier).toFixed(2)}` : "×1.00";
               const bdYear = new Date(p.birthday_date).getFullYear();
               return (
                 <Link
@@ -1164,7 +1166,7 @@ setLoading(false);
                             {bdYear} Birthday Payout
                           </div>
                           <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                            {p.contributors_count ?? 0} contributors · {mult} multiplier · Tap for details →
+                            {p.contributors_count ?? 0} contributors · Tap for details →
                           </div>
                         </div>
                       </div>
@@ -1195,14 +1197,13 @@ setLoading(false);
               How your payout is calculated
             </div>
             <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 14, color: "#F0C93A", marginBottom: 14, padding: "10px 14px", background: "rgba(212,168,32,0.08)", borderRadius: 10, lineHeight: 1.7 }}>
-              Payout = (Base Pool Share × Reputation Multiplier) + Voluntary Boosts + Escrow Contributions
+              Payout = Base Pool Share + Voluntary Boosts + Escrow Contributions
             </div>
             {[
-              { label: "Base Pool Share",       desc: "Total mandatory contributions from your 25–30 sub-community members for your birthday" },
-              { label: "Reputation Multiplier", desc: "Based on your role: Newcomer ×1.00 → Legend ×1.40. Rewards consistent, active members" },
-              { label: "Voluntary Boosts",      desc: "Extra contributions sent freely by any community member above their minimum" },
-              { label: "Escrow Contributions",  desc: "Pre-saved contributions sent before your birthday, held in escrow and released on the day" },
-              { label: "4% Reserve",            desc: "Withheld from every contribution to cover defaults. Unused reserve boosts the payout further" },
+              { label: "Base Pool Share",      desc: "Total mandatory contributions from your 25–30 sub-community members for your birthday" },
+              { label: "Voluntary Boosts",     desc: "Extra contributions sent freely by any community member above their minimum" },
+              { label: "Escrow Contributions", desc: "Pre-saved contributions sent before your birthday, held in escrow and released on the day" },
+              { label: "4% Reserve",           desc: "Withheld from every contribution to cover defaults. Unused reserve boosts the payout further" },
             ].map(r => (
               <div key={r.label} style={{ display: "flex", gap: 12, padding: "10px 0", borderBottom: "1px solid var(--border-subtle)" }}>
                 <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#D4A820", flexShrink: 0, marginTop: 6 }} />

@@ -48,10 +48,6 @@ const ROLE_ICONS: Record<string, string> = {
   newcomer: "🏷️", contributor: "⚡",
   reliable: "🛡️", champion: "🏆", odogwu: "👑",
 };
-const ROLE_MULT: Record<string, string> = {
-  newcomer: "×1.00", contributor: "×1.05",
-  reliable: "×1.10", champion: "×1.20", odogwu: "×1.40",
-};
 const TIER_COLORS: Record<string, string> = {
   starter: "#1A8FBF", standard: "#D4A820", premium: "#8B5CF6", elite: "#EF4444",
 };
@@ -344,8 +340,13 @@ export default function ProfilePage() {
   const role        = profile.role || "newcomer";
   const tier        = profile.tier || "standard";
   const ahs         = profile.account_health ?? 60;
-  const es          = profile.engagement_score || 0;
+  const es          = Math.floor(Number(profile.engagement_score || 0));
   const memberSince = fmt(profile.created_at);
+
+  const accountAgeDays = Math.floor((Date.now() - new Date(profile.created_at).getTime()) / 86400000);
+  const healthCeiling = accountAgeDays <= 30 ? 70 : accountAgeDays <= 60 ? 78 : accountAgeDays <= 90 ? 86 : accountAgeDays <= 120 ? 93 : 100;
+  const nextCeiling   = healthCeiling === 100 ? 100 : healthCeiling === 93 ? 100 : healthCeiling === 86 ? 93 : healthCeiling === 78 ? 86 : 78;
+  const daysToNext    = accountAgeDays <= 30 ? 30 - accountAgeDays : accountAgeDays <= 60 ? 60 - accountAgeDays : accountAgeDays <= 90 ? 90 - accountAgeDays : accountAgeDays <= 120 ? 120 - accountAgeDays : 0;
 
   const goldText = {
     background: "linear-gradient(135deg,#D4A820,#F0C93A)",
@@ -452,7 +453,7 @@ export default function ProfilePage() {
           {/* Right stats */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, flexShrink: 0 }}>
             {[
-              { label: "Payout Multiplier", val: ROLE_MULT[role], color: ROLE_COLORS[role] },
+              { label: "Engagement Score", val: es.toLocaleString(), color: ROLE_COLORS[role] },
               { label: "$CELY Balance",      val: (profile.cely_balance || 0).toLocaleString(), color: "#F0C93A" },
               { label: "Birthday In",        val: daysLeft === 0 ? "TODAY!" : `${daysLeft} days`, color: daysLeft <= 30 ? "#D4A820" : "var(--hero-text)" },
               { label: "Wallet Balance",     val: `₦${(profile.wallet_balance || 0).toLocaleString()}`, color: "#22C55E" },
@@ -539,6 +540,22 @@ export default function ProfilePage() {
                 </div>
               ))}
             </div>
+            <div style={{ marginTop: 12, padding: "8px 12px", background: "rgba(34,197,94,0.06)", border: "1px solid rgba(34,197,94,0.15)", borderRadius: 10 }}>
+              {healthCeiling < 100 ? (
+                <>
+                  <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 2 }}>
+                    Your ceiling this month: <strong style={{ color: "#22C55E" }}>{healthCeiling}</strong>
+                  </div>
+                  <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                    Rises to <strong style={{ color: "#22C55E" }}>{nextCeiling}</strong> in {daysToNext} day{daysToNext !== 1 ? "s" : ""}
+                  </div>
+                </>
+              ) : (
+                <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                  No ceiling — full range available
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Engagement Score */}
@@ -585,7 +602,7 @@ export default function ProfilePage() {
                           </div>
                         </div>
                         <div style={{ fontSize: 13, fontWeight: 800, color: entry.change_amount > 0 ? "#1A8FBF" : "#EF4444", flexShrink: 0, fontFamily: "Syne, sans-serif" }}>
-                          {entry.change_amount > 0 ? "+" : ""}{entry.change_amount} pts
+                          {entry.change_amount > 0 ? "+" : ""}{Number(entry.change_amount) % 1 === 0 ? Number(entry.change_amount).toFixed(0) : Number(entry.change_amount).toFixed(2)} pts
                         </div>
                       </div>
                     ))}
@@ -602,7 +619,7 @@ export default function ProfilePage() {
             </div>
             {[
               {
-                role: "newcomer", mult: "×1.00",
+                role: "newcomer",
                 requirements: (() => {
                   const monthsOld = Math.floor((Date.now() - new Date(profile.created_at).getTime()) / (1000 * 60 * 60 * 24 * 30));
                   return [
@@ -620,7 +637,7 @@ export default function ProfilePage() {
                 })(),
               },
               {
-                role: "contributor", mult: "×1.05",
+                role: "contributor",
                 requirements: [
                   { text: "Be a member for 3+ months", check: () => Math.floor((Date.now() - new Date(profile.created_at).getTime()) / (1000*60*60*24*30)) >= 3 },
                   { text: "Set a username", check: () => !!profile.username },
@@ -629,7 +646,7 @@ export default function ProfilePage() {
                 ],
               },
               {
-                role: "reliable", mult: "×1.10",
+                role: "reliable",
                 requirements: [
                   { text: "Be a member for 6+ months", check: () => Math.floor((Date.now() - new Date(profile.created_at).getTime()) / (1000*60*60*24*30)) >= 6 },
                   { text: "Engagement score 4,000+", check: () => es >= 4000 },
@@ -638,7 +655,7 @@ export default function ProfilePage() {
                 ],
               },
               {
-                role: "champion", mult: "×1.20",
+                role: "champion",
                 requirements: [
                   { text: "Be a member for 12+ months", check: () => Math.floor((Date.now() - new Date(profile.created_at).getTime()) / (1000*60*60*24*30)) >= 12 },
                   { text: "Engagement score 7,000+", check: () => es >= 7000 },
@@ -647,7 +664,7 @@ export default function ProfilePage() {
                 ],
               },
               {
-                role: "odogwu", mult: "×1.40",
+                role: "odogwu",
                 requirements: [
                   { text: "Be at Champion for 12+ months", check: () => false },
                   { text: "Account health 90+", check: () => ahs >= 90 },
@@ -708,13 +725,8 @@ export default function ProfilePage() {
                         </div>
                         <div style={{ fontSize: 11, color: "var(--text-disabled)" }}>{r.requirements.length} requirements</div>
                       </div>
-                      {/* Multiplier + chevron */}
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <div style={{ fontSize: 13, fontWeight: 800, fontFamily: "Syne, sans-serif", color: isDone || isCurrent ? cfg.color : "var(--text-disabled)" }}>
-                          {r.mult}
-                        </div>
-                        <span style={{ fontSize: 14, color: "var(--text-disabled)", transition: "transform 0.2s", display: "inline-block", transform: isOpen ? "rotate(90deg)" : "rotate(0deg)" }}>›</span>
-                      </div>
+                      {/* Chevron */}
+                      <span style={{ fontSize: 14, color: "var(--text-disabled)", transition: "transform 0.2s", display: "inline-block", transform: isOpen ? "rotate(90deg)" : "rotate(0deg)" }}>›</span>
                     </div>
                   </button>
                   {isOpen && (
@@ -791,7 +803,7 @@ export default function ProfilePage() {
             {[
               { label: "Signup bonus",         val: "500 $CELY",   done: true },
               { label: "Identity verification", val: "800 $CELY",   done: profile.is_verified },
-              { label: "Early Adopter bonus",   val: "×1.5 mult",   done: profile.is_verified },
+              { label: "Early Adopter bonus",   val: "1,000 $CELY", done: profile.is_verified },
               { label: "First contribution",    val: "100 $CELY",   done: false },
               { label: "First task",            val: "500 $CELY",   done: false },
               { label: "First referral",        val: "1,000 $CELY", done: false },
@@ -809,7 +821,7 @@ export default function ProfilePage() {
             ))}
 
             <div style={{ marginTop: 16, padding: "12px 14px", background: "var(--bg-card)", borderRadius: 10, fontSize: 12, color: "var(--text-label)", lineHeight: 1.7 }}>
-              $CELY converts to real tokens at TGE (Q2 2026) at 1:1 ratio with 12-month linear vesting. Early Adopter ×1.5 multiplier applied retroactively.
+              $CELY converts to real tokens at TGE (Q2 2026) at 1:1 ratio with 12-month linear vesting.
             </div>
           </div>
         </div>

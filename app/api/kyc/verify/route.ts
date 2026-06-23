@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import bcrypt from "bcryptjs";
+import { awardEngagement } from "@/lib/engagement/award";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -188,6 +189,8 @@ export async function POST(req: NextRequest) {
     type:       "success",
     action_url: "/dashboard/profile",
   });
+
+  awardEngagement(user.id, "kyc_verified").catch(() => {});
 
   return NextResponse.json({ success: true, verified_name: premblyFullName });
 }

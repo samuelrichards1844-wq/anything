@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { awardEngagement } from "@/lib/engagement/award";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -190,7 +191,7 @@ export async function POST(req: NextRequest) {
   }
 
   const newCelyBalance     = (profile.cely_balance ?? 0) + reward_cely;
-  const newEngagementScore = Math.min((profile.engagement_score ?? 0) + reward_es, 10000);
+  const newEngagementScore = Math.min(Number(profile.engagement_score ?? 0) + reward_es, 10000);
 
   // Insert claim transaction — DB unique index prevents duplicate claims under race
   const { error: txErr } = await supabaseAdmin.from("transactions").insert({
@@ -203,26 +204,20 @@ export async function POST(req: NextRequest) {
   });
 
   if (txErr) {
-    // Unique constraint violation = already claimed
     if (txErr.code === "23505") {
       return NextResponse.json({ error: "Already claimed" }, { status: 409 });
     }
     return NextResponse.json({ error: "Failed to record claim" }, { status: 500 });
   }
 
-  // Award the rewards
+  // Award cely balance
   await supabaseAdmin.from("profiles").update({
-    cely_balance:     newCelyBalance,
-    engagement_score: newEngagementScore,
+    cely_balance: newCelyBalance,
   }).eq("id", user.id);
 
-  // Log engagement score change
+  // Route engagement through the unified award system
   if (reward_es > 0) {
-    await supabaseAdmin.from("engagement_score_log").insert({
-      user_id:       user.id,
-      change_amount: reward_es,
-      reason:        `Task reward: ${taskId}`,
-    });
+    await awardEngagement(user.id, "task_claim", reward_es);
   }
 
   await supabaseAdmin.from("notifications").insert({

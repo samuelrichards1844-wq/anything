@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { sendPushToCommunity } from "@/lib/notifications/push";
+import { awardEngagement } from "@/lib/engagement/award";
 
 export async function POST(req: NextRequest) {
   const supabase = await createServerSupabaseClient();
@@ -23,6 +24,8 @@ export async function POST(req: NextRequest) {
     type:      "chat",
     actionUrl: `/dashboard/community/channel/${channelId || communityId}`,
   });
+
+  awardEngagement(user.id, "channel_message").catch(() => {});
 
   return NextResponse.json({ success: true });
 }

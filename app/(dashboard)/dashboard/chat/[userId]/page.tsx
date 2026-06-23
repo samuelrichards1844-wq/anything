@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import ChatInputBar from "@/components/chat/ChatInputBar";
 import RoleBadge from "@/components/RoleBadge";
-import { ArrowLeft, Phone } from "lucide-react";
+import { ArrowLeft, Phone, CornerUpLeft, Copy, Pencil, Share2, Trash2, Check } from "lucide-react";
 import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
 import { HERO_CSS } from "@/components/layout/TwoTonePage";
 
@@ -46,6 +46,7 @@ type DM = {
 };
 
 type GiftTier = { label: string; range: string; color: string; cely: number };
+type ReactionsMap = Record<string, Record<string, { count: number; reacted_by_me: boolean }>>;
 
 // ─── CONSTANTS ───────────────────────────────────────────────────────────────
 
@@ -129,7 +130,7 @@ const DEMO_DMS: Record<string, DM[]> = {
   "demo-1": [
     { id: "dm1", sender_id: "demo-1", receiver_id: "me", content: "Welcome to Celeray! I've been here since closed beta — ask me anything.", type: "text", gift_amount: 0, gift_cely: 0, is_read: true, created_at: new Date(Date.now() - 3600000 * 26).toISOString() },
     { id: "dm2", sender_id: "me", receiver_id: "demo-1", content: "Thanks Kingsley! Really loving the concept. How's the Premium tier working out?", type: "text", gift_amount: 0, gift_cely: 0, is_read: true, created_at: new Date(Date.now() - 3600000 * 25).toISOString() },
-    { id: "dm3", sender_id: "demo-1", receiver_id: "me", content: "Elite tier is incredible honestly. The payout multiplier at Champion level means I get significantly more than I put in across the year. The math works.", type: "text", gift_amount: 0, gift_cely: 0, is_read: true, created_at: new Date(Date.now() - 3600000 * 24).toISOString() },
+    { id: "dm3", sender_id: "demo-1", receiver_id: "me", content: "Elite tier is incredible honestly. Once you reach Champion level the community returns are real. The math works.", type: "text", gift_amount: 0, gift_cely: 0, is_read: true, created_at: new Date(Date.now() - 3600000 * 24).toISOString() },
     { id: "dm4", sender_id: "demo-1", receiver_id: "me", content: "🎁 Sent a High gift", type: "gift", gift_amount: 0, gift_label: "High", gift_cely: 400, is_read: false, created_at: new Date(Date.now() - 3600000 * 2).toISOString() },
   ],
   "demo-2": [
@@ -245,6 +246,10 @@ export default function DMChatPage() {
   const [forwardUsers, setForwardUsers] = useState<{id:string;full_name:string;avatar_url?:string;role:string}[]>([]);
   const [confirmDelete,setConfirmDelete]= useState(false);
   const [msgCopied,    setMsgCopied]    = useState(false);
+  const [swipingMsg,   setSwipingMsg]   = useState<{ id: string; x: number } | null>(null);
+  const swipeGesture = useRef<{ msgId: string; startX: number; startY: number; direction: "h"|"v"|null; crossed: boolean }>({ msgId: "", startX: 0, startY: 0, direction: null, crossed: false });
+  const [reactions, setReactions] = useState<ReactionsMap>({});
+  const reactionsInitRef = useRef(false);
 
   const msgContainerRef  = useRef<HTMLDivElement>(null);
   const typingChannelRef = useRef<ReturnType<typeof sb.channel> | null>(null);
@@ -341,6 +346,72 @@ export default function DMChatPage() {
     return () => { ch.unsubscribe(); };
   }, [me?.id, activeUser?.id]);
 
+  // Load initial reactions after messages first populate
+  useEffect(() => {
+    if (!me?.id || !activeUser || activeUser.id.startsWith("demo") || reactionsInitRef.current || messages.length === 0) return;
+    reactionsInitRef.current = true;
+    const ids = messages.filter(m => !m.id.startsWith("local_")).map(m => m.id);
+    if (ids.length === 0) return;
+    sb.from("message_reactions")
+      .select("id, message_id, emoji, user_id")
+      .in("message_id", ids)
+      .then(({ data }) => {
+        const map: ReactionsMap = {};
+        for (const r of data ?? []) {
+          if (!map[r.message_id]) map[r.message_id] = {};
+          if (!map[r.message_id][r.emoji]) map[r.message_id][r.emoji] = { count: 0, reacted_by_me: false };
+          map[r.message_id][r.emoji].count++;
+          if (r.user_id === me.id) map[r.message_id][r.emoji].reacted_by_me = true;
+        }
+        setReactions(map);
+      });
+  }, [messages, me?.id, activeUser?.id]);
+
+  // Realtime reactions subscription
+  useEffect(() => {
+    if (!me?.id || !activeUser || activeUser.id.startsWith("demo")) return;
+    const ch = sb.channel(`dm-reactions-${[me.id, activeUser.id].sort().join("-")}`);
+    ch.on("postgres_changes", { event: "INSERT", schema: "public", table: "message_reactions" }, (payload) => {
+      const r = payload.new as { id: string; message_id: string; emoji: string; user_id: string };
+      if (r.user_id === me.id) return;
+      setReactions(prev => {
+        const msgR = { ...(prev[r.message_id] || {}) };
+        if (!msgR[r.emoji]) msgR[r.emoji] = { count: 0, reacted_by_me: false };
+        msgR[r.emoji] = { count: msgR[r.emoji].count + 1, reacted_by_me: false };
+        return { ...prev, [r.message_id]: msgR };
+      });
+    }).on("postgres_changes", { event: "DELETE", schema: "public", table: "message_reactions" }, (payload) => {
+      const r = payload.old as { id: string; message_id: string; emoji: string; user_id: string };
+      if (r.user_id === me.id) return;
+      setReactions(prev => {
+        const msgR = { ...(prev[r.message_id] || {}) };
+        if (!msgR[r.emoji]) return prev;
+        const nc = msgR[r.emoji].count - 1;
+        if (nc <= 0) {
+          const updated = { ...msgR };
+          delete updated[r.emoji];
+          return { ...prev, [r.message_id]: updated };
+        }
+        return { ...prev, [r.message_id]: { ...msgR, [r.emoji]: { count: nc, reacted_by_me: false } } };
+      });
+    }).on("postgres_changes", { event: "UPDATE", schema: "public", table: "message_reactions" }, (payload) => {
+      const old = payload.old as { message_id: string; emoji: string; user_id: string };
+      const updated = payload.new as { message_id: string; emoji: string; user_id: string };
+      if (updated.user_id === me.id) return;
+      setReactions(prev => {
+        const msgR = { ...(prev[updated.message_id] || {}) };
+        if (msgR[old.emoji]) {
+          const nc = msgR[old.emoji].count - 1;
+          if (nc <= 0) { delete msgR[old.emoji]; } else { msgR[old.emoji] = { ...msgR[old.emoji], count: nc }; }
+        }
+        if (!msgR[updated.emoji]) msgR[updated.emoji] = { count: 0, reacted_by_me: false };
+        msgR[updated.emoji] = { count: msgR[updated.emoji].count + 1, reacted_by_me: false };
+        return { ...prev, [updated.message_id]: msgR };
+      });
+    }).subscribe();
+    return () => { ch.unsubscribe(); };
+  }, [me?.id, activeUser?.id]);
+
   // Scroll to bottom on new messages
   useEffect(() => {
     if (!msgContainerRef.current || messages.length === 0) return;
@@ -378,6 +449,32 @@ export default function DMChatPage() {
   async function handleTypingStop() {
     if (!typingChannelRef.current || !me) return;
     await typingChannelRef.current.track({ user_id: me.id, user_name: me.full_name, typing: false });
+  }
+
+  function toggleReaction(msgId: string, emoji: string) {
+    if (!me || activeUser?.id.startsWith("demo") || msgId.startsWith("local_")) return;
+    setReactions(prev => {
+      const msgR = { ...(prev[msgId] || {}) };
+      const myCurrentEmoji = Object.entries(msgR).find(([, v]) => v.reacted_by_me)?.[0];
+      if (myCurrentEmoji === emoji) {
+        const nc = msgR[emoji].count - 1;
+        const next = { ...msgR };
+        if (nc <= 0) { delete next[emoji]; } else { next[emoji] = { count: nc, reacted_by_me: false }; }
+        return { ...prev, [msgId]: next };
+      }
+      const next = { ...msgR };
+      if (myCurrentEmoji) {
+        const nc = next[myCurrentEmoji].count - 1;
+        if (nc <= 0) { delete next[myCurrentEmoji]; } else { next[myCurrentEmoji] = { count: nc, reacted_by_me: false }; }
+      }
+      next[emoji] = { count: (next[emoji]?.count || 0) + 1, reacted_by_me: true };
+      return { ...prev, [msgId]: next };
+    });
+    fetch("/api/messages/react", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message_id: msgId, emoji }),
+    }).catch(() => {});
   }
 
   async function sendMessage(content: string, type = "text", giftLabel?: string, giftCely = 0) {
@@ -497,6 +594,11 @@ export default function DMChatPage() {
           0%, 80%, 100% { transform: translateY(0); }
           40%           { transform: translateY(-5px); }
         }
+        @keyframes ctx-up {
+          from { transform: translateY(100%); opacity: 0; }
+          to   { transform: translateY(0);    opacity: 1; }
+        }
+        .ctx-action:active { background: var(--bg-card-hover) !important; }
       `}</style>
 
       {showGift && activeUser && (
@@ -579,23 +681,51 @@ export default function DMChatPage() {
             return (
               <div
                 key={msg.id}
-                style={{ display: "flex", flexDirection: isMe ? "row-reverse" : "row", alignItems: "flex-end", gap: 8, marginBottom: 2, WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none" }}
+                style={{ display: "flex", flexDirection: isMe ? "row-reverse" : "row", alignItems: "flex-end", gap: 8, marginBottom: 2, WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", touchAction: "pan-y" }}
                 onContextMenu={e => e.preventDefault()}
-                onTouchStart={() => {
+                onTouchStart={(e) => {
+                  const t = e.touches[0];
+                  swipeGesture.current = { msgId: msg.id, startX: t.clientX, startY: t.clientY, direction: null, crossed: false };
                   longPressRef.current = setTimeout(() => {
                     setContextMsg(msg); setConfirmDelete(false);
                     if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(50);
                   }, 500);
                 }}
-                onTouchEnd={() => { if (longPressRef.current) { clearTimeout(longPressRef.current); longPressRef.current = null; } }}
-                onTouchMove={() => { if (longPressRef.current) { clearTimeout(longPressRef.current); longPressRef.current = null; } }}
+                onTouchMove={(e) => {
+                  const g = swipeGesture.current;
+                  if (g.msgId !== msg.id) return;
+                  const t = e.touches[0];
+                  const dx = t.clientX - g.startX;
+                  const dy = t.clientY - g.startY;
+                  if (!g.direction) {
+                    if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
+                    g.direction = Math.abs(dx) >= Math.abs(dy) ? "h" : "v";
+                  }
+                  if (g.direction === "v") return;
+                  if (longPressRef.current) { clearTimeout(longPressRef.current); longPressRef.current = null; }
+                  if (dx <= 0) { if (swipingMsg?.id === msg.id) setSwipingMsg(null); return; }
+                  const x = Math.min(dx * 0.55, 80);
+                  if (!g.crossed && x >= 60) { g.crossed = true; if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(35); }
+                  setSwipingMsg({ id: msg.id, x });
+                }}
+                onTouchEnd={() => {
+                  if (longPressRef.current) { clearTimeout(longPressRef.current); longPressRef.current = null; }
+                  const g = swipeGesture.current;
+                  if (g.direction === "h" && g.crossed) setReplyTo(msg);
+                  setSwipingMsg(null);
+                  swipeGesture.current = { ...g, direction: null, crossed: false, msgId: "" };
+                }}
               >
                 {!isMe && (
                   <div style={{ width: 32, flexShrink: 0 }}>
                     {showAv && activeUser && <Avatar user={activeUser} size={32} onClick={() => router.push(`/dashboard/users/${activeUser.id}`)} />}
                   </div>
                 )}
-                <div style={{ maxWidth: "72%", display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start" }}>
+                <div style={{ maxWidth: "72%", display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start", position: "relative", transform: swipingMsg?.id === msg.id ? `translateX(${swipingMsg.x}px)` : "translateX(0)", transition: swipingMsg?.id === msg.id ? "none" : "transform 0.35s cubic-bezier(0.34,1.56,0.64,1)", willChange: "transform" }}>
+                  {/* Swipe-to-reply indicator */}
+                  <div aria-hidden style={{ position: "absolute", left: -38, top: "50%", transform: `translateY(-50%) scale(${0.5 + 0.5 * Math.min((swipingMsg?.id === msg.id ? (swipingMsg?.x ?? 0) : 0) / 60, 1)})`, opacity: swipingMsg?.id === msg.id ? Math.min((swipingMsg?.x ?? 0) / 60, 1) : 0, transition: swipingMsg?.id === msg.id ? "none" : "opacity 0.2s, transform 0.2s", pointerEvents: "none", width: 28, height: 28, borderRadius: "50%", background: "rgba(212,168,32,0.15)", border: "1px solid rgba(212,168,32,0.3)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <CornerUpLeft size={13} color="#D4A820" strokeWidth={2.5} />
+                  </div>
                   {!isMe && showAv && activeUser && (
                     <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 3, paddingLeft: 4 }}>
                       <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-secondary)" }}>
@@ -627,6 +757,26 @@ export default function DMChatPage() {
                       <div style={{ fontSize: 14, color: isMe ? "#050D18" : "white", lineHeight: 1.55, wordBreak: "break-word" }}>
                         {msg.content}
                       </div>
+                    </div>
+                  )}
+                  {Object.keys(reactions[msg.id] || {}).length > 0 && (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4, justifyContent: isMe ? "flex-end" : "flex-start" }}>
+                      {Object.entries(reactions[msg.id] || {}).map(([emoji, data]) => (
+                        <button
+                          key={emoji}
+                          onClick={() => toggleReaction(msg.id, emoji)}
+                          style={{
+                            display: "flex", alignItems: "center", gap: 3,
+                            padding: "3px 8px", borderRadius: 99, border: "1px solid",
+                            background: data.reacted_by_me ? "rgba(212,168,32,0.15)" : "rgba(255,255,255,0.06)",
+                            borderColor: data.reacted_by_me ? "rgba(212,168,32,0.4)" : "rgba(255,255,255,0.1)",
+                            cursor: "pointer", fontSize: 13, lineHeight: 1, transition: "background 0.15s",
+                          }}
+                        >
+                          <span>{emoji}</span>
+                          <span style={{ fontSize: 11, color: data.reacted_by_me ? "#F0C93A" : "var(--text-secondary)", fontWeight: 600 }}>{data.count}</span>
+                        </button>
+                      ))}
                     </div>
                   )}
                   {showTime && (
@@ -706,56 +856,96 @@ export default function DMChatPage() {
       {contextMsg && (
         <div
           onClick={() => { setContextMsg(null); setConfirmDelete(false); }}
-          style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(0,0,0,0.55)", backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)" }}
+          style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(0,0,0,0.62)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }}
         >
           <div
             onClick={e => e.stopPropagation()}
-            style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: "var(--bg-secondary)", borderRadius: "20px 20px 0 0", paddingBottom: "calc(20px + env(safe-area-inset-bottom))" }}
+            style={{
+              position: "absolute", bottom: 0, left: 0, right: 0,
+              background: "var(--bg-secondary)",
+              borderRadius: "24px 24px 0 0",
+              paddingBottom: "calc(24px + env(safe-area-inset-bottom))",
+              boxShadow: "0 -8px 40px rgba(0,0,0,0.32)",
+              animation: "ctx-up 0.24s cubic-bezier(0.32,0.72,0,1)",
+            }}
           >
-            <div style={{ display: "flex", justifyContent: "center", padding: "10px 0 8px" }}>
-              <div style={{ width: 36, height: 4, background: "var(--border-strong)", borderRadius: 2 }} />
+            {/* Drag handle */}
+            <div style={{ display: "flex", justifyContent: "center", padding: "12px 0 6px" }}>
+              <div style={{ width: 40, height: 4, background: "var(--border-strong)", borderRadius: 2 }} />
             </div>
-            <div style={{ padding: "0 18px 12px", borderBottom: "1px solid var(--border-subtle)" }}>
-              <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 3 }}>
+
+            {/* Message preview card */}
+            <div style={{ margin: "6px 16px 14px", padding: "12px 14px", background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 14 }}>
+              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>
                 {contextMsg.sender_id === me?.id ? "Your message" : `From ${activeUser?.full_name?.split(" ")[0]}`}
               </div>
-              <div style={{ fontSize: 13, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.55, display: "-webkit-box", WebkitLineClamp: "3", WebkitBoxOrient: "vertical", overflow: "hidden" }}>
                 {contextMsg.content}
               </div>
             </div>
+
+            {!confirmDelete && (
+              <div style={{ display: "flex", justifyContent: "space-around", padding: "8px 16px", borderBottom: "1px solid var(--border-subtle)", marginBottom: 4 }}>
+                {["👍", "❤️", "😂", "😮", "😢", "🙏"].map(emoji => (
+                  <button
+                    key={emoji}
+                    onClick={() => { toggleReaction(contextMsg.id, emoji); setContextMsg(null); setConfirmDelete(false); }}
+                    style={{
+                      background: reactions[contextMsg.id]?.[emoji]?.reacted_by_me ? "rgba(212,168,32,0.15)" : "none",
+                      border: "none", borderRadius: 99, padding: "5px 8px",
+                      fontSize: 22, cursor: "pointer", lineHeight: 1,
+                      outline: reactions[contextMsg.id]?.[emoji]?.reacted_by_me ? "2px solid rgba(212,168,32,0.35)" : "none",
+                      transition: "background 0.15s",
+                    }}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {confirmDelete ? (
-              <div style={{ padding: "16px 18px" }}>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 5 }}>Delete this message?</div>
+              <div style={{ padding: "4px 16px" }}>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 4 }}>Delete this message?</div>
                 <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 16 }}>This cannot be undone.</div>
                 <div style={{ display: "flex", gap: 10 }}>
-                  <button onClick={() => setConfirmDelete(false)} style={{ flex: 1, padding: "12px", borderRadius: 10, background: "var(--bg-card)", border: "1px solid var(--border-default)", color: "var(--text-primary)", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>Cancel</button>
-                  <button onClick={async () => { await handleDelete(contextMsg); setContextMsg(null); setConfirmDelete(false); }} style={{ flex: 1, padding: "12px", borderRadius: 10, background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", color: "#EF4444", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Delete</button>
+                  <button onClick={() => setConfirmDelete(false)} style={{ flex: 1, padding: "13px", borderRadius: 12, background: "var(--bg-card)", border: "1px solid var(--border-default)", color: "var(--text-primary)", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "DM Sans, sans-serif" }}>Cancel</button>
+                  <button onClick={async () => { await handleDelete(contextMsg); setContextMsg(null); setConfirmDelete(false); }} style={{ flex: 1, padding: "13px", borderRadius: 12, background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", color: "#EF4444", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "DM Sans, sans-serif" }}>Delete</button>
                 </div>
               </div>
             ) : (
-              <div>
+              <div style={{ padding: "0 10px" }}>
                 {([
-                  { label: "Reply",   icon: "↩",  show: true,                              action: () => { setReplyTo(contextMsg); setContextMsg(null); } },
-                  { label: "Copy",    icon: "⎘",  show: true,                              action: () => { navigator.clipboard.writeText(contextMsg.content).catch(() => {}); setMsgCopied(true); setTimeout(() => setMsgCopied(false), 1500); setContextMsg(null); } },
-                  { label: "Edit",    icon: "✎",  show: contextMsg.sender_id === me?.id,   action: () => { setEditingMsg(contextMsg); setInput(contextMsg.content); setContextMsg(null); } },
-                  { label: "Forward", icon: "↗",  show: true,                              action: () => openForward(contextMsg) },
-                  { label: "Delete",  icon: "🗑", show: contextMsg.sender_id === me?.id,   action: () => setConfirmDelete(true) },
-                ] as { label: string; icon: string; show: boolean; action: () => void }[])
+                  { label: "Reply",                        Icon: CornerUpLeft, isRed: false, show: true,                            action: () => { setReplyTo(contextMsg); setContextMsg(null); } },
+                  { label: msgCopied ? "Copied!" : "Copy", Icon: msgCopied ? Check : Copy,  isRed: false, show: true,               action: () => { navigator.clipboard.writeText(contextMsg.content).catch(() => {}); setMsgCopied(true); setTimeout(() => setMsgCopied(false), 1500); setContextMsg(null); } },
+                  { label: "Edit",                         Icon: Pencil,       isRed: false, show: contextMsg.sender_id === me?.id,  action: () => { setEditingMsg(contextMsg); setInput(contextMsg.content); setContextMsg(null); } },
+                  { label: "Forward",                      Icon: Share2,       isRed: false, show: true,                            action: () => openForward(contextMsg) },
+                  { label: "Delete",                       Icon: Trash2,       isRed: true,  show: contextMsg.sender_id === me?.id,  action: () => setConfirmDelete(true) },
+                ] as { label: string; Icon: React.ElementType; isRed: boolean; show: boolean; action: () => void }[])
                   .filter(a => a.show)
-                  .map(a => (
+                  .map((a, i, arr) => (
                     <button
                       key={a.label}
+                      className="ctx-action"
                       onClick={a.action}
                       style={{
-                        display: "flex", alignItems: "center", gap: 16,
-                        width: "100%", padding: "15px 18px",
-                        background: "none", border: "none", cursor: "pointer",
-                        borderBottom: "1px solid var(--border-subtle)", textAlign: "left",
-                        color: a.label === "Delete" ? "#EF4444" : "var(--text-primary)",
+                        display: "flex", alignItems: "center", gap: 14,
+                        width: "100%", padding: "11px 10px",
+                        background: "none", border: "none", cursor: "pointer", textAlign: "left",
+                        borderRadius: 14,
+                        borderBottom: i < arr.length - 1 ? "1px solid var(--border-subtle)" : "none",
+                        transition: "background 0.12s",
                       }}
                     >
-                      <span style={{ fontSize: 18, width: 24, textAlign: "center" }}>{a.icon}</span>
-                      <span style={{ fontSize: 15, fontWeight: 600 }}>{a.label === "Copy" && msgCopied ? "Copied!" : a.label}</span>
+                      <div style={{
+                        width: 42, height: 42, borderRadius: 12, flexShrink: 0,
+                        background: a.isRed ? "rgba(239,68,68,0.09)" : "var(--bg-card)",
+                        border: `1px solid ${a.isRed ? "rgba(239,68,68,0.2)" : "var(--border-default)"}`,
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                      }}>
+                        <a.Icon size={18} color={a.isRed ? "#EF4444" : (a.label === "Copied!" ? "#22C55E" : "var(--text-primary)")} strokeWidth={2} />
+                      </div>
+                      <span style={{ fontSize: 15, fontWeight: 600, color: a.isRed ? "#EF4444" : "var(--text-primary)" }}>{a.label}</span>
                     </button>
                   ))
                 }

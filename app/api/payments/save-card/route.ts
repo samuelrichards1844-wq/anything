@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { awardEngagement } from "@/lib/engagement/award";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -63,6 +64,15 @@ export async function POST(req: NextRequest) {
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  // First card for this user — award once
+  if ((count ?? 0) === 0) {
+    await supabaseAdmin
+      .from("profiles")
+      .update({ has_saved_card: true })
+      .eq("id", user.id);
+    awardEngagement(user.id, "card_added").catch(() => {});
   }
 
   return NextResponse.json({ card });
