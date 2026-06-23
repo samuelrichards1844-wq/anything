@@ -665,72 +665,86 @@ export default function DashboardPage() {
       {/* ── TAB: OVERVIEW (Role & Reputation) ── */}
       {activeTab === "overview" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {profile.is_verified ? (
+            <>
+              {/* Account Health + Engagement Score side by side */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
 
-          {/* Account Health + Engagement Score side by side */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-
-            {/* Account Health */}
-            <Link href="/dashboard/profile?tab=Reputation" style={{ textDecoration: "none" }}>
-              <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "16px", cursor: "pointer" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
-                  <Heart size={13} color="#22C55E" strokeWidth={2} />
-                  <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Health</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "center", alignItems: "center", position: "relative", marginBottom: 10 }}>
-                  <svg width={80} height={80} viewBox="0 0 100 100" style={{ transform: "rotate(-90deg)" }}>
-                    <circle cx={50} cy={50} r={38} fill="none" stroke="rgba(34,197,94,0.1)" strokeWidth={10} />
-                    <circle cx={50} cy={50} r={38} fill="none" stroke="#22C55E" strokeWidth={10}
-                      strokeDasharray={2 * Math.PI * 38}
-                      strokeDashoffset={2 * Math.PI * 38 * (1 - Math.min(profile.account_health ?? 60, 100) / 100)}
-                      strokeLinecap="round" />
-                  </svg>
-                  <div style={{ position: "absolute", textAlign: "center" }}>
-                    <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "#22C55E" }}>{profile.account_health ?? 60}</div>
-                    <div style={{ fontSize: 9, color: "var(--text-disabled)" }}>/ 100</div>
+                {/* Account Health */}
+                <Link href="/dashboard/profile?tab=Reputation" style={{ textDecoration: "none" }}>
+                  <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "16px", cursor: "pointer" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
+                      <Heart size={13} color="#22C55E" strokeWidth={2} />
+                      <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Health</span>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", position: "relative", marginBottom: 10 }}>
+                      <svg width={80} height={80} viewBox="0 0 100 100" style={{ transform: "rotate(-90deg)" }}>
+                        <circle cx={50} cy={50} r={38} fill="none" stroke="rgba(34,197,94,0.1)" strokeWidth={10} />
+                        <circle cx={50} cy={50} r={38} fill="none" stroke="#22C55E" strokeWidth={10}
+                          strokeDasharray={2 * Math.PI * 38}
+                          strokeDashoffset={2 * Math.PI * 38 * (1 - Math.min(profile.account_health ?? 60, 100) / 100)}
+                          strokeLinecap="round" />
+                      </svg>
+                      <div style={{ position: "absolute", textAlign: "center" }}>
+                        <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "#22C55E" }}>{profile.account_health ?? 60}</div>
+                        <div style={{ fontSize: 9, color: "var(--text-disabled)" }}>/ 100</div>
+                      </div>
+                    </div>
+                    <div style={{ fontSize: 11, color: "var(--text-muted)", textAlign: "center" }}>
+                      {(profile.account_health ?? 60) >= 75 ? "Good standing" : (profile.account_health ?? 60) >= 50 ? "Needs attention" : "Critical"}
+                    </div>
                   </div>
-                </div>
-                <div style={{ fontSize: 11, color: "var(--text-muted)", textAlign: "center" }}>
-                  {(profile.account_health ?? 60) >= 75 ? "Good standing" : (profile.account_health ?? 60) >= 50 ? "Needs attention" : "Critical"}
-                </div>
-              </div>
-            </Link>
+                </Link>
 
-            {/* Engagement Score */}
-            <Link href="/dashboard/profile?tab=Reputation" style={{ textDecoration: "none" }}>
-              <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "16px", cursor: "pointer" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
-                  <Zap size={13} color="#1A8FBF" strokeWidth={2} />
-                  <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Engagement</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "center", alignItems: "center", position: "relative", marginBottom: 10 }}>
-                  {(() => {
-                    const es  = profile.engagement_score ?? 0;
-                    const pct = Math.round((es / 10000) * 100);
-                    const fmt = es < 1000 ? String(es) : ((es / 1000) % 1 === 0 ? (es / 1000).toFixed(0) : (es / 1000).toFixed(1)) + "k";
-                    return (
-                      <>
-                        <svg width={80} height={80} viewBox="0 0 100 100" style={{ transform: "rotate(-90deg)" }}>
-                          <circle cx={50} cy={50} r={38} fill="none" stroke="rgba(26,143,191,0.1)" strokeWidth={10} />
-                          <circle cx={50} cy={50} r={38} fill="none" stroke="#1A8FBF" strokeWidth={10}
-                            strokeDasharray={2 * Math.PI * 38}
-                            strokeDashoffset={2 * Math.PI * 38 * (1 - Math.min(pct, 100) / 100)}
-                            strokeLinecap="round" />
-                        </svg>
-                        <div style={{ position: "absolute", textAlign: "center" }}>
-                          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "#1A8FBF" }}>{fmt}</div>
-                          <div style={{ fontSize: 9, color: "var(--text-disabled)" }}>/ 10k</div>
-                        </div>
-                      </>
-                    );
-                  })()}
-                </div>
-                <div style={{ fontSize: 11, color: "var(--text-muted)", textAlign: "center" }}>
-                  {(profile.engagement_score ?? 0) === 0 ? "Start contributing" : (profile.engagement_score ?? 0) >= 5000 ? "Highly active" : "Building momentum"}
-                </div>
+                {/* Engagement Score */}
+                <Link href="/dashboard/profile?tab=Reputation" style={{ textDecoration: "none" }}>
+                  <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "16px", cursor: "pointer" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
+                      <Zap size={13} color="#1A8FBF" strokeWidth={2} />
+                      <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Engagement</span>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", position: "relative", marginBottom: 10 }}>
+                      {(() => {
+                        const es  = profile.engagement_score ?? 0;
+                        const pct = Math.round((es / 10000) * 100);
+                        const fmt = es < 1000 ? String(es) : ((es / 1000) % 1 === 0 ? (es / 1000).toFixed(0) : (es / 1000).toFixed(1)) + "k";
+                        return (
+                          <>
+                            <svg width={80} height={80} viewBox="0 0 100 100" style={{ transform: "rotate(-90deg)" }}>
+                              <circle cx={50} cy={50} r={38} fill="none" stroke="rgba(26,143,191,0.1)" strokeWidth={10} />
+                              <circle cx={50} cy={50} r={38} fill="none" stroke="#1A8FBF" strokeWidth={10}
+                                strokeDasharray={2 * Math.PI * 38}
+                                strokeDashoffset={2 * Math.PI * 38 * (1 - Math.min(pct, 100) / 100)}
+                                strokeLinecap="round" />
+                            </svg>
+                            <div style={{ position: "absolute", textAlign: "center" }}>
+                              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "#1A8FBF" }}>{fmt}</div>
+                              <div style={{ fontSize: 9, color: "var(--text-disabled)" }}>/ 10k</div>
+                            </div>
+                          </>
+                        );
+                      })()}
+                    </div>
+                    <div style={{ fontSize: 11, color: "var(--text-muted)", textAlign: "center" }}>
+                      {(profile.engagement_score ?? 0) === 0 ? "Start contributing" : (profile.engagement_score ?? 0) >= 5000 ? "Highly active" : "Building momentum"}
+                    </div>
+                  </div>
+                </Link>
               </div>
-            </Link>
-          </div>
-          <RoleHeroCard role={role} account_health={profile.account_health} engagement_score={profile.engagement_score} />
+              <RoleHeroCard role={role} account_health={profile.account_health} engagement_score={profile.engagement_score} />
+            </>
+          ) : (
+            <div style={{ background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.2)", borderRadius: 16, padding: "28px 20px", textAlign: "center" }}>
+              <div style={{ fontSize: 36, marginBottom: 12 }}>🔒</div>
+              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)", marginBottom: 8 }}>Reputation unlocks after verification</div>
+              <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7, marginBottom: 18, maxWidth: 300, margin: "0 auto 18px" }}>
+                Your health score, engagement score, and role become active once your identity is verified.
+              </div>
+              <a href="/dashboard/profile?tab=Verification" style={{ display: "inline-flex", padding: "10px 22px", borderRadius: 10, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 13, textDecoration: "none" }}>
+                Verify identity →
+              </a>
+            </div>
+          )}
         </div>
       )}
 

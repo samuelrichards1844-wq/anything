@@ -499,9 +499,6 @@ export default function ProfilePage() {
       {activeTab === "Overview" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 
-        {/* Role hero card */}
-        <RoleHeroCard role={role} account_health={profile.account_health} engagement_score={profile.engagement_score} />
-
         {/* Birthday progress bar — shown when window is open */}
         {birthdayActive && (
           <BirthdayProgressBar
@@ -511,24 +508,9 @@ export default function ProfilePage() {
           />
         )}
 
-        {/* New health score widget alongside the grid */}
-        {ahs !== 60 && (
-          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "20px", display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
-            <HealthScoreWidget score={ahs} size={110} />
-            <div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>Account Health (New System)</div>
-              <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.8, maxWidth: 340 }}>
-                Your health score determines contribution window timing, role upgrades, and community standing.
-                Starts at 60 and changes based on contribution behaviour.
-              </div>
-              {ahs >= 95 && (
-                <div style={{ marginTop: 10, fontSize: 12, color: "#F0C93A", fontWeight: 700 }}>
-                  ✨ Your window opens 5 days early and you appear at the top of the birthday channel!
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+        {profile.is_verified ? (
+          <>
+        <RoleHeroCard role={role} account_health={profile.account_health} engagement_score={profile.engagement_score} />
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
 
@@ -831,6 +813,22 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
+          </>
+        ) : (
+          <div style={{ background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.2)", borderRadius: 16, padding: "28px 20px", textAlign: "center" }}>
+            <div style={{ fontSize: 36, marginBottom: 12 }}>🔒</div>
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)", marginBottom: 8 }}>Reputation unlocks after verification</div>
+            <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7, maxWidth: 300, margin: "0 auto 18px" }}>
+              Your health score, engagement score, and role become active once your identity is verified.
+            </div>
+            <button
+              onClick={() => setShowKycSheet(true)}
+              style={{ padding: "10px 22px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 13, cursor: "pointer" }}
+            >
+              Verify identity →
+            </button>
+          </div>
+        )}
         </div>
       )}
 
