@@ -11,6 +11,8 @@ import { ResponsiveContainer, AreaChart, Area, Tooltip } from "recharts";
 import {
   QrCode, Copy, Share2, ChevronDown, GripHorizontal,
   Search, ChevronRight, HeartHandshake, Zap, X, Gift,
+  Cake, Megaphone, Coins, Hash, MessageSquare,
+  Ticket, Gamepad2, Lock,
 } from "lucide-react";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -104,12 +106,22 @@ function formatPool(n: number): string {
   return `₦${n.toLocaleString()}`;
 }
 
-function getChannelIcon(ch: Channel): string {
-  if (ch.type === "birthday")      return "🎂";
-  if (ch.type === "announcement")  return "📢";
-  if (ch.name === "gifting")       return "🎁";
-  if (ch.name === "contributions") return "💰";
-  return "#";
+function getChannelIcon(ch: Channel): React.ReactElement {
+  if (ch.type === "birthday")                           return <Cake       size={18} color="#D4A820" strokeWidth={1.8} />;
+  if (ch.type === "announcement")                       return <Megaphone  size={18} color="#8B5CF6" strokeWidth={1.8} />;
+  if (ch.name.toLowerCase().includes("gift"))           return <Gift       size={18} color="#EC4899" strokeWidth={1.8} />;
+  if (ch.name.toLowerCase().includes("contribut"))      return <Coins      size={18} color="#22C55E" strokeWidth={1.8} />;
+  if (ch.name.toLowerCase().includes("general"))        return <MessageSquare size={18} color="#1A8FBF" strokeWidth={1.8} />;
+  return <Hash size={18} color="var(--icon-muted)" strokeWidth={2} />;
+}
+
+function getChannelIconBg(ch: Channel): string {
+  if (ch.type === "birthday")                           return "rgba(212,168,32,0.12)";
+  if (ch.type === "announcement")                       return "rgba(139,92,246,0.12)";
+  if (ch.name.toLowerCase().includes("gift"))           return "rgba(236,72,153,0.10)";
+  if (ch.name.toLowerCase().includes("contribut"))      return "rgba(34,197,94,0.10)";
+  if (ch.name.toLowerCase().includes("general"))        return "rgba(26,143,191,0.10)";
+  return "rgba(255,255,255,0.06)";
 }
 
 function seedChart(): ChartPoint[] {
@@ -929,16 +941,11 @@ export default function CommunityPage() {
                     transition: "background 0.12s",
                   }}
                 >
-                  <div
-                    className={ch.type !== "birthday" && ch.type !== "announcement" ? "comm-ch-icon-soft" : ""}
-                    style={{
-                      width: 36, height: 36, borderRadius: 10, flexShrink: 0, fontSize: 18,
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      background: ch.type === "birthday" ? "rgba(212,168,32,0.12)"
-                        : ch.type === "announcement" ? "rgba(139,92,246,0.12)"
-                        : "rgba(255,255,255,0.06)",
-                    }}
-                  >
+                  <div style={{
+                    width: 36, height: 36, borderRadius: 10, flexShrink: 0,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    background: getChannelIconBg(ch),
+                  }}>
                     {getChannelIcon(ch)}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -958,6 +965,49 @@ export default function CommunityPage() {
                   )}
                 </button>
               );})}
+
+              {/* ── Static: Tickets ── */}
+              <button
+                className="comm-ch-row"
+                onClick={() => router.push("/dashboard/community/tickets")}
+                style={{
+                  display: "flex", alignItems: "center", gap: 12,
+                  padding: "12px 14px", borderRadius: 14, border: "none",
+                  background: "var(--bg-card)", cursor: "pointer", width: "100%", textAlign: "left",
+                  outline: "1px solid var(--border-subtle)", transition: "background 0.12s",
+                }}
+              >
+                <div style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(249,115,22,0.10)" }}>
+                  <Ticket size={18} color="#F97316" strokeWidth={1.8} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)", marginBottom: 1 }}>tickets</div>
+                  <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Create a support case — get a case ID</div>
+                </div>
+                <ChevronRight size={14} color="var(--text-muted)" strokeWidth={2} />
+              </button>
+
+              {/* ── Static: Games Room (coming soon) ── */}
+              <div
+                style={{
+                  display: "flex", alignItems: "center", gap: 12,
+                  padding: "12px 14px", borderRadius: 14,
+                  background: "var(--bg-card)", width: "100%",
+                  outline: "1px solid var(--border-subtle)", opacity: 0.55,
+                }}
+              >
+                <div style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(139,92,246,0.10)" }}>
+                  <Gamepad2 size={18} color="#8B5CF6" strokeWidth={1.8} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)", marginBottom: 1 }}>games-room</div>
+                  <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Play games with your community</div>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
+                  <Lock size={11} color="var(--text-muted)" strokeWidth={2} />
+                  <span style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Soon</span>
+                </div>
+              </div>
 
             </div>
           )}
