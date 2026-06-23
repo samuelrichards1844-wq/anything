@@ -53,11 +53,6 @@ const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
   reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
 };
-const ROLE_MULT: Record<string, string> = {
-  newcomer: "×1.00", contributor: "×1.05",
-  reliable: "×1.10", champion: "×1.20", odogwu: "×1.40",
-};
-
 function isBirthdayToday(dob?: string): boolean {
   if (!dob) return false;
   const today = new Date();

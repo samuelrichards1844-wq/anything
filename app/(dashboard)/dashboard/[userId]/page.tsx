@@ -13,8 +13,6 @@ type Payout = {
   id: string;
   birthday_date: string;
   base_pool_amount: number;
-  reputation_multiplier: number;
-  reputation_bonus: number;
   voluntary_boosts: number;
   escrow_gifts: number;
   total_payout: number;
@@ -240,12 +238,10 @@ export default function BirthdayDetailPage() {
               <div style={{ fontSize:12, fontWeight:700, color:"rgba(255,255,255,0.4)", textTransform:"uppercase", letterSpacing:"0.08em", marginBottom:10 }}>Payout Breakdown</div>
               <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8 }}>
                 {[
-                  { label:"Base pool",         val:`₦${fmt(payout.base_pool_amount)}`,  color:"white"   },
-                  { label:"Reputation bonus",   val:`+₦${fmt(payout.reputation_bonus)}`, color:"#22C55E" },
-                  { label:"Voluntary boosts",   val:`+₦${fmt(payout.voluntary_boosts)}`, color:"#D4A820" },
-                  { label:"Escrow gifts",       val:`+₦${fmt(payout.escrow_gifts)}`,     color:"#8B5CF6" },
-                  { label:"Multiplier",         val:`×${payout.reputation_multiplier}`,  color:"#F0C93A" },
-                  { label:"Total payout",       val:`₦${fmt(payout.total_payout)}`,      color:"#22C55E" },
+                  { label:"Base pool",      val:`₦${fmt(payout.base_pool_amount)}`,  color:"white"   },
+                  { label:"Voluntary boosts", val:`+₦${fmt(payout.voluntary_boosts)}`, color:"#D4A820" },
+                  { label:"Escrow gifts",   val:`+₦${fmt(payout.escrow_gifts)}`,     color:"#8B5CF6" },
+                  { label:"Total payout",   val:`₦${fmt(payout.total_payout)}`,      color:"#22C55E" },
                 ].map(r => (
                   <div key={r.label} style={{ padding:"8px 10px", background:"rgba(255,255,255,0.03)", borderRadius:8 }}>
                     <div style={{ fontSize:11, color:"rgba(255,255,255,0.35)", marginBottom:2 }}>{r.label}</div>

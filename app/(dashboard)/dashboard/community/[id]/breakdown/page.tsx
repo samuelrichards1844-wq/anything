@@ -34,7 +34,6 @@ type PayoutRow = {
   birthday_date: string;
   total_payout: number;
   contributors_count: number;
-  reputation_multiplier: number;
   status: string;
   processed_at: string | null;
 };
@@ -167,7 +166,7 @@ export default function CommunityBreakdownPage() {
       // Load payouts for this community
       const { data: payoutData } = await supabase
         .from("birthday_payouts")
-        .select("id, recipient_id, birthday_date, total_payout, contributors_count, reputation_multiplier, status, processed_at, recipient:recipient_id(full_name, username, role)")
+        .select("id, recipient_id, birthday_date, total_payout, contributors_count, status, processed_at, recipient:recipient_id(full_name, username, role)")
         .eq("community_id", communityId)
         .order("birthday_date", { ascending: false });
 
@@ -177,10 +176,9 @@ export default function CommunityBreakdownPage() {
         recipient_name:       p.recipient?.full_name ?? "Unknown",
         recipient_role:       p.recipient?.role ?? "newcomer",
         birthday_date:        p.birthday_date,
-        total_payout:         Number(p.total_payout),
-        contributors_count:   p.contributors_count ?? 0,
-        reputation_multiplier: Number(p.reputation_multiplier ?? 1),
-        status:               p.status,
+        total_payout:       Number(p.total_payout),
+        contributors_count: p.contributors_count ?? 0,
+        status:             p.status,
         processed_at:         p.processed_at,
       })));
 
@@ -469,7 +467,6 @@ export default function CommunityBreakdownPage() {
                         { label: "Birthday date",   val: new Date(p.birthday_date).toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) },
                         { label: "Total payout",    val: `₦${fmt(p.total_payout)}` },
                         { label: "Contributors",    val: String(p.contributors_count) },
-                        { label: "Multiplier",      val: `×${Number(p.reputation_multiplier).toFixed(2)}` },
                         { label: "Status",          val: isPaid ? "Completed" : "Pending" },
                         ...(p.processed_at ? [{ label: "Paid on", val: new Date(p.processed_at).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" }) }] : []),
                       ].map(row => (

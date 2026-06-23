@@ -15,7 +15,6 @@ type PayoutRecord = {
   total_payout: number;
   contributors_count: number;
   defaulters_count: number;
-  reputation_multiplier: number;
   status: string;
   processed_at: string;
   profiles?: { full_name: string; tier: string; role: string };
@@ -198,20 +197,19 @@ export default function AdminPayoutsPage() {
           </div>
         ) : (
           <>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 120px 140px 100px 90px 90px 90px", gap: 8, padding: "11px 16px", borderBottom: "1px solid rgba(255,255,255,0.06)", fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.35)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 120px 140px 100px 90px 90px", gap: 8, padding: "11px 16px", borderBottom: "1px solid rgba(255,255,255,0.06)", fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.35)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
               <div>Recipient</div>
               <div>Date</div>
               <div>Total Payout</div>
               <div>Contributors</div>
               <div>Defaulters</div>
-              <div>Multiplier</div>
               <div>Status</div>
             </div>
             {payouts.map((p, i) => (
               <div
                 key={p.id}
                 style={{
-                  display: "grid", gridTemplateColumns: "1fr 120px 140px 100px 90px 90px 90px",
+                  display: "grid", gridTemplateColumns: "1fr 120px 140px 100px 90px 90px",
                   gap: 8, padding: "12px 16px", alignItems: "center",
                   borderBottom: i < payouts.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
                   transition: "background 0.15s",
@@ -238,9 +236,6 @@ export default function AdminPayoutsPage() {
                 </div>
                 <div style={{ fontSize: 13, color: p.defaulters_count > 0 ? "#F97316" : "#22C55E", fontWeight: 600 }}>
                   {p.defaulters_count}
-                </div>
-                <div style={{ fontSize: 13, color: "#D4A820", fontWeight: 700 }}>
-                  ×{Number(p.reputation_multiplier).toFixed(2)}
                 </div>
                 <div>
                   <span style={{

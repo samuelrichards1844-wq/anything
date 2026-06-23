@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import TwoTonePage from "@/components/layout/TwoTonePage";
-import { ArrowLeft, Users, Cake, TrendingUp, Gift } from "lucide-react";
+import { ArrowLeft, Users, Cake, Gift } from "lucide-react";
 
 const AVATAR_PALETTE = ["#D4A820","#1A8FBF","#22C55E","#8B5CF6","#EF4444","#F97316","#EC4899","#14B8A6","#6366F1","#F59E0B"];
 function avatarColor(name: string) {
@@ -37,8 +37,6 @@ type Payout = {
   total_payout: number;
   base_pool_amount: number;
   net_base_pool: number;
-  reputation_multiplier: number;
-  reputation_bonus: number;
   voluntary_boosts: number;
   escrow_gifts: number;
   reserve_deduction: number;
@@ -144,14 +142,12 @@ export default function PayoutDetailPage() {
 
   const isPaid    = payout.status === "completed" || payout.status === "paid";
   const bdYear    = new Date(payout.birthday_date).getFullYear();
-  const mult      = `×${Number(payout.reputation_multiplier ?? 1).toFixed(2)}`;
   const bdDisplay = new Date(payout.birthday_date).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" });
 
   const breakdown = [
     { label: "Base pool",           val: payout.base_pool_amount,   color: "var(--text-primary)" },
     { label: "4% reserve deducted", val: -(payout.reserve_deduction ?? 0), color: "#EF4444" },
     { label: "Net base pool",       val: payout.net_base_pool,      color: "var(--text-primary)" },
-    { label: `Reputation bonus (${mult})`, val: payout.reputation_bonus ?? 0, color: "#D4A820" },
     { label: "Voluntary boosts",    val: payout.voluntary_boosts ?? 0,  color: "#1A8FBF" },
     { label: "Escrow contributions",val: payout.escrow_gifts ?? 0,     color: "#8B5CF6" },
     { label: "Reserve used",        val: payout.reserve_used ?? 0,    color: "#22C55E" },
@@ -194,11 +190,10 @@ export default function PayoutDetailPage() {
         </div>
 
         {/* Quick stats */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 10 }}>
           {[
-            { Icon: Users,    label: "Contributors",  val: String(payout.contributors_count ?? 0), color: "#1A8FBF" },
-            { Icon: TrendingUp, label: "Multiplier",  val: mult,                                   color: "#D4A820" },
-            { Icon: Cake,     label: "Defaulters",    val: String(payout.defaulters_count ?? 0),   color: "#EF4444" },
+            { Icon: Users, label: "Contributors", val: String(payout.contributors_count ?? 0), color: "#1A8FBF" },
+            { Icon: Cake,  label: "Defaulters",   val: String(payout.defaulters_count ?? 0),   color: "#EF4444" },
           ].map(s => (
             <div key={s.label} style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 14, padding: "14px 10px", textAlign: "center" }}>
               <s.Icon size={18} color={s.color} strokeWidth={1.8} style={{ marginBottom: 6 }} />

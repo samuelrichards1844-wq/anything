@@ -29,7 +29,7 @@ const SLIDES = [
     emoji: "🤝",
     label: "COMMUNITY",
     title: ["150 Members,", "One Bond"],
-    body: "Get placed in a trusted sub-community. Build your reputation, climb the role ladder, and unlock bigger birthday multipliers.",
+    body: "Get placed in a trusted sub-community. Build your reputation, climb the role ladder, and grow your community standing.",
     particles: ["❤️", "👥", "🏆", "⬆️", "🌍", "🤲"],
   },
   {
