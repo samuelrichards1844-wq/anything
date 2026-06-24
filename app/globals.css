@@ -176,7 +176,7 @@ html {
 body {
   background-color: var(--bg-primary);
   color: var(--text-primary);
-  font-family: 'DM Sans', system-ui, sans-serif;
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
@@ -187,7 +187,7 @@ button, a, [role="button"] {
 
 /* ── TYPOGRAPHY ── */
 .display {
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-syne), sans-serif;
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.03em;
