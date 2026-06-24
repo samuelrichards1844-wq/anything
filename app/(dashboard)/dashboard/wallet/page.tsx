@@ -105,6 +105,8 @@ export default function WalletPage() {
   const [topupMethod, setTopupMethod]     = useState("bank");
   const [topupLoading, setTopupLoading]   = useState(false);
   const [topupSuccess, setTopupSuccess]   = useState(false);
+  const [topupError, setTopupError]       = useState("");
+  const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
 
   // Withdraw form
   const [withdrawAmount, setWithdrawAmount]   = useState("");
@@ -362,27 +364,57 @@ export default function WalletPage() {
     setTimeout(() => setTopupSuccess(false), 6000);
   }
 
-  function handleTopup() {
+  async function handleTopup() {
     if (!profile || !topupAmount || Number(topupAmount) <= 0) return;
     const amount = Number(topupAmount);
+    setTopupError("");
 
-    if (topupCurrency === "ngn" && topupMethod !== "crypto" && window.PaystackPop) {
+    // Saved card — charge server-side, no popup
+    if (topupCurrency === "ngn" && topupMethod === "card" && selectedCardId) {
       setTopupLoading(true);
-      const handler = window.PaystackPop.setup({
-        key: process.env.NEXT_PUBLIC_PAYSTACK_KEY || "",
-        email: userEmail,
-        amount: amount * 100,
-        currency: "NGN",
-        ref: `cel-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        channels: topupMethod === "card" ? ["card"] : topupMethod === "ussd" ? ["ussd"] : ["bank_transfer", "card", "ussd"],
-        metadata: { user_id: profile.id, custom_fields: [{ display_name: "User ID", variable_name: "user_id", value: profile.id }] },
-        callback: () => { onTopupConfirmed(); },
-        onClose: () => { setTopupLoading(false); },
-      });
-      handler.openIframe();
-    } else {
-      // Crypto/CELY top-up: show instructions only, no automatic credit
-      setTopupLoading(false);
+      try {
+        const res = await fetch("/api/payments/charge-card", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ card_id: selectedCardId, amount }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setTopupError(data.error || "Card charge failed. Please try again.");
+          setTopupLoading(false);
+          return;
+        }
+        onTopupConfirmed();
+      } catch {
+        setTopupError("Network error. Please check your connection and try again.");
+        setTopupLoading(false);
+      }
+      return;
+    }
+
+    if (topupCurrency === "ngn" && topupMethod !== "crypto") {
+      if (!paystackReady || !window.PaystackPop) {
+        setTopupError("Payment is still loading — please wait a moment and try again.");
+        return;
+      }
+      setTopupLoading(true);
+      try {
+        const handler = window.PaystackPop.setup({
+          key: process.env.NEXT_PUBLIC_PAYSTACK_KEY || "",
+          email: userEmail,
+          amount: amount * 100,
+          currency: "NGN",
+          ref: `cel-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          channels: topupMethod === "ussd" ? ["ussd"] : ["bank_transfer", "card", "ussd"],
+          metadata: { user_id: profile.id, custom_fields: [{ display_name: "User ID", variable_name: "user_id", value: profile.id }] },
+          callback: () => { onTopupConfirmed(); },
+          onClose: () => { setTopupLoading(false); },
+        });
+        handler.openIframe();
+      } catch (err: any) {
+        setTopupError(err?.message || "Payment failed to open. Check your internet connection.");
+        setTopupLoading(false);
+      }
     }
   }
 
@@ -891,7 +923,14 @@ export default function WalletPage() {
                     <button
                       key={m.id}
                       type="button"
-                      onClick={() => setTopupMethod(m.id)}
+                      onClick={() => {
+                      setTopupMethod(m.id);
+                      setTopupError("");
+                      if (m.id === "card") {
+                        const def = savedCards.find(c => c.is_default) || savedCards[0];
+                        setSelectedCardId(def?.id ?? null);
+                      }
+                    }}
                       style={{
                         display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 12,
                         border: `2px solid ${topupMethod === m.id ? "rgba(212,168,32,0.4)" : "var(--border-subtle)"}`,
@@ -909,6 +948,60 @@ export default function WalletPage() {
                   ))}
                 </div>
               </div>
+
+              {/* Saved card picker — shown when Debit Card is selected and cards exist */}
+              {topupMethod === "card" && savedCards.length > 0 && (
+                <div>
+                  <label style={LABEL}>Charge card</label>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    {savedCards.map((card) => {
+                      const brand = card.card_type?.toLowerCase() || "";
+                      const brandColor = brand.includes("visa") ? "#1A56DB" : brand.includes("master") ? "#EB001B" : brand.includes("verve") ? "#057A55" : "#D4A820";
+                      const isSelected = selectedCardId === card.id;
+                      return (
+                        <button
+                          key={card.id}
+                          type="button"
+                          onClick={() => setSelectedCardId(card.id)}
+                          style={{
+                            display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 12, textAlign: "left",
+                            border: `2px solid ${isSelected ? "rgba(212,168,32,0.5)" : "var(--border-subtle)"}`,
+                            background: isSelected ? "rgba(212,168,32,0.07)" : "var(--bg-card)",
+                            cursor: "pointer", transition: "all 0.2s",
+                          }}
+                        >
+                          <div style={{ width: 36, height: 36, borderRadius: 8, background: `${brandColor}18`, border: `1px solid ${brandColor}33`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 18 }}>💳</div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", textTransform: "capitalize" }}>
+                              {card.card_type || "Card"} •••• {card.last4}
+                              {card.is_default && <span style={{ marginLeft: 6, fontSize: 10, padding: "1px 6px", borderRadius: 99, background: "rgba(212,168,32,0.15)", color: "#D4A820", border: "1px solid rgba(212,168,32,0.25)" }}>DEFAULT</span>}
+                            </div>
+                            <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{card.bank} · Expires {card.exp_month}/{card.exp_year}</div>
+                          </div>
+                          {isSelected && <span style={{ color: "#D4A820", fontSize: 16, flexShrink: 0 }}>✓</span>}
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCardId(null)}
+                      style={{
+                        display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 12, textAlign: "left",
+                        border: `2px solid ${selectedCardId === null ? "rgba(212,168,32,0.5)" : "var(--border-subtle)"}`,
+                        background: selectedCardId === null ? "rgba(212,168,32,0.07)" : "var(--bg-card)",
+                        cursor: "pointer", transition: "all 0.2s",
+                      }}
+                    >
+                      <div style={{ width: 36, height: 36, borderRadius: 8, background: "var(--bg-card-hover)", border: "1px solid var(--border-default)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 18 }}>➕</div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>Use a new card</div>
+                        <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Opens Paystack checkout</div>
+                      </div>
+                      {selectedCardId === null && <span style={{ color: "#D4A820", fontSize: 16, flexShrink: 0 }}>✓</span>}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Summary */}
               {topupAmount && Number(topupAmount) > 0 && (
@@ -928,6 +1021,12 @@ export default function WalletPage() {
                 </div>
               )}
 
+              {topupError && (
+                <div style={{ padding: "12px 14px", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", borderRadius: 10, fontSize: 13, color: "#FCA5A5" }}>
+                  {topupError}
+                </div>
+              )}
+
               <button
                 onClick={handleTopup}
                 disabled={topupLoading || !topupAmount || Number(topupAmount) <= 0}
@@ -940,11 +1039,15 @@ export default function WalletPage() {
                   transition: "all 0.2s",
                 }}
               >
-                {topupLoading ? "Processing…" : `Top Up ₦${topupAmount ? fmt(Number(topupAmount)) : "0.00"} →`}
+                {topupLoading
+                  ? "Processing…"
+                  : topupMethod === "card" && selectedCardId
+                    ? `Charge Card ₦${topupAmount ? fmt(Number(topupAmount)) : "0.00"} →`
+                    : `Top Up ₦${topupAmount ? fmt(Number(topupAmount)) : "0.00"} →`}
               </button>
 
               <p style={{ fontSize: 11, color: "var(--text-disabled)", textAlign: "center", lineHeight: 1.6 }}>
-                Payments are simulated on the testnet. Real payment rails (Paystack / Bitnob) activate on mainnet launch.
+                Payments are processed via Paystack. Real payment rails activate on mainnet launch.
               </p>
             </div>
           </div>

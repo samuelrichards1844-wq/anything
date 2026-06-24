@@ -10,6 +10,33 @@ const supabaseAdmin = createClient(
 
 const ROLE_ORDER = ["newcomer", "contributor", "reliable", "champion", "odogwu"];
 
+const TASK_TITLES: Record<string, string> = {
+  t01: "Complete identity verification",
+  t02: "Complete your profile",
+  t03: "Make your first wallet top-up",
+  t04: "Send your first message in chat",
+  t05: "Make your first birthday contribution",
+  t06: "Contribute on time for 3 consecutive birthdays",
+  t07: "Perfect quarter — zero missed payments",
+  t08: "Two perfect consecutive quarters",
+  t09: "Send your first gift",
+  t10: "Gift 5 people at Fair level or above",
+  t11: "Gift 5 people at Impressive level",
+  t12: "Send a High-level gift",
+  t13: "Send an Expensive gift",
+  t14: "Be first contributor for 3 birthdays",
+  t15: "Refer your first verified friend",
+  t16: "Refer 5 verified friends",
+  t17: "Have 10 messages flagged as quality",
+  t18: "Help a Newcomer in #help-desk",
+  t19: "Reach Contributor role",
+  t20: "Reach Reliable role",
+  t21: "Accumulate 10,000 $CELY",
+  t22: "Accumulate 50,000 $CELY",
+  t23: "Stake $CELY for reputation boost",
+  t24: "Cast your first governance vote",
+};
+
 // Rewards mirror ALL_TASKS in the tasks page
 const TASK_REWARDS: Record<string, { reward_cely: number; reward_es: number }> = {
   t01: { reward_cely: 800,  reward_es: 5  },
@@ -164,7 +191,7 @@ export async function POST(req: NextRequest) {
     .select("id")
     .eq("user_id", user.id)
     .eq("type", "task_reward")
-    .eq("description", taskId)
+    .eq("note", taskId)
     .maybeSingle();
 
   if (existing) {
@@ -198,7 +225,8 @@ export async function POST(req: NextRequest) {
     user_id:     user.id,
     type:        "task_reward",
     amount:      reward_cely,
-    description: taskId,
+    description: TASK_TITLES[taskId] || taskId,
+    note:        taskId,
     status:      "completed",
     direction:   "credit",
   });

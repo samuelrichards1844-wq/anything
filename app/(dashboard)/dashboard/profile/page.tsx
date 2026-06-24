@@ -139,6 +139,21 @@ function CircularRing({ value, color, size = 120 }: { value: number; color: stri
   );
 }
 
+const HEALTH_REASON_LABELS: Record<string, string> = {
+  contribution_3plus_days_early:  "Contribution 3+ days early",
+  contribution_1_2_days_early:    "Contribution 1–2 days early",
+  contribution_on_due_date:       "Contribution on due date",
+  contribution_after_due_date:    "Contribution after due date",
+  above_community_average:        "Above community average",
+  voluntary_gift_sent:            "Voluntary gift sent",
+  "30_day_clean_record":          "30-day clean record",
+  missed_contribution:            "Missed contribution",
+  missed_mandatory_assignment:    "Missed mandatory assignment",
+  wallet_unfunded_on_due_date:    "Wallet unfunded on due date",
+  "30_day_inactivity":            "30-day inactivity",
+  left_and_rejoined_community:    "Left & rejoined community",
+};
+
 export default function ProfilePage() {
   const supabase = createClient();
   const router   = useRouter();
@@ -185,6 +200,8 @@ export default function ProfilePage() {
   const [expandedRole, setExpandedRole] = useState<string | null>(null);
   const [engagementOpen, setEngagementOpen] = useState(false);
   const [engagementLog, setEngagementLog] = useState<{ id: string; change_amount: number; reason: string; created_at: string }[]>([]);
+  const [healthOpen, setHealthOpen] = useState(false);
+  const [healthLog, setHealthLog] = useState<{ id: string; change_amount: number; reason: string; created_at: string }[]>([]);
 
   useEffect(() => {
     try {
@@ -229,6 +246,14 @@ export default function ProfilePage() {
           .order("created_at", { ascending: false })
           .limit(50);
         setEngagementLog(logData || []);
+
+        const { data: hlData } = await supabase
+          .from("account_health_log")
+          .select("id, change_amount, reason, created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(20);
+        setHealthLog(hlData || []);
       }
       setLoading(false);
     }
@@ -450,27 +475,6 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          {/* Right stats */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, flexShrink: 0 }}>
-            {[
-              { label: "Engagement Score", val: es.toLocaleString(), color: ROLE_COLORS[role] },
-              { label: "$CELY Balance",      val: (profile.cely_balance || 0).toLocaleString(), color: "#F0C93A" },
-              { label: "Birthday In",        val: daysLeft === 0 ? "TODAY!" : `${daysLeft} days`, color: daysLeft <= 30 ? "#D4A820" : "var(--hero-text)" },
-              { label: "Wallet Balance",     val: `₦${(profile.wallet_balance || 0).toLocaleString()}`, color: "#22C55E" },
-            ].map((s) => (
-              <div key={s.label} style={{
-                padding: "12px 14px", background: "var(--hero-pill-bg)",
-                border: "1px solid var(--hero-border)", borderRadius: 12, textAlign: "center",
-              }}>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: s.color, marginBottom: 3 }}>
-                  {s.val}
-                </div>
-                <div style={{ fontSize: 10, color: "var(--hero-muted)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                  {s.label}
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
     </>}>
       <style>{`.tab-strip::-webkit-scrollbar { display: none; }`}</style>
@@ -517,8 +521,16 @@ export default function ProfilePage() {
 
           {/* Account Health Score */}
           <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "22px" }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 16 }}>
-              Account Health
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                Account Health
+              </div>
+              <button
+                onClick={() => setHealthOpen(o => !o)}
+                style={{ background: "none", border: "none", cursor: "pointer", padding: "4px 8px", borderRadius: 6, color: "var(--text-muted)", fontSize: 12 }}
+              >
+                {healthOpen ? "Hide" : "History"}
+              </button>
             </div>
             <div style={{ display: "flex", justifyContent: "center", alignItems: "center", position: "relative", marginBottom: 16 }}>
               <CircularRing value={ahs} color="#22C55E" size={120} />
@@ -527,19 +539,39 @@ export default function ProfilePage() {
                 <div style={{ fontSize: 10, color: "var(--text-label)" }}>/ 100</div>
               </div>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-              {[
-                { label: "Payment consistency", pts: 40, earned: profile.is_verified ? 40 : 20 },
-                { label: "Wallet adequacy",     pts: 25, earned: profile.wallet_balance > 0 ? 15 : 0 },
-                { label: "Identity complete",   pts: 20, earned: profile.is_verified ? 20 : 0 },
-                { label: "Account tenure",      pts: 15, earned: 5 },
-              ].map((s) => (
-                <div key={s.label} style={{ padding: "7px 10px", background: "var(--bg-card)", borderRadius: 8 }}>
-                  <div style={{ fontSize: 10, color: "var(--text-label)", marginBottom: 3 }}>{s.label}</div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: "#22C55E" }}>{s.earned}<span style={{ color: "var(--text-disabled)", fontWeight: 400 }}>/{s.pts}</span></div>
-                </div>
-              ))}
-            </div>
+            {healthOpen && (
+              <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: 12, marginBottom: 12 }}>
+                {healthLog.length === 0 ? (
+                  <div style={{ textAlign: "center", padding: "14px 0" }}>
+                    <div style={{ fontSize: 22, marginBottom: 6 }}>📭</div>
+                    <div style={{ fontSize: 12, color: "var(--text-disabled)", lineHeight: 1.6 }}>
+                      No health events yet.<br />Events appear when contributions are processed.
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>
+                      {healthLog.length} event{healthLog.length !== 1 ? "s" : ""}
+                    </div>
+                    {healthLog.map(entry => (
+                      <div key={entry.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--border-subtle)", gap: 8 }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: 12, color: "var(--text-secondary)", fontWeight: 500 }}>
+                            {HEALTH_REASON_LABELS[entry.reason] ?? entry.reason}
+                          </div>
+                          <div style={{ fontSize: 10, color: "var(--text-disabled)", marginTop: 2 }}>
+                            {new Date(entry.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
+                          </div>
+                        </div>
+                        <div style={{ fontSize: 13, fontWeight: 800, color: entry.change_amount > 0 ? "#22C55E" : "#EF4444", flexShrink: 0, fontFamily: "Syne, sans-serif" }}>
+                          {entry.change_amount > 0 ? "+" : ""}{entry.change_amount} pts
+                        </div>
+                      </div>
+                    ))}
+                  </>
+                )}
+              </div>
+            )}
             <div style={{ marginTop: 12, padding: "8px 12px", background: "rgba(34,197,94,0.06)", border: "1px solid rgba(34,197,94,0.15)", borderRadius: 10 }}>
               {healthCeiling < 100 ? (
                 <>

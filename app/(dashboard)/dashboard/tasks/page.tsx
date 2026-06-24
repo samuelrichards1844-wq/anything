@@ -93,7 +93,7 @@ export default function TasksPage() {
       const [profileRes, claimedRes, txRes, msgCountRes] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", user.id).single(),
         supabase.from("transactions")
-          .select("description")
+          .select("note")
           .eq("user_id", user.id)
           .eq("type", "task_reward"),
         supabase.from("transactions")
@@ -110,7 +110,7 @@ export default function TasksPage() {
         setProfile(prof);
 
         const claimed = new Set<string>(
-          (claimedRes.data || []).map((t: any) => t.description as string).filter(Boolean)
+          (claimedRes.data || []).map((t: any) => t.note as string).filter(Boolean)
         );
         setClaimedIds(claimed);
 
