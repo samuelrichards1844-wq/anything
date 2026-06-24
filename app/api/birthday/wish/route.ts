@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  awardEngagement(user.id, "birthday_wish").catch(() => {});
+  await awardEngagement(user.id, "birthday_wish").catch(() => {});
 
   return NextResponse.json({ data });
 }

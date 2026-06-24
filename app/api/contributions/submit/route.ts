@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
   }
   supabaseAdmin.rpc("calculate_health_change", { p_user_id: user.id, p_reason: healthReason })
     .then(() => {}, () => {});
-  awardEngagement(user.id, "birthday_contribution").catch(() => {});
+  await awardEngagement(user.id, "birthday_contribution").catch(() => {});
 
   const recipientCommunityIds = (recipientCommunities ?? []).map((r: { community_id: string }) => r.community_id);
   const { data: sharedMemberships } = recipientCommunityIds.length > 0

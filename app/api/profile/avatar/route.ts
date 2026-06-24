@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: updateError.message }, { status: 500 });
   }
 
-  awardEngagement(user.id, "profile_photo_added").catch(() => {});
+  await awardEngagement(user.id, "profile_photo_added").catch(() => {});
 
   return NextResponse.json({ success: true, avatar_url: avatarUrl });
 }

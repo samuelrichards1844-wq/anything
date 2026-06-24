@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
     actionUrl: `/dashboard/community/channel/${channelId || communityId}`,
   });
 
-  awardEngagement(user.id, "channel_message").catch(() => {});
+  await awardEngagement(user.id, "channel_message").catch(() => {});
 
   return NextResponse.json({ success: true });
 }

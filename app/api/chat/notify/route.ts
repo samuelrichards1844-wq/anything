@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   });
 
   if (type !== "gift") {
-    awardEngagement(user.id, "direct_message").catch(() => {});
+    await awardEngagement(user.id, "direct_message").catch(() => {});
   }
 
   return NextResponse.json({ success: true });

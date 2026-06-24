@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
 
   // Award once — first bank account ever saved
   if (isFirst) {
-    awardEngagement(user.id, "bank_account_added").catch(() => {});
+    await awardEngagement(user.id, "bank_account_added").catch(() => {});
   }
 
   return NextResponse.json({ data, is_first: isFirst });

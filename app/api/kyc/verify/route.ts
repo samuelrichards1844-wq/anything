@@ -190,7 +190,7 @@ export async function POST(req: NextRequest) {
     action_url: "/dashboard/profile",
   });
 
-  awardEngagement(user.id, "kyc_verified").catch(() => {});
+  await awardEngagement(user.id, "kyc_verified").catch(() => {});
 
   return NextResponse.json({ success: true, verified_name: premblyFullName });
 }

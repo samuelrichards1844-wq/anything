@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
       .from("profiles")
       .update({ has_saved_card: true })
       .eq("id", user.id);
-    awardEngagement(user.id, "card_added").catch(() => {});
+    await awardEngagement(user.id, "card_added").catch(() => {});
   }
 
   return NextResponse.json({ card });

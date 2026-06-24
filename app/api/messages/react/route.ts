@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  awardEngagement(user.id, "message_reaction").catch(() => {});
+  await awardEngagement(user.id, "message_reaction").catch(() => {});
 
   return NextResponse.json({ action: "added", reaction });
 }
