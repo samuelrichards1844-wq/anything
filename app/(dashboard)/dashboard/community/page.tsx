@@ -315,9 +315,27 @@ export default function CommunityPage() {
       }
 
       setChartData(seedChart());
-      setPoolMonth(45200);
-      setPoolYear(382000);
-      setPoolAll(1240500);
+
+      if (memberIds.length > 0) {
+        const now        = new Date();
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+        const yearStart  = new Date(now.getFullYear(), 0, 1).toISOString();
+        const sumPool    = (rows: any[] | null) =>
+          (rows || []).reduce((s: number, r: any) => s + Number(r.amount || 0), 0);
+
+        const [pmRes, pyRes, paRes] = await Promise.all([
+          sb.from("transactions").select("amount")
+            .in("user_id", memberIds).eq("type", "contribution").gte("created_at", monthStart),
+          sb.from("transactions").select("amount")
+            .in("user_id", memberIds).eq("type", "contribution").gte("created_at", yearStart),
+          sb.from("transactions").select("amount")
+            .in("user_id", memberIds).eq("type", "contribution"),
+        ]);
+        setPoolMonth(sumPool(pmRes.data));
+        setPoolYear(sumPool(pyRes.data));
+        setPoolAll(sumPool(paRes.data));
+      }
+
       setLoading(false);
     }
     load();

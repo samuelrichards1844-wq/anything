@@ -599,7 +599,6 @@ export default function DMChatPage() {
   );
 
   function handleGift(label: string, cely: number) {
-    setShowGift(false);
     sendMessage(`🎁 Sent a ${label} gift`, "gift", label, cely);
   }
 
