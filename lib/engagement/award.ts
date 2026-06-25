@@ -139,7 +139,7 @@ export async function awardEngagement(
   }
 
   let finalPoints = basePoints;
-  if (!ONE_TIME_REASONS.has(reason)) {
+  if (!ONE_TIME_REASONS.has(reason) && !BYPASS_DAILY_CAP.has(reason)) {
     const bracketMult  = getBracketMult(currentScore);
     const momentumMult = await getMomentumMult(userId);
     finalPoints = basePoints * bracketMult * momentumMult;
