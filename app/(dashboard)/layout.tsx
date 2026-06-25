@@ -72,7 +72,7 @@ const BOTTOM_NAV = [
   { href: "/dashboard/wallet",      icon: <Wallet   size={22} />, label: "Wallet"    },
   { href: "/dashboard/community",   icon: <Users    size={22} />, label: "Community" },
   { href: "/dashboard/birthdays",   icon: <Cake     size={22} />, label: "Birthdays" },
-  { href: "/dashboard/gift-ideas",  icon: <Sparkles size={20} />, label: "Ideas"     },
+  { href: "/dashboard/profile",     icon: <User     size={22} />, label: "Profile"   },
 ];
 
 
@@ -156,7 +156,7 @@ function DraggableFAB() {
     { label: "Txn History",    href: "/dashboard/wallet?tab=history",     icon: <ClipboardList size={14} strokeWidth={2} />, color: undefined },
     { label: "Settings",       href: "/dashboard/settings",               icon: <Settings     size={14} strokeWidth={2} />, color: undefined },
     { label: "Contribute",     href: "/dashboard/contribute",             icon: <Gift         size={14} strokeWidth={2} />, color: undefined },
-    { label: "Profile",        href: "/dashboard/profile",                icon: <User         size={18} strokeWidth={2} />, color: "#94A3B8" },
+    { label: "Gift Ideas",      href: "/dashboard/gift-ideas",             icon: <Sparkles     size={14} strokeWidth={2} />, color: undefined },
     { label: "Find Community", href: "/dashboard/search?tab=communities", icon: <Search       size={14} strokeWidth={2} />, color: undefined },
   ];
 

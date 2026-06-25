@@ -238,7 +238,8 @@ export default function DMChatPage() {
   const [input,       setInput]       = useState("");
   const [sending,     setSending]     = useState(false);
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
-  const [showGift,     setShowGift]     = useState(false);
+  const [chatMeter,    setChatMeter]    = useState(0);
+  const [meterFlushing, setMeterFlushing] = useState(false);
   const [contextMsg,   setContextMsg]   = useState<DM | null>(null);
   const [replyTo,      setReplyTo]      = useState<DM | null>(null);
   const [editingMsg,   setEditingMsg]   = useState<DM | null>(null);
@@ -294,6 +295,27 @@ export default function DMChatPage() {
     }
     load();
   }, [userId]);
+
+  // Load chat meter from localStorage when user is known
+  useEffect(() => {
+    if (!me) return;
+    try {
+      const stored = localStorage.getItem(`celeray_chat_meter_${me.id}`);
+      if (stored) setChatMeter(Math.min(parseFloat(stored) || 0, 4));
+    } catch {}
+  }, [me?.id]);
+
+  // Flush meter when it hits 4
+  useEffect(() => {
+    if (chatMeter < 4 || meterFlushing || !me) return;
+    setMeterFlushing(true);
+    setTimeout(async () => {
+      try { await fetch("/api/engagement/chat-flush", { method: "POST" }); } catch {}
+      setChatMeter(0);
+      try { localStorage.setItem(`celeray_chat_meter_${me.id}`, "0"); } catch {}
+      setMeterFlushing(false);
+    }, 700);
+  }, [chatMeter, meterFlushing, me?.id]);
 
   // Load messages
   useEffect(() => {
@@ -512,6 +534,13 @@ export default function DMChatPage() {
       await sb.from("profiles").update({ cely_balance: (me.cely_balance || 0) + giftCely }).eq("id", me.id);
       setMe(p => p ? { ...p, cely_balance: (p.cely_balance || 0) + giftCely } : p);
     }
+    if (type !== "gift") {
+      setChatMeter(prev => {
+        const next = Math.min(+(prev + 0.05).toFixed(2), 4);
+        try { localStorage.setItem(`celeray_chat_meter_${me.id}`, String(next)); } catch {}
+        return next;
+      });
+    }
     setSending(false);
   }
 
@@ -600,10 +629,6 @@ export default function DMChatPage() {
         }
         .ctx-action:active { background: var(--bg-card-hover) !important; }
       `}</style>
-
-      {showGift && activeUser && (
-        <GiftModal recipient={activeUser} onClose={() => setShowGift(false)} onSend={handleGift} />
-      )}
 
       {/* Dark header */}
       <div style={{
@@ -842,12 +867,30 @@ export default function DMChatPage() {
           placeholder={activeUser ? `Message ${activeUser.full_name?.split(" ")[0]}…` : "Loading…"}
           disabled={sending || !activeUser}
           giftButton={
-            <button
-              onClick={() => setShowGift(true)}
-              style={{ flexShrink: 0, height: 44, padding: "0 14px", background: "rgba(212,168,32,0.1)", border: "1px solid rgba(212,168,32,0.25)", borderRadius: 22, cursor: "pointer", fontSize: 12, color: "#F0C93A", fontWeight: 700, whiteSpace: "nowrap" }}
-            >
-              🎁 Gift
-            </button>
+            <div style={{
+              position: "relative", display: "flex", alignItems: "center",
+              height: 44, minWidth: 90, flexShrink: 0,
+              background: meterFlushing ? "rgba(34,197,94,0.08)" : "rgba(26,143,191,0.08)",
+              border: `1px solid ${meterFlushing ? "rgba(34,197,94,0.4)" : chatMeter >= 3 ? "rgba(26,143,191,0.55)" : "rgba(26,143,191,0.2)"}`,
+              borderRadius: 22, overflow: "hidden", transition: "border-color 0.3s, background 0.3s",
+            }}>
+              <div style={{
+                position: "absolute", left: 0, top: 0, bottom: 0,
+                width: `${Math.min((chatMeter / 4) * 100, 100)}%`,
+                background: meterFlushing
+                  ? "linear-gradient(90deg,rgba(34,197,94,0.35),rgba(34,197,94,0.55))"
+                  : "linear-gradient(90deg,rgba(26,143,191,0.25),rgba(26,143,191,0.45))",
+                borderRadius: 22, transition: meterFlushing ? "width 0.15s" : "width 0.4s ease",
+              }} />
+              <span style={{
+                position: "relative", zIndex: 1, width: "100%", textAlign: "center",
+                fontSize: 11, fontWeight: 700, fontFamily: "DM Sans, sans-serif",
+                color: meterFlushing ? "#22C55E" : "#1A8FBF",
+                transition: "color 0.3s",
+              }}>
+                {meterFlushing ? "⚡ +4 pts" : `${chatMeter.toFixed(2)} / 4`}
+              </span>
+            </div>
           }
         />
       </div>

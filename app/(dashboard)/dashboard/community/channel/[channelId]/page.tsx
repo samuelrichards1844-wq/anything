@@ -117,6 +117,8 @@ export default function ChannelChatPage() {
   const [forwardUsers, setForwardUsers] = useState<{id:string;full_name:string;avatar_url?:string;role:string}[]>([]);
   const [confirmDelete,setConfirmDelete]= useState(false);
   const [msgCopied,    setMsgCopied]    = useState(false);
+  const [chatMeter,    setChatMeter]    = useState(0);
+  const [meterFlushing,setMeterFlushing]= useState(false);
   const [swipingMsg,   setSwipingMsg]   = useState<{ id: string; x: number } | null>(null);
   const swipeGesture = useRef<{ msgId: string; startX: number; startY: number; direction: "h"|"v"|null; crossed: boolean }>({ msgId: "", startX: 0, startY: 0, direction: null, crossed: false });
   const [reactions, setReactions] = useState<ReactionsMap>({});
@@ -237,6 +239,26 @@ export default function ChannelChatPage() {
     presRef.current = ch;
     return () => { ch.unsubscribe(); };
   }, [me?.id, channelId]);
+
+  // Chat meter — restore from localStorage and flush when full
+  useEffect(() => {
+    if (!me) return;
+    try {
+      const stored = localStorage.getItem(`celeray_chat_meter_${me.id}`);
+      if (stored) setChatMeter(Math.min(parseFloat(stored) || 0, 4));
+    } catch {}
+  }, [me?.id]);
+
+  useEffect(() => {
+    if (chatMeter < 4 || meterFlushing || !me) return;
+    setMeterFlushing(true);
+    setTimeout(async () => {
+      try { await fetch("/api/engagement/chat-flush", { method: "POST" }); } catch {}
+      setChatMeter(0);
+      try { localStorage.setItem(`celeray_chat_meter_${me.id}`, "0"); } catch {}
+      setMeterFlushing(false);
+    }, 700);
+  }, [chatMeter, meterFlushing, me?.id]);
 
   // ── Typing channel ────────────────────────────────────────────────────
 
@@ -401,6 +423,11 @@ export default function ChannelChatPage() {
           senderName: me.full_name,
           content,
         }),
+      });
+      setChatMeter(prev => {
+        const next = Math.min(+(prev + 0.04).toFixed(2), 4);
+        try { localStorage.setItem(`celeray_chat_meter_${me.id}`, String(next)); } catch {}
+        return next;
       });
     } catch {}
 
@@ -776,6 +803,32 @@ export default function ChannelChatPage() {
         onTypingStop={handleTypingStop}
         placeholder={`Message #${channel?.name || "channel"}`}
         disabled={sending || loading}
+        giftButton={
+          <div style={{
+            position: "relative", display: "flex", alignItems: "center",
+            height: 44, minWidth: 90, flexShrink: 0,
+            background: meterFlushing ? "rgba(34,197,94,0.08)" : "rgba(26,143,191,0.08)",
+            border: `1px solid ${meterFlushing ? "rgba(34,197,94,0.4)" : chatMeter >= 3 ? "rgba(26,143,191,0.55)" : "rgba(26,143,191,0.2)"}`,
+            borderRadius: 22, overflow: "hidden", transition: "border-color 0.3s, background 0.3s",
+          }}>
+            <div style={{
+              position: "absolute", left: 0, top: 0, bottom: 0,
+              width: `${Math.min((chatMeter / 4) * 100, 100)}%`,
+              background: meterFlushing
+                ? "linear-gradient(90deg,rgba(34,197,94,0.35),rgba(34,197,94,0.55))"
+                : "linear-gradient(90deg,rgba(26,143,191,0.25),rgba(26,143,191,0.45))",
+              borderRadius: 22, transition: meterFlushing ? "width 0.15s" : "width 0.4s ease",
+            }} />
+            <span style={{
+              position: "relative", zIndex: 1, width: "100%", textAlign: "center",
+              fontSize: 11, fontWeight: 700, fontFamily: "DM Sans, sans-serif",
+              color: meterFlushing ? "#22C55E" : "#1A8FBF",
+              transition: "color 0.3s",
+            }}>
+              {meterFlushing ? "⚡ +4 pts" : `${chatMeter.toFixed(2)} / 4`}
+            </span>
+          </div>
+        }
       />
 
       {/* ── Context menu ── */}

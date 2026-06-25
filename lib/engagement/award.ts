@@ -17,7 +17,8 @@ export type EngagementReason =
   | "card_added"
   | "referral_joined"
   | "referral_first_contribution"
-  | "task_claim";
+  | "task_claim"
+  | "chat_batch";
 
 const BASE_POINTS: Record<EngagementReason, number> = {
   channel_message:              0.04,
@@ -32,6 +33,7 @@ const BASE_POINTS: Record<EngagementReason, number> = {
   referral_joined:             10.00,
   referral_first_contribution: 10.00,
   task_claim:                   0,
+  chat_batch:                   4.00,
 };
 
 // One-time reasons — awarded only once per user ever
@@ -40,6 +42,12 @@ const ONE_TIME_REASONS = new Set<EngagementReason>([
   "profile_photo_added",
   "bank_account_added",
   "card_added",
+]);
+
+// Bypass daily cap — these reasons have their own gate (task reward, chat meter flush)
+const BYPASS_DAILY_CAP = new Set<EngagementReason>([
+  "task_claim",
+  "chat_batch",
 ]);
 
 function getDailyCapByAge(accountAgeDays: number): number {
@@ -106,8 +114,8 @@ export async function awardEngagement(
   const dailyCap = getDailyCapByAge(accountAgeDays);
   const today = new Date().toISOString().split("T")[0];
 
-  // Daily cap check (does not apply to one-time events)
-  if (!ONE_TIME_REASONS.has(reason)) {
+  // Daily cap check (does not apply to one-time events or bypass reasons)
+  if (!ONE_TIME_REASONS.has(reason) && !BYPASS_DAILY_CAP.has(reason)) {
     const { data: todaySnapshot } = await supabaseAdmin
       .from("daily_activity_snapshots")
       .select("engagement_events")
