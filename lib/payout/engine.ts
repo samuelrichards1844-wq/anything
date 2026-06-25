@@ -585,41 +585,39 @@ export async function runDailyBirthdayJob(): Promise<DailyJobResult> {
     errors.push(`Inactivity penalties failed: ${e}`);
   }
 
-  // 7. 30-day clean record bonus (dedup: skip if DB engine already ran today)
+  // 7. 30-day clean record bonus (award at most once per 30 days per user)
   try {
-    const today = new Date().toISOString().split("T")[0];
-    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+    const thirtyDaysAgoTs   = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const thirtyDaysAgoDate = thirtyDaysAgoTs.split("T")[0];
 
     const { data: scheduledPaid } = await supabase
       .from("scheduled_contributions").select("contributor_id")
-      .eq("status", "paid").gte("paid_at", thirtyDaysAgo);
+      .eq("status", "paid").gte("paid_at", thirtyDaysAgoDate);
 
     const candidateIds = [...new Set((scheduledPaid || []).map((c: any) => c.contributor_id))];
 
     for (const uid of candidateIds) {
-      const { data: snap } = await supabase
-        .from("daily_activity_snapshots")
-        .select("health_30day_processed")
+      // Skip if already awarded within the last 30 days
+      const { data: lastAward } = await supabase
+        .from("account_health_log")
+        .select("created_at")
         .eq("user_id", uid)
-        .eq("activity_date", today)
-        .single();
+        .eq("reason", "30_day_clean_record")
+        .gte("created_at", thirtyDaysAgoTs)
+        .limit(1)
+        .maybeSingle();
 
-      if (snap?.health_30day_processed) continue;
+      if (lastAward) continue;
 
       const { count: scheduledDefaulted } = await supabase
         .from("scheduled_contributions").select("id", { count: "exact", head: true })
-        .eq("contributor_id", uid).eq("status", "defaulted").gte("due_date", thirtyDaysAgo);
+        .eq("contributor_id", uid).eq("status", "defaulted").gte("due_date", thirtyDaysAgoDate);
 
       if ((scheduledDefaulted ?? 0) === 0) {
         await supabase.rpc("calculate_health_change", {
           p_user_id: uid,
           p_reason:  "30_day_clean_record",
         }).maybeSingle();
-
-        await supabase
-          .from("daily_activity_snapshots")
-          .upsert({ user_id: uid, activity_date: today, health_30day_processed: true },
-            { onConflict: "user_id,activity_date" });
       }
     }
   } catch (e) {
