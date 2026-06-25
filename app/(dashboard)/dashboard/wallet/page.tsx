@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Script from "next/script";
 import { createClient } from "@/lib/supabase/client";
 import {
   Bell, Calendar, Cake, CreditCard,
@@ -132,14 +131,19 @@ export default function WalletPage() {
   const [savingBank, setSavingBank]         = useState(false);
   const [bankSaved, setBankSaved]           = useState(false);
   const [paystackReady, setPaystackReady]   = useState(false);
-  // Poll for window.PaystackPop — onLoad from next/script doesn't always fire
+  // Load Paystack via DOM directly — next/script onLoad is unreliable in App Router
   useEffect(() => {
     if (window.PaystackPop) { setPaystackReady(true); return; }
-    const iv = setInterval(() => {
-      if (window.PaystackPop) { setPaystackReady(true); clearInterval(iv); }
-    }, 250);
-    const to = setTimeout(() => clearInterval(iv), 15000);
-    return () => { clearInterval(iv); clearTimeout(to); };
+    const existing = document.querySelector('script[src="https://js.paystack.co/v1/inline.js"]');
+    if (existing) {
+      const iv = setInterval(() => { if (window.PaystackPop) { setPaystackReady(true); clearInterval(iv); } }, 200);
+      return () => clearInterval(iv);
+    }
+    const s = document.createElement("script");
+    s.src = "https://js.paystack.co/v1/inline.js";
+    s.async = true;
+    s.onload = () => setPaystackReady(true);
+    document.head.appendChild(s);
   }, []);
 
   // Cards
@@ -646,8 +650,7 @@ export default function WalletPage() {
         </>
       }
     >
-      <Script src="https://js.paystack.co/v1/inline.js" strategy="afterInteractive" onLoad={() => setPaystackReady(true)} />
-      <style>{`
+<style>{`
         .tab-strip::-webkit-scrollbar { display: none; }
         [data-theme="light"] .wallet-card { background: var(--bg-card) !important; border-color: var(--border-default) !important; }
         [data-theme="light"] .wallet-balance-card { background: linear-gradient(135deg, var(--bg-secondary), #C8D8F8) !important; border-color: var(--border-strong) !important; }
