@@ -623,12 +623,65 @@ export default function ProfilePage() {
                 {engagementOpen ? "Hide" : "Details"}
               </button>
             </div>
-            <div style={{ display: "flex", justifyContent: "center", alignItems: "center", position: "relative", marginBottom: 16 }}>
-              <CircularRing value={Math.round((es / 10000) * 100)} color="#1A8FBF" size={120} />
-              <div style={{ position: "absolute", textAlign: "center" }}>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "#1A8FBF" }}>{es < 1000 ? es : ((es / 1000) % 1 === 0 ? (es / 1000).toFixed(0) : (es / 1000).toFixed(1)) + "k"}</div>
-                <div style={{ fontSize: 10, color: "var(--text-label)" }}>/ 10k</div>
-              </div>
+            {/* Filling-bottle engagement indicator */}
+            <div style={{ display: "flex", justifyContent: "center", marginBottom: 16 }}>
+              <style>{`
+                @keyframes es-wave {
+                  0%,100% { border-radius: 50% 50% 0 0 / 10px 10px 0 0; }
+                  50%      { border-radius: 38% 62% 0 0 / 6px 14px 0 0; }
+                }
+                .es-wave { animation: es-wave 2.8s ease-in-out infinite; }
+              `}</style>
+              {(() => {
+                const fillPct = Math.min(Math.round((es / 10000) * 100), 100);
+                const isHigh  = fillPct > 48;
+                return (
+                  <div style={{ position: "relative", width: 72, height: 148 }}>
+                    {/* Neck */}
+                    <div style={{
+                      position: "absolute", top: 0, left: "50%", transform: "translateX(-50%)",
+                      width: 22, height: 20, border: "2px solid rgba(26,143,191,0.35)",
+                      borderBottom: "none", borderRadius: "5px 5px 0 0", zIndex: 2,
+                      background: "var(--bg-card)",
+                    }} />
+                    {/* Body */}
+                    <div style={{
+                      position: "absolute", bottom: 0, left: 0, right: 0, height: 130,
+                      border: "2px solid rgba(26,143,191,0.35)",
+                      borderRadius: "8px 8px 28px 28px",
+                      overflow: "hidden",
+                      background: "rgba(26,143,191,0.04)",
+                    }}>
+                      {/* Fill level */}
+                      <div style={{
+                        position: "absolute", bottom: 0, left: 0, right: 0,
+                        height: `${fillPct}%`,
+                        background: "linear-gradient(180deg,#1A8FBF 0%,#0D4F7A 100%)",
+                        transition: "height 1.6s cubic-bezier(0.34,1.56,0.64,1)",
+                      }}>
+                        {/* Wave surface */}
+                        {fillPct > 0 && (
+                          <div className="es-wave" style={{
+                            position: "absolute", top: -8, left: -4, right: -4, height: 16,
+                            background: "#1A8FBF",
+                          }} />
+                        )}
+                      </div>
+                    </div>
+                    {/* Score label (centered in body) */}
+                    <div style={{
+                      position: "absolute", bottom: 0, left: 0, right: 0, height: 130,
+                      display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+                      zIndex: 1, pointerEvents: "none",
+                    }}>
+                      <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: isHigh ? "#fff" : "#1A8FBF", transition: "color 0.4s", lineHeight: 1 }}>
+                        {es < 1000 ? es : ((es / 1000) % 1 === 0 ? (es / 1000).toFixed(0) : (es / 1000).toFixed(1)) + "k"}
+                      </div>
+                      <div style={{ fontSize: 9, fontWeight: 600, color: isHigh ? "rgba(255,255,255,0.65)" : "var(--text-muted)", marginTop: 2 }}>/ 10k</div>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
             <div style={{ fontSize: 11, color: "var(--text-label)", textAlign: "center", marginBottom: 10 }}>
               Points earned from contributions &amp; activity
