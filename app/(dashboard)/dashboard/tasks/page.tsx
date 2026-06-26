@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { CheckCircle2, Target, Coins, BarChart2, Trophy, Lock } from "lucide-react";
+import { CheckCircle2, Target, Coins, BarChart2, Trophy, Lock, Flame } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 
 type Profile = {
@@ -70,9 +70,27 @@ const ALL_TASKS: Task[] = [
   // $CELY
   { id: "t23", category: "$CELY",        icon: "🪙", title: "Stake $CELY for reputation boost",     description: "Stake any amount of $CELY to participate in governance and earn additional community rewards.",                                    reward_cely: 300,  reward_es: 5,  difficulty: "easy",   role_required: "contributor", progress: 0, target: 1,  completed: false },
   { id: "t24", category: "$CELY",        icon: "🗳️", title: "Cast your first governance vote",       description: "Vote on a community proposal using $CELY. Governance activates at TGE and is available to all token holders.",                                  reward_cely: 200,  reward_es: 8,  difficulty: "easy",   role_required: "contributor", progress: 0, target: 1,  completed: false },
+  // Engagement
+  { id: "t25", category: "Engagement",  icon: "🔥", title: "Stay active 7 days in a row",           description: "Be active on the app every day for 7 consecutive days. Any engagement — messages, contributions, or reactions — counts toward your streak.",   reward_cely: 600,  reward_es: 15, difficulty: "medium", role_required: "newcomer",    progress: 0, target: 7,  completed: false },
 ];
 
 const CATEGORIES = ["All", ...Array.from(new Set(ALL_TASKS.map(t => t.category)))];
+
+function calcStreak(dates: string[]): number {
+  if (!dates.length) return 0;
+  const today     = new Date().toISOString().split("T")[0];
+  const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
+  if (dates[0] !== today && dates[0] !== yesterday) return 0;
+  let streak = 1;
+  for (let i = 1; i < dates.length; i++) {
+    const prev = new Date(dates[i - 1]);
+    const curr = new Date(dates[i]);
+    prev.setDate(prev.getDate() - 1);
+    if (prev.toISOString().split("T")[0] === dates[i]) streak++;
+    else break;
+  }
+  return streak;
+}
 
 export default function TasksPage() {
   const supabase = createClient();
@@ -84,13 +102,14 @@ export default function TasksPage() {
   const [claiming,    setClaiming]    = useState<string | null>(null);
   const [claimedIds,  setClaimedIds]  = useState<Set<string>>(new Set());
   const [toast,       setToast]       = useState("");
+  const [loginStreak, setLoginStreak] = useState(0);
 
   useEffect(() => {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const [profileRes, claimedRes, txRes, msgCountRes] = await Promise.all([
+      const [profileRes, claimedRes, txRes, msgCountRes, snapRes] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", user.id).single(),
         supabase.from("transactions")
           .select("note")
@@ -103,7 +122,17 @@ export default function TasksPage() {
         supabase.from("community_messages")
           .select("id", { count: "exact", head: true })
           .eq("user_id", user.id),
+        supabase.from("daily_activity_snapshots")
+          .select("activity_date")
+          .eq("user_id", user.id)
+          .eq("was_active", true)
+          .order("activity_date", { ascending: false })
+          .limit(60),
       ]);
+
+      const activeDates: string[] = (snapRes.data || []).map((r: any) => r.activity_date as string);
+      const streak = calcStreak(activeDates);
+      setLoginStreak(streak);
 
       if (profileRes.data) {
         const prof = profileRes.data as Profile;
@@ -139,6 +168,7 @@ export default function TasksPage() {
           if (t.id === "t20") return { ...t, completed: ROLE_ORDER.indexOf(prof.role) >= 2, progress: ROLE_ORDER.indexOf(prof.role) >= 2 ? 1 : 0 };
           if (t.id === "t21") return { ...t, progress: Math.min(prof.cely_balance || 0, 10000), completed: (prof.cely_balance || 0) >= 10000 };
           if (t.id === "t22") return { ...t, progress: Math.min(prof.cely_balance || 0, 50000), completed: (prof.cely_balance || 0) >= 50000 };
+          if (t.id === "t25") return { ...t, progress: Math.min(streak, 7), completed: streak >= 7 };
           return t;
         }));
       }
@@ -256,6 +286,7 @@ export default function TasksPage() {
           { Icon: Coins,        label: "$CELY from tasks",  val: totalCelyFromTasks.toLocaleString(),              color: "#F0C93A" },
           { Icon: BarChart2,    label: "Engagement Score",  val: (() => { const n = profile?.engagement_score || 0; return n < 1000 ? String(n) : ((n/1000)%1===0?(n/1000).toFixed(0):(n/1000).toFixed(1))+"k"; })(),  color: "#8B5CF6" },
           { Icon: Trophy,       label: "Tasks claimed",     val: totalClaimed,                                     color: "#D4A820" },
+          { Icon: Flame,        label: "Active day streak", val: `${loginStreak}d`,                                color: loginStreak >= 7 ? "#F0C93A" : loginStreak >= 3 ? "#F97316" : "#EF4444" },
           { Icon: Lock,         label: "Locked tasks",      val: tasks.length - totalAvailable,                    color: "var(--icon-muted)" },
         ].map(s => (
           <div key={s.label} style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 14, padding: "16px", boxShadow: "var(--shadow-card)" }}>

@@ -35,6 +35,7 @@ const TASK_TITLES: Record<string, string> = {
   t22: "Accumulate 50,000 $CELY",
   t23: "Stake $CELY for reputation boost",
   t24: "Cast your first governance vote",
+  t25: "Stay active 7 days in a row",
 };
 
 // Rewards mirror ALL_TASKS in the tasks page
@@ -63,6 +64,7 @@ const TASK_REWARDS: Record<string, { reward_cely: number; reward_es: number }> =
   t22: { reward_cely: 5000, reward_es: 30 },
   t23: { reward_cely: 300,  reward_es: 5  },
   t24: { reward_cely: 200,  reward_es: 8  },
+  t25: { reward_cely: 600,  reward_es: 15 },
 };
 
 // Tasks that require mod/admin to award — cannot be self-claimed
@@ -163,6 +165,28 @@ async function verifyTaskCompletion(taskId: string, userId: string): Promise<boo
     case "t22": {
       const { data } = await supabaseAdmin.from("profiles").select("cely_balance").eq("id", userId).single();
       return (data?.cely_balance ?? 0) >= 50000;
+    }
+    case "t25": {
+      const { data } = await supabaseAdmin
+        .from("daily_activity_snapshots")
+        .select("activity_date")
+        .eq("user_id", userId)
+        .eq("was_active", true)
+        .order("activity_date", { ascending: false })
+        .limit(60);
+      const dates = (data || []).map((r: any) => r.activity_date as string);
+      if (!dates.length) return false;
+      const today     = new Date().toISOString().split("T")[0];
+      const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
+      if (dates[0] !== today && dates[0] !== yesterday) return false;
+      let streak = 1;
+      for (let i = 1; i < dates.length; i++) {
+        const prev = new Date(dates[i - 1]);
+        prev.setDate(prev.getDate() - 1);
+        if (prev.toISOString().split("T")[0] === dates[i]) streak++;
+        else break;
+      }
+      return streak >= 7;
     }
     default:
       return false;
