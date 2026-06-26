@@ -141,18 +141,48 @@ export default function WalletPage() {
   const [paystackReady, setPaystackReady]   = useState(false);
   // Load Paystack via DOM directly — next/script onLoad is unreliable in App Router
   useEffect(() => {
-    if (window.PaystackPop) { setPaystackReady(true); return; }
-    const existing = document.querySelector('script[src="https://js.paystack.co/v1/inline.js"]');
-    if (existing) {
-      const iv = setInterval(() => { if (window.PaystackPop) { setPaystackReady(true); clearInterval(iv); } }, 200);
-      return () => clearInterval(iv);
-    }
+  // Already loaded from a previous render — we're done
+  if (window.PaystackPop) {
+    setPaystackReady(true);
+    return;
+  }
+
+  let pollInterval: ReturnType<typeof setInterval>;
+
+  function pollUntilReady() {
+    // Check every 150ms until window.PaystackPop actually exists
+    pollInterval = setInterval(() => {
+      if (window.PaystackPop) {
+        setPaystackReady(true);
+        clearInterval(pollInterval);
+      }
+    }, 150);
+  }
+
+  const existing = document.querySelector(
+    'script[src="https://js.paystack.co/v1/inline.js"]'
+  );
+
+  if (existing) {
+    // Script tag exists but may still be loading — poll for it
+    pollUntilReady();
+  } else {
+    // Add the script tag, then poll after it loads
     const s = document.createElement("script");
-    s.src = "https://js.paystack.co/v1/inline.js";
+    s.src  = "https://js.paystack.co/v1/inline.js";
     s.async = true;
-    s.onload = () => setPaystackReady(true);
+    s.onload  = () => pollUntilReady(); // ← poll AFTER load, don't set ready immediately
+    s.onerror = () => {
+      clearInterval(pollInterval);
+      setAddCardError(
+        "Paystack failed to load. Check your internet connection or disable any ad blockers."
+      );
+    };
     document.head.appendChild(s);
-  }, []);
+  }
+
+  return () => clearInterval(pollInterval);
+}, []);
 
   // Cards
   type SavedCard = { id: string; card_type: string; last4: string; exp_month: string; exp_year: string; bank: string; is_default: boolean; created_at: string; };
@@ -449,18 +479,33 @@ export default function WalletPage() {
       }
       setTopupLoading(true);
       try {
-        const handler = window.PaystackPop.setup({
-          key: process.env.NEXT_PUBLIC_PAYSTACK_KEY || "",
-          email: userEmail,
-          amount: amount * 100,
-          currency: "NGN",
-          ref: `cel-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          channels: topupMethod === "ussd" ? ["ussd"] : ["bank_transfer", "card", "ussd"],
-          metadata: { user_id: profile.id, custom_fields: [{ display_name: "User ID", variable_name: "user_id", value: profile.id }] },
-          callback: () => { onTopupConfirmed(); },
-          onClose: () => { setTopupLoading(false); },
-        });
-        handler.openIframe();
+        // Before your setup call, add a safety timer
+const safetyTimer = setTimeout(() => {
+  setTopupLoading(false);
+  setTopupError("Payment timed out. Please try again.");
+}, 120_000); // 2 minutes
+
+const handler = window.PaystackPop.setup({
+  key: process.env.NEXT_PUBLIC_PAYSTACK_KEY || "",
+  email: userEmail,
+  amount: amount * 100,
+  currency: "NGN",
+  ref: `cel-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+  channels: topupMethod === "ussd" ? ["ussd"] : ["bank_transfer", "card", "ussd"],
+  metadata: {
+    user_id: profile.id,
+    custom_fields: [{ display_name: "User ID", variable_name: "user_id", value: profile.id }],
+  },
+  callback: () => {
+    clearTimeout(safetyTimer); // ← cancel the safety timer on success
+    onTopupConfirmed();
+  },
+  onClose: () => {
+    clearTimeout(safetyTimer); // ← cancel it on close too
+    setTopupLoading(false);
+  },
+});
+handler.openIframe();
       } catch (err: any) {
         setTopupError(err?.message || "Payment failed to open. Check your internet connection.");
         setTopupLoading(false);
