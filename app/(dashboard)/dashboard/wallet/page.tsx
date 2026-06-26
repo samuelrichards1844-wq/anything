@@ -120,6 +120,14 @@ export default function WalletPage() {
   const [userEmail, setUserEmail] = useState("");
   const [copied, setCopied] = useState(false);
 
+  // Projection
+  type UpcomingBday = { id: string; full_name: string; date_of_birth: string; suggestedAmount: number; daysUntil: number; };
+  type MissedItem   = { id: string; recipient_name: string; amount: number; due_date: string; };
+  const [upcomingBdays,  setUpcomingBdays]  = useState<UpcomingBday[]>([]);
+  const [missedItems,    setMissedItems]    = useState<MissedItem[]>([]);
+  const [communityMin,   setCommunityMin]   = useState(0);
+  const [projExpanded,   setProjExpanded]   = useState(false);
+
   // Bank accounts
   type BankAccount = { id: string; bank_name: string; bank_code: string; account_number: string; account_name: string; is_default: boolean; created_at: string; };
   const [bankAccounts, setBankAccounts]     = useState<BankAccount[]>([]);
@@ -215,6 +223,37 @@ export default function WalletPage() {
         .eq("birthday_year", new Date().getFullYear())
         .maybeSingle();
       if (bp) setBirthdayProgress(bp as BirthdayProgress);
+
+      // Load projection data: community min, upcoming birthdays, missed contributions
+      const commId = (prof as any).community_id;
+      if (commId) {
+        const now = new Date();
+        const yearStart = `${now.getFullYear()}-01-01`;
+        const [commRes, membersRes, missedRes] = await Promise.all([
+          supabase.from("sub_communities").select("min_contribution_amount").eq("id", commId).single(),
+          supabase.from("profiles").select("id, full_name, date_of_birth").eq("community_id", commId).not("date_of_birth", "is", null).neq("id", user.id),
+          supabase.from("scheduled_contributions").select("id, recipient_id, amount, due_date").eq("contributor_id", user.id).eq("status", "defaulted").gte("due_date", yearStart),
+        ]);
+        const minAmt = Number((commRes.data as any)?.min_contribution_amount || 0);
+        setCommunityMin(minAmt);
+
+        const allMembers = (membersRes.data || []) as any[];
+        const thisMonth  = allMembers.filter(m => new Date(m.date_of_birth).getMonth() === now.getMonth());
+        setUpcomingBdays(thisMonth.map(m => {
+          const dob  = new Date(m.date_of_birth);
+          const next = new Date(now.getFullYear(), dob.getMonth(), dob.getDate());
+          const days = Math.max(0, Math.ceil((next.getTime() - now.getTime()) / 86400000));
+          return { id: m.id, full_name: m.full_name, date_of_birth: m.date_of_birth, suggestedAmount: minAmt, daysUntil: days };
+        }).sort((a: any, b: any) => a.daysUntil - b.daysUntil));
+
+        const missed = (missedRes.data || []) as any[];
+        if (missed.length > 0) {
+          const recipIds = missed.map(m => m.recipient_id);
+          const { data: recips } = await supabase.from("profiles").select("id, full_name").in("id", recipIds);
+          const recipMap = Object.fromEntries((recips || []).map((p: any) => [p.id, p.full_name]));
+          setMissedItems(missed.map(m => ({ id: m.id, recipient_name: recipMap[m.recipient_id] || "Unknown", amount: Number(m.amount), due_date: m.due_date })));
+        }
+      }
 
       setLoading(false);
 
@@ -678,44 +717,87 @@ export default function WalletPage() {
           <div style={{ fontSize: 11, color: "var(--text-label)", lineHeight: 1.3 }}>Testnet · Converts at TGE</div>
         </div>
 
-        {/* Row 2: Full-width projection */}
-        <div style={{
-          background: "var(--bg-card)",
-          border: "1px solid var(--border-default)", borderRadius: 18,
-          padding: "20px",
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 14 }}>
-            <Calendar size={13} color="rgba(255,255,255,0.4)" strokeWidth={2} />
-            <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>This Month's Projection</span>
-          </div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 12 }}>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(22px,4vw,34px)", color: "var(--text-primary)" }}>
-              ₦{fmtShort(projSpend)}
+        {/* Row 2: Collapsible projection */}
+        {(() => {
+          const projTotal    = upcomingBdays.reduce((s, b) => s + b.suggestedAmount, 0)
+                             + missedItems.reduce((s, m) => s + m.amount, 0);
+          const coverPct     = projTotal > 0 ? Math.min((walletBal / projTotal) * 100, 100) : 100;
+          const coverColor   = coverPct >= 100 ? "#22C55E" : coverPct >= 50 ? "#F97316" : "#EF4444";
+          return (
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 18, overflow: "hidden" }}>
+              {/* Header — always visible */}
+              <button
+                onClick={() => setProjExpanded(p => !p)}
+                style={{ width: "100%", background: "none", border: "none", cursor: "pointer", padding: "18px 20px", textAlign: "left" }}
+              >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <Calendar size={13} color="rgba(255,255,255,0.4)" strokeWidth={2} />
+                    <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>This Month&apos;s Projection</span>
+                    <span style={{ fontSize: 10, padding: "1px 7px", borderRadius: 99, background: "rgba(212,168,32,0.12)", color: "#D4A820", fontWeight: 700, border: "1px solid rgba(212,168,32,0.2)" }}>Suggested</span>
+                  </div>
+                  <span style={{ fontSize: 18, color: "var(--text-muted)", lineHeight: 1, transform: projExpanded ? "rotate(180deg)" : "none", display: "inline-block", transition: "transform 0.2s" }}>›</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 10 }}>
+                  <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(22px,4vw,34px)", color: "var(--text-primary)" }}>
+                    ₦{fmt(projTotal)}
+                  </div>
+                  <div style={{ fontSize: 12, color: coverColor, fontWeight: 700 }}>
+                    {coverPct >= 100 ? "Fully covered" : `${Math.round(coverPct)}% covered`}
+                  </div>
+                </div>
+                <div style={{ height: 6, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden" }}>
+                  <div style={{ height: "100%", borderRadius: 99, transition: "width 1s", width: `${coverPct}%`, background: `linear-gradient(90deg,${coverColor}88,${coverColor})` }} />
+                </div>
+              </button>
+
+              {/* Expandable detail */}
+              {projExpanded && (
+                <div style={{ borderTop: "1px solid var(--border-subtle)", padding: "16px 20px", display: "flex", flexDirection: "column", gap: 8 }}>
+                  {upcomingBdays.length === 0 && missedItems.length === 0 && (
+                    <div style={{ fontSize: 13, color: "var(--text-muted)", textAlign: "center", padding: "12px 0" }}>No upcoming birthdays or missed contributions this month.</div>
+                  )}
+
+                  {upcomingBdays.length > 0 && (
+                    <>
+                      <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 4 }}>Upcoming this month</div>
+                      {upcomingBdays.map(b => (
+                        <div key={b.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", background: "var(--bg-secondary)", borderRadius: 10 }}>
+                          <div>
+                            <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{b.full_name}</div>
+                            <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{b.daysUntil === 0 ? "Today" : `In ${b.daysUntil} day${b.daysUntil !== 1 ? "s" : ""}`}</div>
+                          </div>
+                          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 14, color: "#1A8FBF" }}>
+                            {b.suggestedAmount > 0 ? `₦${fmt(b.suggestedAmount)}` : "No min set"}
+                          </div>
+                        </div>
+                      ))}
+                    </>
+                  )}
+
+                  {missedItems.length > 0 && (
+                    <>
+                      <div style={{ fontSize: 10, fontWeight: 700, color: "#EF4444", textTransform: "uppercase", letterSpacing: "0.08em", marginTop: 8, marginBottom: 4 }}>Missed — suggested catch-up</div>
+                      {missedItems.map(m => (
+                        <div key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.15)", borderRadius: 10 }}>
+                          <div>
+                            <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{m.recipient_name}</div>
+                            <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Due {new Date(m.due_date).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}</div>
+                          </div>
+                          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 14, color: "#EF4444" }}>₦{fmt(m.amount)}</div>
+                        </div>
+                      ))}
+                    </>
+                  )}
+
+                  <div style={{ fontSize: 11, color: "var(--text-disabled)", textAlign: "center", marginTop: 6, lineHeight: 1.6 }}>
+                    Suggestions are based on community minimum (₦{fmt(communityMin)}) and past defaults.
+                  </div>
+                </div>
+              )}
             </div>
-            <div style={{ fontSize: 13, color: "var(--text-muted)" }}>
-              ₦{fmt(walletBal)} available
-            </div>
-          </div>
-          <div style={{ height: 8, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden", marginBottom: 16 }}>
-            <div style={{
-              height: "100%", borderRadius: 99, transition: "width 1s",
-              width: projSpend > 0 ? `${Math.min((walletBal / projSpend) * 100, 100)}%` : "0%",
-              background: `linear-gradient(90deg, ${healthColor}88, ${healthColor})`,
-            }} />
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
-            {[
-              { label: "Total in",     val: `₦${fmt(totalIn)}`,        color: "#22C55E" },
-              { label: "Total out",    val: `₦${fmt(totalOut)}`,       color: "#EF4444" },
-              { label: "Transactions", val: txns.length.toString(),     color: "var(--text-primary)"   },
-            ].map(s => (
-              <div key={s.label} style={{ background: "var(--bg-card)", borderRadius: 10, padding: "10px 12px" }}>
-                <div style={{ fontSize: 11, color: "var(--text-label)", marginBottom: 3 }}>{s.label}</div>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 13, color: s.color, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.val}</div>
-              </div>
-            ))}
-          </div>
-        </div>
+          );
+        })()}
       </div>
 
       {/* TABS */}
@@ -1255,9 +1337,11 @@ export default function WalletPage() {
                   debit:                          { icon: <ArrowUpCircle size={18} />,    color: "#EF4444", label: "Withdrawal" },
                   withdrawal:                     { icon: <ArrowUpCircle size={18} />,    color: "#EF4444", label: "Withdrawal" },
                   withdrawal_refund:              { icon: <RefreshCw size={18} />,        color: "#F97316", label: "Withdrawal Refund" },
+                  task_reward:                    { icon: <Coins size={18} />,            color: "#F0C93A", label: "Task Reward" },
                 };
                 const meta = TYPE_META[t.type] || { icon: <WalletIcon size={18} />, color: "#888", label: t.type };
                 const isIn = t.direction === "credit" || (!t.direction && ["credit","gift_received","birthday_payout_unlocked","birthday_contribution_received","transfer_received"].includes(t.type));
+                const isCelyOnly = t.type === "task_reward";
                 const amtColor = t.is_locked ? "#D4A820" : isIn ? "#22C55E" : "#EF4444";
                 const txId = t.transaction_id;
 
@@ -1319,18 +1403,20 @@ export default function WalletPage() {
 
                     {/* Amount */}
                     <div style={{ textAlign: "right", flexShrink: 0 }}>
-                      <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: amtColor, display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
-                        {t.is_locked && <Lock size={11} color="#D4A820" />}
-                        {isIn ? "+" : "-"}₦{fmt(t.amount)}
-                      </div>
-                      {t.balance_after !== undefined && t.balance_after !== null && (
+                      {!isCelyOnly && (
+                        <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: amtColor, display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
+                          {t.is_locked && <Lock size={11} color="#D4A820" />}
+                          {isIn ? "+" : "-"}₦{fmt(t.amount)}
+                        </div>
+                      )}
+                      {!isCelyOnly && t.balance_after !== undefined && t.balance_after !== null && (
                         <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>
                           Balance: ₦{fmt(t.balance_after)}
                         </div>
                       )}
                       {t.cely_amount > 0 && (
-                        <div style={{ fontSize: 11, color: "#F0C93A", fontWeight: 600 }}>
-                          +{t.cely_amount} $CELY
+                        <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "#F0C93A", display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
+                          +{t.cely_amount.toLocaleString()} $CELY
                         </div>
                       )}
                     </div>

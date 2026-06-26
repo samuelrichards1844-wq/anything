@@ -221,14 +221,15 @@ export async function POST(req: NextRequest) {
   const newEngagementScore = Math.min(Number(profile.engagement_score ?? 0) + reward_es, 10000);
 
   // Insert claim transaction — DB unique index prevents duplicate claims under race
+  // amount stays 0 (no naira movement); cely_amount holds the CELY reward
   const { error: txErr } = await supabaseAdmin.from("transactions").insert({
     user_id:     user.id,
     type:        "task_reward",
-    amount:      reward_cely,
+    amount:      0,
+    cely_amount: reward_cely,
     description: TASK_TITLES[taskId] || taskId,
     note:        taskId,
     status:      "completed",
-    direction:   "credit",
   });
 
   if (txErr) {

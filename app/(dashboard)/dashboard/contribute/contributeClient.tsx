@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import {
   Gift, User, CheckCircle, AlertCircle,
-  Search, Cake, Calendar, ShieldCheck, AlertTriangle, CheckCircle2, MapPin,
+  Search, Cake, Calendar, ShieldCheck, AlertTriangle, CheckCircle2, MapPin, Copy, Check as CheckIcon,
 } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
 import TwoTonePage from "@/components/layout/TwoTonePage";
@@ -78,6 +78,7 @@ export default function ContributePage() {
   const [verifying,    setVerifying]    = useState(false);
   const [verifyErr,    setVerifyErr]    = useState("");
   const [verified,     setVerified]     = useState(false);
+  const [walletCopied, setWalletCopied] = useState(false);
 
   // Search state
   const [searching,    setSearching]    = useState(false);
@@ -727,13 +728,29 @@ export default function ContributePage() {
                 {[
                   { label: "Health",   val: recipient.account_health !== undefined ? `${recipient.account_health}/100` : "—" },
                   { label: "Birthday", val: recipient.date_of_birth ? birthdayDate(recipient.date_of_birth) : "Not set" },
-                  { label: "Wallet",   val: maskWallet(recipient.wallet_address) },
                 ].map(r => (
                   <div key={r.label} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--border-subtle)", fontSize: 13 }}>
                     <span style={{ color: "var(--text-muted)" }}>{r.label}</span>
                     <span style={{ color: "var(--text-primary)", fontWeight: 600 }}>{r.val}</span>
                   </div>
                 ))}
+                {/* Wallet address — visible + copyable */}
+                <div style={{ padding: "8px 0", borderBottom: "1px solid var(--border-subtle)" }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>Wallet Address</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, background: "var(--bg-input)", border: "1px solid var(--border-input)", borderRadius: 10, padding: "8px 12px" }}>
+                    <span style={{ flex: 1, fontFamily: "Courier New, monospace", fontSize: 12, color: "var(--text-secondary)", wordBreak: "break-all" }}>
+                      {recipient.wallet_address || <span style={{ color: "var(--text-disabled)", fontFamily: "DM Sans, sans-serif" }}>No wallet address</span>}
+                    </span>
+                    {recipient.wallet_address && (
+                      <button
+                        onClick={() => { navigator.clipboard.writeText(recipient.wallet_address!); setWalletCopied(true); setTimeout(() => setWalletCopied(false), 2000); }}
+                        style={{ flexShrink: 0, padding: "4px 8px", borderRadius: 6, border: "none", cursor: "pointer", background: walletCopied ? "rgba(34,197,94,0.15)" : "var(--bg-card)", color: walletCopied ? "#22C55E" : "var(--text-muted)", fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", gap: 4, transition: "all 0.2s" }}
+                      >
+                        {walletCopied ? <><CheckIcon size={11} /> Copied</> : <><Copy size={11} /> Copy</>}
+                      </button>
+                    )}
+                  </div>
+                </div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--border-subtle)", fontSize: 13 }}>
                   <span style={{ display: "flex", alignItems: "center", gap: 5, color: "var(--text-label)", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>
                     <MapPin size={14} color="var(--icon-muted)" strokeWidth={2} /> Location

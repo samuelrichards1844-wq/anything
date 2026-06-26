@@ -960,18 +960,23 @@ setLoading(false);
       )}
 
       {/* QUICK STATS */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12, marginBottom: 24 }}>
-        {[
-          { Icon: XCircle, label: "Birthdays today", val: today.length,    color: "#EF4444" },
-          { Icon: Clock,   label: "This week",        val: thisWeek.length, color: "#F97316" },
-          { Icon: Cake,    label: "This month",       val: thisMonth.length,color: "#D4A820" },
-        ].map(s => (
-          <div key={s.label} style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 14, padding: "16px", boxShadow: "var(--shadow-card)" }}>
-            <s.Icon size={22} color={s.color} strokeWidth={1.8} style={{ marginBottom: 8 }} />
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: s.color, marginBottom: 2 }}>{s.val}</div>
-            <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12, marginBottom: 24 }}>
+        {/* Merged birthday counts */}
+        <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 14, padding: "16px", boxShadow: "var(--shadow-card)" }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 12 }}>Birthdays</div>
+          <div style={{ display: "flex", gap: 16 }}>
+            {[
+              { label: "Today", val: today.length,    color: "#EF4444" },
+              { label: "Week",  val: thisWeek.length, color: "#F97316" },
+              { label: "Month", val: thisMonth.length,color: "#D4A820" },
+            ].map(s => (
+              <div key={s.label} style={{ textAlign: "center", flex: 1 }}>
+                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: s.color, lineHeight: 1 }}>{s.val}</div>
+                <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 4 }}>{s.label}</div>
+              </div>
+            ))}
           </div>
-        ))}
+        </div>
         {/* Contributions card with period selector */}
         <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 14, padding: "16px", boxShadow: "var(--shadow-card)" }}>
           <Gift size={22} color="#22C55E" strokeWidth={1.8} style={{ marginBottom: 8 }} />

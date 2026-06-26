@@ -153,7 +153,7 @@ function DraggableFAB() {
   const actions = [
     { label: "Tasks",          href: "/dashboard/tasks",                  icon: <CheckCircle  size={14} strokeWidth={2} />, color: undefined },
     { label: "How It Works",   href: "/dashboard/guide",                  icon: <BookOpen     size={14} strokeWidth={2} />, color: undefined },
-    { label: "Txn History",    href: "/dashboard/wallet?tab=history",     icon: <ClipboardList size={14} strokeWidth={2} />, color: undefined },
+    { label: "Txn History",    href: "/dashboard/transactions",            icon: <ClipboardList size={14} strokeWidth={2} />, color: undefined },
     { label: "Settings",       href: "/dashboard/settings",               icon: <Settings     size={14} strokeWidth={2} />, color: undefined },
     { label: "Contribute",     href: "/dashboard/contribute",             icon: <Gift         size={14} strokeWidth={2} />, color: undefined },
     { label: "Gift Ideas",      href: "/dashboard/gift-ideas",             icon: <Sparkles     size={14} strokeWidth={2} />, color: undefined },
@@ -432,6 +432,7 @@ async function markOneRead(id: string) {
     "/dashboard/search",
     "/dashboard/contribute",
     "/dashboard/gift-ideas",
+    "/dashboard/transactions",
   ]);
   const isFullBleed = FULL_BLEED.has(pathname) ||
                       pathname.startsWith("/dashboard/community/") ||
