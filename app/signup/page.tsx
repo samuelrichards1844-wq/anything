@@ -84,7 +84,6 @@ export default function SignupPage() {
     setError("");
     if (!fullName.trim()) { setError("Full name is required."); return; }
     if (!username.trim()) { setError("Username is required."); return; }
-    if (!location.trim()) { setError("Location is required."); return; }
     await handleSubmit();
   }
 
@@ -295,7 +294,7 @@ export default function SignupPage() {
                     <input style={INPUT} type="tel" placeholder="+234 800 000 0000" value={phone} onChange={e => setPhone(e.target.value)} />
                   </div>
                   <div>
-                    <label style={LABEL}>Your location <span style={{ color: "#EF4444" }}>*</span></label>
+                    <label style={LABEL}>Your location <span style={{ color: "var(--text-muted)", fontWeight: 400, textTransform: "none", letterSpacing: 0, fontSize: 11 }}>(optional)</span></label>
                     <button
                       type="button"
                       onClick={detectLocation}

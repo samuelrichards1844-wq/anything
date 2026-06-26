@@ -48,6 +48,9 @@ const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
   reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
 };
+const ROLE_ICONS: Record<string, string> = {
+  newcomer: "🏷️", contributor: "⚡", reliable: "🛡️", champion: "🏆", odogwu: "👑",
+};
 const TIER_COLORS: Record<string, string> = {
   starter: "#1A8FBF", standard: "#D4A820", premium: "#8B5CF6", elite: "#EF4444",
 };
@@ -340,8 +343,6 @@ export default function UserProfilePage() {
   const roleColor  = ROLE_COLORS[profile.role] || "#888";
   const tierColor  = TIER_COLORS[profile.tier] || "#D4A820";
   const ahColor    = healthColor(profile.account_health || 0);
-  const roleProgress = calcRoleProgress(profile);
-  const isOdogwu   = profile.role === "odogwu";
 
   const THEME_COLORS = [
     { color: "#D4A820", label: "Gold"    },
@@ -522,22 +523,22 @@ export default function UserProfilePage() {
       {/* ── PROGRESS RINGS ── */}
       <div style={{ display: "flex", gap: 12, marginBottom: 12, marginLeft: 16, marginRight: 16 }}>
 
-        {/* Role Progress */}
-        <div style={{ flex: 1, background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-          <div style={{ position: "relative", width: 88, height: 88, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <CircularRing value={roleProgress} color="#D4A820" animated={animated} />
-            <div style={{ position: "absolute", textAlign: "center" }}>
-              {isOdogwu
-                ? <Star size={20} color="#D4A820" strokeWidth={2} />
-                : <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 13, color: "#D4A820", textTransform: "capitalize", lineHeight: 1.2 }}>
-                    {profile.role}
-                  </span>
-              }
-            </div>
+        {/* Role Display */}
+        <div style={{ flex: 1, background: `${roleColor}0D`, border: `1px solid ${roleColor}33`, borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+          <div style={{
+            width: 64, height: 64, borderRadius: "50%",
+            background: `linear-gradient(135deg,${roleColor}44,${roleColor}22)`,
+            border: `2px solid ${roleColor}55`,
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontSize: 28,
+          }}>
+            {ROLE_ICONS[profile.role] || "🏷️"}
           </div>
           <div style={{ textAlign: "center" }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-secondary)" }}>Role Progress</div>
-            {!isOdogwu && <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>{roleProgress}% to next</div>}
+            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: roleColor, textTransform: "capitalize" }}>
+              {profile.role}
+            </div>
+            <div style={{ fontSize: 10, fontWeight: 600, color: "var(--text-muted)", marginTop: 2, textTransform: "uppercase", letterSpacing: "0.05em" }}>Current Role</div>
           </div>
         </div>
 

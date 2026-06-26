@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Camera, Link, Users, LayoutGrid, Pencil, ShieldCheck, Lock, Bell, X, LogOut } from "lucide-react";
+import { Camera, Link, Users, LayoutGrid, Pencil, ShieldCheck, Lock, Bell, X, LogOut, Cake, Gift, Coins, Trophy, CheckCircle2, MessageCircle, Newspaper, AlertTriangle, Calendar, MapPin } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 import { Spinner } from "@/components/loading/Spinner";
 import BirthdayProgressBar from "@/components/BirthdayProgressBar";
@@ -38,6 +38,7 @@ type Profile = {
   verified_dob?: string;
   shipping_address?: string;
   shipping_phone?: string;
+  location?: string;
 };
 
 const ROLE_COLORS: Record<string, string> = {
@@ -167,12 +168,18 @@ export default function ProfilePage() {
   const [saved, setSaved]         = useState(false);
   const [error, setError]         = useState("");
 
+  type NotifPrefs = { birthday_due: boolean; low_balance: boolean; monthly_projection: boolean; gift_received: boolean; cely_earned: boolean; role_upgrade: boolean; task_completed: boolean; mentions: boolean; announcements: boolean; };
+  const DEFAULT_NOTIF_PREFS: NotifPrefs = { birthday_due: true, low_balance: true, monthly_projection: true, gift_received: true, cely_earned: false, role_upgrade: true, task_completed: false, mentions: true, announcements: true };
+  const [notifPrefs, setNotifPrefs] = useState<NotifPrefs>(DEFAULT_NOTIF_PREFS);
+  const [savingNotif, setSavingNotif] = useState(false);
+
   // Edit form state
   const [editName, setEditName]         = useState("");
   const [editUsername, setEditUsername] = useState("");
   const [editPhone, setEditPhone]       = useState("");
   const [editDob, setEditDob]           = useState("");
   const [editBio, setEditBio]           = useState("");
+  const [editLocation, setEditLocation] = useState("");
   const [editTier, setEditTier]         = useState("");
 
   // Delivery address state
@@ -238,6 +245,9 @@ export default function ProfilePage() {
         setEditTier(p.tier || "standard");
         setEditAddress(p.shipping_address || "");
         setEditShipPhone(p.shipping_phone || "");
+        setEditLocation((data as any).location || "");
+        const np = (data as any).notification_preferences;
+        if (np) setNotifPrefs(prev => ({ ...prev, ...np }));
 
         const { data: logData } = await supabase
           .from("engagement_score_log")
@@ -265,6 +275,15 @@ export default function ProfilePage() {
     router.push("/login");
   }
 
+  async function toggleNotif(key: keyof NotifPrefs) {
+    if (!profile || savingNotif) return;
+    const updated = { ...notifPrefs, [key]: !notifPrefs[key] };
+    setNotifPrefs(updated);
+    setSavingNotif(true);
+    await supabase.from("profiles").update({ notification_preferences: updated }).eq("id", profile.id);
+    setSavingNotif(false);
+  }
+
   async function saveProfile() {
     if (!profile) return;
     setSaving(true);
@@ -274,13 +293,14 @@ export default function ProfilePage() {
       username:  editUsername || null,
       phone:     editPhone,
       bio:       editBio,
+      location:  editLocation.trim() || null,
     };
     if (!profile.date_of_birth && editDob) updates.date_of_birth = editDob;
     const { error: err } = await supabase.from("profiles").update(updates).eq("id", profile.id);
 
     if (err) { setError(err.message); setSaving(false); return; }
 
-    setProfile((p) => p ? { ...p, full_name: editName, username: editUsername, phone: editPhone, bio: editBio, ...(!p.date_of_birth && editDob ? { date_of_birth: editDob } : {}) } : p);
+    setProfile((p) => p ? { ...p, full_name: editName, username: editUsername, phone: editPhone, bio: editBio, location: editLocation.trim() || undefined, ...(!p.date_of_birth && editDob ? { date_of_birth: editDob } : {}) } : p);
     setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
@@ -1009,6 +1029,21 @@ export default function ProfilePage() {
                 </div>
               </div>
 
+              <div>
+                <label style={LABEL}>Location</label>
+                <div style={{ position: "relative" }}>
+                  <MapPin size={14} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)", flexShrink: 0 }} />
+                  <input
+                    style={{ ...INPUT, paddingLeft: 36 }}
+                    type="text"
+                    placeholder="City, Country — e.g. Lagos, Nigeria"
+                    value={editLocation}
+                    onChange={e => setEditLocation(e.target.value.slice(0, 60))}
+                    maxLength={60}
+                  />
+                </div>
+              </div>
+
               <button
                 onClick={saveProfile}
                 disabled={saving}
@@ -1305,41 +1340,50 @@ export default function ProfilePage() {
           <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "24px" }}>
             <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 20 }}>Notification Preferences</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              {[
-                { icon: "🎂", title: "Birthday contribution reminders",  desc: "48h and 24h before a contribution is due",        on: true,  color: "#D4A820" },
-                { icon: "🔔", title: "Low wallet balance alert",         desc: "When your balance drops below your threshold",     on: true,  color: "#F97316" },
-                { icon: "📅", title: "Monthly spend projection",         desc: "Sent on the 1st of every month",                  on: true,  color: "#1A8FBF" },
-                { icon: "🎁", title: "Gift received",                    desc: "When someone sends you a birthday gift",          on: true,  color: "#22C55E" },
-                { icon: "🪙", title: "$CELY earned",                     desc: "When you earn $CELY from any action",             on: false, color: "#F0C93A" },
-                { icon: "🏆", title: "Role upgrade",                     desc: "When you level up to a new role",                on: true,  color: "#8B5CF6" },
-                { icon: "✅", title: "Task completed",                   desc: "When a task is marked as complete",               on: false, color: "#22C55E" },
-                { icon: "💬", title: "Community mentions",               desc: "When someone mentions you in chat",               on: true,  color: "#1A8FBF" },
-                { icon: "📣", title: "Platform announcements",           desc: "Celeray product and roadmap updates",             on: true,  color: "#8B5CF6" },
-              ].map((n) => (
-                <div key={n.title} style={{
-                  display: "flex", alignItems: "center", gap: 14, padding: "14px 16px",
-                  background: "var(--bg-card)", border: "1px solid var(--border-subtle)",
-                  borderRadius: 12,
-                }}>
-                  <span style={{ fontSize: 20, flexShrink: 0 }}>{n.icon}</span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", marginBottom: 2 }}>{n.title}</div>
-                    <div style={{ fontSize: 11, color: "var(--text-label)", lineHeight: 1.5 }}>{n.desc}</div>
-                  </div>
-                  <div style={{
-                    width: 40, height: 22, borderRadius: 99, flexShrink: 0,
-                    background: n.on ? `linear-gradient(90deg,${n.color}88,${n.color})` : "var(--border-default)",
-                    position: "relative", cursor: "pointer", transition: "all 0.3s",
+              {([
+                { key: "birthday_due"       as const, Icon: Cake,          title: "Birthday contribution reminders", desc: "48h and 24h before a contribution is due",      color: "#D4A820" },
+                { key: "low_balance"        as const, Icon: AlertTriangle,  title: "Low wallet balance alert",        desc: "When your balance drops below your threshold",   color: "#F97316" },
+                { key: "monthly_projection" as const, Icon: Calendar,       title: "Monthly spend projection",        desc: "Sent on the 1st of every month",                 color: "#1A8FBF" },
+                { key: "gift_received"      as const, Icon: Gift,           title: "Gift received",                   desc: "When someone sends you a birthday gift",         color: "#22C55E" },
+                { key: "cely_earned"        as const, Icon: Coins,          title: "$CELY earned",                    desc: "When you earn $CELY from any action",            color: "#F0C93A" },
+                { key: "role_upgrade"       as const, Icon: Trophy,         title: "Role upgrade",                    desc: "When you level up to a new role",                color: "#8B5CF6" },
+                { key: "task_completed"     as const, Icon: CheckCircle2,   title: "Task completed",                  desc: "When a task is marked as complete",              color: "#22C55E" },
+                { key: "mentions"           as const, Icon: MessageCircle,  title: "Community mentions",              desc: "When someone mentions you in chat",              color: "#1A8FBF" },
+                { key: "announcements"      as const, Icon: Newspaper,      title: "Platform announcements",          desc: "Celeray product and roadmap updates",            color: "#8B5CF6" },
+              ] as const).map((n) => {
+                const on = notifPrefs[n.key];
+                return (
+                  <div key={n.key} style={{
+                    display: "flex", alignItems: "center", gap: 14, padding: "14px 16px",
+                    background: "var(--bg-card)", border: "1px solid var(--border-subtle)",
+                    borderRadius: 12,
                   }}>
-                    <div style={{
-                      position: "absolute", top: 3, width: 16, height: 16,
-                      borderRadius: "50%", background: "white",
-                      left: n.on ? 21 : 3, transition: "left 0.3s",
-                      boxShadow: "0 1px 4px rgba(0,0,0,0.3)",
-                    }} />
+                    <div style={{ width: 36, height: 36, borderRadius: "50%", background: `${n.color}18`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                      <n.Icon size={16} color={n.color} strokeWidth={2} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", marginBottom: 2 }}>{n.title}</div>
+                      <div style={{ fontSize: 11, color: "var(--text-label)", lineHeight: 1.5 }}>{n.desc}</div>
+                    </div>
+                    <div
+                      onClick={() => toggleNotif(n.key)}
+                      style={{
+                        width: 40, height: 22, borderRadius: 99, flexShrink: 0,
+                        background: on ? `linear-gradient(90deg,${n.color}88,${n.color})` : "var(--border-default)",
+                        position: "relative", cursor: "pointer", transition: "all 0.3s",
+                        opacity: savingNotif ? 0.6 : 1,
+                      }}
+                    >
+                      <div style={{
+                        position: "absolute", top: 3, width: 16, height: 16,
+                        borderRadius: "50%", background: "white",
+                        left: on ? 21 : 3, transition: "left 0.3s",
+                        boxShadow: "0 1px 4px rgba(0,0,0,0.3)",
+                      }} />
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
             <p style={{ marginTop: 16, fontSize: 12, color: "var(--text-disabled)", lineHeight: 1.7, textAlign: "center" }}>
               Full notification customisation with push, SMS, and email channel selection comes in the next update.
