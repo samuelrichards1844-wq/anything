@@ -1,82 +1,84 @@
-﻿"use client";
+"use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useLayoutEffect, useMemo } from "react";
+import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import Link from "next/link";
-import { Users, Cake, Bookmark, Banknote, Heart, Send, X, XCircle, Clock, Gift } from "lucide-react";
-import { useScrollLock } from "@/lib/scroll/useScrollLock";
-import { useCollapsingHeader } from "@/lib/scroll/useCollapsingHeader";
-import TwoTonePage from "@/components/layout/TwoTonePage";
+import ChatInputBar from "@/components/chat/ChatInputBar";
 import RoleBadge from "@/components/RoleBadge";
-import BirthdayListCard from "@/components/birthdays/BirthdayListCard";
+import { ArrowLeft, Phone, CornerUpLeft, Copy, Pencil, Share2, Trash2, Check } from "lucide-react";
+import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
+import { HERO_CSS } from "@/components/layout/TwoTonePage";
 
+// ─── TYPES ───────────────────────────────────────────────────────────────────
 
-// ─── TYPES ───────────────────────────────────────────────────────
-type Profile = {
+type UserProfile = {
   id: string;
   full_name: string;
   username?: string;
   role: string;
   tier: string;
-  cely_balance?: number;
+  cely_balance: number;
   wallet_balance: number;
   account_health: number;
   engagement_score: number;
   is_verified: boolean;
+  bio?: string;
   date_of_birth?: string;
   avatar_url?: string;
+  community_id?: string;
+  community_name?: string;
+  community_code?: string;
 };
 
-type GiftRecord = {
-  user_id: string;
-  recipient_id: string;
-  amount: number;
-  label: string;
+type DM = {
+  id: string;
+  sender_id: string;
+  receiver_id: string;
+  content: string;
+  type: string;
+  gift_amount: number;
+  gift_label?: string;
+  gift_cely: number;
+  is_read: boolean;
   created_at: string;
+  reply_to_id?: string;
+  edited_at?: string;
 };
 
-type BdayProgress = { received: number; expected: number; pct: number };
+type GiftTier = { label: string; range: string; color: string; cely: number };
+type ReactionsMap = Record<string, Record<string, { count: number; reacted_by_me: boolean }>>;
 
-// ─── CONSTANTS ───────────────────────────────────────────────────
+// ─── CONSTANTS ───────────────────────────────────────────────────────────────
+
 const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
   reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
 };
-const AVATAR_PALETTE = ["#D4A820","#1A8FBF","#22C55E","#8B5CF6","#EF4444","#F97316","#EC4899","#14B8A6","#6366F1","#F59E0B"];
+const AVATAR_PALETTE = [
+  "#D4A820","#1A8FBF","#22C55E","#8B5CF6","#EF4444",
+  "#F97316","#EC4899","#14B8A6","#6366F1","#F59E0B",
+];
+const GIFT_TIERS: GiftTier[] = [
+  { label: "Low",        range: "₦500–₦999",       color: "#888888", cely: 50  },
+  { label: "Fair",       range: "₦1,000–₦2,499",   color: "#1A8FBF", cely: 100 },
+  { label: "Good",       range: "₦2,500–₦4,999",   color: "#22C55E", cely: 150 },
+  { label: "Impressive", range: "₦5,000–₦9,999",   color: "#D4A820", cely: 250 },
+  { label: "High",       range: "₦10,000–₦24,999", color: "#F97316", cely: 400 },
+  { label: "Expensive",  range: "₦25,000+",         color: "#8B5CF6", cely: 600 },
+];
+
 function avatarColor(name: string): string {
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h << 5) - h + name.charCodeAt(i);
   return AVATAR_PALETTE[Math.abs(h) % AVATAR_PALETTE.length];
 }
-const ROLE_ICONS: Record<string, string> = {
-  newcomer: "🏷️", contributor: "⚡",
-  reliable: "🛡️",  champion: "🏆", odogwu: "👑",
-};
-const GIFT_LABELS = [
-  { label: "Low",        min: 500,   max: 999,   color: "#888888" },
-  { label: "Fair",       min: 1000,  max: 2499,  color: "#1A8FBF" },
-  { label: "Good",       min: 2500,  max: 4999,  color: "#22C55E" },
-  { label: "Impressive", min: 5000,  max: 9999,  color: "#D4A820" },
-  { label: "High",       min: 10000, max: 24999, color: "#F97316" },
-  { label: "Expensive",  min: 25000, max: Infinity, color: "#8B5CF6" },
-];
 
-// Demo community members with birthdays
-const DEMO_MEMBERS: Profile[] = [
-  { id: "d1", full_name: "Kingsley Eze",    username: "kingsley_e", role: "champion",    tier: "elite",    cely_balance: 42800, wallet_balance: 95000, account_health: 94, engagement_score: 87, is_verified: true,  date_of_birth: "1993-05-15" },
-  { id: "d2", full_name: "Emeka Nwosu",     username: "emeka_n",    role: "reliable",    tier: "premium",  cely_balance: 28400, wallet_balance: 62000, account_health: 88, engagement_score: 72, is_verified: true,  date_of_birth: "1990-06-22" },
-  { id: "d3", full_name: "Adaeze Okonkwo",  username: "adaeze_o",   role: "contributor", tier: "standard", cely_balance: 15600, wallet_balance: 28000, account_health: 81, engagement_score: 55, is_verified: true,  date_of_birth: "1996-07-08" },
-  { id: "d4", full_name: "Fatima Bello",    username: "fatima_b",   role: "newcomer",    tier: "starter",  cely_balance: 5200,  wallet_balance: 8000,  account_health: 72, engagement_score: 22, is_verified: false, date_of_birth: "2001-08-30" },
-  { id: "d5", full_name: "Tolu Adeyemi",    username: "tolu_a",     role: "newcomer",    tier: "standard", cely_balance: 7100,  wallet_balance: 19000, account_health: 78, engagement_score: 35, is_verified: true,  date_of_birth: "1995-09-14" },
-  { id: "d6", full_name: "Chioma Obi",      username: "chioma_o",   role: "contributor", tier: "standard", cely_balance: 12300, wallet_balance: 22000, account_health: 85, engagement_score: 48, is_verified: true,  date_of_birth: "1994-10-03" },
-  { id: "d7", full_name: "Babatunde Lawal", username: "baba_l",     role: "reliable",    tier: "premium",  cely_balance: 31200, wallet_balance: 55000, account_health: 91, engagement_score: 68, is_verified: true,  date_of_birth: "1988-11-20" },
-  { id: "d8", full_name: "Ngozi Eze",       username: "ngozi_e",    role: "newcomer",    tier: "starter",  cely_balance: 3800,  wallet_balance: 6000,  account_health: 70, engagement_score: 15, is_verified: false, date_of_birth: "1999-12-05" },
-];
+function fullTime(d: string): string {
+  return new Date(d).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" });
+}
 
-// ─── HELPERS ─────────────────────────────────────────────────────
-function daysUntil(dob: string): number {
+function daysUntil(dob?: string): number | null {
+  if (!dob) return null;
   const today = new Date();
   const b     = new Date(dob);
   const next  = new Date(today.getFullYear(), b.getMonth(), b.getDate());
@@ -84,1312 +86,953 @@ function daysUntil(dob: string): number {
   return Math.ceil((next.getTime() - today.getTime()) / 86400000);
 }
 
-function birthdayDate(dob: string): string {
-  const b = new Date(dob);
-  return b.toLocaleDateString("en-NG", { day: "numeric", month: "long" });
-}
+// ─── DEMO DATA ───────────────────────────────────────────────────────────────
 
-function nextBirthdayDateStr(dob: string): string {
-  const [, mm, dd] = dob.split("-");
-  const now = new Date();
-  const y = now.getFullYear();
-  const todayStr = `${y}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const thisYearBday = `${y}-${mm}-${dd}`;
-  return thisYearBday >= todayStr ? thisYearBday : `${y + 1}-${mm}-${dd}`;
-}
+const DEMO_USERS: UserProfile[] = [
+  {
+    id: "demo-1", full_name: "Kingsley Eze", username: "kingsley_e",
+    role: "champion", tier: "elite", cely_balance: 42800, wallet_balance: 95000,
+    account_health: 94, engagement_score: 87, is_verified: true,
+    bio: "Crypto investor and community builder. Web3 since 2019. 👑",
+    date_of_birth: "1993-11-14",
+  },
+  {
+    id: "demo-2", full_name: "Emeka Nwosu", username: "emeka_n",
+    role: "reliable", tier: "premium", cely_balance: 28400, wallet_balance: 62000,
+    account_health: 88, engagement_score: 72, is_verified: true,
+    bio: "Software engineer at a Lagos fintech. Dad. Lover of fried plantain 🌍",
+    date_of_birth: "1990-06-22",
+  },
+  {
+    id: "demo-3", full_name: "Adaeze Okonkwo", username: "adaeze_o",
+    role: "contributor", tier: "standard", cely_balance: 15600, wallet_balance: 28000,
+    account_health: 81, engagement_score: 55, is_verified: true,
+    bio: "HR professional. Abuja. Told my whole office about Celeray 😂",
+    date_of_birth: "1996-03-08",
+  },
+  {
+    id: "demo-4", full_name: "Fatima Bello", username: "fatima_b",
+    role: "newcomer", tier: "starter", cely_balance: 5200, wallet_balance: 8000,
+    account_health: 72, engagement_score: 22, is_verified: false,
+    bio: "Student at UniAbuja. Starting small but building up 🌱",
+    date_of_birth: "2001-09-30",
+  },
+  {
+    id: "demo-5", full_name: "Tolu Adeyemi", username: "tolu_a",
+    role: "newcomer", tier: "standard", cely_balance: 7100, wallet_balance: 19000,
+    account_health: 78, engagement_score: 35, is_verified: true,
+    bio: "Full-stack dev. Lagos. I audit tokenomics for fun 🚀",
+    date_of_birth: "1995-07-04",
+  },
+];
 
-function urgencyColor(days: number): string {
-  if (days === 0)  return "#EF4444";
-  if (days <= 3)   return "#F97316";
-  if (days <= 7)   return "#D4A820";
-  if (days <= 30)  return "#1A8FBF";
-  return "#888888";
-}
+const DEMO_DMS: Record<string, DM[]> = {
+  "demo-1": [
+    { id: "dm1", sender_id: "demo-1", receiver_id: "me", content: "Welcome to Celeray! I've been here since closed beta — ask me anything.", type: "text", gift_amount: 0, gift_cely: 0, is_read: true, created_at: new Date(Date.now() - 3600000 * 26).toISOString() },
+    { id: "dm2", sender_id: "me", receiver_id: "demo-1", content: "Thanks Kingsley! Really loving the concept. How's the Premium tier working out?", type: "text", gift_amount: 0, gift_cely: 0, is_read: true, created_at: new Date(Date.now() - 3600000 * 25).toISOString() },
+    { id: "dm3", sender_id: "demo-1", receiver_id: "me", content: "Elite tier is incredible honestly. Once you reach Champion level the community returns are real. The math works.", type: "text", gift_amount: 0, gift_cely: 0, is_read: true, created_at: new Date(Date.now() - 3600000 * 24).toISOString() },
+    { id: "dm4", sender_id: "demo-1", receiver_id: "me", content: "🎁 Sent a High gift", type: "gift", gift_amount: 0, gift_label: "High", gift_cely: 400, is_read: false, created_at: new Date(Date.now() - 3600000 * 2).toISOString() },
+  ],
+  "demo-2": [
+    { id: "dm5", sender_id: "demo-2", receiver_id: "me", content: "Your comment about the reserve fund was spot on. You clearly read the docs 😂", type: "text", gift_amount: 0, gift_cely: 0, is_read: true, created_at: new Date(Date.now() - 86400000).toISOString() },
+    { id: "dm6", sender_id: "me", receiver_id: "demo-2", content: "Haha I read everything twice. The tokenomics are surprisingly clean for an early stage project.", type: "text", gift_amount: 0, gift_cely: 0, is_read: true, created_at: new Date(Date.now() - 86400000 + 600000).toISOString() },
+  ],
+  "demo-3": [
+    { id: "dm7", sender_id: "demo-3", receiver_id: "me", content: "Thank you for your message in #introductions! Really made me feel welcome 🙏", type: "text", gift_amount: 0, gift_cely: 0, is_read: false, created_at: new Date(Date.now() - 3600000 * 4).toISOString() },
+  ],
+};
 
-function urgencyLabel(days: number): string {
-  if (days === 0)  return "TODAY";
-  if (days === 1)  return "TOMORROW";
-  if (days <= 3)   return "IN 3 DAYS";
-  if (days <= 7)   return "THIS WEEK";
-  if (days <= 30)  return "THIS MONTH";
-  return `${days} DAYS`;
-}
+// ─── AVATAR ──────────────────────────────────────────────────────────────────
 
-function fmt(n: number) {
-  return n.toLocaleString("en-NG", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
-}
-
-// ─── AVATAR ──────────────────────────────────────────────────────
-function Avatar({ profile, size = 40 }: { profile: Profile; size?: number }) {
-  const ac = avatarColor(profile.full_name || "");
+function Avatar({ user, size = 40, onClick, showOnline = false }: {
+  user: UserProfile; size?: number; onClick?: () => void; showOnline?: boolean;
+}) {
+  const ac      = avatarColor(user.full_name || "");
+  const minTap  = onClick ? Math.max(size, 44) : size;
+  const [imgErr, setImgErr] = useState(false);
   return (
-    <div style={{
-      width: size, height: size, borderRadius: "50%", flexShrink: 0,
-      background: `linear-gradient(135deg,${ac},${ac}bb)`,
-      display: "flex", alignItems: "center", justifyContent: "center",
-      fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: size * 0.38, color: "white",
-      border: `2px solid ${ac}55`, position: "relative",
-    }}>
-      {profile.full_name?.[0]?.toUpperCase()}
-      {profile.is_verified && (
-        <div style={{
-          position: "absolute", bottom: -1, right: -1, width: size * 0.3, height: size * 0.3,
-          borderRadius: "50%", background: "#D4A820", border: `1.5px solid var(--bg-primary)`,
-          display: "flex", alignItems: "center", justifyContent: "center",
-          fontSize: size * 0.13, color: "#050D18", fontWeight: 800,
-        }}>✓</div>
+    <div
+      onClick={onClick}
+      style={{ position: "relative", flexShrink: 0, cursor: onClick ? "pointer" : "default", width: minTap, height: minTap, display: "flex", alignItems: "center", justifyContent: "center" }}
+    >
+      <div style={{
+        width: size, height: size, borderRadius: "50%",
+        background: `linear-gradient(135deg, ${ac}, ${ac}bb)`,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800,
+        fontSize: size * 0.38, color: "white", border: `2px solid ${ac}55`,
+        flexShrink: 0, overflow: "hidden", position: "relative",
+      }}>
+        {user.full_name?.[0]?.toUpperCase() || "?"}
+        {user.avatar_url && !imgErr && (
+          <img
+            src={user.avatar_url}
+            alt={user.full_name}
+            onError={() => setImgErr(true)}
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
+          />
+        )}
+      </div>
+      {showOnline && (
+        <div style={{ position: "absolute", bottom: (minTap - size) / 2 + 1, right: (minTap - size) / 2 + 1, width: size * 0.28, height: size * 0.28, borderRadius: "50%", background: "#22C55E", border: "2px solid var(--bg-primary)", pointerEvents: "none" }} />
+      )}
+      {user.is_verified && (
+        <div style={{ position: "absolute", top: (minTap - size) / 2 - 2, right: (minTap - size) / 2 - 2, width: size * 0.32, height: size * 0.32, borderRadius: "50%", background: "#D4A820", border: "1.5px solid var(--bg-primary)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.14, color: "#050D18", fontWeight: 800, pointerEvents: "none" }}>✓</div>
       )}
     </div>
   );
 }
 
-// ─── CONTRIBUTE MODAL ────────────────────────────────────────────
-function ContributeModal({
-  recipient, myWallet, onClose, onGift,
-}: {
-  recipient: Profile; myWallet: number;
-  onClose: () => void; onGift: (recipientId: string, amount: number, label: string) => void;
+// ─── GIFT MODAL ──────────────────────────────────────────────────────────────
+
+function GiftModal({ recipient, onClose, onSend }: {
+  recipient: UserProfile; onClose: () => void; onSend: (label: string, cely: number) => void;
 }) {
-  const [selectedLabel, setSelectedLabel] = useState<typeof GIFT_LABELS[0] | null>(null);
-  const [customAmount,  setCustomAmount]  = useState("");
-  const [note,          setNote]          = useState("");
-  const [sending,       setSending]       = useState(false);
-  const [done,          setDone]          = useState(false);
+  const [selected, setSelected] = useState<GiftTier | null>(null);
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center" }} onClick={onClose}>
+      <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.82)" }} />
+      <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 480, maxHeight: "80vh", overflowY: "auto", background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 20, padding: 28, boxShadow: "var(--shadow-modal)" }} onClick={e => e.stopPropagation()}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+          <div style={{ fontSize: 28 }}>🎁</div>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>Send a Gift</div>
+            <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>to {recipient.full_name}</div>
+          </div>
+          <button onClick={onClose} style={{ background: "none", border: "none", color: "var(--text-muted)", fontSize: 20, cursor: "pointer", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 20 }}>
+          {GIFT_TIERS.map(g => (
+            <button key={g.label} onClick={() => setSelected(g)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", minHeight: 44, borderRadius: 12, border: "none", cursor: "pointer", textAlign: "left", background: selected?.label === g.label ? `${g.color}18` : "var(--bg-card)", outline: `2px solid ${selected?.label === g.label ? g.color : "var(--border-default)"}` }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <div style={{ width: 10, height: 10, borderRadius: "50%", background: g.color, flexShrink: 0 }} />
+                <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 14, color: selected?.label === g.label ? g.color : "var(--text-primary)" }}>{g.label}</span>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>{g.range}</div>
+                <div style={{ fontSize: 11, color: "#F0C93A" }}>+{g.cely} $CELY earned</div>
+              </div>
+            </button>
+          ))}
+        </div>
+        <button onClick={() => { if (selected) onSend(selected.label, selected.cely); }} disabled={!selected} style={{ width: "100%", padding: "13px", borderRadius: 12, border: "none", background: selected ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card-hover)", color: selected ? "#050D18" : "var(--text-muted)", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, minHeight: 48, cursor: selected ? "pointer" : "not-allowed" }}>
+          {selected ? `Send ${selected.label} Gift → +${selected.cely} $CELY` : "Select a gift level"}
+        </button>
+      </div>
+    </div>
+  );
+}
 
-  const amount = customAmount ? Number(customAmount) :
-    selectedLabel ? Math.round((selectedLabel.min + Math.min(selectedLabel.max, selectedLabel.min * 1.5)) / 2) : 0;
+// ─── MAIN PAGE ────────────────────────────────────────────────────────────────
 
-  const canSend = selectedLabel && amount > 0 && amount <= myWallet;
+export default function DMChatPage() {
+  const params    = useParams();
+  const userId    = params?.userId as string;
+  const router    = useRouter();
+  const sb        = createClient();
+  const { setNavVisible } = useNavVisibility();
 
-  async function handleGift() {
-    if (!canSend || !selectedLabel) return;
+  const [me,          setMe]          = useState<UserProfile | null>(null);
+  const [activeUser,  setActiveUser]  = useState<UserProfile | null>(null);
+  const [messages,    setMessages]    = useState<DM[]>([]);
+  const [input,       setInput]       = useState("");
+  const [sending,     setSending]     = useState(false);
+  const [typingUsers, setTypingUsers] = useState<string[]>([]);
+  const [chatMeter,    setChatMeter]    = useState(0);
+  const [meterFlushing, setMeterFlushing] = useState(false);
+  const [contextMsg,   setContextMsg]   = useState<DM | null>(null);
+  const [replyTo,      setReplyTo]      = useState<DM | null>(null);
+  const [editingMsg,   setEditingMsg]   = useState<DM | null>(null);
+  const [forwardMsg,   setForwardMsg]   = useState<DM | null>(null);
+  const [forwardUsers, setForwardUsers] = useState<{id:string;full_name:string;avatar_url?:string;role:string}[]>([]);
+  const [confirmDelete,setConfirmDelete]= useState(false);
+  const [msgCopied,    setMsgCopied]    = useState(false);
+  const [swipingMsg,   setSwipingMsg]   = useState<{ id: string; x: number } | null>(null);
+  const swipeGesture = useRef<{ msgId: string; startX: number; startY: number; direction: "h"|"v"|null; crossed: boolean }>({ msgId: "", startX: 0, startY: 0, direction: null, crossed: false });
+  const [reactions, setReactions] = useState<ReactionsMap>({});
+  const reactionsInitRef = useRef(false);
+
+  const msgContainerRef  = useRef<HTMLDivElement>(null);
+  const typingChannelRef = useRef<ReturnType<typeof sb.channel> | null>(null);
+  const inputRef         = useRef<HTMLTextAreaElement>(null);
+  const bottomRef        = useRef<HTMLDivElement>(null);
+  const longPressRef     = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const days = activeUser ? daysUntil(activeUser.date_of_birth) : null;
+
+  useEffect(() => { setNavVisible(false); return () => setNavVisible(true); }, []);
+
+  // Load me + target user
+  useEffect(() => {
+    async function load() {
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) return;
+
+      const { data: prof } = await sb
+        .from("profiles")
+        .select("*, sub_communities!community_id(name, community_code)")
+        .eq("id", user.id)
+        .single();
+      if (prof) {
+        const comm = (prof as any).sub_communities;
+        setMe({ ...prof, community_name: comm?.name, community_code: comm?.community_code } as UserProfile);
+      }
+
+      if (userId?.startsWith("demo")) {
+        const demo = DEMO_USERS.find(u => u.id === userId);
+        if (demo) setActiveUser(demo);
+      } else {
+        const { data: target } = await sb
+          .from("profiles")
+          .select("*, sub_communities!community_id(name, community_code)")
+          .eq("id", userId)
+          .single();
+        if (target) {
+          const comm = (target as any).sub_communities;
+          setActiveUser({ ...target, community_name: comm?.name, community_code: comm?.community_code } as UserProfile);
+        }
+      }
+    }
+    load();
+  }, [userId]);
+
+  // Load chat meter from localStorage when user is known
+  useEffect(() => {
+    if (!me) return;
+    try {
+      const stored = localStorage.getItem(`celeray_chat_meter_${me.id}`);
+      if (stored) setChatMeter(Math.min(parseFloat(stored) || 0, 4));
+    } catch {}
+  }, [me?.id]);
+
+  // Flush meter when it hits 4
+  useEffect(() => {
+    if (chatMeter < 4 || meterFlushing || !me) return;
+    setMeterFlushing(true);
+    setTimeout(async () => {
+      try { await fetch("/api/engagement/chat-flush", { method: "POST" }); } catch {}
+      setChatMeter(0);
+      try { localStorage.setItem(`celeray_chat_meter_${me.id}`, "0"); } catch {}
+      setMeterFlushing(false);
+    }, 700);
+  }, [chatMeter, meterFlushing, me?.id]);
+
+  // Load messages
+  useEffect(() => {
+    if (!me || !activeUser) return;
+
+    if (activeUser.id.startsWith("demo")) {
+      setMessages((DEMO_DMS[activeUser.id] || []).map(m => ({ ...m, is_read: true })));
+      return;
+    }
+
+    sb.from("direct_messages")
+      .update({ is_read: true })
+      .eq("sender_id", activeUser.id)
+      .eq("receiver_id", me.id)
+      .eq("is_read", false)
+      .then(() => null);
+
+    sb.from("direct_messages")
+      .select("*")
+      .or(
+        `and(sender_id.eq.${me.id},receiver_id.eq.${activeUser.id}),` +
+        `and(sender_id.eq.${activeUser.id},receiver_id.eq.${me.id})`
+      )
+      .order("created_at", { ascending: true })
+      .then(({ data }) => { if (data) setMessages(data as DM[]); });
+  }, [me?.id, activeUser?.id]);
+
+  // Real-time new messages
+  useEffect(() => {
+    if (!me || !activeUser || activeUser.id.startsWith("demo")) return;
+    const key = [me.id, activeUser.id].sort().join("-");
+    const ch  = sb.channel(`dm-msgs-${key}`);
+    ch.on("postgres_changes", {
+      event: "INSERT", schema: "public", table: "direct_messages",
+    }, (payload) => {
+      const msg = payload.new as DM;
+      const mine  = msg.sender_id === me.id && msg.receiver_id === activeUser.id;
+      const theirs = msg.sender_id === activeUser.id && msg.receiver_id === me.id;
+      if (!mine && !theirs) return;
+      setMessages(prev => prev.find(m => m.id === msg.id) ? prev : [...prev, msg]);
+    }).on("postgres_changes", {
+      event: "UPDATE", schema: "public", table: "direct_messages",
+    }, (payload) => {
+      setMessages(prev => prev.map(m => m.id === (payload.new as DM).id ? (payload.new as DM) : m));
+    }).on("postgres_changes", {
+      event: "DELETE", schema: "public", table: "direct_messages",
+    }, (payload) => {
+      setMessages(prev => prev.filter(m => m.id !== (payload.old as any).id));
+    }).subscribe();
+    return () => { ch.unsubscribe(); };
+  }, [me?.id, activeUser?.id]);
+
+  // Load initial reactions after messages first populate
+  useEffect(() => {
+    if (!me?.id || !activeUser || activeUser.id.startsWith("demo") || reactionsInitRef.current || messages.length === 0) return;
+    reactionsInitRef.current = true;
+    const ids = messages.filter(m => !m.id.startsWith("local_")).map(m => m.id);
+    if (ids.length === 0) return;
+    sb.from("message_reactions")
+      .select("id, message_id, emoji, user_id")
+      .in("message_id", ids)
+      .then(({ data }) => {
+        const map: ReactionsMap = {};
+        for (const r of data ?? []) {
+          if (!map[r.message_id]) map[r.message_id] = {};
+          if (!map[r.message_id][r.emoji]) map[r.message_id][r.emoji] = { count: 0, reacted_by_me: false };
+          map[r.message_id][r.emoji].count++;
+          if (r.user_id === me.id) map[r.message_id][r.emoji].reacted_by_me = true;
+        }
+        setReactions(map);
+      });
+  }, [messages, me?.id, activeUser?.id]);
+
+  // Realtime reactions subscription
+  useEffect(() => {
+    if (!me?.id || !activeUser || activeUser.id.startsWith("demo")) return;
+    const ch = sb.channel(`dm-reactions-${[me.id, activeUser.id].sort().join("-")}`);
+    ch.on("postgres_changes", { event: "INSERT", schema: "public", table: "message_reactions" }, (payload) => {
+      const r = payload.new as { id: string; message_id: string; emoji: string; user_id: string };
+      if (r.user_id === me.id) return;
+      setReactions(prev => {
+        const msgR = { ...(prev[r.message_id] || {}) };
+        if (!msgR[r.emoji]) msgR[r.emoji] = { count: 0, reacted_by_me: false };
+        msgR[r.emoji] = { count: msgR[r.emoji].count + 1, reacted_by_me: false };
+        return { ...prev, [r.message_id]: msgR };
+      });
+    }).on("postgres_changes", { event: "DELETE", schema: "public", table: "message_reactions" }, (payload) => {
+      const r = payload.old as { id: string; message_id: string; emoji: string; user_id: string };
+      if (r.user_id === me.id) return;
+      setReactions(prev => {
+        const msgR = { ...(prev[r.message_id] || {}) };
+        if (!msgR[r.emoji]) return prev;
+        const nc = msgR[r.emoji].count - 1;
+        if (nc <= 0) {
+          const updated = { ...msgR };
+          delete updated[r.emoji];
+          return { ...prev, [r.message_id]: updated };
+        }
+        return { ...prev, [r.message_id]: { ...msgR, [r.emoji]: { count: nc, reacted_by_me: false } } };
+      });
+    }).on("postgres_changes", { event: "UPDATE", schema: "public", table: "message_reactions" }, (payload) => {
+      const old = payload.old as { message_id: string; emoji: string; user_id: string };
+      const updated = payload.new as { message_id: string; emoji: string; user_id: string };
+      if (updated.user_id === me.id) return;
+      setReactions(prev => {
+        const msgR = { ...(prev[updated.message_id] || {}) };
+        if (msgR[old.emoji]) {
+          const nc = msgR[old.emoji].count - 1;
+          if (nc <= 0) { delete msgR[old.emoji]; } else { msgR[old.emoji] = { ...msgR[old.emoji], count: nc }; }
+        }
+        if (!msgR[updated.emoji]) msgR[updated.emoji] = { count: 0, reacted_by_me: false };
+        msgR[updated.emoji] = { count: msgR[updated.emoji].count + 1, reacted_by_me: false };
+        return { ...prev, [updated.message_id]: msgR };
+      });
+    }).subscribe();
+    return () => { ch.unsubscribe(); };
+  }, [me?.id, activeUser?.id]);
+
+  // Scroll to bottom on new messages
+  useEffect(() => {
+    if (!msgContainerRef.current || messages.length === 0) return;
+    const container = msgContainerRef.current;
+    container.scrollTop = container.scrollHeight;
+    const ro = new ResizeObserver(() => { container.scrollTop = container.scrollHeight; });
+    ro.observe(container);
+    const tid = setTimeout(() => ro.disconnect(), 1500);
+    return () => { ro.disconnect(); clearTimeout(tid); };
+  }, [messages, activeUser?.id]);
+
+  // Typing presence
+  useEffect(() => {
+    if (!me || !activeUser || activeUser.id.startsWith("demo")) return;
+    if (typingChannelRef.current) typingChannelRef.current.unsubscribe();
+    const key = [me.id, activeUser.id].sort().join("-");
+    const ch  = sb.channel(`dm-typing-${key}`, { config: { presence: { key: me.id } } });
+    ch.on("presence", { event: "sync" }, () => {
+      const state = ch.presenceState<{ user_id: string; user_name: string; typing: boolean }>();
+      const names = Object.values(state).flat().filter(p => p.user_id !== me.id && p.typing).map(p => p.user_name.split(" ")[0]);
+      setTypingUsers(names);
+    });
+    ch.subscribe(async status => {
+      if (status === "SUBSCRIBED")
+        await ch.track({ user_id: me.id, user_name: me.full_name, typing: false });
+    });
+    typingChannelRef.current = ch;
+    return () => { ch.unsubscribe(); };
+  }, [activeUser?.id, me?.id]);
+
+  async function handleTypingStart() {
+    if (!typingChannelRef.current || !me) return;
+    await typingChannelRef.current.track({ user_id: me.id, user_name: me.full_name, typing: true });
+  }
+  async function handleTypingStop() {
+    if (!typingChannelRef.current || !me) return;
+    await typingChannelRef.current.track({ user_id: me.id, user_name: me.full_name, typing: false });
+  }
+
+  function toggleReaction(msgId: string, emoji: string) {
+    if (!me || activeUser?.id.startsWith("demo") || msgId.startsWith("local_")) return;
+    setReactions(prev => {
+      const msgR = { ...(prev[msgId] || {}) };
+      const myCurrentEmoji = Object.entries(msgR).find(([, v]) => v.reacted_by_me)?.[0];
+      if (myCurrentEmoji === emoji) {
+        const nc = msgR[emoji].count - 1;
+        const next = { ...msgR };
+        if (nc <= 0) { delete next[emoji]; } else { next[emoji] = { count: nc, reacted_by_me: false }; }
+        return { ...prev, [msgId]: next };
+      }
+      const next = { ...msgR };
+      if (myCurrentEmoji) {
+        const nc = next[myCurrentEmoji].count - 1;
+        if (nc <= 0) { delete next[myCurrentEmoji]; } else { next[myCurrentEmoji] = { count: nc, reacted_by_me: false }; }
+      }
+      next[emoji] = { count: (next[emoji]?.count || 0) + 1, reacted_by_me: true };
+      return { ...prev, [msgId]: next };
+    });
+    fetch("/api/messages/react", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message_id: msgId, emoji }),
+    }).catch(() => {});
+  }
+
+  async function sendMessage(content: string, type = "text", giftLabel?: string, giftCely = 0) {
+    if (!me || !activeUser || sending || !content.trim()) return;
     setSending(true);
-    await new Promise(r => setTimeout(r, 1200));
-    onGift(recipient.id, amount, selectedLabel.label);
-    setDone(true);
+    const replyToId = replyTo?.id ?? null;
+    setReplyTo(null);
+    const newMsg: DM = {
+      id: `local_${Date.now()}`,
+      sender_id: me.id, receiver_id: activeUser.id,
+      content, type, gift_amount: 0,
+      gift_label: giftLabel, gift_cely: giftCely,
+      is_read: false, created_at: new Date().toISOString(),
+      reply_to_id: replyToId ?? undefined,
+    };
+    if (activeUser.id.startsWith("demo")) {
+      setMessages(prev => [...prev, newMsg]);
+      setSending(false);
+      return;
+    }
+    const { data } = await sb.from("direct_messages").insert({
+      sender_id: me.id, receiver_id: activeUser.id,
+      content, type, gift_amount: 0,
+      gift_label: giftLabel, gift_cely: giftCely,
+      reply_to_id: replyToId,
+    }).select().single();
+    if (data) setMessages(prev => [...prev, data as DM]);
+    // Fire-and-forget push to recipient
+    fetch("/api/chat/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ recipientId: activeUser.id, senderName: me.full_name, content, type }),
+    });
+    if (type === "gift" && giftCely > 0) {
+      await sb.from("profiles").update({ cely_balance: (me.cely_balance || 0) + giftCely }).eq("id", me.id);
+      setMe(p => p ? { ...p, cely_balance: (p.cely_balance || 0) + giftCely } : p);
+    }
+    if (type !== "gift") {
+      setChatMeter(prev => {
+        const next = Math.min(+(prev + 0.05).toFixed(2), 4);
+        try { localStorage.setItem(`celeray_chat_meter_${me.id}`, String(next)); } catch {}
+        return next;
+      });
+    }
     setSending(false);
-    setTimeout(onClose, 1800);
+  }
+
+  async function handleSend() {
+    const content = input.trim();
+    if (!content || !me || !activeUser) return;
+    if (editingMsg) {
+      const isDemoOrLocal = activeUser.id.startsWith("demo") || editingMsg.id.startsWith("local_");
+      if (!isDemoOrLocal) {
+        await sb.from("direct_messages")
+          .update({ content, edited_at: new Date().toISOString() })
+          .eq("id", editingMsg.id);
+      }
+      setMessages(prev => prev.map(m =>
+        m.id === editingMsg.id ? { ...m, content, edited_at: new Date().toISOString() } : m
+      ));
+      setEditingMsg(null);
+      setInput("");
+      return;
+    }
+    sendMessage(content);
+    setInput("");
+  }
+
+  async function handleDelete(msg: DM) {
+    if (!me || msg.sender_id !== me.id) return;
+    setMessages(prev => prev.filter(m => m.id !== msg.id));
+    if (!activeUser?.id.startsWith("demo") && !msg.id.startsWith("local_")) {
+      await sb.from("direct_messages").delete().eq("id", msg.id);
+    }
+  }
+
+  async function openForward(msg: DM) {
+    setForwardMsg(msg);
+    setContextMsg(null);
+    const { data } = await sb.from("profiles")
+      .select("id, full_name, avatar_url, role")
+      .neq("id", me?.id || "")
+      .limit(40);
+    setForwardUsers((data || []) as {id:string;full_name:string;avatar_url?:string;role:string}[]);
+  }
+
+  async function handleForward(toUserId: string) {
+    if (!forwardMsg || !me || toUserId.startsWith("demo")) return;
+    await sb.from("direct_messages").insert({
+      sender_id: me.id, receiver_id: toUserId,
+      content: forwardMsg.content, type: "text", gift_amount: 0, gift_cely: 0,
+    });
+    setForwardMsg(null);
+    setForwardUsers([]);
+  }
+
+  const replyMap = useMemo(() =>
+    Object.fromEntries(messages.map(m => [m.id, m])),
+    [messages]
+  );
+
+  function handleGift(label: string, cely: number) {
+    setShowGift(false);
+    sendMessage(`🎁 Sent a ${label} gift`, "gift", label, cely);
   }
 
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: "16px" }} onClick={onClose}>
-      <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(8px)" }} />
-      <div
-        style={{
-          position: "relative", zIndex: 1, width: "100%", maxWidth: 460,
-          background: "var(--bg-secondary)",
-          border: "1px solid var(--border-default)",
-          borderRadius: 20, padding: "28px", boxShadow: "0 32px 80px rgba(0,0,0,0.6)",
-          maxHeight: "90vh", overflowY: "auto",
-        }}
-        onClick={e => e.stopPropagation()}
-      >
-        {done ? (
-          <div style={{ textAlign: "center", padding: "20px 0" }}>
-            <div style={{ fontSize: 56, marginBottom: 12 }}>🎉</div>
-            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "#22C55E", marginBottom: 6 }}>Contribution Sent!</div>
-            <div style={{ fontSize: 14, color: "var(--text-muted)" }}>
-              Your {selectedLabel?.label} contribution for {recipient.full_name.split(" ")[0]} is saved in escrow and will be released on their birthday.
-            </div>
-          </div>
-        ) : (
-          <>
-            {/* Header */}
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-              <Avatar profile={recipient} size={48} />
-              <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>
-                  Contribute for {recipient.full_name.split(" ")[0]}
+    <div style={{
+      height: "calc(var(--visual-viewport-height, 100dvh) - 60px)",
+      display: "flex", flexDirection: "column",
+      overflow: "hidden",
+      background: "var(--hero-bg)",
+      transform: "translateY(var(--viewport-offset-top, 0px))",
+    }}>
+      <style>{HERO_CSS + `
+        .mobile-bottom-nav { display: none !important; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
+        textarea { outline: none; }
+        [data-theme="light"] .chat-bubble-sent { background: linear-gradient(135deg,#D4A820,#F0C93A) !important; color: #050D18 !important; }
+        [data-theme="light"] .chat-bubble-recv { background: var(--bg-card-hover) !important; color: var(--text-primary) !important; }
+        [data-theme="light"] .chat-bubble-recv * { color: var(--text-primary) !important; }
+        @keyframes dm-bounce {
+          0%, 80%, 100% { transform: translateY(0); }
+          40%           { transform: translateY(-5px); }
+        }
+        @keyframes ctx-up {
+          from { transform: translateY(100%); opacity: 0; }
+          to   { transform: translateY(0);    opacity: 1; }
+        }
+        .ctx-action:active { background: var(--bg-card-hover) !important; }
+      `}</style>
+
+      {/* Dark header */}
+      <div style={{
+        padding: "12px 8px 14px", flexShrink: 0,
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+        background: "var(--hero-bg)",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <button
+            onClick={() => router.back()}
+            aria-label="Back"
+            style={{ background: "none", border: "none", cursor: "pointer", color: "var(--hero-muted)", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
+          >
+            <ArrowLeft size={22} />
+          </button>
+          {activeUser && (
+            <>
+              <Avatar user={activeUser} size={36} showOnline onClick={() => router.push(`/dashboard/users/${activeUser.id}`)} />
+              <div style={{ marginLeft: 6 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <span style={{ fontWeight: 700, fontSize: 15, color: "var(--hero-text)", cursor: "pointer" }} onClick={() => router.push(`/dashboard/users/${activeUser.id}`)}>
+                    {activeUser.full_name}
+                  </span>
+                  {activeUser.is_verified && <span style={{ fontSize: 11, color: "#F0C93A" }}>✓</span>}
                 </div>
-                <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                  🎂 Birthday {recipient.date_of_birth ? `on ${birthdayDate(recipient.date_of_birth)}` : "soon"}
-                  {recipient.date_of_birth && ` · ${daysUntil(recipient.date_of_birth)} days`}
+                <div style={{ fontSize: 11, color: "#22C55E" }}>● Online</div>
+              </div>
+            </>
+          )}
+        </div>
+        <button
+          aria-label="Voice call"
+          style={{ background: "none", border: "none", cursor: "pointer", color: "var(--hero-muted)", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center" }}
+        >
+          <Phone size={18} strokeWidth={1.8} />
+        </button>
+      </div>
+
+      {/* Card surface: messages + input */}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", background: "var(--bg-secondary)", borderRadius: "24px 24px 0 0", overflow: "hidden" }}>
+
+        {/* Messages */}
+        <div
+          ref={msgContainerRef}
+          style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", minHeight: 0, padding: "16px" }}
+        >
+          {messages.length === 0 && activeUser && (
+            <div style={{ textAlign: "center", padding: "40px 0" }}>
+              <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
+                <Avatar user={activeUser} size={60} />
+              </div>
+              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 4 }}>
+                {activeUser.full_name}
+              </div>
+              <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 12 }}>
+                This is the beginning of your conversation.
+              </div>
+              {days !== null && (
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 14px", background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.15)", borderRadius: 99 }}>
+                  <span>🎂</span>
+                  <span style={{ fontSize: 12, color: "#F0C93A" }}>Birthday in {days} days — send them a gift!</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {messages.map((msg, i) => {
+            const isMe    = msg.sender_id === me?.id || msg.sender_id === "me";
+            const isGift  = msg.type === "gift";
+            const prevMsg = messages[i - 1];
+            const showAv  = !isMe && (!prevMsg || prevMsg.sender_id !== msg.sender_id ||
+              new Date(msg.created_at).getTime() - new Date(prevMsg.created_at).getTime() > 300000);
+            const showTime = i === messages.length - 1 || messages[i + 1]?.sender_id !== msg.sender_id;
+
+            return (
+              <div
+                key={msg.id}
+                style={{ display: "flex", flexDirection: isMe ? "row-reverse" : "row", alignItems: "flex-end", gap: 8, marginBottom: 2, WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", touchAction: "pan-y" }}
+                onContextMenu={e => e.preventDefault()}
+                onTouchStart={(e) => {
+                  const t = e.touches[0];
+                  swipeGesture.current = { msgId: msg.id, startX: t.clientX, startY: t.clientY, direction: null, crossed: false };
+                  longPressRef.current = setTimeout(() => {
+                    setContextMsg(msg); setConfirmDelete(false);
+                    if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(50);
+                  }, 500);
+                }}
+                onTouchMove={(e) => {
+                  const g = swipeGesture.current;
+                  if (g.msgId !== msg.id) return;
+                  const t = e.touches[0];
+                  const dx = t.clientX - g.startX;
+                  const dy = t.clientY - g.startY;
+                  if (!g.direction) {
+                    if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
+                    g.direction = Math.abs(dx) >= Math.abs(dy) ? "h" : "v";
+                  }
+                  if (g.direction === "v") return;
+                  if (longPressRef.current) { clearTimeout(longPressRef.current); longPressRef.current = null; }
+                  if (dx <= 0) { if (swipingMsg?.id === msg.id) setSwipingMsg(null); return; }
+                  const x = Math.min(dx * 0.55, 80);
+                  if (!g.crossed && x >= 60) { g.crossed = true; if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(35); }
+                  setSwipingMsg({ id: msg.id, x });
+                }}
+                onTouchEnd={() => {
+                  if (longPressRef.current) { clearTimeout(longPressRef.current); longPressRef.current = null; }
+                  const g = swipeGesture.current;
+                  if (g.direction === "h" && g.crossed) setReplyTo(msg);
+                  setSwipingMsg(null);
+                  swipeGesture.current = { ...g, direction: null, crossed: false, msgId: "" };
+                }}
+              >
+                {!isMe && (
+                  <div style={{ width: 32, flexShrink: 0 }}>
+                    {showAv && activeUser && <Avatar user={activeUser} size={32} onClick={() => router.push(`/dashboard/users/${activeUser.id}`)} />}
+                  </div>
+                )}
+                <div style={{ maxWidth: "72%", display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start", position: "relative", transform: swipingMsg?.id === msg.id ? `translateX(${swipingMsg.x}px)` : "translateX(0)", transition: swipingMsg?.id === msg.id ? "none" : "transform 0.35s cubic-bezier(0.34,1.56,0.64,1)", willChange: "transform" }}>
+                  {/* Swipe-to-reply indicator */}
+                  <div aria-hidden style={{ position: "absolute", left: -38, top: "50%", transform: `translateY(-50%) scale(${0.5 + 0.5 * Math.min((swipingMsg?.id === msg.id ? (swipingMsg?.x ?? 0) : 0) / 60, 1)})`, opacity: swipingMsg?.id === msg.id ? Math.min((swipingMsg?.x ?? 0) / 60, 1) : 0, transition: swipingMsg?.id === msg.id ? "none" : "opacity 0.2s, transform 0.2s", pointerEvents: "none", width: 28, height: 28, borderRadius: "50%", background: "rgba(212,168,32,0.15)", border: "1px solid rgba(212,168,32,0.3)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <CornerUpLeft size={13} color="#D4A820" strokeWidth={2.5} />
+                  </div>
+                  {!isMe && showAv && activeUser && (
+                    <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 3, paddingLeft: 4 }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-secondary)" }}>
+                        {activeUser.full_name?.split(" ")[0]}
+                      </span>
+                      <RoleBadge size="sm" showName={false} role={activeUser.role} />
+                    </div>
+                  )}
+                  {isGift ? (
+                    <div style={{ padding: "12px 16px", background: "rgba(212,168,32,0.1)", border: "1px solid rgba(212,168,32,0.25)", borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px" }}>
+                      <div style={{ fontSize: 20, marginBottom: 4 }}>🎁</div>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: "#F0C93A" }}>{msg.content}</div>
+                      {msg.gift_cely > 0 && <div style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: 2 }}>+{msg.gift_cely} $CELY earned</div>}
+                    </div>
+                  ) : (
+                    <div className={isMe ? "chat-bubble-sent" : "chat-bubble-recv"} style={{ padding: "10px 14px", background: isMe ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.08)", borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px" }}>
+                      {msg.reply_to_id && replyMap[msg.reply_to_id] && (
+                        <div style={{
+                          marginBottom: 6, padding: "5px 9px",
+                          background: isMe ? "rgba(5,13,24,0.18)" : "rgba(255,255,255,0.1)",
+                          borderLeft: `3px solid ${isMe ? "rgba(5,13,24,0.4)" : "rgba(255,255,255,0.3)"}`,
+                          borderRadius: 6, fontSize: 11,
+                          color: isMe ? "rgba(5,13,24,0.6)" : "rgba(255,255,255,0.55)",
+                          overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                        }}>
+                          {replyMap[msg.reply_to_id].content}
+                        </div>
+                      )}
+                      <div style={{ fontSize: 14, color: isMe ? "#050D18" : "white", lineHeight: 1.55, wordBreak: "break-word" }}>
+                        {msg.content}
+                      </div>
+                    </div>
+                  )}
+                  {Object.keys(reactions[msg.id] || {}).length > 0 && (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4, justifyContent: isMe ? "flex-end" : "flex-start" }}>
+                      {Object.entries(reactions[msg.id] || {}).map(([emoji, data]) => (
+                        <button
+                          key={emoji}
+                          onClick={() => toggleReaction(msg.id, emoji)}
+                          style={{
+                            display: "flex", alignItems: "center", gap: 3,
+                            padding: "3px 8px", borderRadius: 99, border: "1px solid",
+                            background: data.reacted_by_me ? "rgba(212,168,32,0.15)" : "rgba(255,255,255,0.06)",
+                            borderColor: data.reacted_by_me ? "rgba(212,168,32,0.4)" : "rgba(255,255,255,0.1)",
+                            cursor: "pointer", fontSize: 13, lineHeight: 1, transition: "background 0.15s",
+                          }}
+                        >
+                          <span>{emoji}</span>
+                          <span style={{ fontSize: 11, color: data.reacted_by_me ? "#F0C93A" : "var(--text-secondary)", fontWeight: 600 }}>{data.count}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {showTime && (
+                    <div style={{ fontSize: 10, color: "var(--text-disabled)", marginTop: 3, paddingLeft: 4, paddingRight: 4 }}>
+                      {fullTime(msg.created_at)}{isMe && " · Sent"}{msg.edited_at && " · Edited"}
+                    </div>
+                  )}
                 </div>
               </div>
-              <button onClick={onClose} style={{ background: "none", border: "none", color: "var(--text-muted)", fontSize: 20, cursor: "pointer", padding: 4 }}>✕</button>
+            );
+          })}
+
+          {typingUsers.length > 0 && activeUser && (
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 8, marginBottom: 4 }}>
+              <div style={{ width: 32, flexShrink: 0 }}>
+                <Avatar user={activeUser} size={32} />
+              </div>
+              <div style={{ padding: "10px 14px", background: "var(--bg-card-hover)", borderRadius: "18px 18px 18px 4px", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                {[0, 1, 2].map(i => (
+                  <div key={i} style={{ width: 7, height: 7, borderRadius: "50%", background: "var(--text-muted)", animation: "dm-bounce 1.2s ease infinite", animationDelay: `${i * 0.2}s` }} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div ref={bottomRef} />
+        </div>
+
+        {/* Reply / Editing bars */}
+        {replyTo && (
+          <div style={{ padding: "8px 14px", background: "var(--bg-card)", borderTop: "1px solid var(--border-subtle)", display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "#D4A820", marginBottom: 1 }}>
+                Replying to {replyTo.sender_id === me?.id ? "yourself" : activeUser?.full_name?.split(" ")[0]}
+              </div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {replyTo.content}
+              </div>
+            </div>
+            <button onClick={() => setReplyTo(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", fontSize: 18, lineHeight: 1, padding: "0 4px", flexShrink: 0 }}>✕</button>
+          </div>
+        )}
+        {editingMsg && (
+          <div style={{ padding: "8px 14px", background: "rgba(212,168,32,0.06)", borderTop: "1px solid rgba(212,168,32,0.2)", display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "#D4A820", marginBottom: 1 }}>Editing message</div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {editingMsg.content}
+              </div>
+            </div>
+            <button onClick={() => { setEditingMsg(null); setInput(""); }} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", fontSize: 18, lineHeight: 1, padding: "0 4px", flexShrink: 0 }}>✕</button>
+          </div>
+        )}
+
+        {/* Input */}
+        <ChatInputBar
+          autoFocus
+          value={input}
+          onChange={setInput}
+          onSend={handleSend}
+          onTypingStart={handleTypingStart}
+          onTypingStop={handleTypingStop}
+          placeholder={activeUser ? `Message ${activeUser.full_name?.split(" ")[0]}…` : "Loading…"}
+          disabled={sending || !activeUser}
+          giftButton={
+            <div style={{
+              position: "relative", display: "flex", alignItems: "center",
+              height: 44, minWidth: 90, flexShrink: 0,
+              background: meterFlushing ? "rgba(34,197,94,0.08)" : "rgba(26,143,191,0.08)",
+              border: `1px solid ${meterFlushing ? "rgba(34,197,94,0.4)" : chatMeter >= 3 ? "rgba(26,143,191,0.55)" : "rgba(26,143,191,0.2)"}`,
+              borderRadius: 22, overflow: "hidden", transition: "border-color 0.3s, background 0.3s",
+            }}>
+              <div style={{
+                position: "absolute", left: 0, top: 0, bottom: 0,
+                width: `${Math.min((chatMeter / 4) * 100, 100)}%`,
+                background: meterFlushing
+                  ? "linear-gradient(90deg,rgba(34,197,94,0.35),rgba(34,197,94,0.55))"
+                  : "linear-gradient(90deg,rgba(26,143,191,0.25),rgba(26,143,191,0.45))",
+                borderRadius: 22, transition: meterFlushing ? "width 0.15s" : "width 0.4s ease",
+              }} />
+              <span style={{
+                position: "relative", zIndex: 1, width: "100%", textAlign: "center",
+                fontSize: 11, fontWeight: 700, fontFamily: "DM Sans, sans-serif",
+                color: meterFlushing ? "#22C55E" : "#1A8FBF",
+                transition: "color 0.3s",
+              }}>
+                {meterFlushing ? "⚡ +4 pts" : `${chatMeter.toFixed(2)} / 4`}
+              </span>
+            </div>
+          }
+        />
+      </div>
+
+      {/* ── Context menu ── */}
+      {contextMsg && (
+        <div
+          onClick={() => { setContextMsg(null); setConfirmDelete(false); }}
+          style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(0,0,0,0.62)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{
+              position: "absolute", bottom: 0, left: 0, right: 0,
+              background: "var(--bg-secondary)",
+              borderRadius: "24px 24px 0 0",
+              paddingBottom: "calc(24px + env(safe-area-inset-bottom))",
+              boxShadow: "0 -8px 40px rgba(0,0,0,0.32)",
+              animation: "ctx-up 0.24s cubic-bezier(0.32,0.72,0,1)",
+            }}
+          >
+            {/* Drag handle */}
+            <div style={{ display: "flex", justifyContent: "center", padding: "12px 0 6px" }}>
+              <div style={{ width: 40, height: 4, background: "var(--border-strong)", borderRadius: 2 }} />
             </div>
 
-            {/* Gift label selector */}
-            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-faint)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>
-              Select contribution level
+            {/* Message preview card */}
+            <div style={{ margin: "6px 16px 14px", padding: "12px 14px", background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 14 }}>
+              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>
+                {contextMsg.sender_id === me?.id ? "Your message" : `From ${activeUser?.full_name?.split(" ")[0]}`}
+              </div>
+              <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.55, display: "-webkit-box", WebkitLineClamp: "3", WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                {contextMsg.content}
+              </div>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 18 }}>
-              {GIFT_LABELS.map(g => (
+
+            {!confirmDelete && (
+              <div style={{ display: "flex", justifyContent: "space-around", padding: "8px 16px", borderBottom: "1px solid var(--border-subtle)", marginBottom: 4 }}>
+                {["👍", "❤️", "😂", "😮", "😢", "🙏"].map(emoji => (
+                  <button
+                    key={emoji}
+                    onClick={() => { toggleReaction(contextMsg.id, emoji); setContextMsg(null); setConfirmDelete(false); }}
+                    style={{
+                      background: reactions[contextMsg.id]?.[emoji]?.reacted_by_me ? "rgba(212,168,32,0.15)" : "none",
+                      border: "none", borderRadius: 99, padding: "5px 8px",
+                      fontSize: 22, cursor: "pointer", lineHeight: 1,
+                      outline: reactions[contextMsg.id]?.[emoji]?.reacted_by_me ? "2px solid rgba(212,168,32,0.35)" : "none",
+                      transition: "background 0.15s",
+                    }}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {confirmDelete ? (
+              <div style={{ padding: "4px 16px" }}>
+                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 4 }}>Delete this message?</div>
+                <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 16 }}>This cannot be undone.</div>
+                <div style={{ display: "flex", gap: 10 }}>
+                  <button onClick={() => setConfirmDelete(false)} style={{ flex: 1, padding: "13px", borderRadius: 12, background: "var(--bg-card)", border: "1px solid var(--border-default)", color: "var(--text-primary)", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "DM Sans, sans-serif" }}>Cancel</button>
+                  <button onClick={async () => { await handleDelete(contextMsg); setContextMsg(null); setConfirmDelete(false); }} style={{ flex: 1, padding: "13px", borderRadius: 12, background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", color: "#EF4444", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "DM Sans, sans-serif" }}>Delete</button>
+                </div>
+              </div>
+            ) : (
+              <div style={{ padding: "0 10px" }}>
+                {([
+                  { label: "Reply",                        Icon: CornerUpLeft, isRed: false, show: true,                            action: () => { setReplyTo(contextMsg); setContextMsg(null); } },
+                  { label: msgCopied ? "Copied!" : "Copy", Icon: msgCopied ? Check : Copy,  isRed: false, show: true,               action: () => { navigator.clipboard.writeText(contextMsg.content).catch(() => {}); setMsgCopied(true); setTimeout(() => setMsgCopied(false), 1500); setContextMsg(null); } },
+                  { label: "Edit",                         Icon: Pencil,       isRed: false, show: contextMsg.sender_id === me?.id,  action: () => { setEditingMsg(contextMsg); setInput(contextMsg.content); setContextMsg(null); } },
+                  { label: "Forward",                      Icon: Share2,       isRed: false, show: true,                            action: () => openForward(contextMsg) },
+                  { label: "Delete",                       Icon: Trash2,       isRed: true,  show: contextMsg.sender_id === me?.id,  action: () => setConfirmDelete(true) },
+                ] as { label: string; Icon: React.ElementType; isRed: boolean; show: boolean; action: () => void }[])
+                  .filter(a => a.show)
+                  .map((a, i, arr) => (
+                    <button
+                      key={a.label}
+                      className="ctx-action"
+                      onClick={a.action}
+                      style={{
+                        display: "flex", alignItems: "center", gap: 14,
+                        width: "100%", padding: "11px 10px",
+                        background: "none", border: "none", cursor: "pointer", textAlign: "left",
+                        borderRadius: 14,
+                        borderBottom: i < arr.length - 1 ? "1px solid var(--border-subtle)" : "none",
+                        transition: "background 0.12s",
+                      }}
+                    >
+                      <div style={{
+                        width: 42, height: 42, borderRadius: 12, flexShrink: 0,
+                        background: a.isRed ? "rgba(239,68,68,0.09)" : "var(--bg-card)",
+                        border: `1px solid ${a.isRed ? "rgba(239,68,68,0.2)" : "var(--border-default)"}`,
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                      }}>
+                        <a.Icon size={18} color={a.isRed ? "#EF4444" : (a.label === "Copied!" ? "#22C55E" : "var(--text-primary)")} strokeWidth={2} />
+                      </div>
+                      <span style={{ fontSize: 15, fontWeight: 600, color: a.isRed ? "#EF4444" : "var(--text-primary)" }}>{a.label}</span>
+                    </button>
+                  ))
+                }
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Forward sheet ── */}
+      {forwardMsg && (
+        <div
+          onClick={() => { setForwardMsg(null); setForwardUsers([]); }}
+          style={{ position: "fixed", inset: 0, zIndex: 301, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)" }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: "var(--bg-secondary)", borderRadius: "20px 20px 0 0", maxHeight: "65vh", display: "flex", flexDirection: "column", paddingBottom: "calc(20px + env(safe-area-inset-bottom))" }}
+          >
+            <div style={{ display: "flex", justifyContent: "center", padding: "10px 0 8px", flexShrink: 0 }}>
+              <div style={{ width: 36, height: 4, background: "var(--border-strong)", borderRadius: 2 }} />
+            </div>
+            <div style={{ padding: "0 18px 14px", flexShrink: 0 }}>
+              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 16, color: "var(--text-primary)" }}>Forward to…</div>
+            </div>
+            <div style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain" }}>
+              {forwardUsers.length === 0 ? (
+                <div style={{ padding: "20px", textAlign: "center", fontSize: 13, color: "var(--text-muted)" }}>Loading contacts…</div>
+              ) : forwardUsers.map(u => (
                 <button
-                  key={g.label}
-                  onClick={() => { setSelectedLabel(g); setCustomAmount(""); }}
-                  style={{
-                    padding: "10px 12px", borderRadius: 12, border: "none", cursor: "pointer",
-                    textAlign: "left", transition: "all 0.2s",
-                    background: selectedLabel?.label === g.label ? `${g.color}18` : "var(--bg-card)",
-                    outline: `2px solid ${selectedLabel?.label === g.label ? g.color : "var(--border-default)"}`,
-                  }}
+                  key={u.id}
+                  onClick={() => handleForward(u.id)}
+                  style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "12px 18px", background: "none", border: "none", cursor: "pointer", borderBottom: "1px solid var(--border-subtle)", textAlign: "left" }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
-                    <div style={{ width: 8, height: 8, borderRadius: "50%", background: g.color, flexShrink: 0 }} />
-                    <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 13, color: selectedLabel?.label === g.label ? g.color : "var(--text-primary, white)" }}>
-                      {g.label}
-                    </span>
+                  <div style={{ width: 36, height: 36, borderRadius: "50%", background: "linear-gradient(135deg,#D4A820,#F0C93A)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, color: "#050D18", flexShrink: 0 }}>
+                    {u.full_name?.[0]?.toUpperCase() || "?"}
                   </div>
-                  <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                    ₦{fmt(g.min)}{g.max === Infinity ? "+" : `–₦${fmt(g.max)}`}
-                  </div>
+                  <span style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)" }}>{u.full_name}</span>
                 </button>
               ))}
             </div>
-
-            {/* Custom amount */}
-            {selectedLabel && (
-              <div style={{ marginBottom: 16 }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-faint)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>
-                  Exact amount (within {selectedLabel.label} range)
-                </div>
-                <div style={{ position: "relative" }}>
-                  <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)", fontSize: 15, pointerEvents: "none" }}>₦</span>
-                  <input
-                    style={{
-                      width: "100%", padding: "11px 14px 11px 28px",
-                      background: "var(--bg-input)",
-                      border: "1px solid var(--border-input)",
-                      borderRadius: 12, color: "var(--text-primary)", fontSize: 15, outline: "none", fontFamily: "DM Sans, sans-serif",
-                    }}
-                    type="number"
-                    placeholder={`${fmt(selectedLabel.min)} – ${selectedLabel.max === Infinity ? "any" : fmt(selectedLabel.max)}`}
-                    value={customAmount}
-                    min={selectedLabel.min}
-                    max={selectedLabel.max === Infinity ? undefined : selectedLabel.max}
-                    onChange={e => setCustomAmount(e.target.value)}
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Note */}
-            <div style={{ marginBottom: 20 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-faint)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>
-                Birthday note (optional)
-              </div>
-              <textarea
-                style={{
-                  width: "100%", padding: "11px 14px",
-                  background: "var(--bg-input)",
-                  border: "1px solid var(--border-input)",
-                  borderRadius: 12,
-                  color: "var(--text-primary)", fontSize: 13, outline: "none",
-                  fontFamily: "DM Sans, sans-serif", resize: "none", lineHeight: 1.6,
-                }}
-                rows={2}
-                placeholder={`Write a birthday message for ${recipient.full_name.split(" ")[0]}…`}
-                value={note}
-                onChange={e => setNote(e.target.value)}
-                maxLength={120}
-              />
-            </div>
-
-            {/* Summary */}
-            {selectedLabel && amount > 0 && (
-              <div style={{ background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.15)", borderRadius: 12, padding: "12px 14px", marginBottom: 16 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
-                  <span style={{ color: "var(--text-muted)" }}>Amount</span>
-                  <span style={{ color: "var(--text-primary)", fontWeight: 700 }}>₦{fmt(amount)}</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
-                  <span style={{ color: "var(--text-muted)" }}>Level</span>
-                  <span style={{ color: selectedLabel.color, fontWeight: 700 }}>{selectedLabel.label}</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-                  <span style={{ color: "var(--text-muted)" }}>Your wallet after</span>
-                  <span style={{ color: amount > myWallet ? "#EF4444" : "var(--text-primary, white)", fontWeight: 700 }}>
-                    ₦{fmt(Math.max(myWallet - amount, 0))}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {amount > myWallet && (
-              <div style={{ marginBottom: 12, padding: "10px 14px", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: 10, fontSize: 13, color: "#FCA5A5" }}>
-                ⚠️ Insufficient wallet balance. <Link href="/dashboard/wallet" style={{ color: "#FCA5A5", fontWeight: 700 }}>Top up →</Link>
-              </div>
-            )}
-
-            <button
-              onClick={handleGift}
-              disabled={!canSend || sending}
-              style={{
-                width: "100%", padding: "14px", borderRadius: 12, border: "none",
-                background: canSend ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card-hover)",
-                color: canSend ? "#050D18" : "var(--text-muted)",
-                fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15,
-                cursor: canSend ? "pointer" : "not-allowed", transition: "all 0.2s",
-              }}
-            >
-              {sending ? "Saving to escrow…" : canSend ? `Contribute ₦${fmt(amount)} →` : "Select a level"}
-            </button>
-
-            <p style={{ textAlign: "center", fontSize: 11, color: "var(--text-faint)", marginTop: 12, lineHeight: 1.6 }}>
-              Contribution is held in escrow and released on their birthday.
-            </p>
-          </>
-        )}
-      </div>
+          </div>
+        </div>
+      )}
     </div>
-  );
-}
-
-// ─── BIRTHDAY CARD ───────────────────────────────────────────────
-function BirthdayCard({
-  member, myWallet, onGift, onSave, isSaved = false, compact = false, hasWishlist = false, progress,
-}: {
-  member: Profile; myWallet: number;
-  onGift: (member: Profile) => void;
-  onSave?: (member: Profile) => void;
-  isSaved?: boolean;
-  compact?: boolean;
-  hasWishlist?: boolean;
-  progress?: BdayProgress;
-}) {
-  const days    = member.date_of_birth ? daysUntil(member.date_of_birth) : 999;
-  const urgency = urgencyColor(days);
-  const label   = urgencyLabel(days);
-  const isToday = days === 0;
-
-  return (
-    <div style={{
-      background: isToday ? "rgba(212,168,32,0.06)" : "var(--bg-secondary)",
-      border: `1px solid ${isToday ? "rgba(212,168,32,0.25)" : days <= 7 ? urgency + "22" : "var(--border-default)"}`,
-      borderRadius: 16, padding: compact ? "14px 16px" : "20px",
-      transition: "all 0.2s", position: "relative", overflow: "hidden",
-    }}>
-      {/* Urgency stripe */}
-      <div style={{ position: "absolute", top: 0, left: 0, width: 4, height: "100%", background: urgency, borderRadius: "16px 0 0 16px" }} />
-
-      <div style={{ paddingLeft: 8 }}>
-        {/* Header row: avatar + name + urgency pill */}
-        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: compact ? 8 : 14 }}>
-          <Avatar profile={member} size={compact ? 36 : 44} />
-
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-              <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: compact ? 14 : 16, color: "var(--text-primary)" }}>
-                {member.full_name}
-              </span>
-              {member.is_verified && <span style={{ fontSize: 10, color: "#F0C93A" }}>✓</span>}
-            </div>
-            {/* Role badge */}
-            <div style={{ marginTop: 4 }}>
-              <RoleBadge size="sm" role={member.role} />
-            </div>
-          </div>
-
-          {/* Urgency pill */}
-          <div style={{
-            padding: "4px 12px", borderRadius: 99, flexShrink: 0,
-            background: `${urgency}18`, border: `1px solid ${urgency}44`,
-          }}>
-            <div style={{ fontSize: 10, fontWeight: 800, color: urgency, textTransform: "uppercase", letterSpacing: "0.08em" }}>
-              {label}
-            </div>
-          </div>
-        </div>
-
-        {/* Stats row — non-compact only */}
-        {!compact && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 14 }}>
-            {[
-              { label: "Birthday", val: member.date_of_birth ? birthdayDate(member.date_of_birth) : "—", color: urgency },
-              { label: "$CELY",    val: (member.cely_balance || 0).toLocaleString(), color: "#F0C93A" },
-            ].map(s => (
-              <div key={s.label} style={{ padding: "8px 10px", background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 10, textAlign: "center" }}>
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 13, color: s.color, marginBottom: 2 }}>{s.val}</div>
-                <div style={{ fontSize: 10, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Contribution progress bar — shown for birthdays within 3 days */}
-        {progress && days <= 3 && (
-          <div style={{ marginBottom: 10 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-              <span style={{ fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                Contributions collected
-              </span>
-              <span style={{ fontSize: 11, fontWeight: 800, color: "#F0C93A" }}>
-                {Math.round(progress.pct)}%
-              </span>
-            </div>
-            <div style={{ height: 6, background: "var(--border-strong)", borderRadius: 99, overflow: "hidden" }}>
-              <div style={{
-                height: "100%",
-                width: `${Math.min(progress.pct, 100)}%`,
-                background: progress.pct >= 100 ? "#22C55E" : "linear-gradient(90deg,#D4A820,#F0C93A)",
-                borderRadius: 99,
-                transition: "width 0.5s ease",
-              }} />
-            </div>
-            <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 3 }}>
-              ₦{progress.received.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} of ₦{progress.expected.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} expected
-            </div>
-          </div>
-        )}
-
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button
-            onClick={() => onGift(member)}
-            style={{
-              flex: 1, padding: compact ? "8px" : "10px 14px", borderRadius: 10, border: "none",
-              background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18",
-              fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 13, cursor: "pointer",
-              transition: "all 0.2s",
-            }}
-          >
-            {isToday ? "Contribute Today!" : "Contribute"}
-          </button>
-          {hasWishlist && (
-            <Link
-              href={`/dashboard/wishlist/${member.id}`}
-              style={{
-                padding: compact ? "8px 12px" : "10px 14px", borderRadius: 10,
-                background: "rgba(236,72,153,0.08)", border: "1px solid rgba(236,72,153,0.25)",
-                color: "#EC4899", fontSize: 12, fontWeight: 700, cursor: "pointer",
-                display: "flex", alignItems: "center", gap: 5, textDecoration: "none",
-                transition: "all 0.2s",
-              }}
-            >
-              <Heart size={14} fill="#EC4899" color="#EC4899" strokeWidth={0} />
-              Wishlist
-            </Link>
-          )}
-          {!compact && onSave && (
-            <button
-              onClick={() => onSave(member)}
-              style={{
-                padding: "10px 14px", borderRadius: 10,
-                background: isSaved ? "rgba(212,168,32,0.12)" : "var(--bg-card-hover)",
-                outline: `1px solid ${isSaved ? "rgba(212,168,32,0.3)" : "var(--border-strong)"}`,
-                border: "none", color: isSaved ? "#F0C93A" : "var(--text-secondary)", fontSize: 12, fontWeight: 600, cursor: "pointer",
-                display: "flex", alignItems: "center", gap: 5, transition: "all 0.2s",
-              }}
-            >
-              <Bookmark size={12} strokeWidth={2} />{isSaved ? "Saved" : "Save"}
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── MAIN PAGE ───────────────────────────────────────────────────
-type TabType = "upcoming" | "community" | "saved" | "payouts" | "wishes";
-
-type BirthdayWish = {
-  id: string;
-  sender_id: string;
-  recipient_id: string;
-  message: string;
-  is_public: boolean;
-  created_at: string;
-  sender?: { full_name: string; username?: string; role: string };
-  recipient?: { full_name: string; username?: string; role: string };
-};
-
-export default function BirthdaysPage() {
-  const supabase = createClient();
-  const router = useRouter();
-  const [mySchedule,     setMySchedule]     = useState<any[]>([]);
-  const [myPayouts,      setMyPayouts]      = useState<any[]>([]);
-  const [communityInfo,  setCommunityInfo]  = useState<any | null>(null);
-
-  useEffect(() => {
-    async function load() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data: prof } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .single();
-
-      if (prof) setMe(prof as Profile);
-
-      const communityId: string | null = prof?.community_id ?? null;
-
-      // Fetch community info separately to avoid join ambiguity
-      if (communityId) {
-        const { data: comm } = await supabase
-          .from("sub_communities")
-          .select("*")
-          .eq("id", communityId)
-          .single();
-        if (comm) setCommunityInfo(comm);
-      }
-
-      if (!communityId) {
-        setNoCommunity(true);
-        setLoading(false);
-        return;
-      }
-
-      // Fetch scheduled contributions
-      const { data: schedule } = await supabase
-        .from("scheduled_contributions")
-        .select(`*, profiles!recipient_id(id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score)`)
-        .eq("contributor_id", user.id)
-        .gte("due_date", new Date().toISOString().split("T")[0])
-        .order("due_date", { ascending: true })
-        .limit(50);
-      if (schedule) setMySchedule(schedule);
-
-      const { data: payouts } = await supabase
-        .from("birthday_payouts")
-        .select("*")
-        .eq("recipient_id", user.id)
-        .order("birthday_date", { ascending: false });
-      if (payouts) setMyPayouts(payouts);
-
-      // Fetch community members only (filtered by community_id)
-      const { data: commMembers } = await supabase
-        .from("profiles")
-        .select("id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score, avatar_url")
-        .eq("community_id", communityId)
-        .not("date_of_birth", "is", null)
-        .neq("id", user.id)
-        .order("full_name")
-        .limit(200);
-
-      if (commMembers && commMembers.length > 0) {
-        setMembers(commMembers as Profile[]);
-      } else {
-        setMembers(DEMO_MEMBERS);
-      }
-
-      // Load saved birthdays from DB
-      const { data: saved } = await supabase
-        .from("saved_birthdays")
-        .select(`saved_user_id, profiles!saved_user_id(id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score, avatar_url)`)
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false });
-
-      if (saved) {
-        const ids = new Set(saved.map((s: any) => s.saved_user_id as string));
-        setSavedIds(ids);
-        const profs = saved
-          .map((s: any) => s.profiles)
-          .filter(Boolean) as Profile[];
-        setSavedMembers(profs);
-      }
-
-      // Fetch wishlist counts for all members with birthdays today
-      if (commMembers && commMembers.length > 0) {
-        const todayBirthdayIds = (commMembers as Profile[])
-          .filter(m => m.date_of_birth && daysUntil(m.date_of_birth) === 0)
-          .map(m => m.id);
-        if (todayBirthdayIds.length > 0) {
-          const { data: wlRows } = await supabase
-            .from("wishlist_items")
-            .select("user_id")
-            .in("user_id", todayBirthdayIds);
-          if (wlRows) {
-            setWishlistUserIds(new Set(wlRows.map((r: any) => r.user_id as string)));
-          }
-        }
-      }
-
-      // Fetch real contribution counts from DB
-      const now2 = new Date();
-      const weekAgo  = new Date(now2); weekAgo.setDate(now2.getDate() - 7);
-      const monthAgo = new Date(now2); monthAgo.setDate(now2.getDate() - 30);
-      const [{ count: totalCount }, { count: monthCount }, { count: weekCount }] = await Promise.all([
-        supabase.from("scheduled_contributions").select("*", { count: "exact", head: true }).eq("contributor_id", user.id).eq("status", "paid"),
-        supabase.from("scheduled_contributions").select("*", { count: "exact", head: true }).eq("contributor_id", user.id).eq("status", "paid").gte("paid_at", monthAgo.toISOString()),
-        supabase.from("scheduled_contributions").select("*", { count: "exact", head: true }).eq("contributor_id", user.id).eq("status", "paid").gte("paid_at", weekAgo.toISOString()),
-      ]);
-      setContribStats({ total: totalCount ?? 0, thisMonth: monthCount ?? 0, thisWeek: weekCount ?? 0 });
-
-      // Fetch contribution progress for members with birthdays within 3 days
-      if (commMembers && commMembers.length > 0) {
-        const windowMems = (commMembers as Profile[])
-          .filter(m => { const d = m.date_of_birth ? daysUntil(m.date_of_birth) : null; return d !== null && d <= 5; });
-        if (windowMems.length > 0) {
-          const progResults = await Promise.all(
-            windowMems.map(m => supabase.rpc("get_birthday_contribution_progress", {
-              p_recipient_id: m.id,
-              p_birthday_date: nextBirthdayDateStr(m.date_of_birth!),
-            }))
-          );
-          const progMap: Record<string, BdayProgress> = {};
-          windowMems.forEach((m, i) => {
-            const d = progResults[i].data as any;
-            if (d) progMap[m.id] = { received: d.received, expected: d.expected, pct: d.progress_pct };
-          });
-          setBdayProgress(progMap);
-        }
-      }
-
-      // Fetch logged-in user's own birthday progress
-      if (prof.date_of_birth) {
-        const myDays = daysUntil(prof.date_of_birth);
-        if (myDays !== null && myDays <= 30) {
-          const { data: myProg } = await supabase.rpc("get_birthday_contribution_progress", {
-            p_recipient_id: user.id,
-            p_birthday_date: nextBirthdayDateStr(prof.date_of_birth),
-          });
-          if (myProg) {
-            setMyBdayProgress({ received: (myProg as any).received, expected: (myProg as any).expected, pct: (myProg as any).progress_pct });
-          }
-        }
-      }
-
-setLoading(false);
-    }
-    load();
-  }, []);
-
-  const [me,          setMe]          = useState<Profile | null>(null);
-  const [members,     setMembers]     = useState<Profile[]>([]);
-  const [noCommunity, setNoCommunity] = useState(false);
-  const [activeTab,   setActiveTab]   = useState<TabType>("upcoming");
-  const [giftTarget,  setGiftTarget]  = useState<Profile | null>(null);
-
-  useScrollLock(!!giftTarget);
-  const { collapsibleStyle } = useCollapsingHeader(52);
-  const [search,      setSearch]      = useState("");
-
-  const withDays = members
-    .filter(m => !!m.date_of_birth)
-    .map(m => ({ ...m, days: daysUntil(m.date_of_birth!) }))
-    .sort((a, b) => a.days - b.days);
-
-  const now = new Date();
-  const currentMonth = now.getMonth();
-  const currentYear  = now.getFullYear();
-
-  function nextBirthdayDate(dob: string): Date {
-    const b = new Date(dob);
-    const next = new Date(currentYear, b.getMonth(), b.getDate());
-    if (next <= now) next.setFullYear(currentYear + 1);
-    return next;
-  }
-
-  const today     = withDays.filter(m => m.days === 0);
-  const thisWeek  = withDays.filter(m => m.days > 0 && m.days <= 7);
-  const thisMonth = withDays.filter(m => {
-    if (m.days <= 7) return false;
-    const next = nextBirthdayDate(m.date_of_birth!);
-    return next.getMonth() === currentMonth && next.getFullYear() === currentYear;
-  });
-  const upcoming  = withDays.filter(m => {
-    if (m.days <= 7) return false;
-    const next = nextBirthdayDate(m.date_of_birth!);
-    return !(next.getMonth() === currentMonth && next.getFullYear() === currentYear);
-  });
-
-  const filtered = withDays.filter(m =>
-    !search || m.full_name.toLowerCase().includes(search.toLowerCase()) || (m.username || "").includes(search.toLowerCase())
-  );
-
-  const membersScrollRef = useRef<HTMLDivElement>(null);
-  const membersVirtualizer = useVirtualizer({
-    count: filtered.length,
-    getScrollElement: () => membersScrollRef.current,
-    estimateSize: () => 112,
-    overscan: 5,
-  });
-
-  const [bdayProgress,    setBdayProgress]    = useState<Record<string, BdayProgress>>({});
-  const [myBdayProgress,  setMyBdayProgress]  = useState<BdayProgress | null>(null);
-  const [giftedIds,       setGiftedIds]       = useState<Set<string>>(new Set());
-  const [savedIds,        setSavedIds]        = useState<Set<string>>(new Set());
-  const [savedMembers,    setSavedMembers]    = useState<Profile[]>([]);
-  const [loading,         setLoading]         = useState(true);
-  const [successMsg,      setSuccessMsg]      = useState("");
-  const [wishlistUserIds, setWishlistUserIds] = useState<Set<string>>(new Set());
-  const [contribStats,    setContribStats]    = useState({ total: 0, thisMonth: 0, thisWeek: 0 });
-  const [contribPeriod,   setContribPeriod]   = useState<"total" | "month" | "week">("total");
-
-  // Birthday wishes state
-  const [wishesReceived,  setWishesReceived]  = useState<BirthdayWish[]>([]);
-  const [wishesSent,      setWishesSent]      = useState<BirthdayWish[]>([]);
-  const [wishTarget,      setWishTarget]      = useState<Profile | null>(null);
-  const [wishMessage,     setWishMessage]     = useState("");
-  const [wishPublic,      setWishPublic]      = useState(true);
-  const [sendingWish,     setSendingWish]     = useState(false);
-  const [wishSent,        setWishSent]        = useState(false);
-  const [wishSearch,      setWishSearch]      = useState("");
-  const [wishesLoaded,    setWishesLoaded]    = useState(false);
-
-  async function handleSaveBirthday(member: Profile) {
-    if (!me) return;
-    if (savedIds.has(member.id)) {
-      // Unsave
-      await supabase.from("saved_birthdays").delete().eq("user_id", me.id).eq("saved_user_id", member.id);
-      setSavedIds(prev => { const n = new Set(prev); n.delete(member.id); return n; });
-      setSavedMembers(prev => prev.filter(m => m.id !== member.id));
-    } else {
-      // Save
-      const { error } = await supabase.from("saved_birthdays").insert({ user_id: me.id, saved_user_id: member.id });
-      if (!error) {
-        setSavedIds(prev => new Set([...prev, member.id]));
-        setSavedMembers(prev => [member, ...prev]);
-      }
-    }
-  }
-
-  async function handleGift(recipientId: string, amount: number, label: string) {
-    if (!me) return;
-    await supabase.from("transactions").insert({
-      user_id: me.id, type: "gift_sent",
-      amount, cely_amount: 50,
-      description: `${label} birthday contribution saved to escrow`,
-      status: "pending",
-    });
-    await supabase.from("profiles").update({
-      wallet_balance: Math.max((me.wallet_balance || 0) - amount, 0),
-    }).eq("id", me.id);
-    setMe(p => p ? { ...p, wallet_balance: Math.max((p.wallet_balance || 0) - amount, 0) } : p);
-    setGiftedIds(prev => new Set([...prev, recipientId]));
-    setSuccessMsg(`${label} contribution sent! +50 $CELY earned.`);
-    setTimeout(() => setSuccessMsg(""), 5000);
-  }
-
-  async function loadWishes() {
-    if (wishesLoaded || !me) return;
-    const [recv, sent] = await Promise.all([
-      supabase.from("birthday_wishes")
-        .select("*, sender:sender_id(full_name,username,role)")
-        .eq("recipient_id", me.id)
-        .order("created_at", { ascending: false }),
-      supabase.from("birthday_wishes")
-        .select("*, recipient:recipient_id(full_name,username,role)")
-        .eq("sender_id", me.id)
-        .order("created_at", { ascending: false }),
-    ]);
-    if (recv.data) setWishesReceived(recv.data as BirthdayWish[]);
-    if (sent.data) setWishesSent(sent.data as BirthdayWish[]);
-    setWishesLoaded(true);
-  }
-
-  async function sendWish() {
-    if (!me || !wishTarget || !wishMessage.trim()) return;
-    setSendingWish(true);
-    const res  = await fetch("/api/birthday/wish", {
-      method:  "POST",
-      headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify({
-        recipient_id: wishTarget.id,
-        message:      wishMessage.trim(),
-        is_public:    wishPublic,
-      }),
-    });
-    const json = await res.json();
-    if (res.ok && json.data) {
-      setWishesSent(prev => [json.data as BirthdayWish, ...prev]);
-      setWishTarget(null);
-      setWishMessage("");
-      setWishSent(true);
-      setTimeout(() => setWishSent(false), 4000);
-    }
-    setSendingWish(false);
-  }
-
-  if (loading) {
-    return (
-      <TwoTonePage hero={
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ width: 160, height: 28, borderRadius: 8 }} className="shimmer" />
-          <div style={{ width: 260, height: 14, borderRadius: 6 }} className="shimmer" />
-        </div>
-      }>
-        <div style={{ padding: "0 18px", display: "flex", flexDirection: "column", gap: 12 }}>
-          <div style={{ display: "flex", gap: 8 }}>
-            {[...Array(4)].map((_, i) => <div key={i} style={{ width: 90, height: 36, borderRadius: 99 }} className="shimmer" />)}
-          </div>
-          {[...Array(4)].map((_, i) => (
-            <div key={i} style={{ display: "flex", gap: 14, padding: 16, borderRadius: 16, background: "var(--bg-card)" }}>
-              <div style={{ width: 52, height: 52, borderRadius: 99, flexShrink: 0 }} className="shimmer" />
-              <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
-                <div style={{ width: "55%", height: 16, borderRadius: 8 }} className="shimmer" />
-                <div style={{ width: "35%", height: 12, borderRadius: 6 }} className="shimmer" />
-              </div>
-              <div style={{ width: 80, height: 36, borderRadius: 10, flexShrink: 0 }} className="shimmer" />
-            </div>
-          ))}
-        </div>
-      </TwoTonePage>
-    );
-  }
-
-  if (noCommunity) {
-    return (
-      <div style={{ color: "var(--text-primary)" }}>
-        <div style={{ marginBottom: 28 }}>
-          <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: "clamp(24px,4vw,34px)", color: "var(--text-primary)", marginBottom: 6 }}>
-            <span style={{ background: "linear-gradient(135deg,#D4A820,#F0C93A)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>Birthdays</span>
-          </h1>
-        </div>
-        <div style={{ textAlign: "center", padding: "80px 20px" }}>
-          <div style={{ fontSize: 52, marginBottom: 16 }}>🎂</div>
-          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", marginBottom: 10 }}>
-            Join a community first
-          </div>
-          <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.8, maxWidth: 400, margin: "0 auto 24px" }}>
-            You need to be in a community to see member birthdays, track upcoming events, and contribute to birthday pools.
-          </div>
-          <a href="/dashboard/search?tab=communities" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "12px 24px", borderRadius: 12, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}>
-            Find a community →
-          </a>
-        </div>
-      </div>
-    );
-  }
-
-  const goldText = {
-    background: "linear-gradient(135deg,#D4A820,#F0C93A)",
-    WebkitBackgroundClip: "text" as const,
-    WebkitTextFillColor: "transparent" as const,
-    backgroundClip: "text" as const,
-  };
-
-  const TAB = (id: TabType, icon: React.ReactNode, text: string) => (
-    <button
-      onClick={() => setActiveTab(id)}
-      style={{
-        padding: "9px 18px", borderRadius: 10, border: "none", cursor: "pointer",
-        fontFamily: "DM Sans, sans-serif", fontSize: 13, fontWeight: 600, transition: "all 0.2s",
-        background: activeTab === id ? "rgba(212,168,32,0.12)" : "transparent",
-        color: activeTab === id ? "#F0C93A" : "var(--text-muted)",
-        outline: activeTab === id ? "1px solid rgba(212,168,32,0.2)" : "1px solid transparent",
-        display: "flex", alignItems: "center", gap: 7, whiteSpace: "nowrap" as const,
-      }}
-    >
-      {icon}{text}
-    </button>
-  );
-
-  const myWallet = me?.wallet_balance || 0;
-
-  return (
-    <TwoTonePage
-      hero={
-        <>
-          <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", margin: "0 0 4px" }}>
-            🎂 <span style={{ color: "#F0C93A" }}>Birthdays</span>
-          </h1>
-          <p style={{ fontSize: 13, color: "var(--hero-muted)", margin: 0 }}>
-            Track, contribute, and celebrate your community.
-          </p>
-        </>
-      }
-      heroPaddingBottom={36}
-    >
-      <style>{`
-        .tab-strip::-webkit-scrollbar { display: none; }
-        @keyframes birthday-contribute-pulse {
-          0%, 100% { box-shadow: 0 0 0 0 rgba(212,168,32,0.45); }
-          50%       { box-shadow: 0 0 0 7px rgba(212,168,32,0);  }
-        }
-      `}</style>
-      <div style={{ padding: "0 18px", color: "var(--text-primary)" }}>
-
-      {/* SUCCESS TOAST */}
-      {successMsg && (
-        <div style={{
-          marginBottom: 20, padding: "14px 18px",
-          background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.25)",
-          borderRadius: 12, fontSize: 13, color: "#86EFAC",
-          display: "flex", alignItems: "center", gap: 10,
-        }}>
-          <span style={{ fontSize: 18 }}>✅</span>
-          <span>{successMsg}</span>
-        </div>
-      )}
-
-      {/* MY BIRTHDAY CARD */}
-      {me?.date_of_birth && (
-        <div style={{
-          background: "linear-gradient(135deg,var(--bg-secondary),var(--bg-card-hover))",
-          border: "1px solid rgba(212,168,32,0.2)", borderRadius: 20,
-          padding: "24px 28px", marginBottom: 24, position: "relative", overflow: "hidden",
-        }}>
-          <div style={{ position: "absolute", top: -60, right: -60, width: 200, height: 200, borderRadius: "50%", background: "rgba(212,168,32,0.06)", filter: "blur(40px)", pointerEvents: "none" }} />
-          <div style={{ position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
-            <div style={{ fontSize: 52 }}>🎂</div>
-            <div style={{ flex: 1, minWidth: 200 }}>
-              <div style={{ fontSize: 12, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 4, fontWeight: 700 }}>
-                Your Birthday Countdown
-              </div>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: "clamp(22px,4vw,32px)", color: "var(--text-primary)", marginBottom: 6 }}>
-                {(() => {
-                  const d = daysUntil(me.date_of_birth!);
-                  if (d === 0) return <span style={goldText}>Your birthday is TODAY! 🎉</span>;
-                  return <><span style={goldText}>{d} days</span> until your payout</>;
-                })()}
-              </div>
-              <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
-                {birthdayDate(me.date_of_birth!)} · Your community will contribute for you
-              </div>
-              {myBdayProgress && (
-                <div style={{ marginTop: 14 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 5 }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.07em" }}>
-                      Contributions collected
-                    </span>
-                    <span style={{ fontSize: 12, fontWeight: 800, color: "#F0C93A" }}>
-                      {Math.round(myBdayProgress.pct)}%
-                    </span>
-                  </div>
-                  <div style={{ height: 8, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden" }}>
-                    <div style={{
-                      height: "100%",
-                      width: `${Math.min(myBdayProgress.pct, 100)}%`,
-                      background: myBdayProgress.pct >= 100 ? "#22C55E" : "linear-gradient(90deg,#D4A820,#F0C93A)",
-                      borderRadius: 99,
-                      transition: "width 0.5s ease",
-                    }} />
-                  </div>
-                  <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
-                    ₦{myBdayProgress.received.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} of ₦{myBdayProgress.expected.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} expected
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* QUICK STATS */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12, marginBottom: 24 }}>
-        {/* Merged birthday counts */}
-        <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 14, padding: "16px", boxShadow: "var(--shadow-card)" }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 12 }}>Birthdays</div>
-          <div style={{ display: "flex", gap: 16 }}>
-            {[
-              { label: "Today", val: today.length,    color: "#EF4444" },
-              { label: "Week",  val: thisWeek.length, color: "#F97316" },
-              { label: "Month", val: thisMonth.length,color: "#D4A820" },
-            ].map(s => (
-              <div key={s.label} style={{ textAlign: "center", flex: 1 }}>
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: s.color, lineHeight: 1 }}>{s.val}</div>
-                <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 4 }}>{s.label}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-        {/* Contributions card with period selector */}
-        <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 14, padding: "16px", boxShadow: "var(--shadow-card)" }}>
-          <Gift size={22} color="#22C55E" strokeWidth={1.8} style={{ marginBottom: 8 }} />
-          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "#22C55E", marginBottom: 2 }}>
-            {contribPeriod === "total" ? contribStats.total : contribPeriod === "month" ? contribStats.thisMonth : contribStats.thisWeek}
-          </div>
-          <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>Contributions</div>
-          <div style={{ display: "flex", gap: 4 }}>
-            {(["week", "month", "total"] as const).map(p => (
-              <button key={p} onClick={() => setContribPeriod(p)} style={{ flex: 1, padding: "3px 0", borderRadius: 6, border: "none", cursor: "pointer", fontSize: 9, fontWeight: 700, textTransform: "uppercase", background: contribPeriod === p ? "rgba(34,197,94,0.18)" : "var(--bg-card)", color: contribPeriod === p ? "#22C55E" : "var(--text-muted)", outline: contribPeriod === p ? "1px solid rgba(34,197,94,0.3)" : "none" }}>
-                {p === "week" ? "7d" : p === "month" ? "30d" : "All"}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Sticky TABS */}
-      <div style={{ position: "sticky", top: 0, zIndex: 10, background: "var(--bg-primary)", paddingTop: 4, paddingBottom: 4, marginBottom: 20 }}>
-      <div className="tab-strip" style={{ display: "flex", gap: 2, background: "var(--bg-card)", padding: 4, borderRadius: 14, overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
-        {TAB("upcoming",  <Cake size={14} />, "Upcoming")}
-        {TAB("community", <Users size={14} />, "All Members")}
-        {TAB("saved",     <Bookmark size={14} />, "Saved")}
-        {TAB("payouts",   <Banknote size={14} />, "Payout History")}
-        {TAB("wishes",    <Heart size={14} />, "Wishes")}
-      </div>
-      </div>
-
-      {/* ══ TAB: UPCOMING ══ */}
-      {activeTab === "upcoming" && (
-        <div>
-          {today.length > 0 && (
-            <div style={{ marginBottom: 28 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-                <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#EF4444" }} />
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>🎉 Today's Birthdays</div>
-                <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(239,68,68,0.15)", color: "#EF4444", fontSize: 11, fontWeight: 700 }}>{today.length}</div>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {today.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} progress={bdayProgress[m.id]} />)}
-              </div>
-            </div>
-          )}
-
-          {thisWeek.length > 0 && (
-            <div style={{ marginBottom: 28 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-                <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#F97316" }} />
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>This Week</div>
-                <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(249,115,22,0.15)", color: "#F97316", fontSize: 11, fontWeight: 700 }}>{thisWeek.length}</div>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {thisWeek.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} progress={bdayProgress[m.id]} />)}
-              </div>
-            </div>
-          )}
-
-          {thisMonth.length > 0 && (
-            <div style={{ marginBottom: 28 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-                <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#D4A820" }} />
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>This Month</div>
-                <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(212,168,32,0.15)", color: "#D4A820", fontSize: 11, fontWeight: 700 }}>{thisMonth.length}</div>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {thisMonth.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} />)}
-              </div>
-            </div>
-          )}
-
-          {upcoming.length > 0 && (
-            <div style={{ marginBottom: 28 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-                <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#888" }} />
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>Later this year</div>
-                <div style={{ padding: "2px 10px", borderRadius: 99, background: "var(--bg-card-hover)", color: "var(--text-muted)", fontSize: 11, fontWeight: 700 }}>{upcoming.length}</div>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {upcoming.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} />)}
-              </div>
-            </div>
-          )}
-
-          {withDays.length === 0 && (
-            <div style={{ textAlign: "center", padding: "60px 20px" }}>
-              <div style={{ fontSize: 48, marginBottom: 12 }}>🎂</div>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 8 }}>No birthdays yet</div>
-              <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.7 }}>Community members will appear here as they join and verify their date of birth.</div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ══ TAB: ALL MEMBERS ══ */}
-      {activeTab === "community" && (
-        <div>
-          <div style={{ marginBottom: 20 }}>
-            <div style={{ position: "relative" }}>
-              <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--icon-muted)", pointerEvents: "none" }}>🔍</span>
-              <input
-                style={{ width: "100%", padding: "9px 12px 9px 34px", background: "var(--bg-input)", border: "1px solid var(--border-default)", borderRadius: 10, color: "var(--text-primary)", fontSize: 13, outline: "none", fontFamily: "DM Sans, sans-serif" }}
-                placeholder="Search members…"
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-              />
-            </div>
-          </div>
-          {filtered.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "40px 0", color: "var(--text-muted)", fontSize: 14 }}>No members match your search.</div>
-          ) : (
-            <div ref={membersScrollRef} className="scroll-container" style={{ height: "calc(100vh - 320px)", overflowY: "auto" }}>
-              <div style={{ height: membersVirtualizer.getTotalSize(), position: "relative" }}>
-                {membersVirtualizer.getVirtualItems().map(vItem => {
-                  const m = filtered[vItem.index];
-                  return (
-                    <div key={m.id} style={{ position: "absolute", top: 0, left: 0, width: "100%", transform: `translateY(${vItem.start}px)`, padding: "0 0 12px" }}>
-                      <BirthdayListCard member={m} myHealth={me?.account_health ?? 0} onGift={mm => router.push(`/dashboard/contribute?recipient_id=${mm.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} />
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ══ TAB: SAVED ══ */}
-      {activeTab === "saved" && (
-        <div>
-          {savedMembers.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "60px 20px" }}>
-              <div style={{ fontSize: 48, marginBottom: 12 }}>📅</div>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 8 }}>No saved birthdays yet</div>
-              <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.7, maxWidth: 400, margin: "0 auto" }}>
-                Tap "Save" on any birthday card to bookmark it here. Saved birthdays persist across sessions.
-              </div>
-              <button onClick={() => setActiveTab("upcoming")} style={{ marginTop: 20, padding: "11px 24px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>
-                Browse upcoming birthdays →
-              </button>
-            </div>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {savedMembers.map(m => (
-                <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ══ TAB: PAYOUT HISTORY ══ */}
-      {activeTab === "payouts" && (
-        <div style={{ maxWidth: 640 }}>
-          <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "22px", marginBottom: 16, boxShadow: "var(--shadow-card)" }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
-              Your Birthday Payout History
-            </div>
-            {myPayouts.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "40px 16px" }}>
-                <div style={{ fontSize: 44, marginBottom: 12 }}>🎂</div>
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 8 }}>
-                  No payouts yet
-                </div>
-                <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7 }}>
-                  Your birthday payout will appear here after your community contributes for you.
-                </div>
-              </div>
-            ) : myPayouts.map((p: any) => {
-              const isPaid = p.status === "completed" || p.status === "paid";
-              const bdYear = new Date(p.birthday_date).getFullYear();
-              return (
-                <Link
-                  key={p.id}
-                  href={`/dashboard/birthdays/payout/${p.id}`}
-                  style={{ textDecoration: "none", display: "block" }}
-                >
-                  <div
-                    style={{
-                      padding: "18px 20px", borderRadius: 14, marginBottom: 10,
-                      background: isPaid ? "var(--bg-card)" : "rgba(212,168,32,0.06)",
-                      border: `1px solid ${isPaid ? "var(--border-subtle)" : "rgba(212,168,32,0.2)"}`,
-                      cursor: "pointer", transition: "border-color 0.2s",
-                    }}
-                    onMouseOver={e => { e.currentTarget.style.borderColor = isPaid ? "rgba(34,197,94,0.3)" : "rgba(212,168,32,0.4)"; }}
-                    onMouseOut={e => { e.currentTarget.style.borderColor = isPaid ? "var(--border-subtle)" : "rgba(212,168,32,0.2)"; }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <span style={{ fontSize: 24 }}>🎂</span>
-                        <div>
-                          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)" }}>
-                            {bdYear} Birthday Payout
-                          </div>
-                          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                            {p.contributors_count ?? 0} contributors · Tap for details →
-                          </div>
-                        </div>
-                      </div>
-                      <div style={{ textAlign: "right" }}>
-                        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: isPaid ? "#22C55E" : "#F0C93A" }}>
-                          ₦{Number(p.total_payout ?? 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </div>
-                        <div style={{ fontSize: 11, padding: "2px 8px", borderRadius: 99, display: "inline-block", marginTop: 3, background: isPaid ? "rgba(34,197,94,0.12)" : "rgba(212,168,32,0.12)", color: isPaid ? "#22C55E" : "#F0C93A", fontWeight: 700 }}>
-                          {isPaid ? "✓ Received" : "⏳ Pending"}
-                        </div>
-                      </div>
-                    </div>
-                    <div style={{ height: 4, background: "var(--border-strong)", borderRadius: 99, overflow: "hidden" }}>
-                      <div style={{ height: "100%", width: isPaid ? "100%" : `${Math.min(((p.contributors_count ?? 0) / 30) * 100, 100)}%`, background: isPaid ? "linear-gradient(90deg,#22C55E88,#22C55E)" : "linear-gradient(90deg,#D4A820,#F0C93A)", borderRadius: 99 }} />
-                    </div>
-                    <div style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: 6 }}>
-                      {new Date(p.birthday_date).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })}
-                      {p.processed_at ? ` · Paid ${new Date(p.processed_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}` : ""}
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-
-          <div style={{ background: "rgba(212,168,32,0.04)", border: "1px solid rgba(212,168,32,0.12)", borderRadius: 16, padding: "22px" }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: "#D4A820", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 14 }}>
-              How your payout is calculated
-            </div>
-            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 14, color: "#F0C93A", marginBottom: 14, padding: "10px 14px", background: "rgba(212,168,32,0.08)", borderRadius: 10, lineHeight: 1.7 }}>
-              Payout = Base Pool Share + Voluntary Boosts + Escrow Contributions
-            </div>
-            {[
-              { label: "Base Pool Share",      desc: "Total mandatory contributions from your 25–30 sub-community members for your birthday" },
-              { label: "Voluntary Boosts",     desc: "Extra contributions sent freely by any community member above their minimum" },
-              { label: "Escrow Contributions", desc: "Pre-saved contributions sent before your birthday, held in escrow and released on the day" },
-              { label: "4% Reserve",           desc: "Withheld from every contribution to cover defaults. Unused reserve boosts the payout further" },
-            ].map(r => (
-              <div key={r.label} style={{ display: "flex", gap: 12, padding: "10px 0", borderBottom: "1px solid var(--border-subtle)" }}>
-                <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#D4A820", flexShrink: 0, marginTop: 6 }} />
-                <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", marginBottom: 2 }}>{r.label}</div>
-                  <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.6 }}>{r.desc}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ══ TAB: WISHES ══ */}
-      {activeTab === "wishes" && (() => {
-        if (!wishesLoaded) { loadWishes(); }
-        const filteredMembers = members.filter(m => m.id !== me?.id && (
-          !wishSearch || m.full_name.toLowerCase().includes(wishSearch.toLowerCase()) || (m.username || "").toLowerCase().includes(wishSearch.toLowerCase())
-        ));
-        return (
-          <div>
-            {wishSent && (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 16px", background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.25)", borderRadius: 12, marginBottom: 16, fontSize: 13, color: "#22C55E", fontWeight: 600 }}>
-                <Heart size={14} fill="#22C55E" /> Wish sent! They'll love it.
-              </div>
-            )}
-
-            {/* Send a wish */}
-            <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "18px 20px", marginBottom: 20 }}>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)", marginBottom: 14, display: "flex", alignItems: "center", gap: 8 }}>
-                <Heart size={16} color="#EF4444" fill="#EF4444" strokeWidth={0} /> Send a Birthday Wish
-              </div>
-
-              {/* Member picker */}
-              {!wishTarget ? (
-                <div>
-                  <input
-                    value={wishSearch}
-                    onChange={e => setWishSearch(e.target.value)}
-                    placeholder="Search for a member…"
-                    style={{ width: "100%", padding: "11px 14px", background: "var(--bg-input)", border: "1px solid var(--border-input)", borderRadius: 10, color: "var(--text-primary)", fontSize: 14, outline: "none", fontFamily: "DM Sans, sans-serif", marginBottom: 10 }}
-                    onFocus={e => (e.target.style.borderColor = "#EF4444")}
-                    onBlur={e => (e.target.style.borderColor = "var(--border-input)")}
-                  />
-                  <div style={{ maxHeight: 220, overflowY: "auto", display: "flex", flexDirection: "column", gap: 4 }}>
-                    {filteredMembers.slice(0, 12).map(m => (
-                      <button
-                        key={m.id}
-                        onClick={() => { setWishTarget(m); setWishSearch(""); }}
-                        style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 12px", borderRadius: 10, background: "var(--bg-card)", border: "1px solid var(--border-subtle)", cursor: "pointer", textAlign: "left", transition: "background 0.15s" }}
-                        onMouseOver={e => (e.currentTarget.style.background = "rgba(239,68,68,0.07)")}
-                        onMouseOut={e => (e.currentTarget.style.background = "var(--bg-card)")}
-                      >
-                        <div style={{ width: 36, height: 36, borderRadius: "50%", background: `linear-gradient(135deg,${avatarColor(m.full_name)},${avatarColor(m.full_name)}bb)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, color: "white", flexShrink: 0 }}>
-                          {m.full_name?.[0]?.toUpperCase()}
-                        </div>
-                        <div>
-                          <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)" }}>{m.full_name}</div>
-                          {m.username && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>@{m.username}</div>}
-                        </div>
-                        {m.date_of_birth && (
-                          <div style={{ marginLeft: "auto", fontSize: 11, color: "#EF4444", fontWeight: 700 }}>
-                            🎂 {new Date(m.date_of_birth).toLocaleDateString("en-NG", { month: "short", day: "numeric" })}
-                          </div>
-                        )}
-                      </button>
-                    ))}
-                    {filteredMembers.length === 0 && <div style={{ padding: "12px", fontSize: 13, color: "var(--text-muted)", textAlign: "center" }}>No members found</div>}
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  {/* Selected target */}
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", background: "rgba(239,68,68,0.07)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: 10, marginBottom: 12 }}>
-                    <div style={{ width: 36, height: 36, borderRadius: "50%", background: `linear-gradient(135deg,${avatarColor(wishTarget.full_name)},${avatarColor(wishTarget.full_name)}bb)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, color: "white", flexShrink: 0 }}>
-                      {wishTarget.full_name?.[0]?.toUpperCase()}
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)" }}>{wishTarget.full_name}</div>
-                      {wishTarget.username && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>@{wishTarget.username}</div>}
-                    </div>
-                    <button onClick={() => setWishTarget(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", display: "flex", alignItems: "center" }}>
-                      <X size={14} />
-                    </button>
-                  </div>
-                  {/* Message */}
-                  <textarea
-                    value={wishMessage}
-                    onChange={e => setWishMessage(e.target.value)}
-                    placeholder={`Write a birthday wish for ${wishTarget.full_name.split(" ")[0]}…`}
-                    rows={3}
-                    style={{ width: "100%", padding: "12px 14px", background: "var(--bg-input)", border: "1px solid var(--border-input)", borderRadius: 10, color: "var(--text-primary)", fontSize: 14, outline: "none", fontFamily: "DM Sans, sans-serif", resize: "vertical", marginBottom: 10 }}
-                    onFocus={e => (e.target.style.borderColor = "#EF4444")}
-                    onBlur={e => (e.target.style.borderColor = "var(--border-input)")}
-                  />
-                  {/* Public toggle */}
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-                    <button
-                      onClick={() => setWishPublic(p => !p)}
-                      style={{ width: 36, height: 20, borderRadius: 10, background: wishPublic ? "#EF4444" : "var(--border-strong)", border: "none", cursor: "pointer", position: "relative", transition: "background 0.2s", flexShrink: 0 }}
-                    >
-                      <div style={{ position: "absolute", top: 3, left: wishPublic ? 18 : 3, width: 14, height: 14, borderRadius: "50%", background: "white", transition: "left 0.2s" }} />
-                    </button>
-                    <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>
-                      {wishPublic ? "Public wish (visible to community)" : "Private wish (only recipient sees it)"}
-                    </span>
-                  </div>
-                  <button
-                    onClick={sendWish}
-                    disabled={sendingWish || !wishMessage.trim()}
-                    style={{ width: "100%", padding: "12px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#EF4444,#DC2626)", color: "white", cursor: sendingWish || !wishMessage.trim() ? "not-allowed" : "pointer", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, opacity: !wishMessage.trim() ? 0.5 : 1 }}
-                  >
-                    <Send size={14} /> {sendingWish ? "Sending…" : "Send Wish 🎂"}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Received wishes */}
-            <div style={{ marginBottom: 20 }}>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
-                <Heart size={14} color="#EF4444" fill="#EF4444" strokeWidth={0} />
-                Received ({wishesReceived.length})
-              </div>
-              {wishesReceived.length === 0 ? (
-                <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-subtle)", borderRadius: 12, padding: "28px 20px", textAlign: "center", fontSize: 13, color: "var(--text-muted)" }}>
-                  No wishes received yet 🎈
-                </div>
-              ) : wishesReceived.map(w => (
-                <div key={w.id} style={{ background: "var(--card-solid, #0A1628)", border: "1px solid rgba(239,68,68,0.15)", borderRadius: 12, padding: "14px 16px", marginBottom: 8 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                    <div style={{ width: 30, height: 30, borderRadius: "50%", background: "rgba(239,68,68,0.15)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800, color: "#EF4444", flexShrink: 0 }}>
-                      {(w.sender as any)?.full_name?.[0]?.toUpperCase() || "?"}
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)" }}>{(w.sender as any)?.full_name || "Someone"}</div>
-                      <div style={{ fontSize: 10, color: "var(--text-muted)" }}>{new Date(w.created_at).toLocaleDateString("en-NG", { month: "short", day: "numeric", year: "numeric" })}</div>
-                    </div>
-                    {!w.is_public && <span style={{ fontSize: 10, padding: "1px 6px", borderRadius: 99, background: "var(--bg-card-hover)", color: "var(--text-secondary)", fontWeight: 600 }}>Private</span>}
-                  </div>
-                  <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6, fontStyle: "italic" }}>"{w.message}"</div>
-                </div>
-              ))}
-            </div>
-
-            {/* Sent wishes */}
-            <div>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 12 }}>
-                Sent ({wishesSent.length})
-              </div>
-              {wishesSent.length === 0 ? (
-                <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-subtle)", borderRadius: 12, padding: "28px 20px", textAlign: "center", fontSize: 13, color: "var(--text-muted)" }}>
-                  You haven't sent any wishes yet
-                </div>
-              ) : wishesSent.map(w => (
-                <div key={w.id} style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-subtle)", borderRadius: 12, padding: "14px 16px", marginBottom: 8 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)" }}>To {(w.recipient as any)?.full_name || "—"}</div>
-                      <div style={{ fontSize: 10, color: "var(--text-muted)" }}>{new Date(w.created_at).toLocaleDateString("en-NG", { month: "short", day: "numeric", year: "numeric" })}</div>
-                    </div>
-                    {!w.is_public && <span style={{ fontSize: 10, padding: "1px 6px", borderRadius: 99, background: "var(--bg-card-hover)", color: "var(--text-secondary)", fontWeight: 600 }}>Private</span>}
-                  </div>
-                  <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6, fontStyle: "italic" }}>"{w.message}"</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* CONTRIBUTE MODAL */}
-      {giftTarget && (
-        <ContributeModal
-          recipient={giftTarget}
-          myWallet={myWallet}
-          onClose={() => setGiftTarget(null)}
-          onGift={handleGift}
-        />
-      )}
-      </div>
-    </TwoTonePage>
   );
 }
