@@ -718,7 +718,7 @@ export default function DashboardPage() {
                         return (
                           <div style={{ position: "relative", width: 80, height: 80 }}>
                             <div style={{ width: 80, height: 80, borderRadius: "50%", border: "2px solid rgba(26,143,191,0.3)", overflow: "hidden", background: "rgba(26,143,191,0.06)", position: "relative" }}>
-                              <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: `${esFillPct}%`, background: "linear-gradient(180deg,rgba(26,143,191,0.45) 0%,rgba(26,143,191,0.75) 100%)", transition: "height 1.5s cubic-bezier(0.34,1.56,0.64,1)", overflow: "hidden" }}>
+                              <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: `${esFillPct}%`, background: "linear-gradient(180deg,rgba(26,143,191,0.45) 0%,rgba(26,143,191,0.75) 100%)", transition: "height 1.5s cubic-bezier(0.34,1.56,0.64,1)" }}>
                                 <div style={{ position: "absolute", top: -10, left: "-50%", width: "200%", height: 20, background: "rgba(26,143,191,0.55)", borderRadius: "50%", animation: "es-w1 1.5s ease-in-out infinite" }} />
                                 {[{ left: "20%", delay: "0s", dur: "2.2s" }, { left: "50%", delay: "0.7s", dur: "1.8s" }, { left: "72%", delay: "1.4s", dur: "2.5s" }].map((b, i) => (
                                   <div key={i} style={{ position: "absolute", bottom: 4, left: b.left, width: 5, height: 5, borderRadius: "50%", background: "rgba(26,143,191,0.6)", animation: `es-bubble ${b.dur} ${b.delay} ease-in infinite` }} />

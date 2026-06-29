@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { Plus } from "lucide-react";
 import CustomKeyboard from "./CustomKeyboard";
 
 interface ChatInputBarProps {
@@ -116,50 +117,53 @@ export default function ChatInputBar({
       }}>
         {giftButton}
 
-        {/* Emoji toggle */}
-        <button
-          onClick={toggleEmoji}
-          style={{
-            flexShrink: 0, width: 36, height: 36, borderRadius: "50%",
-            background: showEmoji ? "rgba(240,201,58,0.18)" : "transparent",
-            border: "none", cursor: "pointer", fontSize: 20,
-            display: "flex", alignItems: "center", justifyContent: "center",
-            transition: "background 0.15s",
-          }}
-        >
-          {showEmoji ? "⌨️" : "😊"}
-        </button>
-
-        {/* Attachment placeholder */}
+        {/* Plus / attachment */}
         <button style={{
           flexShrink: 0, width: 36, height: 36, borderRadius: "50%",
-          background: "transparent", border: "none", cursor: "pointer",
-          fontSize: 20, opacity: 0.4,
+          background: "var(--bg-input)", border: "1px solid var(--border-default)",
+          cursor: "pointer", color: "var(--text-muted)",
           display: "flex", alignItems: "center", justifyContent: "center",
+          transition: "background 0.15s",
         }}>
-          📎
+          <Plus size={17} strokeWidth={2.2} />
         </button>
 
-        {/* Textarea */}
-        <textarea
-          ref={textareaRef}
-          value={value}
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
-          disabled={disabled}
-          placeholder={placeholder}
-          autoFocus={autoFocus}
-          rows={1}
-          style={{
-            flex: 1, padding: "9px 14px",
-            background: "var(--bg-input)",
-            border: "1px solid var(--border-default)",
-            borderRadius: 24, color: "var(--text-primary)", fontSize: 14,
-            resize: "none", fontFamily: "DM Sans, sans-serif",
-            lineHeight: 1.5, maxHeight: 120, overflowY: "auto",
-            outline: "none",
-          }}
-        />
+        {/* Textarea wrapper — emoji lives inside at far right */}
+        <div style={{ flex: 1, position: "relative" }}>
+          <textarea
+            ref={textareaRef}
+            value={value}
+            onChange={handleChange}
+            onKeyDown={handleKeyDown}
+            disabled={disabled}
+            placeholder={placeholder}
+            autoFocus={autoFocus}
+            rows={1}
+            style={{
+              width: "100%", padding: "9px 38px 9px 14px",
+              background: "var(--bg-input)",
+              border: "1px solid var(--border-default)",
+              borderRadius: 24, color: "var(--text-primary)", fontSize: 14,
+              resize: "none", fontFamily: "DM Sans, sans-serif",
+              lineHeight: 1.5, maxHeight: 120, overflowY: "auto",
+              outline: "none", boxSizing: "border-box",
+            }}
+          />
+          {/* Emoji toggle — inside textarea, far right */}
+          <button
+            onClick={toggleEmoji}
+            style={{
+              position: "absolute", right: 8, bottom: 7,
+              width: 26, height: 26, borderRadius: "50%",
+              background: showEmoji ? "rgba(240,201,58,0.18)" : "transparent",
+              border: "none", cursor: "pointer", fontSize: 16,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              transition: "background 0.15s",
+            }}
+          >
+            {showEmoji ? "⌨️" : "😊"}
+          </button>
+        </div>
 
         {/* Send */}
         <button
