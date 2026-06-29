@@ -44,7 +44,7 @@ function shouldCache(url) {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = event.request.url;
-  if (!url.startsWith(self.location.origin) && !shouldCache(url)) return;
+  if (!url.startsWith(self.location.origin)) return;
   if (!shouldCache(url)) {
     // Pass API/Supabase requests straight through without caching
     return;
