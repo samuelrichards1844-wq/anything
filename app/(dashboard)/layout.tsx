@@ -95,122 +95,81 @@ type NotificationItem = {
   is_read: boolean;
   action_url?: string;
 };
-function DraggableFAB() {
+function InlineActions() {
   const router = useRouter();
-  const [expanded, setExpanded] = useState(false);
-  const [pos, setPos] = useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  const [isDown, setIsDown] = useState(false);
-
-  const r = useRef({
-    down: false, hasMoved: false,
-    startX: 0, startY: 0, startPX: 0, startPY: 0,
-  });
-
-  function onDown(clientX: number, clientY: number, px: number, py: number) {
-    const s = r.current;
-    s.down = true; s.hasMoved = false;
-    s.startX = clientX; s.startY = clientY;
-    s.startPX = px; s.startPY = py;
-    setIsDown(true);
-  }
-
-  function onMove(clientX: number, clientY: number) {
-    const s = r.current;
-    if (!s.down) return;
-    const dx = clientX - s.startX, dy = clientY - s.startY;
-    if (Math.abs(dx) + Math.abs(dy) > 4) {
-      if (!s.hasMoved) { s.hasMoved = true; setExpanded(false); setIsDragging(true); }
-      setPos({ x: s.startPX + dx, y: s.startPY + dy });
-    }
-  }
-
-  function onUp() {
-    const s = r.current;
-    const moved = s.hasMoved;
-    s.down = false; s.hasMoved = false;
-    setIsDown(false); setIsDragging(false);
-    if (!moved) setExpanded(e => !e);
-  }
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!isDown) return;
-    const mm = (e: MouseEvent) => onMove(e.clientX, e.clientY);
-    const tm = (e: TouchEvent) => { if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY); };
-    const up = () => onUp();
-    window.addEventListener("mousemove", mm);
-    window.addEventListener("mouseup", up);
-    window.addEventListener("touchmove", tm, { passive: true });
-    window.addEventListener("touchend", up);
-    return () => {
-      window.removeEventListener("mousemove", mm);
-      window.removeEventListener("mouseup", up);
-      window.removeEventListener("touchmove", tm);
-      window.removeEventListener("touchend", up);
-    };
-  }, [isDown]);
+    if (!open) return;
+    function handle(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", handle);
+    return () => document.removeEventListener("mousedown", handle);
+  }, [open]);
 
   const actions = [
-    { label: "Tasks",          href: "/dashboard/tasks",                  icon: <CheckCircle  size={14} strokeWidth={2} />, color: undefined },
-    { label: "How It Works",   href: "/dashboard/guide",                  icon: <BookOpen     size={14} strokeWidth={2} />, color: undefined },
-    { label: "Txn History",    href: "/dashboard/transactions",            icon: <ClipboardList size={14} strokeWidth={2} />, color: undefined },
-    { label: "Settings",       href: "/dashboard/settings",               icon: <Settings     size={14} strokeWidth={2} />, color: undefined },
-    { label: "Contribute",     href: "/dashboard/contribute",             icon: <Gift         size={14} strokeWidth={2} />, color: undefined },
-    { label: "Gift Ideas",      href: "/dashboard/gift-ideas",             icon: <Sparkles     size={14} strokeWidth={2} />, color: undefined },
-    { label: "Find Community", href: "/dashboard/search?tab=communities", icon: <Search       size={14} strokeWidth={2} />, color: undefined },
+    { label: "Tasks",          href: "/dashboard/tasks",                  icon: <CheckCircle  size={14} strokeWidth={2} /> },
+    { label: "How It Works",   href: "/dashboard/guide",                  icon: <BookOpen     size={14} strokeWidth={2} /> },
+    { label: "Txn History",    href: "/dashboard/transactions",            icon: <ClipboardList size={14} strokeWidth={2} /> },
+    { label: "Settings",       href: "/dashboard/settings",               icon: <Settings     size={14} strokeWidth={2} /> },
+    { label: "Contribute",     href: "/dashboard/contribute",             icon: <Gift         size={14} strokeWidth={2} /> },
+    { label: "Gift Ideas",     href: "/dashboard/gift-ideas",             icon: <Sparkles     size={14} strokeWidth={2} /> },
+    { label: "Find Community", href: "/dashboard/search?tab=communities", icon: <Search       size={14} strokeWidth={2} /> },
   ];
 
   return (
-    <div style={{
-      position: "fixed", bottom: 90, right: 20, zIndex: 400,
-      transform: `translate(${pos.x}px, ${pos.y}px)`,
-      userSelect: "none", touchAction: "none", WebkitTouchCallout: "none",
-    }}>
-      {expanded && !isDragging && (
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8, marginBottom: 10 }}>
+    <div ref={ref} style={{ position: "relative" }}>
+      <button
+        aria-label={open ? "Close quick actions" : "Open quick actions"}
+        onClick={() => setOpen(s => !s)}
+        style={{
+          width: 36, height: 36, borderRadius: "50%",
+          background: "linear-gradient(135deg,#D4A820,#F0C93A)",
+          border: "none", cursor: "pointer",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          color: "#050D18",
+          boxShadow: "0 2px 12px rgba(212,168,32,0.4)",
+          transition: "transform 0.2s",
+          transform: open ? "rotate(45deg)" : "rotate(0deg)",
+        }}
+      >
+        <Plus size={18} strokeWidth={2.5} />
+      </button>
+      {open && (
+        <div style={{
+          position: "absolute", top: "calc(100% + 10px)", left: 0,
+          background: "var(--bg-secondary)",
+          border: "1px solid var(--border-default)",
+          borderRadius: 16,
+          boxShadow: "0 24px 60px rgba(0,0,0,0.5)",
+          zIndex: 1000, overflow: "hidden",
+          minWidth: 200,
+          animation: "dropdown-enter 0.15s ease-out forwards",
+          transformOrigin: "top left",
+        }}>
           {actions.map(a => (
             <button
               key={a.href}
-              onClick={() => { setExpanded(false); router.push(a.href); }}
-              className="fab-action"
+              onClick={() => { setOpen(false); router.push(a.href); }}
               style={{
-                display: "flex", alignItems: "center", gap: 8,
-                padding: "8px 14px", borderRadius: 20,
-                background: "var(--bg-secondary)", border: "1px solid var(--border-default)",
-                boxShadow: "var(--shadow-card)", cursor: "pointer",
+                display: "flex", alignItems: "center", gap: 10,
+                width: "100%", padding: "10px 16px",
+                background: "none", border: "none", cursor: "pointer",
                 color: "var(--text-primary)", fontSize: 13, fontWeight: 600,
                 fontFamily: "DM Sans, sans-serif", whiteSpace: "nowrap",
+                textAlign: "left", transition: "background 0.15s",
               }}
+              onMouseOver={e => { e.currentTarget.style.background = "var(--bg-card-hover)"; }}
+              onMouseOut={e => { e.currentTarget.style.background = "none"; }}
             >
-              <span style={{ color: a.color ?? "#F0C93A", display: "flex" }}>{a.icon}</span>
+              <span style={{ color: "#F0C93A", display: "flex" }}>{a.icon}</span>
               {a.label}
             </button>
           ))}
         </div>
       )}
-      <div style={{ position: "relative", width: 50, height: 50 }}>
-        <button
-          aria-label={expanded ? "Close quick actions" : "Open quick actions"}
-          onContextMenu={e => e.preventDefault()}
-          onMouseDown={(e) => { onDown(e.clientX, e.clientY, pos.x, pos.y); e.preventDefault(); }}
-          onTouchStart={(e) => onDown(e.touches[0].clientX, e.touches[0].clientY, pos.x, pos.y)}
-          style={{
-            width: 50, height: 50, borderRadius: "50%",
-            background: "linear-gradient(135deg,#D4A820,#F0C93A)",
-            border: "none",
-            cursor: isDragging ? "grabbing" : "pointer",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            boxShadow: isDragging
-              ? "0 6px 28px rgba(212,168,32,0.6)"
-              : "0 4px 20px rgba(212,168,32,0.45)",
-            color: "#050D18",
-            transition: isDragging ? "none" : "transform 0.2s, box-shadow 0.2s",
-            transform: expanded ? "rotate(45deg)" : "rotate(0deg)",
-          }}
-        >
-          <Plus size={22} strokeWidth={2.5} />
-        </button>
-      </div>
     </div>
   );
 }
@@ -743,9 +702,7 @@ async function markOneRead(id: string) {
             >
               ☰
             </button>
-            <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)" }}>
-              {NAV_ITEMS.find((n) => n.href === pathname)?.label || "Dashboard"}
-            </div>
+            <InlineActions />
           </div>
 
           {/* Right: notifications + avatar */}
@@ -766,8 +723,8 @@ async function markOneRead(id: string) {
     style={{
       position: "relative",
       background: "var(--bg-input)",
-      border: "1px solid var(--border-strong)",
       borderRadius: 10, width: 38, height: 38,
+      border: "none",
       display: "flex", alignItems: "center",
       justifyContent: "center", cursor: "pointer",
       color: "var(--icon-primary)",
@@ -997,7 +954,7 @@ async function markOneRead(id: string) {
                 background: pathname.startsWith("/dashboard/chat")
                   ? "rgba(212,168,32,0.12)"
                   : "var(--bg-input)",
-                border: `1px solid ${pathname.startsWith("/dashboard/chat") ? "rgba(212,168,32,0.2)" : "var(--border-strong)"}`,
+                border: "none",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 color: pathname.startsWith("/dashboard/chat")
                   ? "#F0C93A"
@@ -1031,8 +988,7 @@ async function markOneRead(id: string) {
       {/* ── PUSH PERMISSION PROMPT ── */}
       <PushPermissionPrompt />
 
-      {/* ── FLOATING ACTION BUTTON ── */}
-      <DraggableFAB />
+      {/* ── FLOATING ACTION BUTTON (moved to top bar) ── */}
 
       {/* ── MOBILE BOTTOM NAV ── */}
       <nav
