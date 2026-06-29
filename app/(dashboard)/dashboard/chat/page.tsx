@@ -736,8 +736,13 @@ function ChatContent() {
         transform: "translateY(var(--viewport-offset-top, 0px))",
       }}>
 
+        {/* Page label */}
+        <div style={{ padding: "10px 16px 2px", fontSize: 12, fontWeight: 700, color: "var(--hero-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+          Chats
+        </div>
+
         {/* Search bar */}
-        <div style={{ padding: "14px 16px 20px" }}>
+        <div style={{ padding: "8px 16px 20px" }}>
           <div style={{ position: "relative" }}>
             <Search
               size={15} strokeWidth={2}

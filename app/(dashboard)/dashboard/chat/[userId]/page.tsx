@@ -606,13 +606,14 @@ export default function DMChatPage() {
 
   return (
     <div style={{
-      height: "calc(var(--visual-viewport-height, 100dvh) - 60px)",
+      height: "var(--visual-viewport-height, 100dvh)",
       display: "flex", flexDirection: "column",
       overflow: "hidden",
       background: "var(--hero-bg)",
       transform: "translateY(var(--viewport-offset-top, 0px))",
     }}>
       <style>{HERO_CSS + `
+        .topbar { display: none !important; }
         .mobile-bottom-nav { display: none !important; }
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }

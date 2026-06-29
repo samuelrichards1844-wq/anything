@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { AlertTriangle, ArrowRight, Bell, BookOpen, Cake, CheckCircle, ClipboardList, Clock, Gift, Heart, Info, MessageCircle, Plus, Search, Settings, Sparkles, Star, User, Users, Wallet, X, Zap } from "lucide-react";
+import { AlertTriangle, ArrowRight, Bell, BookOpen, Cake, CheckCircle, ClipboardList, Clock, Gift, Heart, Info, Menu, MessageCircle, Search, Settings, Sparkles, Star, User, Users, Wallet, X, Zap } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import RoleBadge from "@/components/RoleBadge";
 import { getRoleConfig } from "@/lib/roles/config";
@@ -131,11 +131,10 @@ function InlineActions() {
           display: "flex", alignItems: "center", justifyContent: "center",
           color: "#050D18",
           boxShadow: "0 2px 12px rgba(212,168,32,0.4)",
-          transition: "transform 0.2s",
-          transform: open ? "rotate(45deg)" : "rotate(0deg)",
+          transition: "opacity 0.15s",
         }}
       >
-        <Plus size={18} strokeWidth={2.5} />
+        {open ? <X size={18} strokeWidth={2.5} /> : <Menu size={18} strokeWidth={2.5} />}
       </button>
       {open && (
         <div style={{

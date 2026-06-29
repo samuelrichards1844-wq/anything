@@ -627,7 +627,7 @@ handler.openIframe();
 
   return (
     <TwoTonePage
-      heroPaddingBottom={24}
+      heroPaddingBottom={56}
       hero={
       <>
         <>
@@ -638,6 +638,7 @@ handler.openIframe();
         </>
           {/* Available Balance — bank card */}
           <div style={{
+            marginTop: 14,
             background: isDark
               ? "linear-gradient(145deg, #040A14 0%, #010204 55%, #030A15 100%)"
               : "linear-gradient(145deg, #0F1E30 0%, #071424 55%, #0C1A2A 100%)",
