@@ -233,7 +233,7 @@ export default function WalletPage() {
       }
       const { data: t } = await supabase
         .from("transactions").select("*").eq("user_id", user.id)
-        .order("created_at", { ascending: false }).limit(50);
+        .order("created_at", { ascending: false }).limit(200);
       if (t) setTxns(t as Transaction[]);
       const { data: banks } = await supabase
         .from("saved_bank_accounts").select("*").eq("user_id", user.id)
@@ -595,9 +595,11 @@ handler.openIframe();
   const walletTxns = txns.filter((t) => t.type !== "task_reward" && t.type !== "cely_earned");
   const filteredTxns = filterType === "all"
     ? walletTxns
-    : walletTxns.filter((t) => t.type === filterType);
+    : filterType === "credit"
+      ? walletTxns.filter(t => ["credit", "top_up", "manual_top_up"].includes(t.type))
+      : walletTxns.filter((t) => t.type === filterType);
 
-  const totalIn  = txns.filter(t => ["credit","gift_received"].includes(t.type)).reduce((s, t) => s + t.amount, 0);
+  const totalIn  = txns.filter(t => ["credit","top_up","manual_top_up","gift_received"].includes(t.type)).reduce((s, t) => s + t.amount, 0);
   const totalOut = txns.filter(t => ["debit","contribution","gift_sent"].includes(t.type)).reduce((s, t) => s + t.amount, 0);
 
   const TAB_STYLE = (active: boolean) => ({
@@ -1385,7 +1387,7 @@ handler.openIframe();
                   task_reward:                    { icon: <Coins size={18} />,            color: "#F0C93A", label: "Task Reward" },
                 };
                 const meta = TYPE_META[t.type] || { icon: <WalletIcon size={18} />, color: "#888", label: t.type };
-                const isIn = t.direction === "credit" || (!t.direction && ["credit","gift_received","birthday_payout_unlocked","birthday_contribution_received","transfer_received"].includes(t.type));
+                const isIn = t.direction === "credit" || (!t.direction && ["credit","top_up","manual_top_up","gift_received","birthday_payout_unlocked","birthday_contribution_received","transfer_received"].includes(t.type));
                 const isCelyOnly = t.type === "task_reward";
                 const amtColor = t.is_locked ? "#D4A820" : isIn ? "#22C55E" : "#EF4444";
                 const txId = t.transaction_id;
