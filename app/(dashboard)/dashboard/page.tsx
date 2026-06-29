@@ -376,7 +376,6 @@ export default function DashboardPage() {
             style={{
               width: "100%", cursor: "pointer", textAlign: "left",
               background: "linear-gradient(135deg, rgba(212,168,32,0.12), rgba(212,168,32,0.04))",
-              border: "1px solid rgba(212,168,32,0.3)",
               borderRadius: bdayExpanded ? "16px 16px 0 0" : 16,
               padding: "0 18px",
               maxHeight: bdayExpanded ? 400 : 72,
@@ -392,7 +391,7 @@ export default function DashboardPage() {
             <ChevronDown size={18} color="#D4A820" style={{ transform: bdayExpanded ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.3s", flexShrink: 0 }} />
           </button>
           {bdayExpanded && (
-            <div style={{ background: "linear-gradient(135deg, rgba(212,168,32,0.08), rgba(212,168,32,0.03))", border: "1px solid rgba(212,168,32,0.3)", borderTop: "none", borderRadius: "0 0 16px 16px", padding: "16px 18px", display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ background: "linear-gradient(135deg, rgba(212,168,32,0.08), rgba(212,168,32,0.03))", borderRadius: "0 0 16px 16px", padding: "16px 18px", display: "flex", flexDirection: "column", gap: 12 }}>
               <div style={{ height: 1, background: "rgba(212,168,32,0.15)", marginBottom: 4 }} />
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>
@@ -433,7 +432,7 @@ export default function DashboardPage() {
 
       {/* ── KYC VERIFICATION BANNER ── */}
       {!profile.is_verified && (
-        <div style={{ background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.3)", borderRadius: 14, padding: "14px 18px", marginBottom: 20, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" as const }}>
+        <div style={{ background: "rgba(212,168,32,0.08)", borderRadius: 14, padding: "14px 18px", marginBottom: 20, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" as const }}>
           <div style={{ fontSize: 24, flexShrink: 0 }}>🛡️</div>
           <div style={{ flex: 1, minWidth: 200 }}>
             <div style={{ fontWeight: 700, fontSize: 14, color: "#F0C93A", marginBottom: 2 }}>Verify your identity to unlock birthday payouts</div>
@@ -452,7 +451,7 @@ export default function DashboardPage() {
 
       {/* ── ALERTS ── */}
       {!profile.is_verified && (
-        <div style={{ marginBottom: 16, padding: "12px 16px", background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.25)", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+        <div style={{ marginBottom: 16, padding: "12px 16px", background: "rgba(212,168,32,0.08)", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <Zap size={16} color="#F0C93A" strokeWidth={2} />
             <div>
@@ -466,7 +465,7 @@ export default function DashboardPage() {
         </div>
       )}
       {profile.is_verified && !profile.community_id && (
-        <div style={{ marginBottom: 16, padding: "12px 16px", background: "rgba(26,143,191,0.08)", border: "1px solid rgba(26,143,191,0.25)", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+        <div style={{ marginBottom: 16, padding: "12px 16px", background: "rgba(26,143,191,0.08)", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <Users size={16} color="#60C4E8" strokeWidth={2} />
             <div>
@@ -484,7 +483,7 @@ export default function DashboardPage() {
       <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
 
         {/* Row 1: Wallet Balance */}
-        <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px" }}>
+        <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", borderRadius: 16, padding: "18px" }}>
           <Wallet size={18} color="#22C55E" strokeWidth={1.8} style={{ marginBottom: 10 }} />
           <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             ₦{fmt(profile.wallet_balance || 0)}
@@ -500,7 +499,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Row 1: $CELY Balance */}
-        <div className="stat-card dash-card" style={{ background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.15)", borderRadius: 16, padding: "18px" }}>
+        <div className="stat-card dash-card" style={{ background: "rgba(212,168,32,0.06)", borderRadius: 16, padding: "18px" }}>
           <Coins size={18} color="#F0C93A" strokeWidth={1.8} style={{ marginBottom: 10 }} />
           <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "#F0C93A", marginBottom: 2 }}>
             {(profile.cely_balance || 0).toLocaleString()}
@@ -512,7 +511,6 @@ export default function DashboardPage() {
         {/* Row 2: Your Birthday */}
         <div className="stat-card dash-card" style={{
           background: profile.date_of_birth && daysLeft <= 30 ? "rgba(212,168,32,0.08)" : "rgba(255,255,255,0.03)",
-          border: `1px solid ${profile.date_of_birth && daysLeft <= 30 ? "rgba(212,168,32,0.25)" : "rgba(255,255,255,0.07)"}`,
           borderRadius: 16, padding: "18px",
         }}>
           <Cake size={18} color={profile.date_of_birth && daysLeft <= 7 ? "#D4A820" : "var(--icon-muted)"} strokeWidth={1.8} style={{ marginBottom: 10 }} />
@@ -534,7 +532,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Row 2: Loved One's Birthday */}
-        <div className="stat-card dash-card" style={{ background: "rgba(236,72,153,0.06)", border: `1px solid rgba(236,72,153,${lovedOneBirthday ? "0.25" : "0.1"})`, borderRadius: 16, padding: "18px" }}>
+        <div className="stat-card dash-card" style={{ background: "rgba(236,72,153,0.06)", borderRadius: 16, padding: "18px" }}>
           <Heart size={18} color="#EC4899" strokeWidth={1.8} style={{ marginBottom: 10 }} />
           {lovedOneBirthday ? (
             <>
@@ -577,7 +575,7 @@ export default function DashboardPage() {
           const pct = projToggle === "month" ? monthPct : qPct;
           const val = projToggle === "month" ? monthlyTotal : quarterlyTotal;
           return (
-            <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px" }}>
+            <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", borderRadius: 16, padding: "18px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
                 <TrendingUp size={16} color="#8B5CF6" strokeWidth={1.8} />
                 <div style={{ display: "flex", gap: 3, background: "rgba(255,255,255,0.06)", borderRadius: 8, padding: 2 }}>
@@ -607,7 +605,7 @@ export default function DashboardPage() {
         })()}
 
         {/* Row 3: Contribution Pace */}
-        <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px", height: "100%", boxSizing: "border-box" }}>
+        <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", borderRadius: 16, padding: "18px", height: "100%", boxSizing: "border-box" }}>
           <BarChart2 size={16} color="#8B5CF6" strokeWidth={1.8} style={{ marginBottom: 10 }} />
           <div className="stat-val" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "var(--text-primary)", marginBottom: 2 }}>
             {paceMade}
@@ -668,7 +666,7 @@ export default function DashboardPage() {
 
                 {/* Account Health */}
                 <Link href="/dashboard/profile?tab=Reputation" style={{ textDecoration: "none" }}>
-                  <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "16px", cursor: "pointer" }}>
+                  <div style={{ background: "rgba(255,255,255,0.03)", borderRadius: 16, padding: "16px", cursor: "pointer" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
                       <Heart size={13} color="#22C55E" strokeWidth={2} />
                       <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Health</span>
@@ -694,7 +692,7 @@ export default function DashboardPage() {
 
                 {/* Engagement Score */}
                 <Link href="/dashboard/profile?tab=Reputation" style={{ textDecoration: "none" }}>
-                  <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "16px", cursor: "pointer" }}>
+                  <div style={{ background: "rgba(255,255,255,0.03)", borderRadius: 16, padding: "16px", cursor: "pointer" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
                       <Zap size={13} color="#1A8FBF" strokeWidth={2} />
                       <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Engagement</span>
@@ -730,7 +728,7 @@ export default function DashboardPage() {
               <RoleHeroCard role={role} account_health={profile.account_health} engagement_score={profile.engagement_score} />
             </>
           ) : (
-            <div style={{ background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.2)", borderRadius: 16, padding: "28px 20px", textAlign: "center" }}>
+            <div style={{ background: "rgba(212,168,32,0.06)", borderRadius: 16, padding: "28px 20px", textAlign: "center" }}>
               <div style={{ fontSize: 36, marginBottom: 12 }}>🔒</div>
               <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)", marginBottom: 8 }}>Reputation unlocks after verification</div>
               <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7, marginBottom: 18, maxWidth: 300, margin: "0 auto 18px" }}>
@@ -746,7 +744,7 @@ export default function DashboardPage() {
 
       {/* ── TAB: ACTIONS ── */}
       {activeTab === "actions" && (
-        <div className="dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "20px" }}>
+        <div className="dash-card" style={{ background: "rgba(255,255,255,0.03)", borderRadius: 16, padding: "20px" }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 14 }}>Quick Actions</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {[
@@ -758,9 +756,9 @@ export default function DashboardPage() {
             ].map(a => (
               <Link
                 key={a.href} href={a.href}
-                style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 10, textDecoration: "none", transition: "all 0.2s" }}
-                onMouseOver={e => { e.currentTarget.style.borderColor = `${a.color}33`; e.currentTarget.style.background = `${a.color}0A`; }}
-                onMouseOut={e => { e.currentTarget.style.borderColor = "var(--border-subtle)"; e.currentTarget.style.background = "var(--bg-card)"; }}
+                style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", background: "var(--bg-card)", borderRadius: 10, textDecoration: "none", transition: "all 0.2s" }}
+                onMouseOver={e => { e.currentTarget.style.background = `${a.color}0A`; }}
+                onMouseOut={e => { e.currentTarget.style.background = "var(--bg-card)"; }}
               >
                 <a.Icon size={18} color={a.color} strokeWidth={1.8} style={{ flexShrink: 0 }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -776,7 +774,7 @@ export default function DashboardPage() {
 
       {/* ── TAB: ACTIVITY ── */}
       {activeTab === "activity" && (
-        <div className="dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "20px" }}>
+        <div className="dash-card" style={{ background: "rgba(255,255,255,0.03)", borderRadius: 16, padding: "20px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Recent Gains</div>
             <Link href="/dashboard/transactions" style={{ fontSize: 12, color: "#D4A820", textDecoration: "none", fontWeight: 600 }}>View all</Link>
@@ -815,7 +813,7 @@ export default function DashboardPage() {
 
           {/* Community code */}
           {profile.community_id ? (
-            <div style={{ background: "rgba(26,143,191,0.06)", border: "1px solid rgba(26,143,191,0.15)", borderRadius: 16, padding: "20px" }}>
+            <div style={{ background: "rgba(26,143,191,0.06)", borderRadius: 16, padding: "20px" }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 12 }}>Your Community Code</div>
               <div style={{ fontSize: 13, color: "var(--text-secondary)", marginBottom: 12, lineHeight: 1.6 }}>
                 Share this code with friends to invite them into your community.
@@ -823,7 +821,7 @@ export default function DashboardPage() {
               <CommunityCodeDisplay communityId={profile.community_id} />
             </div>
           ) : (
-            <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "24px", textAlign: "center" }}>
+            <div style={{ background: "var(--bg-secondary)", borderRadius: 16, padding: "24px", textAlign: "center" }}>
               <Users size={36} color="var(--icon-faint)" strokeWidth={1} style={{ marginBottom: 12 }} />
               <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 6 }}>No community yet</div>
               <div style={{ fontSize: 13, color: "var(--text-secondary)", marginBottom: 16, lineHeight: 1.6 }}>Join a community to start contributing and receiving birthday payouts.</div>
@@ -835,7 +833,7 @@ export default function DashboardPage() {
 
           {/* Upcoming contributions */}
           {upcomingContribs.length > 0 && (
-            <div style={{ background: "rgba(212,168,32,0.05)", border: "1px solid rgba(212,168,32,0.15)", borderRadius: 16, padding: "20px" }}>
+            <div style={{ background: "rgba(212,168,32,0.05)", borderRadius: 16, padding: "20px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <Bell size={14} color="#D4A820" strokeWidth={2} />
@@ -871,7 +869,7 @@ export default function DashboardPage() {
           )}
 
           {upcomingContribs.length === 0 && profile.community_id && (
-            <div style={{ padding: "20px", background: "rgba(34,197,94,0.05)", border: "1px solid rgba(34,197,94,0.12)", borderRadius: 14, display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ padding: "20px", background: "rgba(34,197,94,0.05)", borderRadius: 14, display: "flex", alignItems: "center", gap: 12 }}>
               <CheckCircle size={18} color="#22C55E" strokeWidth={2} style={{ flexShrink: 0 }} />
               <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>You're all caught up — no contributions due in the next 7 days.</div>
             </div>

@@ -130,12 +130,16 @@ function fmt(d: string) {
 function CircularRing({ value, color, size = 120 }: { value: number; color: string; size?: number }) {
   const r = 38;
   const circumference = 2 * Math.PI * r;
-  const offset = circumference * (1 - Math.min(value, 100) / 100);
+  const [offset, setOffset] = useState(circumference);
+  useEffect(() => {
+    const id = setTimeout(() => setOffset(circumference * (1 - Math.min(value, 100) / 100)), 80);
+    return () => clearTimeout(id);
+  }, [value, circumference]);
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" style={{ transform: "rotate(-90deg)" }}>
       <circle cx="50" cy="50" r={r} fill="none" style={{ stroke: "var(--border-strong)" }} strokeWidth={7} />
       <circle cx="50" cy="50" r={r} fill="none" stroke={color} strokeWidth={7} strokeLinecap="round"
-        strokeDasharray={circumference} strokeDashoffset={offset} style={{ transition: "stroke-dashoffset 1s ease" }} />
+        strokeDasharray={circumference} strokeDashoffset={offset} style={{ transition: "stroke-dashoffset 1.5s cubic-bezier(0.34,1.56,0.64,1)" }} />
     </svg>
   );
 }
@@ -209,6 +213,7 @@ export default function ProfilePage() {
   const [engagementLog, setEngagementLog] = useState<{ id: string; change_amount: number; reason: string; created_at: string }[]>([]);
   const [healthOpen, setHealthOpen] = useState(false);
   const [healthLog, setHealthLog] = useState<{ id: string; change_amount: number; reason: string; created_at: string }[]>([]);
+  const [esFillPct, setEsFillPct] = useState(0);
 
   useEffect(() => {
     try {
@@ -229,6 +234,8 @@ export default function ProfilePage() {
       if (data) {
         const p = data as Profile;
         setProfile(p);
+        const fp = Math.min(Math.round(((p.engagement_score ?? 0) / 10000) * 100), 100);
+        setTimeout(() => setEsFillPct(fp), 100);
         // Check if birthday contribution window is open
         const { data: bp } = await supabase
           .from("birthday_progress")
@@ -537,10 +544,10 @@ export default function ProfilePage() {
           <>
         <RoleHeroCard role={role} account_health={profile.account_health} engagement_score={profile.engagement_score} />
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12, margin: "0 -18px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12 }}>
 
           {/* Account Health Score */}
-          <div style={{ background: "linear-gradient(135deg, rgba(34,197,94,0.12) 0%, rgba(34,197,94,0.04) 100%)", border: "1px solid rgba(34,197,94,0.22)", borderRadius: 16, padding: "22px", boxShadow: "0 0 28px rgba(34,197,94,0.1)", position: "relative", overflow: "hidden" }}>
+          <div style={{ background: "linear-gradient(135deg, rgba(34,197,94,0.12) 0%, rgba(34,197,94,0.04) 100%)", borderRadius: 16, padding: "22px", boxShadow: "0 0 28px rgba(34,197,94,0.1)", position: "relative", overflow: "hidden" }}>
             <div style={{ position: "absolute", top: -40, right: -40, width: 140, height: 140, borderRadius: "50%", background: "rgba(34,197,94,0.18)", filter: "blur(52px)", pointerEvents: "none" }} />
             <div style={{ position: "absolute", bottom: -30, left: -20, width: 100, height: 100, borderRadius: "50%", background: "rgba(34,197,94,0.1)", filter: "blur(40px)", pointerEvents: "none" }} />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
@@ -613,7 +620,7 @@ export default function ProfilePage() {
           </div>
 
           {/* Engagement Score */}
-          <div style={{ background: "linear-gradient(135deg, rgba(80,96,238,0.13) 0%, rgba(120,48,200,0.05) 100%)", border: "1px solid rgba(100,70,220,0.24)", borderRadius: 16, padding: "22px", boxShadow: "0 0 28px rgba(100,70,220,0.13)", position: "relative", overflow: "hidden" }}>
+          <div style={{ background: "linear-gradient(135deg, rgba(80,96,238,0.13) 0%, rgba(120,48,200,0.05) 100%)", borderRadius: 16, padding: "22px", boxShadow: "0 0 28px rgba(100,70,220,0.13)", position: "relative", overflow: "hidden" }}>
             <div style={{ position: "absolute", top: -40, right: -40, width: 140, height: 140, borderRadius: "50%", background: "rgba(100,70,220,0.22)", filter: "blur(52px)", pointerEvents: "none" }} />
             <div style={{ position: "absolute", bottom: -30, left: -20, width: 100, height: 100, borderRadius: "50%", background: "rgba(80,96,238,0.12)", filter: "blur(40px)", pointerEvents: "none" }} />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
@@ -632,19 +639,25 @@ export default function ProfilePage() {
               <style>{`
                 @keyframes es-w1 {
                   0%,100% { transform: translateX(0%); }
-                  50%      { transform: translateX(-14%); }
+                  50%      { transform: translateX(-28%); }
                 }
                 @keyframes es-w2 {
-                  0%,100% { transform: translateX(-6%); }
-                  50%      { transform: translateX(10%); }
+                  0%,100% { transform: translateX(-10%); }
+                  50%      { transform: translateX(24%); }
                 }
                 @keyframes es-dot {
                   0%,100% { opacity: 0.5; transform: translate(-50%, 0px); }
-                  50%      { opacity: 1;   transform: translate(-50%, -5px); }
+                  50%      { opacity: 1;   transform: translate(-50%, -8px); }
+                }
+                @keyframes es-bubble {
+                  0%   { transform: translateY(0) scale(1); opacity: 0; }
+                  8%   { opacity: 0.9; }
+                  72%  { opacity: 0.9; }
+                  88%  { transform: translateY(-130px) scale(2); opacity: 0.3; }
+                  100% { transform: translateY(-160px) scale(4); opacity: 0; }
                 }
               `}</style>
               {(() => {
-                const fillPct = Math.min(Math.round((es / 10000) * 100), 100);
                 return (
                   <div style={{ position: "relative", width: 154, height: 154 }}>
                     {/* Outer glow */}
@@ -663,26 +676,44 @@ export default function ProfilePage() {
                       {/* Liquid fill */}
                       <div style={{
                         position: "absolute", bottom: 0, left: 0, right: 0,
-                        height: `${fillPct}%`,
+                        height: `${esFillPct}%`,
                         background: "linear-gradient(180deg, #5060EE 0%, #7830C8 48%, #C840B8 100%)",
                         transition: "height 1.8s cubic-bezier(0.34,1.56,0.64,1)",
                       }}>
                         {/* Wave 1 */}
                         <div style={{
-                          position: "absolute", top: -20, left: "-32%",
-                          width: "164%", height: 40,
+                          position: "absolute", top: -24, left: "-32%",
+                          width: "164%", height: 48,
                           borderRadius: "50%",
-                          background: "rgba(110,130,255,0.8)",
-                          animation: "es-w1 3.8s ease-in-out infinite",
+                          background: "rgba(110,130,255,0.85)",
+                          animation: "es-w1 1.5s ease-in-out infinite",
                         }} />
                         {/* Wave 2 */}
                         <div style={{
-                          position: "absolute", top: -13, left: "-22%",
-                          width: "144%", height: 30,
+                          position: "absolute", top: -16, left: "-22%",
+                          width: "144%", height: 36,
                           borderRadius: "50%",
-                          background: "rgba(80,90,230,0.55)",
-                          animation: "es-w2 2.9s ease-in-out infinite",
+                          background: "rgba(80,90,230,0.6)",
+                          animation: "es-w2 1.1s ease-in-out infinite",
                         }} />
+                        {/* Rising bubbles */}
+                        {[
+                          { s: 5,  l: "28%", b: "18%", dur: 1.6, delay: 0   },
+                          { s: 9,  l: "56%", b: "8%",  dur: 2.0, delay: 0.7 },
+                          { s: 4,  l: "74%", b: "25%", dur: 1.3, delay: 1.4 },
+                          { s: 6,  l: "18%", b: "12%", dur: 1.7, delay: 0.3 },
+                          { s: 3,  l: "44%", b: "20%", dur: 1.2, delay: 2.0 },
+                          { s: 8,  l: "64%", b: "6%",  dur: 2.2, delay: 1.0 },
+                        ].map(({ s, l, b, dur, delay }, i) => (
+                          <div key={i} style={{
+                            position: "absolute", bottom: b, left: l,
+                            width: s, height: s, borderRadius: "50%",
+                            background: "rgba(160,130,255,0.75)",
+                            boxShadow: `0 0 ${s + 3}px rgba(140,100,255,0.5)`,
+                            animation: `es-bubble ${dur}s ease-in infinite ${delay}s`,
+                            pointerEvents: "none",
+                          }} />
+                        ))}
                       </div>
 
                       {/* Floating dot */}
@@ -692,7 +723,7 @@ export default function ProfilePage() {
                         width: 7, height: 7, borderRadius: "50%",
                         background: "#5B9FFF",
                         boxShadow: "0 0 8px #5B9FFF, 0 0 18px rgba(91,159,255,0.55)",
-                        animation: "es-dot 2.6s ease-in-out infinite",
+                        animation: "es-dot 1.4s ease-in-out infinite",
                       }} />
 
                       {/* Score overlay */}
@@ -751,7 +782,7 @@ export default function ProfilePage() {
           </div>
 
           {/* Role progress — expandable */}
-          <div style={{ background: `linear-gradient(135deg, ${ROLE_COLORS[role]}1E 0%, ${ROLE_COLORS[role]}08 100%)`, border: `1px solid ${ROLE_COLORS[role]}38`, borderRadius: 16, padding: "22px", boxShadow: `0 0 28px ${ROLE_COLORS[role]}1A`, position: "relative", overflow: "hidden" }}>
+          <div style={{ background: `linear-gradient(135deg, ${ROLE_COLORS[role]}1E 0%, ${ROLE_COLORS[role]}08 100%)`, borderRadius: 16, padding: "22px", boxShadow: `0 0 28px ${ROLE_COLORS[role]}1A`, position: "relative", overflow: "hidden" }}>
             <div style={{ position: "absolute", top: -40, right: -40, width: 140, height: 140, borderRadius: "50%", background: `${ROLE_COLORS[role]}28`, filter: "blur(52px)", pointerEvents: "none" }} />
             <div style={{ position: "absolute", bottom: -30, left: -20, width: 100, height: 100, borderRadius: "50%", background: `${ROLE_COLORS[role]}14`, filter: "blur(40px)", pointerEvents: "none" }} />
             <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
@@ -894,7 +925,7 @@ export default function ProfilePage() {
           </div>
 
           {/* Account details */}
-          <div style={{ background: "linear-gradient(135deg, rgba(212,168,32,0.12) 0%, rgba(212,168,32,0.04) 100%)", border: "1px solid rgba(212,168,32,0.24)", borderRadius: 16, padding: "22px", boxShadow: "0 0 28px rgba(212,168,32,0.09)", position: "relative", overflow: "hidden" }}>
+          <div style={{ background: "linear-gradient(135deg, rgba(212,168,32,0.12) 0%, rgba(212,168,32,0.04) 100%)", borderRadius: 16, padding: "22px", boxShadow: "0 0 28px rgba(212,168,32,0.09)", position: "relative", overflow: "hidden" }}>
             <div style={{ position: "absolute", top: -40, right: -40, width: 140, height: 140, borderRadius: "50%", background: "rgba(212,168,32,0.2)", filter: "blur(52px)", pointerEvents: "none" }} />
             <div style={{ position: "absolute", bottom: -30, left: -20, width: 100, height: 100, borderRadius: "50%", background: "rgba(240,201,58,0.1)", filter: "blur(40px)", pointerEvents: "none" }} />
             <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
