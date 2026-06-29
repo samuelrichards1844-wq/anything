@@ -592,9 +592,10 @@ handler.openIframe();
   const balanceHealth = walletBal >= projSpend ? "good" : walletBal >= projSpend * 0.5 ? "warning" : "low";
   const healthColor   = { good: "#22C55E", warning: "#F97316", low: "#EF4444" }[balanceHealth];
 
+  const walletTxns = txns.filter((t) => t.type !== "task_reward" && t.type !== "cely_earned");
   const filteredTxns = filterType === "all"
-    ? txns
-    : txns.filter((t) => t.type === filterType);
+    ? walletTxns
+    : walletTxns.filter((t) => t.type === filterType);
 
   const totalIn  = txns.filter(t => ["credit","gift_received"].includes(t.type)).reduce((s, t) => s + t.amount, 0);
   const totalOut = txns.filter(t => ["debit","contribution","gift_sent"].includes(t.type)).reduce((s, t) => s + t.amount, 0);
@@ -1342,7 +1343,6 @@ handler.openIframe();
               { val: "contribution",  label: "Contributions" },
               { val: "gift_sent",     label: "Gifts sent" },
               { val: "gift_received", label: "Gifts received" },
-              { val: "cely_earned",   label: "$CELY" },
             ].map((f) => (
               <button
                 key={f.val}

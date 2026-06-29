@@ -100,11 +100,11 @@ function CommunityCodeDisplay({ communityId }: { communityId: string }) {
 
 const TX_ICONS: Record<string, React.ElementType> = {
   credit: Wallet, debit: ArrowRight, contribution: Cake,
-  gift_sent: Gift, gift_received: Gift, cely_earned: Coins,
+  gift_sent: Gift, gift_received: Gift, cely_earned: Coins, task_reward: Coins,
 };
 const TX_COLORS: Record<string, string> = {
   credit: "#22C55E", debit: "#EF4444", contribution: "#D4A820",
-  gift_sent: "#8B5CF6", gift_received: "#22C55E", cely_earned: "#F0C93A",
+  gift_sent: "#8B5CF6", gift_received: "#22C55E", cely_earned: "#F0C93A", task_reward: "#F0C93A",
 };
 
 const TABS = [
@@ -141,7 +141,8 @@ export default function DashboardPage() {
       const { data: prof } = await supabase.from("profiles").select("*").eq("id", user.id).single();
       if (prof) setProfile(prof as Profile);
       const { data: t } = await supabase.from("transactions").select("*")
-        .eq("user_id", user.id).order("created_at", { ascending: false }).limit(5);
+        .eq("user_id", user.id).in("type", ["task_reward", "cely_earned"])
+        .order("created_at", { ascending: false }).limit(10);
       if (t) setTxns(t as Transaction[]);
       if (prof && isBirthdayToday(prof.date_of_birth)) {
         const { data: pg } = await supabase.rpc("get_birthday_contribution_progress", { p_recipient_id: user.id });
@@ -777,31 +778,30 @@ export default function DashboardPage() {
       {activeTab === "activity" && (
         <div className="dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "20px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Recent Activity</div>
-            <Link href="/dashboard/wallet" style={{ fontSize: 12, color: "#D4A820", textDecoration: "none", fontWeight: 600 }}>View all</Link>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Recent Gains</div>
+            <Link href="/dashboard/transactions" style={{ fontSize: 12, color: "#D4A820", textDecoration: "none", fontWeight: 600 }}>View all</Link>
           </div>
           {txns.length === 0 ? (
             <div style={{ textAlign: "center", padding: "36px 0" }}>
-              <Wallet size={32} color="var(--icon-faint)" strokeWidth={1} style={{ marginBottom: 8 }} />
-              <div style={{ fontSize: 13, color: "var(--text-muted)" }}>No transactions yet</div>
+              <Coins size={32} color="var(--icon-faint)" strokeWidth={1} style={{ marginBottom: 8 }} />
+              <div style={{ fontSize: 13, color: "var(--text-muted)" }}>No gains yet — complete tasks to earn $CELY</div>
             </div>
           ) : txns.map((t, i) => {
-            const TxIcon = TX_ICONS[t.type] || Wallet;
-            const isIn = ["credit", "gift_received"].includes(t.type);
+            const TxIcon = TX_ICONS[t.type] || Coins;
+            const iconColor = TX_COLORS[t.type] || "#F0C93A";
             return (
               <div key={t.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 0", borderBottom: i < txns.length - 1 ? "1px solid var(--border-subtle)" : "none" }}>
-                <div style={{ width: 34, height: 34, borderRadius: "50%", background: `${TX_COLORS[t.type] || "#888"}18`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                  <TxIcon size={14} color={TX_COLORS[t.type] || "#888"} strokeWidth={2} />
+                <div style={{ width: 34, height: 34, borderRadius: "50%", background: `${iconColor}18`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                  <TxIcon size={14} color={iconColor} strokeWidth={2} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.description || t.type}</div>
                   <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{new Date(t.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}</div>
                 </div>
                 <div style={{ textAlign: "right", flexShrink: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: isIn ? "#22C55E" : "#EF4444" }}>
-                    {isIn ? "+" : "-"}₦{fmt(t.amount)}
-                  </div>
-                  {t.cely_amount > 0 && <div style={{ fontSize: 11, color: "#F0C93A" }}>+{t.cely_amount} $CELY</div>}
+                  {t.cely_amount > 0 && (
+                    <div style={{ fontSize: 13, fontWeight: 700, color: "#F0C93A" }}>+{t.cely_amount.toLocaleString()} $CELY</div>
+                  )}
                 </div>
               </div>
             );

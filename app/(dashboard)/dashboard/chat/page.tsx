@@ -6,7 +6,10 @@ import {
 import { useSearchParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Spinner } from "@/components/loading/Spinner";
-import { Search } from "lucide-react";
+import {
+  Search, MailOpen, Archive, BellOff, Lock, Pin, Star,
+  Eraser, Trash2, X, AlertTriangle,
+} from "lucide-react";
 import { HERO_CSS } from "@/components/layout/TwoTonePage";
 import { useSwipeAction } from "@/lib/scroll/useSwipeAction";
 import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
@@ -80,6 +83,12 @@ function timeAgo(d: string): string {
   if (mins < 60)  return `${mins}m`;
   if (hours < 24) return `${hours}h`;
   return `${days}d`;
+}
+
+function toggleSet<T>(s: Set<T>, v: T): Set<T> {
+  const n = new Set(s);
+  n.has(v) ? n.delete(v) : n.add(v);
+  return n;
 }
 
 // ─── DEMO DATA ───────────────────────────────────────────────────────────────
@@ -176,30 +185,73 @@ function Avatar({ user, size = 40, showOnline = false }: {
 // ─── CONVERSATION ITEM ───────────────────────────────────────────────────────
 
 const ConvoItem = memo(function ConvoItem({
-  convo, onClick, onAvatarClick, onArchive, onPin,
+  convo, onClick, onAvatarClick, onArchive, onPin, onLongPress,
+  isMuted, isLocked, isFavourite, isPinned,
 }: {
   convo: Convo;
   onClick: () => void;
   onAvatarClick: () => void;
   onArchive?: () => void;
   onPin?: () => void;
+  onLongPress?: () => void;
+  isMuted?: boolean;
+  isLocked?: boolean;
+  isFavourite?: boolean;
+  isPinned?: boolean;
 }) {
   const [hovered, setHovered] = useState(false);
   const { user, lastMessage, unreadCount } = convo;
   const swipe = useSwipeAction({ onSwipeLeft: onArchive, onSwipeRight: onPin });
 
+  const pressTimer   = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pressOrigin  = useRef<{ x: number; y: number } | null>(null);
+  const didLongPress = useRef(false);
+
+  function startPress(clientX: number, clientY: number) {
+    pressOrigin.current = { x: clientX, y: clientY };
+    pressTimer.current  = setTimeout(() => {
+      didLongPress.current = true;
+      navigator.vibrate?.(30);
+      onLongPress?.();
+    }, 500);
+  }
+
+  function cancelPress() {
+    if (pressTimer.current) { clearTimeout(pressTimer.current); pressTimer.current = null; }
+    pressOrigin.current = null;
+  }
+
+  function checkMove(clientX: number, clientY: number) {
+    if (!pressOrigin.current) return;
+    const dx = clientX - pressOrigin.current.x;
+    const dy = clientY - pressOrigin.current.y;
+    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) cancelPress();
+  }
+
   return (
     <div
-      onClick={onClick}
+      onClick={() => {
+        if (didLongPress.current) { didLongPress.current = false; return; }
+        onClick();
+      }}
       onMouseOver={() => setHovered(true)}
       onMouseOut={() => setHovered(false)}
-      {...swipe}
+      onContextMenu={e => { e.preventDefault(); onLongPress?.(); }}
+      onMouseDown={e => { if (e.button === 0) startPress(e.clientX, e.clientY); }}
+      onMouseUp={cancelPress}
+      onMouseLeave={cancelPress}
+      onTouchStart={e => { swipe.onTouchStart(e); startPress(e.touches[0].clientX, e.touches[0].clientY); }}
+      onTouchMove={e => { checkMove(e.touches[0].clientX, e.touches[0].clientY); }}
+      onTouchEnd={e => { swipe.onTouchEnd(e); cancelPress(); }}
+      onTouchCancel={() => { swipe.onTouchCancel(); cancelPress(); }}
       style={{
         ...swipe.style,
         display: "flex", alignItems: "center", gap: 10,
         padding: "10px 16px", cursor: "pointer",
         transition: "background 0.15s",
         background: hovered ? "var(--bg-card-hover)" : "transparent",
+        userSelect: "none",
+        WebkitUserSelect: "none",
       }}
     >
       <div onClick={e => { e.stopPropagation(); onAvatarClick(); }}>
@@ -207,9 +259,15 @@ const ConvoItem = memo(function ConvoItem({
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 2 }}>
-          <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {user.full_name}
-          </span>
+          <div style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0, flex: 1, overflow: "hidden" }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {user.full_name}
+            </span>
+            {isPinned    && <span style={{ fontSize: 9, flexShrink: 0 }}>📌</span>}
+            {isFavourite && <span style={{ fontSize: 9, flexShrink: 0 }}>⭐</span>}
+            {isMuted     && <span style={{ fontSize: 9, flexShrink: 0 }}>🔕</span>}
+            {isLocked    && <span style={{ fontSize: 9, flexShrink: 0 }}>🔒</span>}
+          </div>
           {lastMessage && (
             <span style={{ fontSize: 10, color: "var(--text-disabled)", flexShrink: 0, marginLeft: 6 }}>
               {timeAgo(lastMessage.created_at)}
@@ -222,7 +280,7 @@ const ConvoItem = memo(function ConvoItem({
               ? lastMessage.type === "gift" ? "🎁 Sent a gift" : lastMessage.content
               : user.bio?.slice(0, 38) + "…" || `${TIER_EMOJIS[user.tier]} ${user.tier}`}
           </div>
-          {unreadCount > 0 && (
+          {!isMuted && unreadCount > 0 && (
             <div style={{ width: 18, height: 18, borderRadius: "50%", background: "#D4A820", fontSize: 10, fontWeight: 800, color: "#050D18", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginLeft: 6 }}>
               {unreadCount}
             </div>
@@ -233,8 +291,255 @@ const ConvoItem = memo(function ConvoItem({
   );
 }, (prev, next) =>
   prev.convo.unreadCount === next.convo.unreadCount &&
-  prev.convo.lastMessage?.id === next.convo.lastMessage?.id
+  prev.convo.lastMessage?.id === next.convo.lastMessage?.id &&
+  prev.isMuted     === next.isMuted &&
+  prev.isLocked    === next.isLocked &&
+  prev.isFavourite === next.isFavourite &&
+  prev.isPinned    === next.isPinned
 );
+
+// ─── CHAT CONTEXT MENU ───────────────────────────────────────────────────────
+
+function ChatContextMenu({
+  convo, currentUserId,
+  isMuted, isLocked, isPinned, isFavourite,
+  onAction, onClose,
+}: {
+  convo: Convo;
+  currentUserId: string;
+  isMuted: boolean;
+  isLocked: boolean;
+  isPinned: boolean;
+  isFavourite: boolean;
+  onAction: (action: string) => void;
+  onClose: () => void;
+}) {
+  const [previewMsgs, setPreviewMsgs] = useState<DM[]>([]);
+  const [confirming,  setConfirming]  = useState<"clear" | "delete" | null>(null);
+  const [visible,     setVisible]     = useState(false);
+  const supabase = createClient();
+  const uid    = convo.user.id;
+  const isDemo = uid.startsWith("demo-");
+
+  useEffect(() => {
+    const t = setTimeout(() => setVisible(true), 10);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    async function loadPreview() {
+      if (isDemo) {
+        setPreviewMsgs((DEMO_DMS[uid] || []).slice(-3));
+        return;
+      }
+      const { data } = await supabase
+        .from("direct_messages")
+        .select("*")
+        .or(`and(sender_id.eq.${currentUserId},receiver_id.eq.${uid}),and(sender_id.eq.${uid},receiver_id.eq.${currentUserId})`)
+        .order("created_at", { ascending: false })
+        .limit(3);
+      setPreviewMsgs(((data || []) as DM[]).reverse());
+    }
+    loadPreview();
+  }, [uid, currentUserId]);
+
+  const ACTIONS = [
+    { key: "unread",    Icon: MailOpen,  color: "#1A8FBF", label: "Mark as Unread",                                       warn: false },
+    { key: "archive",   Icon: Archive,   color: "#F97316", label: "Archive",                                               warn: false },
+    { key: "mute",      Icon: BellOff,   color: "#6B7280", label: isMuted    ? "Unmute"            : "Mute",               warn: false },
+    { key: "lock",      Icon: Lock,      color: "#8B5CF6", label: isLocked   ? "Unlock Chat"       : "Lock Chat",          warn: false },
+    { key: "pin",       Icon: Pin,       color: "#D4A820", label: isPinned   ? "Unpin"             : "Pin Chat",           warn: false },
+    { key: "favourite", Icon: Star,      color: "#F59E0B", label: isFavourite ? "Remove from Favourites" : "Add to Favourites", warn: false },
+    { key: "clear",     Icon: Eraser,    color: "#F97316", label: "Clear Chat",                                            warn: true  },
+    { key: "delete",    Icon: Trash2,    color: "#EF4444", label: "Delete Chat",                                           warn: true  },
+  ];
+
+  const STATE_BADGE: Record<string, { active: boolean; color: string; bg: string }> = {
+    mute:      { active: isMuted,     color: "#6B7280", bg: "rgba(107,114,128,0.15)" },
+    lock:      { active: isLocked,    color: "#8B5CF6", bg: "rgba(139,92,246,0.15)"  },
+    pin:       { active: isPinned,    color: "#D4A820", bg: "rgba(212,168,32,0.15)"  },
+    favourite: { active: isFavourite, color: "#F59E0B", bg: "rgba(245,158,11,0.15)" },
+  };
+
+  return (
+    <div
+      onClick={onClose}
+      style={{
+        position: "fixed", inset: 0, zIndex: 300,
+        background: visible ? "rgba(0,0,0,0.55)" : "rgba(0,0,0,0)",
+        transition: "background 0.25s",
+        display: "flex", alignItems: "flex-end",
+      }}
+    >
+      <div
+        onClick={e => e.stopPropagation()}
+        style={{
+          width: "100%",
+          background: "var(--bg-secondary)",
+          borderRadius: "22px 22px 0 0",
+          transform: visible ? "translateY(0)" : "translateY(100%)",
+          transition: "transform 0.3s cubic-bezier(0.34,1.56,0.64,1)",
+          maxHeight: "88dvh",
+          overflowY: "auto",
+          position: "relative",
+          paddingBottom: "env(safe-area-inset-bottom, 20px)",
+        }}
+      >
+        {/* Drag handle */}
+        <div style={{ display: "flex", justifyContent: "center", padding: "12px 0 4px" }}>
+          <div style={{ width: 36, height: 4, borderRadius: 2, background: "var(--border-default)" }} />
+        </div>
+
+        {/* Close button */}
+        <button
+          onClick={onClose}
+          style={{
+            position: "absolute", top: 14, right: 16,
+            width: 28, height: 28, borderRadius: "50%",
+            background: "var(--bg-card)", border: "1px solid var(--border-subtle)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            cursor: "pointer",
+          }}
+        >
+          <X size={14} color="var(--text-secondary)" />
+        </button>
+
+        {/* User header */}
+        <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 20px 16px" }}>
+          <Avatar user={convo.user} size={48} />
+          <div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", fontFamily: "DM Sans, sans-serif" }}>
+              {convo.user.full_name}
+            </div>
+            <div style={{ fontSize: 12, fontWeight: 600, textTransform: "capitalize", fontFamily: "DM Sans, sans-serif", color: ROLE_COLORS[convo.user.role] || "#888" }}>
+              {convo.user.role}
+            </div>
+          </div>
+        </div>
+
+        {/* Message preview */}
+        {previewMsgs.length > 0 && (
+          <div style={{
+            margin: "0 16px 14px",
+            background: "var(--bg-card)",
+            border: "1px solid var(--border-subtle)",
+            borderRadius: 16,
+            padding: "12px 14px",
+            display: "flex", flexDirection: "column", gap: 8,
+          }}>
+            <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 2 }}>
+              Preview
+            </div>
+            {previewMsgs.map(msg => {
+              const isMe = msg.sender_id === currentUserId || msg.sender_id === "me";
+              return (
+                <div key={msg.id} style={{ display: "flex", justifyContent: isMe ? "flex-end" : "flex-start" }}>
+                  <div style={{
+                    maxWidth: "78%",
+                    background: isMe ? "rgba(212,168,32,0.14)" : "rgba(255,255,255,0.06)",
+                    border: `1px solid ${isMe ? "rgba(212,168,32,0.2)" : "rgba(255,255,255,0.08)"}`,
+                    borderRadius: isMe ? "14px 14px 4px 14px" : "14px 14px 14px 4px",
+                    padding: "7px 11px",
+                    fontSize: 12,
+                    color: "var(--text-primary)",
+                    lineHeight: 1.45,
+                    fontFamily: "DM Sans, sans-serif",
+                  }}>
+                    {msg.type === "gift" ? "🎁 Sent a gift" : msg.content}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Divider */}
+        <div style={{ height: 1, background: "var(--border-subtle)", margin: "0 0 4px" }} />
+
+        {/* Action list — or inline confirmation */}
+        {confirming ? (
+          <div style={{ padding: "20px 20px 24px" }}>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 20 }}>
+              <div style={{ width: 40, height: 40, borderRadius: "50%", background: "rgba(239,68,68,0.12)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                <AlertTriangle size={18} color="#EF4444" strokeWidth={2} />
+              </div>
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 4, fontFamily: "DM Sans, sans-serif" }}>
+                  {confirming === "clear" ? "Clear this chat?" : "Delete this chat?"}
+                </div>
+                <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5, fontFamily: "DM Sans, sans-serif" }}>
+                  {confirming === "clear"
+                    ? "All messages will be permanently deleted. The conversation will remain in your list."
+                    : "All messages will be deleted and this conversation will be removed from your list. This cannot be undone."}
+                </div>
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 10 }}>
+              <button
+                onClick={() => setConfirming(null)}
+                style={{ flex: 1, padding: "13px", borderRadius: 12, background: "var(--bg-card)", border: "1px solid var(--border-subtle)", color: "var(--text-primary)", fontFamily: "DM Sans, sans-serif", fontSize: 14, fontWeight: 600, cursor: "pointer" }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => onAction(confirming)}
+                style={{ flex: 1, padding: "13px", borderRadius: 12, background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.25)", color: "#EF4444", fontFamily: "DM Sans, sans-serif", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
+              >
+                {confirming === "clear" ? "Clear" : "Delete"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div style={{ paddingBottom: 12 }}>
+            {ACTIONS.map((a) => {
+              const badge = STATE_BADGE[a.key];
+              return (
+                <button
+                  key={a.key}
+                  onClick={() => a.warn ? setConfirming(a.key as "clear" | "delete") : onAction(a.key)}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 14,
+                    width: "100%", padding: "13px 20px",
+                    background: "transparent", border: "none",
+                    cursor: "pointer", textAlign: "left",
+                    transition: "background 0.15s",
+                  }}
+                  onMouseOver={e => { e.currentTarget.style.background = "rgba(255,255,255,0.03)"; }}
+                  onMouseOut={e => { e.currentTarget.style.background = "transparent"; }}
+                >
+                  <div style={{
+                    width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
+                    background: `${a.color}18`,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                  }}>
+                    <a.Icon size={18} color={a.color} strokeWidth={1.8} />
+                  </div>
+                  <span style={{
+                    flex: 1,
+                    fontSize: 14, fontWeight: 600,
+                    color: a.key === "delete" ? "#EF4444" : "var(--text-primary)",
+                    fontFamily: "DM Sans, sans-serif",
+                  }}>
+                    {a.label}
+                  </span>
+                  {badge?.active && (
+                    <span style={{
+                      fontSize: 10, fontWeight: 700, borderRadius: 99,
+                      padding: "2px 8px",
+                      background: badge.bg, color: badge.color,
+                    }}>
+                      ON
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 // ─── MAIN PAGE ───────────────────────────────────────────────────────────────
 
@@ -257,12 +562,18 @@ function ChatContent() {
   const router       = useRouter();
   const { setNavVisible } = useNavVisibility();
 
-  const [convos,      setConvos]      = useState<Convo[]>([]);
-  const [convoFilter, setConvoFilter] = useState<"all" | "unread" | "dms" | "community">("all");
-  const [archivedIds, setArchivedIds] = useState<Set<string>>(new Set());
-  const [pinnedIds,   setPinnedIds]   = useState<Set<string>>(new Set());
-  const [search,      setSearch]      = useState("");
-  const [allUsers,    setAllUsers]    = useState<UserProfile[]>([]);
+  const [convos,        setConvos]        = useState<Convo[]>([]);
+  const [convoFilter,   setConvoFilter]   = useState<"all" | "unread" | "dms" | "community">("all");
+  const [archivedIds,   setArchivedIds]   = useState<Set<string>>(new Set());
+  const [pinnedIds,     setPinnedIds]     = useState<Set<string>>(new Set());
+  const [mutedIds,      setMutedIds]      = useState<Set<string>>(new Set());
+  const [lockedIds,     setLockedIds]     = useState<Set<string>>(new Set());
+  const [favouriteIds,  setFavouriteIds]  = useState<Set<string>>(new Set());
+  const [search,        setSearch]        = useState("");
+  const [allUsers,      setAllUsers]      = useState<UserProfile[]>([]);
+  const [currentUserId, setCurrentUserId] = useState<string>("");
+  const [contextMenu,   setContextMenu]   = useState<Convo | null>(null);
+  const [lockGuard,     setLockGuard]     = useState<string | null>(null);
 
   useEffect(() => { setNavVisible(false); return () => setNavVisible(true); }, []);
 
@@ -271,8 +582,8 @@ function ChatContent() {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
+      setCurrentUserId(user.id);
 
-      // Redirect ?user= deep-links to the new chat page
       const targetUserId = searchParams?.get("user");
       if (targetUserId) {
         router.replace(`/dashboard/chat/${targetUserId}`);
@@ -327,6 +638,75 @@ function ChatContent() {
     load();
   }, []);
 
+  // ── Action handler ──────────────────────────────────────────────────────────
+
+  async function handleAction(action: string, convo: Convo) {
+    const uid    = convo.user.id;
+    const isDemo = uid.startsWith("demo-");
+
+    switch (action) {
+      case "unread":
+        if (!isDemo && currentUserId) {
+          await supabase
+            .from("direct_messages")
+            .update({ is_read: false })
+            .eq("sender_id", uid)
+            .eq("receiver_id", currentUserId)
+            .eq("is_read", true);
+        }
+        setConvos(prev => prev.map(c =>
+          c.user.id === uid ? { ...c, unreadCount: Math.max(c.unreadCount, 1) } : c
+        ));
+        break;
+
+      case "archive":
+        setArchivedIds(prev => new Set([...prev, uid]));
+        break;
+
+      case "mute":
+        setMutedIds(prev => toggleSet(prev, uid));
+        break;
+
+      case "lock":
+        setLockedIds(prev => toggleSet(prev, uid));
+        break;
+
+      case "pin":
+        setPinnedIds(prev => toggleSet(prev, uid));
+        break;
+
+      case "favourite":
+        setFavouriteIds(prev => toggleSet(prev, uid));
+        break;
+
+      case "clear":
+        if (!isDemo && currentUserId) {
+          await supabase
+            .from("direct_messages")
+            .delete()
+            .or(`and(sender_id.eq.${currentUserId},receiver_id.eq.${uid}),and(sender_id.eq.${uid},receiver_id.eq.${currentUserId})`);
+        }
+        if (isDemo) DEMO_DMS[uid] = [];
+        setConvos(prev => prev.map(c =>
+          c.user.id === uid ? { ...c, lastMessage: undefined, unreadCount: 0 } : c
+        ));
+        break;
+
+      case "delete":
+        if (!isDemo && currentUserId) {
+          await supabase
+            .from("direct_messages")
+            .delete()
+            .or(`and(sender_id.eq.${currentUserId},receiver_id.eq.${uid}),and(sender_id.eq.${uid},receiver_id.eq.${currentUserId})`);
+        }
+        if (isDemo) DEMO_DMS[uid] = [];
+        setConvos(prev => prev.filter(c => c.user.id !== uid));
+        break;
+    }
+
+    setContextMenu(null);
+  }
+
   const filteredConvos = useMemo(() => {
     let list = convos.filter(c => !archivedIds.has(c.user.id));
     list = [...list.filter(c => pinnedIds.has(c.user.id)), ...list.filter(c => !pinnedIds.has(c.user.id))];
@@ -353,7 +733,6 @@ function ChatContent() {
         .chat-list-search::placeholder { color: var(--hero-muted); }
       `}</style>
 
-      {/* Single scroll surface — everything flows naturally */}
       <div style={{
         height: "calc(var(--visual-viewport-height, 100dvh) - 60px)",
         overflowY: "auto",
@@ -362,12 +741,11 @@ function ChatContent() {
         transform: "translateY(var(--viewport-offset-top, 0px))",
       }}>
 
-        {/* ── Search bar (dark hero) — scrolls out first ── */}
+        {/* Search bar */}
         <div style={{ padding: "14px 16px 20px" }}>
           <div style={{ position: "relative" }}>
             <Search
-              size={15}
-              strokeWidth={2}
+              size={15} strokeWidth={2}
               style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", pointerEvents: "none", color: "var(--hero-muted)" }}
             />
             <input
@@ -386,7 +764,7 @@ function ChatContent() {
           </div>
         </div>
 
-        {/* ── Card surface — filter pills scroll out second, then list ── */}
+        {/* Card surface */}
         <div style={{
           background: "var(--bg-secondary)",
           borderRadius: "22px 22px 0 0",
@@ -445,20 +823,65 @@ function ChatContent() {
                 <ConvoItem
                   key={c.user.id}
                   convo={c}
-                  onClick={() => router.push(`/dashboard/chat/${c.user.id}`)}
+                  onClick={() => {
+                    if (lockedIds.has(c.user.id)) { setLockGuard(c.user.id); return; }
+                    router.push(`/dashboard/chat/${c.user.id}`);
+                  }}
                   onAvatarClick={() => router.push(`/dashboard/users/${c.user.id}`)}
                   onArchive={() => setArchivedIds(prev => new Set([...prev, c.user.id]))}
-                  onPin={() => setPinnedIds(prev => {
-                    const s = new Set(prev);
-                    s.has(c.user.id) ? s.delete(c.user.id) : s.add(c.user.id);
-                    return s;
-                  })}
+                  onPin={() => setPinnedIds(prev => toggleSet(prev, c.user.id))}
+                  onLongPress={() => setContextMenu(c)}
+                  isMuted={mutedIds.has(c.user.id)}
+                  isLocked={lockedIds.has(c.user.id)}
+                  isFavourite={favouriteIds.has(c.user.id)}
+                  isPinned={pinnedIds.has(c.user.id)}
                 />
               ))
             )}
           </div>
         </div>
       </div>
+
+      {/* ── Context menu overlay ── */}
+      {contextMenu && (
+        <ChatContextMenu
+          convo={contextMenu}
+          currentUserId={currentUserId}
+          isMuted={mutedIds.has(contextMenu.user.id)}
+          isLocked={lockedIds.has(contextMenu.user.id)}
+          isPinned={pinnedIds.has(contextMenu.user.id)}
+          isFavourite={favouriteIds.has(contextMenu.user.id)}
+          onAction={action => handleAction(action, contextMenu)}
+          onClose={() => setContextMenu(null)}
+        />
+      )}
+
+      {/* ── Lock guard modal ── */}
+      {lockGuard && (
+        <div
+          onClick={() => setLockGuard(null)}
+          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 200, display: "flex", alignItems: "flex-end" }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{ width: "100%", background: "var(--bg-secondary)", borderRadius: "22px 22px 0 0", padding: "36px 24px 48px", textAlign: "center" }}
+          >
+            <div style={{ fontSize: 44, marginBottom: 14 }}>🔒</div>
+            <div style={{ fontSize: 17, fontWeight: 700, color: "var(--text-primary)", marginBottom: 8, fontFamily: "DM Sans, sans-serif" }}>
+              Chat is Locked
+            </div>
+            <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6, marginBottom: 28, fontFamily: "DM Sans, sans-serif" }}>
+              Long-press on this conversation to unlock it.
+            </div>
+            <button
+              onClick={() => setLockGuard(null)}
+              style={{ width: "100%", padding: "14px", borderRadius: 12, background: "rgba(212,168,32,0.12)", border: "1px solid rgba(212,168,32,0.25)", color: "#D4A820", fontFamily: "DM Sans, sans-serif", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 }
