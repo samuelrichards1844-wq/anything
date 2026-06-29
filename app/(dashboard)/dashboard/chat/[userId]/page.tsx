@@ -246,6 +246,7 @@ export default function DMChatPage() {
   const [forwardMsg,   setForwardMsg]   = useState<DM | null>(null);
   const [forwardUsers, setForwardUsers] = useState<{id:string;full_name:string;avatar_url?:string;role:string}[]>([]);
   const [confirmDelete,setConfirmDelete]= useState(false);
+  const [showGift,     setShowGift]     = useState(false);
   const [msgCopied,    setMsgCopied]    = useState(false);
   const [swipingMsg,   setSwipingMsg]   = useState<{ id: string; x: number } | null>(null);
   const swipeGesture = useRef<{ msgId: string; startX: number; startY: number; direction: "h"|"v"|null; crossed: boolean }>({ msgId: "", startX: 0, startY: 0, direction: null, crossed: false });
