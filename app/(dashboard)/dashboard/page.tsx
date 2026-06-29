@@ -132,8 +132,6 @@ export default function DashboardPage() {
   const [showSlideshow,    setShowSlideshow]    = useState(false);
   const [currentUserId,    setCurrentUserId]    = useState<string | null>(null);
   const [bdayExpanded,     setBdayExpanded]     = useState(false);
-  const [healthOffset,     setHealthOffset]     = useState(2 * Math.PI * 38);
-  const [esFillPct,        setEsFillPct]        = useState(0);
 
   useEffect(() => {
     async function load() {
@@ -141,14 +139,7 @@ export default function DashboardPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setLoading(false); return; }
       const { data: prof } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-      if (prof) {
-        setProfile(prof as Profile);
-        const circ = 2 * Math.PI * 38;
-        const healthVal = Math.min((prof as Profile).account_health ?? 60, 100);
-        setTimeout(() => setHealthOffset(circ * (1 - healthVal / 100)), 100);
-        const esPct = Math.min(Math.round(((prof as Profile).engagement_score ?? 0) / 10000 * 100), 100);
-        setTimeout(() => setEsFillPct(esPct), 100);
-      }
+      if (prof) setProfile(prof as Profile);
       const { data: t } = await supabase.from("transactions").select("*")
         .eq("user_id", user.id).in("type", ["task_reward", "cely_earned"])
         .order("created_at", { ascending: false }).limit(10);
@@ -373,8 +364,6 @@ export default function DashboardPage() {
         }
         .bday-card { animation: bday-pulse 2.2s ease-in-out infinite; }
         .bday-expandable { overflow: hidden; transition: max-height 0.35s cubic-bezier(0.4,0,0.2,1); }
-        @keyframes es-w1 { 0%,100% { transform: translateX(-25%) scaleY(1); } 50% { transform: translateX(25%) scaleY(0.85); } }
-        @keyframes es-bubble { 0% { transform: translateY(0) scale(1); opacity: 0.7; } 80% { opacity: 0.6; } 100% { transform: translateY(-60px) scale(4); opacity: 0; } }
       `}</style>
       <div style={{ padding: "0 18px", color: "var(--text-primary)" }}>
 
@@ -689,9 +678,8 @@ export default function DashboardPage() {
                         <circle cx={50} cy={50} r={38} fill="none" stroke="rgba(34,197,94,0.1)" strokeWidth={10} />
                         <circle cx={50} cy={50} r={38} fill="none" stroke="#22C55E" strokeWidth={10}
                           strokeDasharray={2 * Math.PI * 38}
-                          strokeDashoffset={healthOffset}
-                          strokeLinecap="round"
-                          style={{ transition: "stroke-dashoffset 1.5s cubic-bezier(0.34,1.56,0.64,1)" }} />
+                          strokeDashoffset={2 * Math.PI * 38 * (1 - Math.min(profile.account_health ?? 60, 100) / 100)}
+                          strokeLinecap="round" />
                       </svg>
                       <div style={{ position: "absolute", textAlign: "center" }}>
                         <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "#22C55E" }}>{profile.account_health ?? 60}</div>
@@ -713,27 +701,23 @@ export default function DashboardPage() {
                     </div>
                     <div style={{ display: "flex", justifyContent: "center", alignItems: "center", position: "relative", marginBottom: 10 }}>
                       {(() => {
-                        const es = profile.engagement_score ?? 0;
-                        const esLabel = es < 1000 ? String(es) : ((es / 1000) % 1 === 0 ? (es / 1000).toFixed(0) : (es / 1000).toFixed(1)) + "k";
+                        const es  = profile.engagement_score ?? 0;
+                        const pct = Math.round((es / 10000) * 100);
+                        const fmt = es < 1000 ? String(es) : ((es / 1000) % 1 === 0 ? (es / 1000).toFixed(0) : (es / 1000).toFixed(1)) + "k";
                         return (
-                          <div style={{ position: "relative", width: 80, height: 80 }}>
-                            <div style={{ width: 80, height: 80, borderRadius: "50%", border: "2px solid rgba(26,143,191,0.3)", overflow: "hidden", background: "rgba(26,143,191,0.06)", position: "relative" }}>
-                              <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: `${esFillPct}%`, background: "linear-gradient(180deg,rgba(26,143,191,0.45) 0%,rgba(26,143,191,0.75) 100%)", transition: "height 1.5s cubic-bezier(0.34,1.56,0.64,1)", overflow: "hidden" }}>
-                                <div style={{ position: "absolute", top: -10, left: "-50%", width: "200%", height: 20, background: "rgba(26,143,191,0.55)", borderRadius: "50%", animation: "es-w1 1.5s ease-in-out infinite" }} />
-                                {[
-                                  { left: "20%", bottom: "15%", size: 4, delay: "0s",    dur: "2.2s" },
-                                  { left: "55%", bottom: "10%", size: 3, delay: "0.7s",  dur: "1.8s" },
-                                  { left: "75%", bottom: "20%", size: 5, delay: "1.3s",  dur: "2.5s" },
-                                ].map((b, i) => (
-                                  <div key={i} style={{ position: "absolute", left: b.left, bottom: b.bottom, width: b.size, height: b.size, borderRadius: "50%", background: "rgba(255,255,255,0.55)", animation: `es-bubble ${b.dur} ${b.delay} ease-out infinite` }} />
-                                ))}
-                              </div>
-                              <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-                                <div style={{ fontFamily: "var(--font-syne), sans-serif", fontWeight: 800, fontSize: 16, color: "#1A8FBF" }}>{esLabel}</div>
-                                <div style={{ fontSize: 8, color: "var(--text-disabled)" }}>/ 10k</div>
-                              </div>
+                          <>
+                            <svg width={80} height={80} viewBox="0 0 100 100" style={{ transform: "rotate(-90deg)" }}>
+                              <circle cx={50} cy={50} r={38} fill="none" stroke="rgba(26,143,191,0.1)" strokeWidth={10} />
+                              <circle cx={50} cy={50} r={38} fill="none" stroke="#1A8FBF" strokeWidth={10}
+                                strokeDasharray={2 * Math.PI * 38}
+                                strokeDashoffset={2 * Math.PI * 38 * (1 - Math.min(pct, 100) / 100)}
+                                strokeLinecap="round" />
+                            </svg>
+                            <div style={{ position: "absolute", textAlign: "center" }}>
+                              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "#1A8FBF" }}>{fmt}</div>
+                              <div style={{ fontSize: 9, color: "var(--text-disabled)" }}>/ 10k</div>
                             </div>
-                          </div>
+                          </>
                         );
                       })()}
                     </div>
