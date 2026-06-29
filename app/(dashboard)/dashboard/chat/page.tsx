@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { HERO_CSS } from "@/components/layout/TwoTonePage";
 import { useSwipeAction } from "@/lib/scroll/useSwipeAction";
-import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
 
 // ─── TYPES ───────────────────────────────────────────────────────────────────
 
@@ -560,8 +559,6 @@ function ChatContent() {
   const supabase     = createClient();
   const searchParams = useSearchParams();
   const router       = useRouter();
-  const { setNavVisible } = useNavVisibility();
-
   const [convos,        setConvos]        = useState<Convo[]>([]);
   const [convoFilter,   setConvoFilter]   = useState<"all" | "unread" | "dms" | "community">("all");
   const [archivedIds,   setArchivedIds]   = useState<Set<string>>(new Set());
@@ -575,7 +572,6 @@ function ChatContent() {
   const [contextMenu,   setContextMenu]   = useState<Convo | null>(null);
   const [lockGuard,     setLockGuard]     = useState<string | null>(null);
 
-  useEffect(() => { setNavVisible(false); return () => setNavVisible(true); }, []);
 
   // Load conversations
   useEffect(() => {
@@ -726,7 +722,6 @@ function ChatContent() {
   return (
     <>
       <style>{HERO_CSS + `
-        .mobile-bottom-nav { display: none !important; }
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
         [data-theme="light"] ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); }
