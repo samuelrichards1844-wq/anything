@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -35,7 +35,7 @@ export default function OnboardingPage() {
         {/* Header */}
         <div style={{ textAlign: "center", marginBottom: 48 }}>
           <div style={{ fontSize: 64, marginBottom: 20 }}>🎉</div>
-          <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: "clamp(28px,5vw,40px)", color: "var(--text-primary)", marginBottom: 12 }}>
+          <h1 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: 800, fontSize: "clamp(28px,5vw,40px)", color: "var(--text-primary)", marginBottom: 12 }}>
             You're in, {name}!
           </h1>
           <p style={{ color: "var(--text-muted)", fontSize: 16, lineHeight: 1.7, maxWidth: 480, margin: "0 auto" }}>
@@ -55,7 +55,7 @@ export default function OnboardingPage() {
               <div style={{ fontSize: 11, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>
                 {s.label}
               </div>
-              <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 17, color: s.color }}>
+              <div style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: 800, fontSize: 17, color: s.color }}>
                 {s.val}
               </div>
             </div>
@@ -80,7 +80,7 @@ export default function OnboardingPage() {
                   <div style={{ fontWeight: 700, color: "var(--text-primary)", fontSize: 14, marginBottom: 3 }}>{s.title}</div>
                   <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.6 }}>{s.body}</div>
                 </div>
-                <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 12, color: s.color, flexShrink: 0, textAlign: "right" }}>
+                <div style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: 800, fontSize: 12, color: s.color, flexShrink: 0, textAlign: "right" }}>
                   {s.cely}
                 </div>
               </div>

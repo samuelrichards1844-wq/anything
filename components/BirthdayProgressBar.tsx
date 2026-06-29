@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -92,7 +92,7 @@ export default function BirthdayProgressBar({ userId, userName, userHealth = 0, 
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <span style={{ fontSize: compact ? 14 : 15, fontWeight: 700, color: "var(--text-primary, white)", fontFamily: "Syne, sans-serif" }}>
+              <span style={{ fontSize: compact ? 14 : 15, fontWeight: 700, color: "var(--text-primary, white)", fontFamily: "Plus Jakarta Sans, sans-serif" }}>
                 🎂 {userName ? `${userName}'s Birthday` : "Birthday"} Payout
               </span>
               {isHighStanding && (
@@ -162,28 +162,28 @@ export default function BirthdayProgressBar({ userId, userName, userHealth = 0, 
           <div style={{ display: "flex", gap: compact ? 12 : 20, flexWrap: "wrap" }}>
             <div>
               <div style={{ fontSize: 10, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Collected</div>
-              <div style={{ fontSize: compact ? 13 : 15, fontWeight: 700, color: "#22C55E", fontFamily: "Syne, sans-serif" }}>
+              <div style={{ fontSize: compact ? 13 : 15, fontWeight: 700, color: "#22C55E", fontFamily: "Plus Jakarta Sans, sans-serif" }}>
                 ₦{total.toLocaleString("en-NG")}
               </div>
             </div>
             {progress.voluntary_gifts > 0 && (
               <div>
                 <div style={{ fontSize: 10, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Gifts</div>
-                <div style={{ fontSize: compact ? 13 : 15, fontWeight: 700, color: "#D4A820", fontFamily: "Syne, sans-serif" }}>
+                <div style={{ fontSize: compact ? 13 : 15, fontWeight: 700, color: "#D4A820", fontFamily: "Plus Jakarta Sans, sans-serif" }}>
                   ₦{Number(progress.voluntary_gifts).toLocaleString("en-NG")}
                 </div>
               </div>
             )}
             <div>
               <div style={{ fontSize: 10, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Target</div>
-              <div style={{ fontSize: compact ? 13 : 15, fontWeight: 700, color: "var(--text-primary, white)", fontFamily: "Syne, sans-serif" }}>
+              <div style={{ fontSize: compact ? 13 : 15, fontWeight: 700, color: "var(--text-primary, white)", fontFamily: "Plus Jakarta Sans, sans-serif" }}>
                 ₦{Number(progress.target_amount).toLocaleString("en-NG")}
               </div>
             </div>
           </div>
           <div style={{
             fontSize: compact ? 16 : 20, fontWeight: 800, color: isHighStanding ? "#F0C93A" : "#1A8FBF",
-            fontFamily: "Syne, sans-serif",
+            fontFamily: "Plus Jakarta Sans, sans-serif",
           }}>
             {progress.percentage}%
           </div>

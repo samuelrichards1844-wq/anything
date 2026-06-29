@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   useEffect, useState, useRef, Suspense, useMemo, memo,
@@ -157,7 +157,7 @@ function Avatar({ user, size = 40, showOnline = false }: {
         width: size, height: size, borderRadius: "50%",
         background: `linear-gradient(135deg, ${ac}, ${ac}bb)`,
         display: "flex", alignItems: "center", justifyContent: "center",
-        fontFamily: "Syne, sans-serif", fontWeight: 800,
+        fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800,
         fontSize: size * 0.38, color: "white", border: `2px solid ${ac}55`,
         overflow: "hidden", position: "relative",
       }}>

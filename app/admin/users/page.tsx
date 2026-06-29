@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -223,7 +223,7 @@ export default function AdminUsers() {
       {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
         <div>
-          <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "white", marginBottom: 4 }}>
+          <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: "white", marginBottom: 4 }}>
             User Management
           </h1>
           <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>
@@ -241,7 +241,7 @@ export default function AdminUsers() {
           { label: "No community",   val: users.filter(u => !u.community_id).length,color: "#888"    },
         ].map(s => (
           <div key={s.label} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 14, padding: "14px 16px" }}>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: s.color, marginBottom: 2 }}>{s.val}</div>
+            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: s.color, marginBottom: 2 }}>{s.val}</div>
             <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
           </div>
         ))}
@@ -303,7 +303,7 @@ export default function AdminUsers() {
                 >
                   {/* Name */}
                   <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-                    <div style={{ width: 30, height: 30, borderRadius: "50%", background: `${ROLE_COLORS[u.role] || "#888"}22`, border: `1px solid ${ROLE_COLORS[u.role] || "#888"}44`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontFamily: "Syne, sans-serif", fontWeight: 800, color: ROLE_COLORS[u.role] || "#888", flexShrink: 0 }}>
+                    <div style={{ width: 30, height: 30, borderRadius: "50%", background: `${ROLE_COLORS[u.role] || "#888"}22`, border: `1px solid ${ROLE_COLORS[u.role] || "#888"}44`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, color: ROLE_COLORS[u.role] || "#888", flexShrink: 0 }}>
                       {u.full_name?.[0]?.toUpperCase()}
                     </div>
                     <div style={{ minWidth: 0 }}>
@@ -334,7 +334,7 @@ export default function AdminUsers() {
         {selected && (
           <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "20px", height: "fit-content", position: "sticky", top: 80 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "white" }}>
+              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "white" }}>
                 {selected.full_name}
               </div>
               <button onClick={() => setSelected(null)} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.4)", fontSize: 18, cursor: "pointer" }}>✕</button>

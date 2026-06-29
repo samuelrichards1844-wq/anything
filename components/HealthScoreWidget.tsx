@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 interface Props {
   score: number;      // 0–100
@@ -55,7 +55,7 @@ export default function HealthScoreWidget({ score, size = 120, showLabel = true 
           alignItems: "center", justifyContent: "center",
         }}>
           <div style={{
-            fontFamily: "Syne, sans-serif", fontWeight: 800,
+            fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800,
             fontSize: size * 0.25, color,
           }}>
             {normalised}

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -136,7 +136,7 @@ export default function SignupPage() {
       {/* Nav */}
       <nav style={{ padding: "20px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
         <Link href="/" style={{ textDecoration: "none" }}>
-          <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)" }}>
+          <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)" }}>
             Celer<span style={goldText}>ay</span>
           </span>
         </Link>
@@ -149,7 +149,7 @@ export default function SignupPage() {
           {step === 99 && (
             <div style={{ textAlign: "center" }}>
               <div style={{ fontSize: 64, marginBottom: 20 }}>📬</div>
-              <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 28, color: "var(--text-primary)", marginBottom: 12 }}>
+              <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 28, color: "var(--text-primary)", marginBottom: 12 }}>
                 Check your email
               </h1>
               <p style={{ color: "var(--text-muted)", fontSize: 15, lineHeight: 1.8, marginBottom: 8 }}>
@@ -214,7 +214,7 @@ export default function SignupPage() {
 
               {/* Title */}
               <div style={{ marginBottom: 28 }}>
-                <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 28, color: "var(--text-primary)", marginBottom: 6 }}>
+                <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 28, color: "var(--text-primary)", marginBottom: 6 }}>
                   {step === 1 ? <>Create your <span style={goldText}>account</span></> :
                    step === 2 ? <>Personal <span style={goldText}>details</span></> :
                                <>Verify your <span style={goldText}>identity</span></>}
@@ -266,7 +266,7 @@ export default function SignupPage() {
                       <p style={{ fontSize: 12, color: "#EF4444", marginTop: 4 }}>Passwords do not match</p>
                     )}
                   </div>
-                  <button onClick={goStep2} style={{ padding: "14px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 4 }}>
+                  <button onClick={goStep2} style={{ padding: "14px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 4 }}>
                     Continue <ArrowRight size={18} strokeWidth={2.5} />
                   </button>
                   <p style={{ textAlign: "center", fontSize: 13, color: "var(--text-disabled)" }}>
@@ -320,7 +320,7 @@ export default function SignupPage() {
                   </div>
                   <div style={{ display: "flex", gap: 10, marginTop: 4 }}>
                     <button onClick={() => setStep(1)} style={backBtn}>Back</button>
-                    <button onClick={goSubmit} disabled={loading} style={{ flex: 2, padding: "13px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, cursor: loading ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, opacity: loading ? 0.7 : 1 }}>
+                    <button onClick={goSubmit} disabled={loading} style={{ flex: 2, padding: "13px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, cursor: loading ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, opacity: loading ? 0.7 : 1 }}>
                       {loading ? <><Spinner size={16} color="#050D18" /> Creating account…</> : <>Create Account <ArrowRight size={16} strokeWidth={2.5} /></>}
                     </button>
                   </div>

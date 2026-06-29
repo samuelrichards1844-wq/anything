@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -72,7 +72,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         {/* Logo */}
         <div style={{ padding: "22px 20px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
-          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "white" }}>
+          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "white" }}>
             Celer<span style={goldText}>ay</span>
           </div>
           <div style={{ marginTop: 6, display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 10px", borderRadius: 99, background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.25)" }}>
@@ -125,7 +125,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* Admin strip */}
         <div style={{ padding: "12px 14px", background: "#040B16", borderTop: "1px solid rgba(255,255,255,0.06)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <div style={{ width: 30, height: 30, borderRadius: "50%", background: "rgba(239,68,68,0.2)", border: "1px solid rgba(239,68,68,0.3)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, color: "#FCA5A5", fontWeight: 800, fontFamily: "Syne, sans-serif" }}>
+            <div style={{ width: 30, height: 30, borderRadius: "50%", background: "rgba(239,68,68,0.2)", border: "1px solid rgba(239,68,68,0.3)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, color: "#FCA5A5", fontWeight: 800, fontFamily: "Plus Jakarta Sans, sans-serif" }}>
               {admin?.full_name?.[0]?.toUpperCase()}
             </div>
             <div>

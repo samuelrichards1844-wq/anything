@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -191,7 +191,7 @@ export default function AdminCommunities() {
       {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
         <div>
-          <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "white", marginBottom: 4 }}>
+          <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: "white", marginBottom: 4 }}>
             Communities
           </h1>
           <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>
@@ -200,7 +200,7 @@ export default function AdminCommunities() {
         </div>
         <button
           onClick={() => setShowCreate(true)}
-          style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 20px", borderRadius: 12, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14 }}
+          style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 20px", borderRadius: 12, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14 }}
         >
           <Plus size={16} strokeWidth={2.5} />
           Create Community
@@ -218,7 +218,7 @@ export default function AdminCommunities() {
             {/* Modal header */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
               <div>
-                <h2 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "white", marginBottom: 4 }}>
+                <h2 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "white", marginBottom: 4 }}>
                   Create Community
                 </h2>
                 <p style={{ fontSize: 13, color: "rgba(255,255,255,0.4)" }}>
@@ -338,7 +338,7 @@ export default function AdminCommunities() {
                   padding: "13px", borderRadius: 12, border: "none",
                   background: newName.trim() ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.06)",
                   color: newName.trim() ? "#050D18" : "rgba(255,255,255,0.3)",
-                  fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15,
+                  fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15,
                   cursor: creating || !newName.trim() ? "not-allowed" : "pointer",
                   display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
                 }}
@@ -367,7 +367,7 @@ export default function AdminCommunities() {
               { label: "Total reserve",     val: `₦${communities.reduce((s, c) => s + (c.reserve_balance || 0), 0).toLocaleString("en-NG")}`, color: "#22C55E" },
             ].map(s => (
               <div key={s.label} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 14, padding: "14px 16px" }}>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: s.color, marginBottom: 3 }}>{s.val}</div>
+                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: s.color, marginBottom: 3 }}>{s.val}</div>
                 <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
               </div>
             ))}
@@ -401,7 +401,7 @@ export default function AdminCommunities() {
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10, flexWrap: "wrap", gap: 8 }}>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>
-                          <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "white", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, color: "white", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {c.name}
                           </span>
                           {!c.is_active && (
@@ -450,7 +450,7 @@ export default function AdminCommunities() {
                   <div style={{ fontSize: 14, marginBottom: 16 }}>No communities yet.</div>
                   <button
                     onClick={() => setShowCreate(true)}
-                    style={{ padding: "10px 20px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}
+                    style={{ padding: "10px 20px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}
                   >
                     Create your first community
                   </button>
@@ -470,7 +470,7 @@ export default function AdminCommunities() {
               <div style={{ height: 6, background: `linear-gradient(90deg,${activeCom.banner_color || "#D4A820"}88,${activeCom.banner_color || "#D4A820"})` }} />
 
               <div style={{ padding: "18px" }}>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 17, color: "white", marginBottom: 4 }}>{activeCom.name}</div>
+                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 17, color: "white", marginBottom: 4 }}>{activeCom.name}</div>
                 {activeCom.description && (
                   <div style={{ fontSize: 13, color: "rgba(255,255,255,0.45)", lineHeight: 1.6, marginBottom: 12 }}>{activeCom.description}</div>
                 )}
@@ -536,7 +536,7 @@ export default function AdminCommunities() {
                   const days = daysUntil(m.date_of_birth);
                   return (
                     <div key={m.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderBottom: i < members.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none" }}>
-                      <div style={{ width: 30, height: 30, borderRadius: "50%", background: "rgba(255,255,255,0.06)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontFamily: "Syne, sans-serif", fontWeight: 800, color: "white", flexShrink: 0 }}>
+                      <div style={{ width: 30, height: 30, borderRadius: "50%", background: "rgba(255,255,255,0.06)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, color: "white", flexShrink: 0 }}>
                         {m.full_name?.[0]?.toUpperCase()}
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>

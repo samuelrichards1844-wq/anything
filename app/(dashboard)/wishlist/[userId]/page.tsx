@@ -1,435 +1,882 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { Cake, Gift, Heart, X } from "lucide-react";
+import {
+  Cake, Wallet, Coins, TrendingUp, Gift,
+  ArrowRight, Bell, CheckCircle, Users,
+  ChevronRight, ChevronDown, Zap, BarChart2, Calendar, Lock,
+  Heart, Clock,
+} from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
-import { useScrollLock } from "@/lib/scroll/useScrollLock";
-
-type WishlistItem = {
-  product_id: string;
-  affiliate_products: {
-    id: string;
-    title: string;
-    image_url: string | null;
-    price_estimate: number | null;
-  };
-};
-
-type RecipientProfile = {
+import PromoCarousel from "@/components/dashboard/PromoCarousel";
+import RoleHeroCard from "@/components/roles/RoleHeroCard";
+import BirthdaySlideshow from "@/components/birthday/BirthdaySlideshow";
+type Profile = {
   id: string;
   full_name: string;
-  date_of_birth?: string;
+  tier: string;
+  role: string;
+  cely_balance: number;
+  wallet_balance: number;
+  balance_locked: number;
+  account_health: number;
+  engagement_score: number;
+  date_of_birth: string;
+  is_verified: boolean;
+  community_id?: string;
+  quarterly_spend?: number;
+  quarterly_min_met?: boolean;
+  total_contributed?: number;
+  total_received?: number;
 };
+
+type Transaction = {
+  id: string;
+  type: string;
+  amount: number;
+  cely_amount: number;
+  description: string;
+  created_at: string;
+};
+
+type ContributionProgress = {
+  expected: number;
+  received: number;
+  progress_pct: number;
+  community_size: number;
+  remaining: number;
+};
+
+const ROLE_COLORS: Record<string, string> = {
+  newcomer: "#888888", contributor: "#1A8FBF",
+  reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
+};
+function isBirthdayToday(dob?: string): boolean {
+  if (!dob) return false;
+  const today = new Date();
+  const birth = new Date(dob);
+  return today.getMonth() === birth.getMonth() && today.getDate() === birth.getDate();
+}
+
+function daysUntilBirthday(dob?: string): number {
+  if (!dob) return 365;
+  const today = new Date();
+  const birth = new Date(dob);
+  const next  = new Date(today.getFullYear(), birth.getMonth(), birth.getDate());
+  if (next <= today) next.setFullYear(today.getFullYear() + 1);
+  return Math.ceil((next.getTime() - today.getTime()) / 86400000);
+}
 
 function fmt(n: number) {
   return n.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
-
-function daysUntilBirthday(dob: string): number {
-  const now     = new Date();
-  const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const b       = new Date(dob);
-  const next    = new Date(todayMid.getFullYear(), b.getMonth(), b.getDate());
-  if (next < todayMid) next.setFullYear(next.getFullYear() + 1);
-  return Math.round((next.getTime() - todayMid.getTime()) / 86400000);
+function getQuarterlyMax(tier: string): number {
+  return { starter: 35000, standard: 75000, premium: 180000, elite: 999999 }[tier] || 35000;
 }
 
-function isBirthdaySoon(dob?: string): boolean {
-  if (!dob) return false;
-  const d = daysUntilBirthday(dob);
-  return d <= 30;
+function CommunityCodeDisplay({ communityId }: { communityId: string }) {
+  const supabase = createClient();
+  const [code,   setCode]   = useState("");
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    supabase.from("sub_communities").select("community_code").eq("id", communityId).single()
+      .then(({ data }) => { if (data) setCode(data.community_code); });
+  }, [communityId]);
+  if (!code) return null;
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <div style={{ padding: "6px 14px", borderRadius: 8, background: "var(--bg-input)", fontFamily: "monospace", fontSize: 15, fontWeight: 700, color: "#60C4E8", letterSpacing: "0.08em" }}>
+        {code}
+      </div>
+      <button onClick={() => { navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+        style={{ padding: "6px 12px", borderRadius: 8, border: "none", cursor: "pointer", background: copied ? "rgba(34,197,94,0.12)" : "var(--bg-input)", color: copied ? "#22C55E" : "var(--text-secondary)", fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
+        {copied ? <><CheckCircle size={12} /> Copied!</> : "Copy"}
+      </button>
+    </div>
+  );
 }
 
-export default function WishlistPage() {
-  const params    = useParams<{ userId: string }>();
-  const userId    = params.userId;
-  const supabase  = createClient();
+const TX_ICONS: Record<string, React.ElementType> = {
+  credit: Wallet, debit: ArrowRight, contribution: Cake,
+  gift_sent: Gift, gift_received: Gift, cely_earned: Coins, task_reward: Coins,
+};
+const TX_COLORS: Record<string, string> = {
+  credit: "#22C55E", debit: "#EF4444", contribution: "#D4A820",
+  gift_sent: "#8B5CF6", gift_received: "#22C55E", cely_earned: "#F0C93A", task_reward: "#F0C93A",
+};
 
-  const [recipient, setRecipient]     = useState<RecipientProfile | null>(null);
-  const [items, setItems]             = useState<WishlistItem[]>([]);
-  const [loading, setLoading]         = useState(true);
-  const [myWallet, setMyWallet]       = useState(0);
-  const [myId, setMyId]               = useState<string | null>(null);
+const TABS = [
+  { id: "overview",   label: "Overview",   Icon: BarChart2  },
+  { id: "actions",    label: "Actions",    Icon: Zap        },
+  { id: "activity",   label: "Activity",   Icon: Wallet     },
+  { id: "community",  label: "Community",  Icon: Users      },
+];
 
-  // Gift modal
-  const [giftItem, setGiftItem]       = useState<WishlistItem["affiliate_products"] | null>(null);
-  const [giftMessage, setGiftMessage] = useState("");
-  const [paying, setPaying]           = useState(false);
-  const [payError, setPayError]       = useState("");
-  const [paySuccess, setPaySuccess]   = useState(false);
-
-  useScrollLock(!!giftItem);
+export default function DashboardPage() {
+  const supabase = createClient();
+  const [profile,          setProfile]          = useState<Profile | null>(null);
+  const [txns,             setTxns]             = useState<Transaction[]>([]);
+  const [progress,         setProgress]         = useState<ContributionProgress | null>(null);
+  const [upcomingContribs, setUpcomingContribs] = useState<any[]>([]);
+  const [loading,          setLoading]          = useState(true);
+  const [activeTab,        setActiveTab]        = useState("overview");
+  const [lovedOneBirthday, setLovedOneBirthday] = useState<{ full_name: string; days: number } | null>(null);
+  const [monthlyTotal,     setMonthlyTotal]     = useState(0);
+  const [quarterlyTotal,   setQuarterlyTotal]   = useState(0);
+  const [pendingCount,     setPendingCount]     = useState(0);
+  const [projToggle,       setProjToggle]       = useState<"month" | "quarter">("month");
+  const [paceMade,         setPaceMade]         = useState(0);
+  const [paceCommSize,     setPaceCommSize]     = useState(0);
+  const [showSlideshow,    setShowSlideshow]    = useState(false);
+  const [currentUserId,    setCurrentUserId]    = useState<string | null>(null);
+  const [bdayExpanded,     setBdayExpanded]     = useState(false);
 
   useEffect(() => {
     async function load() {
+      try {
       const { data: { user } } = await supabase.auth.getUser();
-      setMyId(user?.id ?? null);
-
-      const [{ data: prof }, walletResult, { data: wishData }] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("id, full_name, date_of_birth")
-          .eq("id", userId)
-          .single(),
-        user
-          ? supabase.from("profiles").select("wallet_balance").eq("id", user.id).single()
-          : Promise.resolve({ data: null }),
-        supabase
-          .from("wishlist_items")
-          .select("product_id, affiliate_products(id, title, image_url, price_estimate)")
-          .eq("user_id", userId),
-      ]);
-
-      if (prof) setRecipient(prof as RecipientProfile);
-      if ((walletResult as any).data?.wallet_balance != null) {
-        setMyWallet(Number((walletResult as any).data.wallet_balance));
+      if (!user) { setLoading(false); return; }
+      const { data: prof } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+      if (prof) setProfile(prof as Profile);
+      const { data: t } = await supabase.from("transactions").select("*")
+        .eq("user_id", user.id).in("type", ["task_reward", "cely_earned"])
+        .order("created_at", { ascending: false }).limit(10);
+      if (t) setTxns(t as Transaction[]);
+      if (prof && isBirthdayToday(prof.date_of_birth)) {
+        const { data: pg } = await supabase.rpc("get_birthday_contribution_progress", { p_recipient_id: user.id });
+        if (pg) setProgress(pg as ContributionProgress);
       }
-      if (wishData) setItems(wishData as unknown as WishlistItem[]);
+      const nextWeek = new Date();
+      nextWeek.setDate(nextWeek.getDate() + 7);
+      const { data: upcoming } = await supabase
+        .from("scheduled_contributions")
+        .select(`*, profiles!recipient_id(full_name, date_of_birth, tier)`)
+        .eq("contributor_id", user.id).eq("status", "pending")
+        .lte("due_date", nextWeek.toISOString().split("T")[0])
+        .order("due_date", { ascending: true });
+      if (upcoming) setUpcomingContribs(upcoming);
+
+      // Saved birthdays — find soonest
+      const { data: savedBdays } = await supabase
+        .from("saved_birthdays")
+        .select(`profiles!saved_user_id(id, full_name, date_of_birth)`)
+        .eq("user_id", user.id);
+      if (savedBdays) {
+        const withDays = (savedBdays as any[])
+          .map((s: any) => s.profiles)
+          .filter((p: any) => p?.date_of_birth)
+          .map((p: any) => ({ ...p, days: daysUntilBirthday(p.date_of_birth) }))
+          .sort((a: any, b: any) => a.days - b.days);
+        if (withDays.length > 0) setLovedOneBirthday({ full_name: withDays[0].full_name, days: withDays[0].days });
+      }
+
+      // Monthly / quarterly contribution totals
+      const now = new Date();
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+      const qtrIdx = Math.floor(now.getMonth() / 3);
+      const startOfQuarter = new Date(now.getFullYear(), qtrIdx * 3, 1).toISOString();
+      const [monthRes, qtrRes] = await Promise.all([
+        supabase.from("transactions").select("amount").eq("user_id", user.id).eq("type", "contribution").gte("created_at", startOfMonth),
+        supabase.from("transactions").select("amount").eq("user_id", user.id).eq("type", "contribution").gte("created_at", startOfQuarter),
+      ]);
+      if (monthRes.data) setMonthlyTotal(monthRes.data.reduce((s: number, t: any) => s + t.amount, 0));
+      if (qtrRes.data) setQuarterlyTotal(qtrRes.data.reduce((s: number, t: any) => s + t.amount, 0));
+
+      // Pending contributions count (community members with birthday this month, not yet paid)
+      if (prof?.community_id) {
+        const { data: commMembers } = await supabase
+          .from("profiles")
+          .select("id, date_of_birth")
+          .eq("community_id", prof.community_id)
+          .not("date_of_birth", "is", null)
+          .neq("id", user.id);
+        if (commMembers) {
+          const thisMonthBdays = (commMembers as any[]).filter((m: any) => {
+            const dob = new Date(m.date_of_birth);
+            return dob.getMonth() === now.getMonth();
+          });
+          if (thisMonthBdays.length > 0) {
+            const recipientIds = thisMonthBdays.map((m: any) => m.id);
+            const { data: paidContribs } = await supabase
+              .from("scheduled_contributions")
+              .select("recipient_id")
+              .eq("contributor_id", user.id)
+              .eq("status", "paid")
+              .in("recipient_id", recipientIds)
+              .gte("due_date", `${now.getFullYear()}-01-01`);
+            const paidIds = new Set((paidContribs || []).map((c: any) => c.recipient_id));
+            setPendingCount(thisMonthBdays.filter((m: any) => !paidIds.has(m.id)).length);
+          }
+        }
+      }
+
+      // Slideshow check: show once on birthday day
+      setCurrentUserId(user.id);
+      if (prof && isBirthdayToday(prof.date_of_birth)) {
+        const yr = new Date().getFullYear();
+        let alreadySeen = false;
+        try { alreadySeen = !!localStorage.getItem(`celeray-slideshow-${user.id}-${yr}`); } catch {}
+        if (!alreadySeen) setShowSlideshow(true);
+      }
+
+      // Contribution Pace data
+      if (prof?.community_id) {
+        const yr = now.getFullYear();
+        const [paidRes, sizeRes] = await Promise.all([
+          supabase
+            .from("scheduled_contributions")
+            .select("id", { count: "exact", head: true })
+            .eq("contributor_id", user.id)
+            .in("status", ["paid", "covered"])
+            .gte("due_date", `${yr}-01-01`),
+          supabase
+            .from("community_members")
+            .select("id", { count: "exact", head: true })
+            .eq("community_id", prof.community_id),
+        ]);
+        setPaceMade(paidRes.count ?? 0);
+        setPaceCommSize(sizeRes.count ?? 0);
+      }
+
       setLoading(false);
+      } catch (err) {
+        console.error("Dashboard load error:", err);
+        setLoading(false);
+      }
     }
     load();
-  }, [userId]);
+  }, []);
 
-  async function confirmPurchase() {
-    if (!giftItem || !recipient) return;
-    setPaying(true);
-    setPayError("");
-
-    const res = await fetch("/api/wishlist/purchase", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        recipient_id: recipient.id,
-        product_id:   giftItem.id,
-        gift_message: giftMessage.trim() || null,
-      }),
-    });
-    const json = await res.json();
-
-    if (!res.ok || !json.success) {
-      setPayError(json.error || "Purchase failed");
-      setPaying(false);
-      return;
-    }
-
-    // Update local wallet balance
-    const total = Number(json.total);
-    setMyWallet(prev => Math.max(prev - total, 0));
-    setPaySuccess(true);
-    setPaying(false);
-  }
-
-  function openGiftModal(product: WishlistItem["affiliate_products"]) {
-    setGiftItem(product);
-    setGiftMessage("");
-    setPayError("");
-    setPaySuccess(false);
-  }
-
-  function closeModal() {
-    setGiftItem(null);
-    setGiftMessage("");
-    setPayError("");
-    setPaySuccess(false);
-  }
-
-  const firstName = recipient?.full_name?.split(" ")[0] || "them";
-
-  if (loading) {
-    return (
-      <TwoTonePage hero={
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ width: 200, height: 28, borderRadius: 8 }} className="shimmer" />
-          <div style={{ width: 140, height: 14, borderRadius: 6 }} className="shimmer" />
+  if (loading) return (
+    <TwoTonePage hero={
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ width: 200, height: 28, borderRadius: 10 }} className="shimmer" />
+        <div style={{ width: 140, height: 16, borderRadius: 8 }} className="shimmer" />
+        <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
+          <div style={{ flex: 1, height: 64, borderRadius: 14 }} className="shimmer" />
+          <div style={{ flex: 1, height: 64, borderRadius: 14 }} className="shimmer" />
         </div>
-      }>
-        <div style={{ padding: "0 18px", display: "flex", flexDirection: "column", gap: 12 }}>
-          {[...Array(3)].map((_, i) => (
-            <div key={i} style={{ display: "flex", gap: 12, padding: 16, background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 14 }}>
-              <div style={{ width: 72, height: 72, borderRadius: 10, flexShrink: 0 }} className="shimmer" />
-              <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8, justifyContent: "center" }}>
-                <div style={{ width: "55%", height: 14, borderRadius: 6 }} className="shimmer" />
-                <div style={{ width: "30%", height: 13, borderRadius: 6 }} className="shimmer" />
-                <div style={{ width: 100, height: 34, borderRadius: 8 }} className="shimmer" />
-              </div>
-            </div>
-          ))}
+      </div>
+    }>
+      <div style={{ padding: "0 18px", display: "flex", flexDirection: "column", gap: 14 }}>
+        <div style={{ display: "flex", gap: 14, flexWrap: "wrap" as const }}>
+          {[...Array(4)].map(i => <div key={i} style={{ flex: 1, minWidth: "calc(50% - 7px)", height: 100, borderRadius: 16 }} className="shimmer" />)}
+        </div>
+        <div style={{ height: 280, borderRadius: 16 }} className="shimmer" />
+      </div>
+    </TwoTonePage>
+  );
+  if (!profile) {
+    return (
+      <TwoTonePage hero={<div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)" }}>Setting up your profile…</div>}>
+        <div style={{ padding: "32px 18px", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, color: "var(--text-muted)", fontSize: 14 }}>
+          <div>Your profile is being prepared. This only takes a moment.</div>
+          <button
+            onClick={() => { setLoading(true); window.location.reload(); }}
+            style={{ padding: "10px 24px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}
+          >
+            Refresh
+          </button>
         </div>
       </TwoTonePage>
     );
   }
 
-  if (!recipient) {
+  const isBirthday = isBirthdayToday(profile.date_of_birth);
+
+  if (showSlideshow && currentUserId) {
     return (
-      <TwoTonePage hero={<div style={{ color: "var(--hero-text)", fontFamily: "Syne, sans-serif", fontWeight: 800 }}>Wishlist</div>}>
-        <div style={{ padding: "40px 18px", textAlign: "center", color: "var(--text-muted)" }}>User not found.</div>
-      </TwoTonePage>
+      <BirthdaySlideshow
+        userId={currentUserId}
+        year={new Date().getFullYear()}
+        firstName={profile.full_name?.split(" ")[0] || "there"}
+        onDone={() => setShowSlideshow(false)}
+      />
     );
   }
+  const daysLeft   = daysUntilBirthday(profile.date_of_birth);
+  const role       = profile.role  || "newcomer";
+  const tier       = profile.tier  || "standard";
+  const firstName  = profile.full_name?.split(" ")[0] || "there";
+  const qSpend     = profile.quarterly_spend || 0;
 
-  const birthdaySoon = isBirthdaySoon(recipient.date_of_birth);
+  const goldText: React.CSSProperties = {
+    background: "linear-gradient(135deg,#D4A820,#F0C93A)",
+    WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text",
+  };
 
   return (
     <TwoTonePage
-      heroPaddingBottom={28}
       hero={
-        <>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(20px,4vw,26px)", color: "var(--hero-text)" }}>
-              {recipient.full_name}'s <span style={{ color: "#F0C93A" }}>Wishlist</span>
-            </div>
-            {birthdaySoon && (
-              <div style={{
-                display: "inline-flex", alignItems: "center", gap: 5,
-                fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 99,
-                background: "rgba(212,168,32,0.2)", color: "#F0C93A", border: "1px solid rgba(212,168,32,0.3)",
-              }}>
-                <Cake size={12} strokeWidth={2.5} />
-                Birthday soon
+        isBirthday ? (
+          <div className="bday-card" style={{ background: "linear-gradient(135deg,#D4A820,#F0C93A)", borderRadius: 20, padding: "24px", position: "relative", overflow: "hidden" }}>
+            <div style={{ position: "absolute", top: -30, right: -30, width: 160, height: 160, borderRadius: "50%", background: "rgba(255,255,255,0.1)", pointerEvents: "none" }} />
+            <div style={{ position: "relative", zIndex: 1 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: progress ? 14 : 0 }}>
+                <Cake size={32} color="#050D18" strokeWidth={2} />
+                <div>
+                  <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: "clamp(18px,5vw,24px)", color: "#050D18" }}>Happy Birthday, {firstName}! 🎉</div>
+                  <div style={{ fontSize: 13, color: "rgba(5,13,24,0.65)" }}>Your community is celebrating you today</div>
+                </div>
               </div>
-            )}
-          </div>
-          <div style={{ fontSize: 13, color: "var(--hero-muted)" }}>
-            {items.length > 0
-              ? `${items.length} item${items.length !== 1 ? "s" : ""} on ${firstName}'s wishlist`
-              : `${firstName} hasn't added any wishlist items yet`}
-          </div>
-        </>
-      }
-    >
-      <div style={{ padding: "0 18px", color: "var(--text-primary)" }}>
-
-        {/* Success toast */}
-        {paySuccess && (
-          <div style={{
-            marginBottom: 20, padding: "14px 18px",
-            background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.25)",
-            borderRadius: 12, fontSize: 14, color: "#86EFAC",
-            display: "flex", alignItems: "center", gap: 10, fontWeight: 600,
-          }}>
-            🎉 Sent! {firstName} will be notified.
-          </div>
-        )}
-
-        {items.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "60px 20px" }}>
-            <div style={{ fontSize: 48, marginBottom: 12 }}>💝</div>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 8 }}>
-              {firstName} hasn't added any wishlist items yet
-            </div>
-            <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.7 }}>
-              Check back closer to their birthday.
-            </div>
-          </div>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {items.map(item => {
-              const product    = item.affiliate_products;
-              const price      = Number(product.price_estimate ?? 0);
-              const fee        = Math.round(price * 0.10 * 100) / 100;
-              const total      = price + fee;
-              const canAfford  = myWallet >= total;
-              const isOwnList  = myId === recipient.id;
-
-              return (
-                <div
-                  key={item.product_id}
-                  style={{
-                    display: "flex", gap: 14, padding: 16,
-                    background: "var(--bg-card)",
-                    border: "1px solid var(--border-default)",
-                    borderRadius: 14, alignItems: "center",
-                  }}
-                >
-                  <div style={{ width: 72, height: 72, borderRadius: 10, flexShrink: 0, overflow: "hidden", background: "rgba(212,168,32,0.08)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    {product.image_url ? (
-                      <img src={product.image_url} alt={product.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                    ) : (
-                      <Gift size={28} color="#D4A820" strokeWidth={1.5} />
-                    )}
+              {progress && (
+                <div style={{ background: "rgba(5,13,24,0.12)", borderRadius: 12, padding: "14px 16px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: "#050D18" }}>Birthday payout pool</span>
+                    <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "#050D18" }}>₦{fmt(progress.received)} / ₦{fmt(progress.expected)}</span>
                   </div>
-
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)", marginBottom: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {product.title}
-                    </div>
-                    {price > 0 && (
-                      <div style={{ fontSize: 14, fontWeight: 800, color: "#D4A820", fontFamily: "Syne, sans-serif", marginBottom: 8 }}>
-                        ₦{fmt(total)}
-                      </div>
-                    )}
-                    {!isOwnList && price > 0 && (
-                      <button
-                        onClick={() => openGiftModal(product)}
-                        style={{
-                          padding: "8px 16px", borderRadius: 8, border: "none",
-                          background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18",
-                          fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 13,
-                          cursor: "pointer", display: "flex", alignItems: "center", gap: 6,
-                        }}
-                      >
-                        <Heart size={13} fill="#050D18" strokeWidth={0} />
-                        Send as Gift
-                      </button>
-                    )}
-                    {!isOwnList && !price && (
-                      <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Price not available</div>
-                    )}
-                    {isOwnList && (
-                      <div style={{ fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" }}>Your wishlist item</div>
-                    )}
+                  <div style={{ height: 8, background: "rgba(5,13,24,0.15)", borderRadius: 99, overflow: "hidden", marginBottom: 6 }}>
+                    <div style={{ height: "100%", borderRadius: 99, background: "rgba(5,13,24,0.55)", width: `${Math.min(progress.progress_pct, 100)}%`, transition: "width 1s" }} />
                   </div>
+                  <div style={{ fontSize: 11, color: "rgba(5,13,24,0.65)" }}>{progress.progress_pct}% from {progress.community_size} members</div>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Send as Gift Bottom Sheet */}
-      {giftItem && (() => {
-        const price  = Number(giftItem.price_estimate ?? 0);
-        const fee    = Math.round(price * 0.10 * 100) / 100;
-        const total  = price + fee;
-        const enough = myWallet >= total;
-
-        return (
-          <div
-            onClick={closeModal}
-            style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", zIndex: 200, display: "flex", alignItems: "flex-end", justifyContent: "center" }}
-          >
-            <div
-              onClick={e => e.stopPropagation()}
-              style={{
-                width: "100%", maxWidth: 520,
-                background: "var(--bg-card)",
-                borderRadius: "20px 20px 0 0",
-                padding: "28px 24px 36px",
-                animation: "sheet-enter 0.25s ease-out forwards",
-                maxHeight: "90vh", overflowY: "auto",
-              }}
-            >
-              {paySuccess ? (
-                <div style={{ textAlign: "center", padding: "20px 0" }}>
-                  <div style={{ fontSize: 56, marginBottom: 12 }}>🎉</div>
-                  <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "#22C55E", marginBottom: 8 }}>
-                    Gift Sent!
-                  </div>
-                  <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.7 }}>
-                    {firstName} will be notified and we'll arrange delivery.
-                  </div>
-                  <button
-                    onClick={closeModal}
-                    style={{ marginTop: 20, padding: "11px 28px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}
-                  >
-                    Done
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-                    <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>
-                      Send as Gift
-                    </div>
-                    <button onClick={closeModal} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: 4 }}>
-                      <X size={20} />
-                    </button>
-                  </div>
-
-                  {/* Product preview */}
-                  <div style={{ display: "flex", gap: 12, padding: 14, background: "var(--bg-input)", borderRadius: 12, marginBottom: 20 }}>
-                    <div style={{ width: 52, height: 52, borderRadius: 8, flexShrink: 0, overflow: "hidden", background: "rgba(212,168,32,0.08)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      {giftItem.image_url
-                        ? <img src={giftItem.image_url} alt={giftItem.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                        : <Gift size={22} color="#D4A820" strokeWidth={1.5} />
-                      }
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {giftItem.title}
-                      </div>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: "#D4A820", marginTop: 3 }}>
-                        ₦{fmt(total)}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Breakdown */}
-                  <div style={{ background: "rgba(212,168,32,0.05)", border: "1px solid rgba(212,168,32,0.15)", borderRadius: 12, padding: "14px 16px", marginBottom: 20 }}>
-                    {[
-                      { label: "Item",        val: `₦${fmt(price)}` },
-                      { label: "Service fee", val: `₦${fmt(fee)}` },
-                    ].map(r => (
-                      <div key={r.label} style={{ display: "flex", justifyContent: "space-between", fontSize: 13, padding: "5px 0", borderBottom: "1px solid var(--border-subtle)" }}>
-                        <span style={{ color: "var(--text-muted)" }}>{r.label}</span>
-                        <span style={{ color: "var(--text-secondary)", fontWeight: 600 }}>{r.val}</span>
-                      </div>
-                    ))}
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 15, padding: "8px 0 0" }}>
-                      <span style={{ color: "var(--text-primary)", fontWeight: 700 }}>Total</span>
-                      <span style={{ color: "#D4A820", fontWeight: 800, fontFamily: "Syne, sans-serif" }}>₦{fmt(total)}</span>
-                    </div>
-                  </div>
-
-                  {/* Gift message */}
-                  <div style={{ marginBottom: 16 }}>
-                    <label style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", display: "block", marginBottom: 8 }}>
-                      Gift message (optional)
-                    </label>
-                    <textarea
-                      value={giftMessage}
-                      onChange={e => setGiftMessage(e.target.value.slice(0, 120))}
-                      placeholder={`Write a message for ${firstName}…`}
-                      rows={3}
-                      style={{
-                        width: "100%", padding: "12px 14px",
-                        background: "var(--bg-input)", border: "1px solid var(--border-strong)",
-                        borderRadius: 10, color: "var(--text-primary)", fontSize: 14,
-                        outline: "none", fontFamily: "DM Sans, sans-serif", resize: "none",
-                      }}
-                    />
-                    <div style={{ fontSize: 11, color: "var(--text-disabled)", textAlign: "right", marginTop: 4 }}>
-                      {giftMessage.length}/120
-                    </div>
-                  </div>
-
-                  {/* Delivery note */}
-                  <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 20, padding: "10px 12px", background: "var(--bg-input)", borderRadius: 8, lineHeight: 1.6 }}>
-                    📦 This will be delivered to {firstName}'s saved delivery address.
-                  </div>
-
-                  {payError && (
-                    <div style={{ marginBottom: 14, padding: "11px 14px", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", borderRadius: 10, fontSize: 13, color: "#FCA5A5" }}>
-                      {payError}
-                    </div>
-                  )}
-
-                  <button
-                    onClick={confirmPurchase}
-                    disabled={paying || !enough}
-                    style={{
-                      width: "100%", padding: "14px", borderRadius: 12, border: "none",
-                      background: enough ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-input)",
-                      color: enough ? "#050D18" : "var(--text-muted)",
-                      fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15,
-                      cursor: paying || !enough ? "not-allowed" : "pointer",
-                      opacity: paying ? 0.7 : 1, transition: "all 0.2s",
-                    }}
-                  >
-                    {paying
-                      ? "Processing…"
-                      : !enough
-                        ? "Insufficient balance — top up"
-                        : `Pay ₦${fmt(total)}`}
-                  </button>
-                </>
               )}
             </div>
           </div>
-        );
-      })()}
+        ) : (
+          <>
+            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", marginBottom: 2 }}>
+              Welcome back, <span style={{ color: "#F0C93A" }}>{firstName}</span> 👋
+            </div>
+            <div style={{ fontSize: 13, color: "var(--hero-muted)" }}>Here&apos;s your Celeray overview.</div>
+          </>
+        )
+      }
+      heroPaddingBottom={isBirthday ? 28 : 36}
+    >
+      <style>{`
+        @media (max-width: 768px) {
+          .stat-grid { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+          .stat-card { padding: 14px !important; }
+          .stat-val  { font-size: 20px !important; }
+        }
+        .tab-strip { scrollbar-width: none; -ms-overflow-style: none; }
+        .tab-strip::-webkit-scrollbar { display: none; }
+        [data-theme="light"] .dash-card { background: var(--bg-card) !important; border-color: var(--border-default) !important; }
+        [data-theme="light"] .dash-muted { color: var(--text-muted) !important; }
+        [data-theme="light"] .tab-strip button { background: var(--bg-input) !important; color: var(--text-muted) !important; }
+        [data-theme="light"] .tab-strip button[data-active="true"] { background: rgba(212,168,32,0.12) !important; color: var(--gold) !important; }
+        @keyframes bday-pulse {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(240,201,58,0.55), 0 8px 32px rgba(212,168,32,0.25); }
+          50%       { box-shadow: 0 0 0 10px rgba(240,201,58,0), 0 8px 48px rgba(212,168,32,0.55); }
+        }
+        .bday-card { animation: bday-pulse 2.2s ease-in-out infinite; }
+        .bday-expandable { overflow: hidden; transition: max-height 0.35s cubic-bezier(0.4,0,0.2,1); }
+      `}</style>
+      <div style={{ padding: "0 18px", color: "var(--text-primary)" }}>
+
+      {/* ── EXPANDABLE BIRTHDAY CARD ── */}
+      {isBirthday && (
+        <div style={{ marginBottom: 20 }}>
+          <button
+            onClick={() => setBdayExpanded(o => !o)}
+            className="bday-expandable"
+            style={{
+              width: "100%", cursor: "pointer", textAlign: "left",
+              background: "linear-gradient(135deg, rgba(212,168,32,0.12), rgba(212,168,32,0.04))",
+              borderRadius: bdayExpanded ? "16px 16px 0 0" : 16,
+              padding: "0 18px",
+              maxHeight: bdayExpanded ? 400 : 72,
+              display: "flex", alignItems: "center", justifyContent: "space-between",
+            } as React.CSSProperties}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <Cake size={20} color="#D4A820" strokeWidth={2} />
+              <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "#D4A820" }}>
+                🎂 It&apos;s your birthday!
+              </span>
+            </div>
+            <ChevronDown size={18} color="#D4A820" style={{ transform: bdayExpanded ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.3s", flexShrink: 0 }} />
+          </button>
+          {bdayExpanded && (
+            <div style={{ background: "linear-gradient(135deg, rgba(212,168,32,0.08), rgba(212,168,32,0.03))", borderRadius: "0 0 16px 16px", padding: "16px 18px", display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ height: 1, background: "rgba(212,168,32,0.15)", marginBottom: 4 }} />
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>
+                  {(progress?.progress_pct ?? 0) >= 100
+                    ? <span style={{ display: "flex", alignItems: "center", gap: 5 }}><Lock size={14} color="#22C55E" /> Payout unlocked</span>
+                    : <span style={{ display: "flex", alignItems: "center", gap: 5 }}><Lock size={14} color="#D4A820" /> Payout locked</span>}
+                </span>
+                <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: progress && progress.progress_pct >= 100 ? "#22C55E" : "#D4A820" }}>
+                  {progress ? `₦${fmt(progress.received)}` : "₦0.00"}
+                </span>
+              </div>
+              {progress && (
+                <>
+                  <div>
+                    <div style={{ height: 4, background: "var(--border-strong)", borderRadius: 99, overflow: "hidden" }}>
+                      <div style={{ height: "100%", borderRadius: 99, background: "linear-gradient(90deg,#D4A820,#F0C93A)", width: `${Math.min(progress.progress_pct, 100)}%`, transition: "width 0.4s ease" }} />
+                    </div>
+                    <div style={{ marginTop: 4, fontSize: 10 }}>
+                      <span style={{ color: "#D4A820", fontWeight: 700 }}>₦{fmt(progress.received)}</span>
+                      <span style={{ color: "var(--text-muted)" }}> of ₦{fmt(progress.expected)}</span>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-secondary)" }}>
+                    <Users size={13} color="var(--icon-muted)" strokeWidth={2} />
+                    {progress.community_size} community member{progress.community_size !== 1 ? "s" : ""} contributed
+                  </div>
+                </>
+              )}
+              {progress && progress.progress_pct >= 100 && (
+                <Link href="/dashboard/wallet" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 18px", borderRadius: 10, background: "linear-gradient(135deg,#22C55E,#16A34A)", color: "white", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 13, textDecoration: "none", alignSelf: "flex-start" }}>
+                  View in Wallet →
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── KYC VERIFICATION BANNER ── */}
+      {!profile.is_verified && (
+        <div style={{ background: "rgba(212,168,32,0.08)", borderRadius: 14, padding: "14px 18px", marginBottom: 20, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" as const }}>
+          <div style={{ fontSize: 24, flexShrink: 0 }}>🛡️</div>
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <div style={{ fontWeight: 700, fontSize: 14, color: "#F0C93A", marginBottom: 2 }}>Verify your identity to unlock birthday payouts</div>
+            <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5 }}>
+              Without verification you cannot receive contributions from your community on your birthday.
+            </div>
+          </div>
+          <a
+            href="/dashboard/profile?tab=Verification"
+            style={{ padding: "9px 18px", borderRadius: 10, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontSize: 13, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" as const, flexShrink: 0 }}
+          >
+            Verify now →
+          </a>
+        </div>
+      )}
+
+      {/* ── ALERTS ── */}
+      {!profile.is_verified && (
+        <div style={{ marginBottom: 16, padding: "12px 16px", background: "rgba(212,168,32,0.08)", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Zap size={16} color="#F0C93A" strokeWidth={2} />
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "#F0C93A" }}>Verify identity — earn 800 $CELY</div>
+              <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>Required to receive birthday payouts.</div>
+            </div>
+          </div>
+          <Link href="/dashboard/profile" style={{ padding: "7px 14px", borderRadius: 8, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontSize: 12, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>
+            Verify now →
+          </Link>
+        </div>
+      )}
+      {profile.is_verified && !profile.community_id && (
+        <div style={{ marginBottom: 16, padding: "12px 16px", background: "rgba(26,143,191,0.08)", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Users size={16} color="#60C4E8" strokeWidth={2} />
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "#60C4E8" }}>No community yet</div>
+              <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>Join one to start contributing and earning.</div>
+            </div>
+          </div>
+          <Link href="/dashboard/search?tab=communities" style={{ padding: "7px 14px", borderRadius: 8, background: "rgba(26,143,191,0.2)", outline: "1px solid rgba(26,143,191,0.4)", color: "#60C4E8", fontSize: 12, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>
+            Find community →
+          </Link>
+        </div>
+      )}
+
+      {/* ── STAT GRID A — 2×2 ── */}
+      <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
+
+        {/* Row 1: Wallet Balance */}
+        <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", borderRadius: 16, padding: "18px" }}>
+          <Wallet size={18} color="#22C55E" strokeWidth={1.8} style={{ marginBottom: 10 }} />
+          <div className="stat-val" style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            ₦{fmt(profile.wallet_balance || 0)}
+          </div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>Wallet</div>
+          {(profile.balance_locked || 0) > 0 && (
+            <div style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 4 }}>
+              <Lock size={10} color="#D4A820" />
+              <span style={{ fontSize: 10, color: "#D4A820", fontWeight: 600 }}>₦{profile.balance_locked.toLocaleString("en-NG")} locked</span>
+            </div>
+          )}
+          <Link href="/dashboard/wallet" style={{ fontSize: 11, color: "#D4A820", textDecoration: "none", fontWeight: 600 }}>Manage →</Link>
+        </div>
+
+        {/* Row 1: $CELY Balance */}
+        <div className="stat-card dash-card" style={{ background: "rgba(212,168,32,0.06)", borderRadius: 16, padding: "18px" }}>
+          <Coins size={18} color="#F0C93A" strokeWidth={1.8} style={{ marginBottom: 10 }} />
+          <div className="stat-val" style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "#F0C93A", marginBottom: 2 }}>
+            {(profile.cely_balance || 0).toLocaleString()}
+          </div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>$CELY</div>
+          <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>Converts at TGE</div>
+        </div>
+
+        {/* Row 2: Your Birthday */}
+        <div className="stat-card dash-card" style={{
+          background: profile.date_of_birth && daysLeft <= 30 ? "rgba(212,168,32,0.08)" : "rgba(255,255,255,0.03)",
+          borderRadius: 16, padding: "18px",
+        }}>
+          <Cake size={18} color={profile.date_of_birth && daysLeft <= 7 ? "#D4A820" : "var(--icon-muted)"} strokeWidth={1.8} style={{ marginBottom: 10 }} />
+          {profile.date_of_birth ? (
+            <>
+              <div className="stat-val" style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: daysLeft === 0 ? "#F0C93A" : "var(--text-primary)", marginBottom: 2 }}>
+                {daysLeft === 0 ? "🎉" : `${daysLeft}d`}
+              </div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>Your B-day</div>
+              <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{daysLeft === 0 ? "Payout processing!" : `${daysLeft} days away`}</div>
+            </>
+          ) : (
+            <>
+              <div className="stat-val" style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-muted)", marginBottom: 2 }}>—</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>Your B-day</div>
+              <Link href="/dashboard/profile?tab=Edit+Profile" style={{ fontSize: 11, color: "#D4A820", textDecoration: "none", fontWeight: 600 }}>Set birthday →</Link>
+            </>
+          )}
+        </div>
+
+        {/* Row 2: Loved One's Birthday */}
+        <div className="stat-card dash-card" style={{ background: "rgba(236,72,153,0.06)", borderRadius: 16, padding: "18px" }}>
+          <Heart size={18} color="#EC4899" strokeWidth={1.8} style={{ marginBottom: 10 }} />
+          {lovedOneBirthday ? (
+            <>
+              <div className="stat-val" style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: "var(--text-primary)", marginBottom: 2 }}>
+                {lovedOneBirthday.days === 0 ? "🎉" : `${lovedOneBirthday.days}d`}
+              </div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {lovedOneBirthday.full_name.split(" ")[0]}&apos;s B-day
+              </div>
+              <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+                {lovedOneBirthday.days === 0 ? "Today!" : `${lovedOneBirthday.days} days away`}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="stat-val" style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: "var(--text-muted)", marginBottom: 2 }}>—</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>Loved One</div>
+              <Link href="/dashboard/birthdays" style={{ fontSize: 11, color: "#EC4899", textDecoration: "none", fontWeight: 600 }}>Save birthdays →</Link>
+            </>
+          )}
+        </div>
+
+      </div>
+
+      {/* ── PROMO CAROUSEL ── */}
+      <PromoCarousel />
+
+      {/* ── STAT GRID B — 2×1 ── */}
+      <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 20 }}>
+
+        {/* Row 3: Projection with Month/Qtr toggle */}
+        {(() => {
+          const now = new Date();
+          const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+          const monthPct = Math.min(((now.getDate() - 1) / daysInMonth) * 100, 100);
+          const qtr = Math.floor(now.getMonth() / 3);
+          const qStart = new Date(now.getFullYear(), qtr * 3, 1);
+          const qEnd = new Date(now.getFullYear(), (qtr + 1) * 3, 1);
+          const qPct = Math.min(((now.getTime() - qStart.getTime()) / (qEnd.getTime() - qStart.getTime())) * 100, 100);
+          const pct = projToggle === "month" ? monthPct : qPct;
+          const val = projToggle === "month" ? monthlyTotal : quarterlyTotal;
+          return (
+            <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", borderRadius: 16, padding: "18px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                <TrendingUp size={16} color="#8B5CF6" strokeWidth={1.8} />
+                <div style={{ display: "flex", gap: 3, background: "rgba(255,255,255,0.06)", borderRadius: 8, padding: 2 }}>
+                  {(["month", "quarter"] as const).map(t => (
+                    <button key={t} onClick={() => setProjToggle(t)} style={{
+                      padding: "3px 7px", borderRadius: 6, border: "none", cursor: "pointer", fontSize: 10, fontWeight: 700,
+                      background: projToggle === t ? "rgba(139,92,246,0.3)" : "transparent",
+                      color: projToggle === t ? "#8B5CF6" : "var(--text-muted)",
+                      transition: "all 0.18s",
+                    }}>
+                      {t === "month" ? "Mo" : "Qtr"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="stat-val" style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                ₦{val.toLocaleString("en-NG")}
+              </div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>
+                {projToggle === "month" ? "This Month" : "This Quarter"}
+              </div>
+              <div style={{ height: 4, background: "var(--border-strong)", borderRadius: 99, overflow: "hidden" }}>
+                <div style={{ height: "100%", width: `${pct}%`, background: "linear-gradient(90deg,#8B5CF688,#8B5CF6)", borderRadius: 99, transition: "width 0.8s" }} />
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* Row 3: Contribution Pace */}
+        <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", borderRadius: 16, padding: "18px", height: "100%", boxSizing: "border-box" }}>
+          <BarChart2 size={16} color="#8B5CF6" strokeWidth={1.8} style={{ marginBottom: 10 }} />
+          <div className="stat-val" style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: "var(--text-primary)", marginBottom: 2 }}>
+            {paceMade}
+          </div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>
+            This year
+          </div>
+          {paceCommSize > 0 && (
+            <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 8 }}>
+              {paceCommSize} member community
+            </div>
+          )}
+          <Link href="/dashboard/contribute" style={{ fontSize: 10, color: "#8B5CF6", fontWeight: 700, textDecoration: "none" }}>
+            Contribute →
+          </Link>
+        </div>
+      </div>
+
+      {/* ── SCROLLABLE TAB STRIP ── */}
+      <div className="tab-strip" style={{ display: "flex", gap: 6, overflowX: "auto", marginBottom: 16, paddingBottom: 2 }}>
+        {TABS.map(({ id, label, Icon }) => {
+          const active = activeTab === id;
+          return (
+            <button
+              key={id}
+              onClick={() => setActiveTab(id)}
+              data-active={active ? "true" : "false"}
+              style={{
+                display: "flex", alignItems: "center", gap: 6,
+                padding: "9px 16px", borderRadius: 10, border: "none", cursor: "pointer",
+                whiteSpace: "nowrap", flexShrink: 0,
+                background: active ? "rgba(212,168,32,0.12)" : "var(--bg-card-hover)",
+                color: active ? "#F0C93A" : "var(--text-muted)",
+                outline: active ? "1px solid rgba(212,168,32,0.25)" : "1px solid transparent",
+                fontFamily: "DM Sans, sans-serif", fontSize: 13, fontWeight: active ? 700 : 500,
+                transition: "all 0.18s",
+              }}
+            >
+              <Icon size={14} strokeWidth={2} />
+              {label}
+              {id === "community" && upcomingContribs.length > 0 && (
+                <span style={{ width: 16, height: 16, borderRadius: "50%", background: "#EF4444", color: "white", fontSize: 9, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {upcomingContribs.length}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ── TAB: OVERVIEW (Role & Reputation) ── */}
+      {activeTab === "overview" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {profile.is_verified ? (
+            <>
+              {/* Account Health + Engagement Score side by side */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+
+                {/* Account Health */}
+                <Link href="/dashboard/profile?tab=Reputation" style={{ textDecoration: "none" }}>
+                  <div style={{ background: "rgba(255,255,255,0.03)", borderRadius: 16, padding: "16px", cursor: "pointer" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
+                      <Heart size={13} color="#22C55E" strokeWidth={2} />
+                      <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Health</span>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", position: "relative", marginBottom: 10 }}>
+                      <svg width={80} height={80} viewBox="0 0 100 100" style={{ transform: "rotate(-90deg)" }}>
+                        <circle cx={50} cy={50} r={38} fill="none" stroke="rgba(34,197,94,0.1)" strokeWidth={10} />
+                        <circle cx={50} cy={50} r={38} fill="none" stroke="#22C55E" strokeWidth={10}
+                          strokeDasharray={2 * Math.PI * 38}
+                          strokeDashoffset={2 * Math.PI * 38 * (1 - Math.min(profile.account_health ?? 60, 100) / 100)}
+                          strokeLinecap="round" />
+                      </svg>
+                      <div style={{ position: "absolute", textAlign: "center" }}>
+                        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "#22C55E" }}>{profile.account_health ?? 60}</div>
+                        <div style={{ fontSize: 9, color: "var(--text-disabled)" }}>/ 100</div>
+                      </div>
+                    </div>
+                    <div style={{ fontSize: 11, color: "var(--text-muted)", textAlign: "center" }}>
+                      {(profile.account_health ?? 60) >= 75 ? "Good standing" : (profile.account_health ?? 60) >= 50 ? "Needs attention" : "Critical"}
+                    </div>
+                  </div>
+                </Link>
+
+                {/* Engagement Score */}
+                <Link href="/dashboard/profile?tab=Reputation" style={{ textDecoration: "none" }}>
+                  <div style={{ background: "rgba(255,255,255,0.03)", borderRadius: 16, padding: "16px", cursor: "pointer" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
+                      <Zap size={13} color="#1A8FBF" strokeWidth={2} />
+                      <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Engagement</span>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", position: "relative", marginBottom: 10 }}>
+                      {(() => {
+                        const es  = profile.engagement_score ?? 0;
+                        const pct = Math.round((es / 10000) * 100);
+                        const fmt = es < 1000 ? String(es) : ((es / 1000) % 1 === 0 ? (es / 1000).toFixed(0) : (es / 1000).toFixed(1)) + "k";
+                        return (
+                          <>
+                            <svg width={80} height={80} viewBox="0 0 100 100" style={{ transform: "rotate(-90deg)" }}>
+                              <circle cx={50} cy={50} r={38} fill="none" stroke="rgba(26,143,191,0.1)" strokeWidth={10} />
+                              <circle cx={50} cy={50} r={38} fill="none" stroke="#1A8FBF" strokeWidth={10}
+                                strokeDasharray={2 * Math.PI * 38}
+                                strokeDashoffset={2 * Math.PI * 38 * (1 - Math.min(pct, 100) / 100)}
+                                strokeLinecap="round" />
+                            </svg>
+                            <div style={{ position: "absolute", textAlign: "center" }}>
+                              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "#1A8FBF" }}>{fmt}</div>
+                              <div style={{ fontSize: 9, color: "var(--text-disabled)" }}>/ 10k</div>
+                            </div>
+                          </>
+                        );
+                      })()}
+                    </div>
+                    <div style={{ fontSize: 11, color: "var(--text-muted)", textAlign: "center" }}>
+                      {(profile.engagement_score ?? 0) === 0 ? "Start contributing" : (profile.engagement_score ?? 0) >= 5000 ? "Highly active" : "Building momentum"}
+                    </div>
+                  </div>
+                </Link>
+              </div>
+              <RoleHeroCard role={role} account_health={profile.account_health} engagement_score={profile.engagement_score} />
+            </>
+          ) : (
+            <div style={{ background: "rgba(212,168,32,0.06)", borderRadius: 16, padding: "28px 20px", textAlign: "center" }}>
+              <div style={{ fontSize: 36, marginBottom: 12 }}>🔒</div>
+              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)", marginBottom: 8 }}>Reputation unlocks after verification</div>
+              <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7, marginBottom: 18, maxWidth: 300, margin: "0 auto 18px" }}>
+                Your health score, engagement score, and role become active once your identity is verified.
+              </div>
+              <a href="/dashboard/profile?tab=Verification" style={{ display: "inline-flex", padding: "10px 22px", borderRadius: 10, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 13, textDecoration: "none" }}>
+                Verify identity →
+              </a>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── TAB: ACTIONS ── */}
+      {activeTab === "actions" && (
+        <div className="dash-card" style={{ background: "rgba(255,255,255,0.03)", borderRadius: 16, padding: "20px" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 14 }}>Quick Actions</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {[
+              { href: "/dashboard/contribute",               Icon: Gift,        color: "#D4A820", label: "Contribute for a birthday",  desc: "Pay for a community member"       },
+              { href: "/dashboard/birthdays",                Icon: Cake,        color: "#F97316", label: "View upcoming birthdays",     desc: "See who's celebrating soon"       },
+              { href: "/dashboard/wallet",                   Icon: Wallet,      color: "#22C55E", label: "Top up wallet",              desc: "Fund your contributions"          },
+              { href: "/dashboard/search?tab=communities",   Icon: Users,       color: "#1A8FBF", label: "Find a community",           desc: "Browse and join communities"      },
+              { href: "/dashboard/tasks",                    Icon: CheckCircle, color: "#8B5CF6", label: "Complete tasks",             desc: "Earn $CELY and level up"          },
+            ].map(a => (
+              <Link
+                key={a.href} href={a.href}
+                style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", background: "var(--bg-card)", borderRadius: 10, textDecoration: "none", transition: "all 0.2s" }}
+                onMouseOver={e => { e.currentTarget.style.background = `${a.color}0A`; }}
+                onMouseOut={e => { e.currentTarget.style.background = "var(--bg-card)"; }}
+              >
+                <a.Icon size={18} color={a.color} strokeWidth={1.8} style={{ flexShrink: 0 }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{a.label}</div>
+                  <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{a.desc}</div>
+                </div>
+                <ChevronRight size={14} color="var(--icon-faint)" strokeWidth={2} />
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── TAB: ACTIVITY ── */}
+      {activeTab === "activity" && (
+        <div className="dash-card" style={{ background: "rgba(255,255,255,0.03)", borderRadius: 16, padding: "20px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Recent Gains</div>
+            <Link href="/dashboard/transactions" style={{ fontSize: 12, color: "#D4A820", textDecoration: "none", fontWeight: 600 }}>View all</Link>
+          </div>
+          {txns.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "36px 0" }}>
+              <Coins size={32} color="var(--icon-faint)" strokeWidth={1} style={{ marginBottom: 8 }} />
+              <div style={{ fontSize: 13, color: "var(--text-muted)" }}>No gains yet — complete tasks to earn $CELY</div>
+            </div>
+          ) : txns.map((t, i) => {
+            const TxIcon = TX_ICONS[t.type] || Coins;
+            const iconColor = TX_COLORS[t.type] || "#F0C93A";
+            return (
+              <div key={t.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 0", borderBottom: i < txns.length - 1 ? "1px solid var(--border-subtle)" : "none" }}>
+                <div style={{ width: 34, height: 34, borderRadius: "50%", background: `${iconColor}18`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                  <TxIcon size={14} color={iconColor} strokeWidth={2} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.description || t.type}</div>
+                  <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{new Date(t.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}</div>
+                </div>
+                <div style={{ textAlign: "right", flexShrink: 0 }}>
+                  {t.cely_amount > 0 && (
+                    <div style={{ fontSize: 13, fontWeight: 700, color: "#F0C93A" }}>+{t.cely_amount.toLocaleString()} $CELY</div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* ── TAB: COMMUNITY ── */}
+      {activeTab === "community" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+
+          {/* Community code */}
+          {profile.community_id ? (
+            <div style={{ background: "rgba(26,143,191,0.06)", borderRadius: 16, padding: "20px" }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 12 }}>Your Community Code</div>
+              <div style={{ fontSize: 13, color: "var(--text-secondary)", marginBottom: 12, lineHeight: 1.6 }}>
+                Share this code with friends to invite them into your community.
+              </div>
+              <CommunityCodeDisplay communityId={profile.community_id} />
+            </div>
+          ) : (
+            <div style={{ background: "var(--bg-secondary)", borderRadius: 16, padding: "24px", textAlign: "center" }}>
+              <Users size={36} color="var(--icon-faint)" strokeWidth={1} style={{ marginBottom: 12 }} />
+              <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 6 }}>No community yet</div>
+              <div style={{ fontSize: 13, color: "var(--text-secondary)", marginBottom: 16, lineHeight: 1.6 }}>Join a community to start contributing and receiving birthday payouts.</div>
+              <Link href="/dashboard/search?tab=communities" style={{ display: "inline-flex", padding: "10px 20px", borderRadius: 10, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}>
+                Find a community →
+              </Link>
+            </div>
+          )}
+
+          {/* Upcoming contributions */}
+          {upcomingContribs.length > 0 && (
+            <div style={{ background: "rgba(212,168,32,0.05)", borderRadius: 16, padding: "20px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <Bell size={14} color="#D4A820" strokeWidth={2} />
+                  <span style={{ fontSize: 13, fontWeight: 700, color: "#F0C93A" }}>Due this week ({upcomingContribs.length})</span>
+                </div>
+                <Link href="/dashboard/birthdays" style={{ fontSize: 12, color: "#D4A820", textDecoration: "none", fontWeight: 600 }}>View all</Link>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {upcomingContribs.slice(0, 5).map((c: any) => {
+                  const daysToGo = Math.ceil((new Date(c.due_date).getTime() - Date.now()) / 86400000);
+                  const recipient = c.profiles;
+                  return (
+                    <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", background: "var(--bg-card-hover)", borderRadius: 10 }}>
+                      <div style={{ width: 32, height: 32, borderRadius: "50%", background: "rgba(212,168,32,0.15)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 13, color: "#D4A820", flexShrink: 0 }}>
+                        {recipient?.full_name?.[0]?.toUpperCase() || "?"}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{recipient?.full_name || "Community member"}</div>
+                        <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{daysToGo === 0 ? "Due today" : daysToGo === 1 ? "Due tomorrow" : `In ${daysToGo} days`}</div>
+                      </div>
+                      <div style={{ textAlign: "right", flexShrink: 0, marginRight: 8 }}>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: "#22C55E" }}>₦{Number(c.amount).toLocaleString("en-NG")}</div>
+                        {daysToGo <= 1 && <div style={{ fontSize: 10, color: "#EF4444", fontWeight: 700 }}>URGENT</div>}
+                      </div>
+                      <Link href={`/dashboard/contribute?recipient=${c.recipient_id}`} style={{ padding: "6px 12px", borderRadius: 8, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", textDecoration: "none", fontSize: 12, fontWeight: 700, flexShrink: 0 }}>
+                        Pay
+                      </Link>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {upcomingContribs.length === 0 && profile.community_id && (
+            <div style={{ padding: "20px", background: "rgba(34,197,94,0.05)", borderRadius: 14, display: "flex", alignItems: "center", gap: 12 }}>
+              <CheckCircle size={18} color="#22C55E" strokeWidth={2} style={{ flexShrink: 0 }} />
+              <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>You're all caught up — no contributions due in the next 7 days.</div>
+            </div>
+          )}
+        </div>
+      )}
+      </div>
     </TwoTonePage>
   );
 }

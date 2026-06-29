@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -254,7 +254,7 @@ export default function SplashPage() {
         {/* Title lines */}
         {slide.title.map((line, i) => (
           <h1 key={i} style={{
-            fontFamily: "'Syne', sans-serif",
+            fontFamily: "'Plus Jakarta Sans', sans-serif",
             fontWeight: 800,
             fontSize: "clamp(30px, 9vw, 44px)",
             color: "white",
@@ -309,7 +309,7 @@ export default function SplashPage() {
             padding: "16px 24px", borderRadius: 16, border: "none",
             background: `linear-gradient(135deg, ${slide.accent}, ${slide.accent}CC)`,
             color: "#050D18",
-            fontFamily: "'Syne', sans-serif", fontWeight: 800,
+            fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: 800,
             fontSize: 17, cursor: "pointer",
             boxShadow: `0 12px 36px ${slide.accent}40`,
             transition: "transform 0.15s, box-shadow 0.15s",

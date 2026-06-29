@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { CheckCircle, Shield, Eye, EyeOff, Loader } from "lucide-react";
@@ -81,7 +81,7 @@ export default function KYCVerificationForm({ onSuccess, onCancel, initialDob }:
         }}>
           <CheckCircle size={32} color="#22C55E" />
         </div>
-        <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 8 }}>
+        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 8 }}>
           Identity Verified
         </div>
         <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.6 }}>
@@ -97,7 +97,7 @@ export default function KYCVerificationForm({ onSuccess, onCancel, initialDob }:
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
         <Shield size={18} color="#D4A820" />
         <div>
-          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)" }}>
+          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)" }}>
             NIN Verification
           </div>
           <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>
@@ -195,7 +195,7 @@ export default function KYCVerificationForm({ onSuccess, onCancel, initialDob }:
               : "linear-gradient(135deg,#D4A820,#F0C93A)",
             color: loading || nin.length !== 11 ? "rgba(5,13,24,0.5)" : "#050D18",
             fontSize: 14, fontWeight: 700, cursor: loading || nin.length !== 11 ? "not-allowed" : "pointer",
-            fontFamily: "Syne, sans-serif", display: "flex", alignItems: "center",
+            fontFamily: "Plus Jakarta Sans, sans-serif", display: "flex", alignItems: "center",
             justifyContent: "center", gap: 8,
           }}
         >

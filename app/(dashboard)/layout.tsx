@@ -456,7 +456,7 @@ async function markOneRead(id: string) {
       {/* Logo */}
       <div style={{ padding: "24px 20px", borderBottom: "1px solid var(--border-subtle)" }}>
         <Link href="/" style={{ textDecoration: "none" }}>
-          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)" }}>
+          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)" }}>
             Celer<span style={goldText}>ay</span>
           </div>
         </Link>
@@ -473,7 +473,7 @@ async function markOneRead(id: string) {
               width: 36, height: 36, borderRadius: "50%",
               background: profile.avatar_url ? "transparent" : `linear-gradient(135deg, ${ROLE_COLORS[role]}, ${ROLE_COLORS[role]}88)`,
               display: "flex", alignItems: "center", justifyContent: "center",
-              fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "#050D18",
+              fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, color: "#050D18",
               flexShrink: 0, overflow: "hidden",
             }}>
               {profile.avatar_url
@@ -494,7 +494,7 @@ async function markOneRead(id: string) {
             borderRadius: 8, display: "flex", justifyContent: "space-between", alignItems: "center",
           }}>
             <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>$CELY Balance</span>
-            <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 13, color: "#F0C93A" }}>
+            <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 13, color: "#F0C93A" }}>
               {Number(profile.cely_balance || 0).toLocaleString()}
             </span>
           </div>
@@ -809,7 +809,7 @@ async function markOneRead(id: string) {
       {/* Header */}
       <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--border-subtle)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--text-primary)" }}>
+          <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--text-primary)" }}>
             Notifications
           </span>
           {unreadCount > 0 && (

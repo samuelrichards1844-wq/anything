@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -134,7 +134,7 @@ export default function GiftIdeasPage() {
       heroPaddingBottom={32}
       hero={
         <>
-          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(20px,4vw,28px)", color: "var(--hero-text)", marginBottom: 6 }}>
+          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: "clamp(20px,4vw,28px)", color: "var(--hero-text)", marginBottom: 6 }}>
             Gift <span style={{ color: "#F0C93A" }}>Ideas</span>
           </div>
           <div style={{ fontSize: 13, color: "var(--hero-muted)" }}>
@@ -250,7 +250,7 @@ export default function GiftIdeasPage() {
             {wishlistProducts.length === 0 ? (
               <div style={{ textAlign: "center", padding: "60px 20px" }}>
                 <div style={{ fontSize: 48, marginBottom: 12 }}>💝</div>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 8 }}>
+                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 8 }}>
                   Your wishlist is empty
                 </div>
                 <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.7, marginBottom: 20 }}>
@@ -258,7 +258,7 @@ export default function GiftIdeasPage() {
                 </div>
                 <button
                   onClick={() => setTab("browse")}
-                  style={{ padding: "11px 24px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}
+                  style={{ padding: "11px 24px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}
                 >
                   Browse gifts →
                 </button>

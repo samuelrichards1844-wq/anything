@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -144,7 +144,7 @@ function MiniAvatar({ name, size = 36, pulse = false, avatarUrl }: { name: strin
       width: size, height: size, borderRadius: "50%", flexShrink: 0,
       background: `linear-gradient(135deg,${bg},${bg}bb)`,
       display: "flex", alignItems: "center", justifyContent: "center",
-      fontFamily: "Syne, sans-serif", fontWeight: 800,
+      fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800,
       fontSize: Math.round(size * 0.38), color: "white",
       animation: pulse ? "pulse-ring 2s ease-out infinite" : undefined,
       overflow: "hidden",
@@ -517,7 +517,7 @@ export default function CommunityPage() {
                   onClick={() => commId && router.push(`/dashboard/community/${commId}`)}
                   style={{ background: "none", border: "none", padding: 0, cursor: commId ? "pointer" : "default", display: "flex", alignItems: "center", gap: 5 }}
                 >
-                  <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--comm-hero-text)" }}>
+                  <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--comm-hero-text)" }}>
                     {commName}
                   </span>
                   {commId && <ChevronRight size={14} color="var(--comm-hero-muted)" strokeWidth={2.5} />}
@@ -544,7 +544,7 @@ export default function CommunityPage() {
           {loading ? (
             <Skeleton width={180} height={44} borderRadius={8} style={{ margin: "0 auto 6px" }} />
           ) : (
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 40, color: "var(--comm-hero-text)", letterSpacing: "-1.5px", lineHeight: 1 }}>
+            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 40, color: "var(--comm-hero-text)", letterSpacing: "-1.5px", lineHeight: 1 }}>
               {formatPool(poolAmount)}
             </div>
           )}
@@ -580,7 +580,7 @@ export default function CommunityPage() {
               display: "flex", alignItems: "center", gap: 6,
               padding: "7px 18px", borderRadius: 99, border: "none", cursor: "pointer",
               background: "linear-gradient(135deg,#D4A820,#F0C93A)",
-              fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 12, color: "#050D18",
+              fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 12, color: "#050D18",
             }}
           >
             <Zap size={12} strokeWidth={2.5} />
@@ -607,7 +607,7 @@ export default function CommunityPage() {
           }}
         >
           <HeartHandshake size={20} color="#050D18" strokeWidth={2} />
-          <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 11, color: "#050D18" }}>Contribute</span>
+          <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 11, color: "#050D18" }}>Contribute</span>
         </button>
 
         {/* QR — centre, taller */}
@@ -641,7 +641,7 @@ export default function CommunityPage() {
           }}
         >
           <Zap size={20} color="var(--comm-hero-glass-text)" strokeWidth={2} />
-          <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 11, color: "var(--comm-hero-glass-label)" }}>Support</span>
+          <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 11, color: "var(--comm-hero-glass-label)" }}>Support</span>
         </button>
       </div>
 
@@ -656,7 +656,7 @@ export default function CommunityPage() {
         {/* ── PHASE 4a: Birthdays 2×2 grid ── */}
         <div style={{ padding: "0 18px 24px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-            <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 14, color: "var(--text-primary)" }}>
+            <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 14, color: "var(--text-primary)" }}>
               🎂 Upcoming Birthdays
             </span>
             <button
@@ -761,10 +761,10 @@ export default function CommunityPage() {
           <div style={{ background: "var(--bg-card)", borderRadius: 18, padding: "16px 16px 10px", border: "1px solid var(--border-subtle)" }}>
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 12 }}>
               <div>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 14, color: "var(--text-primary)" }}>Contribution Trend</div>
+                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 14, color: "var(--text-primary)" }}>Contribution Trend</div>
                 <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>Last 6 months</div>
               </div>
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "#D4A820" }}>
+              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "#D4A820" }}>
                 {loading
                   ? <Skeleton width={60} height={18} />
                   : formatPool(chartData.reduce((s, p) => s + p.amount, 0) / (chartData.length || 1))}
@@ -808,7 +808,7 @@ export default function CommunityPage() {
           >
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <GripHorizontal size={14} color="var(--text-muted)" strokeWidth={2} />
-              <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 13, color: "var(--text-primary)" }}>
+              <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 13, color: "var(--text-primary)" }}>
                 Recent Activity
               </span>
               {activity.length > 0 && (
@@ -897,7 +897,7 @@ export default function CommunityPage() {
                 onClick={() => setActiveTab(tab)}
                 style={{
                   flex: 1, padding: "8px 0", borderRadius: 10, border: "none", cursor: "pointer",
-                  fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 13, transition: "all 0.14s",
+                  fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 13, transition: "all 0.14s",
                   background: activeTab === tab ? "var(--bg-secondary)" : "transparent",
                   color: activeTab === tab ? "var(--text-primary)" : "var(--text-muted)",
                   boxShadow: activeTab === tab ? "0 1px 6px rgba(0,0,0,0.08)" : "none",
@@ -1135,7 +1135,7 @@ export default function CommunityPage() {
             </div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
               <div>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>
+                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>
                   Invite to {commName}
                 </div>
                 <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>Scan or share to join</div>
@@ -1180,7 +1180,7 @@ export default function CommunityPage() {
                   flex: 1, padding: "13px", borderRadius: 12, border: "none", cursor: "pointer",
                   background: "linear-gradient(135deg,#D4A820,#F0C93A)",
                   display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-                  fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 13, color: "#050D18",
+                  fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 13, color: "#050D18",
                 }}
               >
                 <Share2 size={15} strokeWidth={2} />

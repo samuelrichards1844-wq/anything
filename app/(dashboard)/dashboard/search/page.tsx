@@ -138,7 +138,7 @@ function UserCard({
           width: 52, height: 52, borderRadius: "50%", flexShrink: 0,
           background: `linear-gradient(135deg,${roleColor},${roleColor}66)`,
           display: "flex", alignItems: "center", justifyContent: "center",
-          fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "white",
+          fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "white",
           border: `2px solid ${roleColor}44`, position: "relative",
         }}>
           {user.full_name?.[0]?.toUpperCase()}
@@ -150,7 +150,7 @@ function UserCard({
         {/* Info */}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 4 }}>
-            <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)" }}>
+            <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)" }}>
               {user.full_name}
             </span>
             {user.is_verified && (
@@ -200,7 +200,7 @@ function UserCard({
             style={{
               display: "flex", alignItems: "center", gap: 6,
               padding: "8px 16px", borderRadius: 10, border: "none", cursor: "pointer",
-              fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 13,
+              fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 13,
               background: following ? "var(--bg-card-hover)" : "linear-gradient(135deg,#D4A820,#F0C93A)",
               color: following ? "var(--text-secondary)" : "#050D18",
               outline: following ? "1px solid var(--border-default)" : "none",
@@ -231,7 +231,7 @@ function UserCard({
           { label: "Health",     val: `${user.account_health || 0}`, color: "#22C55E" },
         ].map(s => (
           <div key={s.label}>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: s.color || "var(--text-primary)" }}>{s.val}</div>
+            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, color: s.color || "var(--text-primary)" }}>{s.val}</div>
             <div style={{ fontSize: 10, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
           </div>
         ))}
@@ -386,10 +386,10 @@ function CommunityDiscovery({
               }}>
                 <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:14 }}>
                   <div>
-                    <div style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:16, color:"var(--text-primary)", marginBottom:3, textTransform:"capitalize" }}>{c.name}</div>
+                    <div style={{ fontFamily:"Plus Jakarta Sans, sans-serif", fontWeight:800, fontSize:16, color:"var(--text-primary)", marginBottom:3, textTransform:"capitalize" }}>{c.name}</div>
                   </div>
                   <div style={{ textAlign:"right" }}>
-                    <div style={{ fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:22, color:spotsLeft <= 5 ? "#F97316" : "#22C55E" }}>
+                    <div style={{ fontFamily:"Plus Jakarta Sans, sans-serif", fontWeight:800, fontSize:22, color:spotsLeft <= 5 ? "#F97316" : "#22C55E" }}>
                       {spotsLeft}
                     </div>
                     <div style={{ fontSize:10, color:"var(--text-muted)", textTransform:"uppercase", letterSpacing:"0.05em" }}>spots left</div>
@@ -424,7 +424,7 @@ function CommunityDiscovery({
                     marginTop:14, width:"100%", padding:"10px", borderRadius:10, border:"none",
                     background: hasJoined ? "rgba(34,197,94,0.12)" : spotsLeft === 0 ? "var(--bg-card)" : "linear-gradient(135deg,#D4A820,#F0C93A)",
                     color: hasJoined ? "#22C55E" : spotsLeft === 0 ? "var(--text-disabled)" : "#050D18",
-                    fontFamily:"Syne, sans-serif", fontWeight:800, fontSize:13,
+                    fontFamily:"Plus Jakarta Sans, sans-serif", fontWeight:800, fontSize:13,
                     cursor: hasJoined || spotsLeft === 0 ? "default" : "pointer",
                     display:"flex", alignItems:"center", justifyContent:"center", gap:6,
                   }}
@@ -547,7 +547,7 @@ export default function SearchPage() {
     <TwoTonePage
       hero={
         <>
-          <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", margin: "0 0 12px" }}>
+          <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", margin: "0 0 12px" }}>
             Find <span style={{ color: "#F0C93A" }}>People</span>
           </h1>
           {/* Search bar in hero */}
@@ -658,7 +658,7 @@ export default function SearchPage() {
     />
 
     <div style={{
-      fontFamily: "Syne, sans-serif",
+      fontFamily: "Plus Jakarta Sans, sans-serif",
       fontWeight: 800,
       fontSize: 18,
       color: "var(--text-primary)",

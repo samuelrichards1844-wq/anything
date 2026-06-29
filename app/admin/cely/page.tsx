@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -48,7 +48,7 @@ export default function AdminCely() {
   return (
     <div style={{ color: "white" }}>
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "white", marginBottom: 4 }}>
+        <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: "white", marginBottom: 4 }}>
           $CELY Distribution
         </h1>
         <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>Testnet token ledger and community allocation tracker</p>
@@ -65,7 +65,7 @@ export default function AdminCely() {
           { label: "Holders",              val: users.filter(u => (u.cely_balance || 0) > 0).length.toString(), color: "#D4A820" },
         ].map(s => (
           <div key={s.label} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 14, padding: "16px" }}>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: s.color, marginBottom: 4 }}>{s.val}</div>
+            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: s.color, marginBottom: 4 }}>{s.val}</div>
             <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
           </div>
         ))}
@@ -116,11 +116,11 @@ export default function AdminCely() {
               onMouseOver={e => e.currentTarget.style.background = "rgba(255,255,255,0.02)"}
               onMouseOut={e => e.currentTarget.style.background = "transparent"}
             >
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: i < 3 ? "#F0C93A" : "rgba(255,255,255,0.3)" }}>
+              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, color: i < 3 ? "#F0C93A" : "rgba(255,255,255,0.3)" }}>
                 {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}
               </div>
               <div style={{ fontSize: 13, fontWeight: 600, color: "white", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{u.full_name}</div>
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "#F0C93A" }}>
+              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, color: "#F0C93A" }}>
                 {(u.cely_balance || 0).toLocaleString()}
               </div>
               <div style={{ fontSize: 11, fontWeight: 700, color: TIER_COLORS[u.tier], textTransform: "capitalize" }}>{u.tier}</div>

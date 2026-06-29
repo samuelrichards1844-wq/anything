@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -34,7 +34,7 @@ export default function AdminLogs() {
   return (
     <div style={{ color: "white" }}>
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "white", marginBottom: 4 }}>Activity Log</h1>
+        <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: "white", marginBottom: 4 }}>Activity Log</h1>
         <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>Full audit trail of all admin actions</p>
       </div>
 
@@ -46,7 +46,7 @@ export default function AdminLogs() {
       ) : logs.length === 0 ? (
         <div style={{ textAlign: "center", padding: "80px 20px" }}>
           <div style={{ fontSize: 48, marginBottom: 12 }}>📋</div>
-          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "white", marginBottom: 8 }}>No activity yet</div>
+          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "white", marginBottom: 8 }}>No activity yet</div>
           <div style={{ fontSize: 14, color: "rgba(255,255,255,0.4)" }}>Admin actions will appear here as you manage the platform.</div>
         </div>
       ) : (

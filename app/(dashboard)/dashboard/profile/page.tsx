@@ -443,7 +443,7 @@ export default function ProfilePage() {
                 ? "transparent"
                 : `linear-gradient(135deg, ${ROLE_COLORS[role]}, ${ROLE_COLORS[role]}66)`,
               display: "flex", alignItems: "center", justifyContent: "center",
-              fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 36, color: "var(--hero-text)",
+              fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 36, color: "var(--hero-text)",
               border: `3px solid ${ROLE_COLORS[role]}66`,
               boxShadow: `0 0 32px ${ROLE_COLORS[role]}33`,
               overflow: "hidden",
@@ -474,7 +474,7 @@ export default function ProfilePage() {
           {/* Info */}
           <div style={{ flex: 1, minWidth: 200 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
-              <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(20px,3vw,28px)", color: "var(--hero-text)", margin: 0 }}>
+              <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: "clamp(20px,3vw,28px)", color: "var(--hero-text)", margin: 0 }}>
                 {profile.full_name}
               </h1>
               {profile.is_verified && (
@@ -564,7 +564,7 @@ export default function ProfilePage() {
             <div style={{ display: "flex", justifyContent: "center", alignItems: "center", position: "relative", marginBottom: 16 }}>
               <CircularRing value={ahs} color="#22C55E" size={120} />
               <div style={{ position: "absolute", textAlign: "center" }}>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, color: "#22C55E" }}>{ahs}</div>
+                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: "#22C55E" }}>{ahs}</div>
                 <div style={{ fontSize: 10, color: "var(--text-label)" }}>/ 100</div>
               </div>
             </div>
@@ -592,7 +592,7 @@ export default function ProfilePage() {
                             {new Date(entry.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
                           </div>
                         </div>
-                        <div style={{ fontSize: 13, fontWeight: 800, color: entry.change_amount > 0 ? "#22C55E" : "#EF4444", flexShrink: 0, fontFamily: "Syne, sans-serif" }}>
+                        <div style={{ fontSize: 13, fontWeight: 800, color: entry.change_amount > 0 ? "#22C55E" : "#EF4444", flexShrink: 0, fontFamily: "Plus Jakarta Sans, sans-serif" }}>
                           {entry.change_amount > 0 ? "+" : ""}{entry.change_amount} pts
                         </div>
                       </div>
@@ -734,7 +734,7 @@ export default function ProfilePage() {
                         zIndex: 1, pointerEvents: "none",
                       }}>
                         <div style={{
-                          fontFamily: "Syne, sans-serif", fontWeight: 800,
+                          fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800,
                           fontSize: 26, color: "#fff", lineHeight: 1,
                           textShadow: "0 2px 10px rgba(0,0,0,0.7)",
                         }}>
@@ -770,7 +770,7 @@ export default function ProfilePage() {
                             {new Date(entry.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
                           </div>
                         </div>
-                        <div style={{ fontSize: 13, fontWeight: 800, color: entry.change_amount > 0 ? "#1A8FBF" : "#EF4444", flexShrink: 0, fontFamily: "Syne, sans-serif" }}>
+                        <div style={{ fontSize: 13, fontWeight: 800, color: entry.change_amount > 0 ? "#1A8FBF" : "#EF4444", flexShrink: 0, fontFamily: "Plus Jakarta Sans, sans-serif" }}>
                           {entry.change_amount > 0 ? "+" : ""}{Number(entry.change_amount) % 1 === 0 ? Number(entry.change_amount).toFixed(0) : Number(entry.change_amount).toFixed(2)} pts
                         </div>
                       </div>
@@ -968,7 +968,7 @@ export default function ProfilePage() {
             <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
               🪙 $CELY Summary
             </div>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 40, color: "#F0C93A", marginBottom: 4 }}>
+            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 40, color: "#F0C93A", marginBottom: 4 }}>
               {(profile.cely_balance || 0).toLocaleString()}
             </div>
             <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 20 }}>Total $CELY earned (testnet)</div>
@@ -1002,13 +1002,13 @@ export default function ProfilePage() {
         ) : (
           <div style={{ background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.2)", borderRadius: 16, padding: "28px 20px", textAlign: "center" }}>
             <div style={{ fontSize: 36, marginBottom: 12 }}>🔒</div>
-            <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)", marginBottom: 8 }}>Reputation unlocks after verification</div>
+            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)", marginBottom: 8 }}>Reputation unlocks after verification</div>
             <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7, maxWidth: 300, margin: "0 auto 18px" }}>
               Your health score, engagement score, and role become active once your identity is verified.
             </div>
             <button
               onClick={() => setShowKycSheet(true)}
-              style={{ padding: "10px 22px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 13, cursor: "pointer" }}
+              style={{ padding: "10px 22px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 13, cursor: "pointer" }}
             >
               Verify identity →
             </button>
@@ -1045,7 +1045,7 @@ export default function ProfilePage() {
                     background: profile.avatar_url ? "transparent" : `linear-gradient(135deg,${ROLE_COLORS[role]},${ROLE_COLORS[role]}66)`,
                     border: `2px solid ${ROLE_COLORS[role]}66`,
                     display: "flex", alignItems: "center", justifyContent: "center",
-                    fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 28,
+                    fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 28,
                     color: "var(--text-primary)", overflow: "hidden",
                   }}>
                     {profile.avatar_url
@@ -1171,7 +1171,7 @@ export default function ProfilePage() {
                 style={{
                   width: "100%", padding: "14px", borderRadius: 12, border: "none",
                   background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18",
-                  fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15,
+                  fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15,
                   cursor: saving ? "not-allowed" : "pointer", opacity: saving ? 0.7 : 1, transition: "all 0.2s",
                 }}
               >
@@ -1240,7 +1240,7 @@ export default function ProfilePage() {
                 style={{
                   width: "100%", padding: "14px", borderRadius: 12, border: "none",
                   background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18",
-                  fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15,
+                  fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15,
                   cursor: savingAddr ? "not-allowed" : "pointer", opacity: savingAddr ? 0.7 : 1,
                 }}
               >
@@ -1259,7 +1259,7 @@ export default function ProfilePage() {
               <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
                 <VerifiedBadge size="lg" />
                 <div>
-                  <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)" }}>Identity Verified</div>
+                  <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)" }}>Identity Verified</div>
                   <div style={{ fontSize: 12, color: "#22C55E", marginTop: 2 }}>Your NIN has been confirmed via {profile.kyc_status === "verified" ? "Prembly" : "our identity provider"}</div>
                 </div>
               </div>
@@ -1285,7 +1285,7 @@ export default function ProfilePage() {
               <div style={{ background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.25)", borderRadius: 14, padding: "18px 20px", display: "flex", alignItems: "flex-start", gap: 14 }}>
                 <div style={{ fontSize: 28, flexShrink: 0 }}>🛡️</div>
                 <div>
-                  <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: "#F0C93A", marginBottom: 4 }}>Verify your identity to unlock payouts</div>
+                  <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, color: "#F0C93A", marginBottom: 4 }}>Verify your identity to unlock payouts</div>
                   <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.6 }}>
                     You need to verify your NIN before you can receive birthday contributions from your community. Verification also earns you 800 $CELY instantly.
                   </div>
@@ -1313,7 +1313,7 @@ export default function ProfilePage() {
                 style={{
                   width: "100%", padding: "14px", borderRadius: 12, border: "none",
                   background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18",
-                  fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, cursor: "pointer",
+                  fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, cursor: "pointer",
                 }}
               >
                 Verify with NIN → Earn 800 $CELY
@@ -1338,7 +1338,7 @@ export default function ProfilePage() {
             style={{ width: "100%", maxWidth: 520, background: "var(--bg-secondary)", borderRadius: "20px 20px 0 0", padding: "28px 24px calc(36px + env(safe-area-inset-bottom))", animation: "sheet-enter 0.25s ease-out forwards" }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 17, color: "var(--text-primary)" }}>NIN Verification</div>
+              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 17, color: "var(--text-primary)" }}>NIN Verification</div>
               <button onClick={() => setShowKycSheet(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: 4 }}>
                 <X size={20} />
               </button>
@@ -1391,7 +1391,7 @@ export default function ProfilePage() {
                     padding: "12px", borderRadius: 10, border: "none",
                     background: "rgba(212,168,32,0.1)", color: "#F0C93A",
                     outline: "1px solid rgba(212,168,32,0.2)",
-                    fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 14,
+                    fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 14,
                     cursor: passLoading || !newPass || !confirmPass ? "not-allowed" : "pointer",
                     opacity: passLoading || !newPass || !confirmPass ? 0.5 : 1,
                   }}

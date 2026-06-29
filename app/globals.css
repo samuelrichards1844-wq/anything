@@ -1,4 +1,4 @@
-
+﻿
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -230,7 +230,7 @@ button, a, [role="button"] {
   background: linear-gradient(135deg, #D4A820, #F0C93A);
   color: #050D18;
   font-weight: 700;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 15px;
   letter-spacing: 0.02em;
   border: none;

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Calendar, Clock, Zap, Bookmark, Gift, Users } from "lucide-react";
 import RoleBadge from "@/components/RoleBadge";
@@ -91,7 +91,7 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
             <div hidden style={{
               position: "absolute", inset: 0,
               display: "flex", alignItems: "center", justifyContent: "center",
-              fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 36, color: roleCfg.color,
+              fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 36, color: roleCfg.color,
             }}>
               {initial}
             </div>
@@ -100,7 +100,7 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
           <div style={{
             width: "100%", height: "100%", minHeight: 100,
             display: "flex", alignItems: "center", justifyContent: "center",
-            fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 36, color: roleCfg.color,
+            fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 36, color: roleCfg.color,
           }}>
             {initial}
           </div>
@@ -149,7 +149,7 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
         {/* Name + role badge */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
           <span style={{
-            fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 15,
+            fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 15,
             color: "var(--text-primary)", flex: 1, minWidth: 0,
             overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
           }}>
@@ -203,7 +203,7 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
         {/* Engagement score */}
         <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
           <Zap size={13} color="#8B5CF6" strokeWidth={2} />
-          <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 15, color: "#8B5CF6" }}>
+          <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 15, color: "#8B5CF6" }}>
             {member.engagement_score}
           </span>
           <span style={{ fontSize: 10, color: "var(--text-muted)" }}>/10k</span>

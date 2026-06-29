@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -229,7 +229,7 @@ export default function SettingsPage() {
               width: 54, height: 54, borderRadius: "50%", flexShrink: 0,
               background: `linear-gradient(135deg,${ROLE_COLORS[profile.role||"newcomer"]},${ROLE_COLORS[profile.role||"newcomer"]}88)`,
               display: "flex", alignItems: "center", justifyContent: "center",
-              fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "white",
+              fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "white",
             }}>
               {(profile.full_name || "U")[0]}
             </div>
@@ -237,7 +237,7 @@ export default function SettingsPage() {
             <div style={{ width: 54, height: 54, borderRadius: "50%", background: "rgba(255,255,255,0.06)", flexShrink: 0 }} />
           )}
           <div>
-            <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", margin: 0, marginBottom: 2 }}>
+            <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", margin: 0, marginBottom: 2 }}>
               Settings
             </h1>
             <div style={{ fontSize: 13, color: "var(--hero-muted)" }}>
@@ -267,7 +267,7 @@ export default function SettingsPage() {
             width: 50, height: 50, borderRadius: "50%", flexShrink: 0,
             background: `linear-gradient(135deg,${ROLE_COLORS[role]},${ROLE_COLORS[role]}88)`,
             display: "flex", alignItems: "center", justifyContent: "center",
-            fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: "white",
+            fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "white",
           }}>
             {(profile.full_name || "U")[0]}
           </div>
@@ -424,7 +424,7 @@ export default function SettingsPage() {
                   style={{
                     padding: "6px 16px", borderRadius: 8, border: "none", cursor: "pointer",
                     background: "linear-gradient(135deg,#D4A820,#F0C93A)",
-                    color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 12,
+                    color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 12,
                     opacity: savingAmount || !contributionAmount ? 0.6 : 1,
                   }}
                 >
@@ -477,7 +477,7 @@ export default function SettingsPage() {
                 <button
                   onClick={saveDefaultMessage}
                   disabled={savingMsg}
-                  style={{ padding: "6px 16px", borderRadius: 8, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 12, opacity: savingMsg ? 0.6 : 1 }}
+                  style={{ padding: "6px 16px", borderRadius: 8, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 12, opacity: savingMsg ? 0.6 : 1 }}
                 >
                   {savingMsg ? "Saving…" : "Save message"}
                 </button>
