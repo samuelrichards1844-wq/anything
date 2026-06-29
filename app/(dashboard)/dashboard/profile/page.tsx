@@ -623,61 +623,90 @@ export default function ProfilePage() {
                 {engagementOpen ? "Hide" : "Details"}
               </button>
             </div>
-            {/* Filling-bottle engagement indicator */}
+            {/* Engagement score — liquid sphere */}
             <div style={{ display: "flex", justifyContent: "center", marginBottom: 16 }}>
               <style>{`
-                @keyframes es-wave {
-                  0%,100% { border-radius: 50% 50% 0 0 / 10px 10px 0 0; }
-                  50%      { border-radius: 38% 62% 0 0 / 6px 14px 0 0; }
+                @keyframes es-w1 {
+                  0%,100% { transform: translateX(0%); }
+                  50%      { transform: translateX(-14%); }
                 }
-                .es-wave { animation: es-wave 2.8s ease-in-out infinite; }
+                @keyframes es-w2 {
+                  0%,100% { transform: translateX(-6%); }
+                  50%      { transform: translateX(10%); }
+                }
+                @keyframes es-dot {
+                  0%,100% { opacity: 0.5; transform: translate(-50%, 0px); }
+                  50%      { opacity: 1;   transform: translate(-50%, -5px); }
+                }
               `}</style>
               {(() => {
                 const fillPct = Math.min(Math.round((es / 10000) * 100), 100);
-                const isHigh  = fillPct > 48;
                 return (
-                  <div style={{ position: "relative", width: 72, height: 148 }}>
-                    {/* Neck */}
+                  <div style={{ position: "relative", width: 154, height: 154 }}>
+                    {/* Outer glow */}
                     <div style={{
-                      position: "absolute", top: 0, left: "50%", transform: "translateX(-50%)",
-                      width: 22, height: 20, border: "2px solid rgba(26,143,191,0.35)",
-                      borderBottom: "none", borderRadius: "5px 5px 0 0", zIndex: 2,
-                      background: "var(--bg-card)",
+                      position: "absolute", inset: -3, borderRadius: "50%",
+                      boxShadow: "0 0 28px rgba(140,60,220,0.4), 0 0 56px rgba(140,60,220,0.18)",
+                      pointerEvents: "none",
                     }} />
-                    {/* Body */}
+                    {/* Circle */}
                     <div style={{
-                      position: "absolute", bottom: 0, left: 0, right: 0, height: 130,
-                      border: "2px solid rgba(26,143,191,0.35)",
-                      borderRadius: "8px 8px 28px 28px",
-                      overflow: "hidden",
-                      background: "rgba(26,143,191,0.04)",
+                      width: 154, height: 154, borderRadius: "50%",
+                      background: "linear-gradient(145deg, #0C1030 0%, #060818 100%)",
+                      border: "1.5px solid rgba(120,80,230,0.28)",
+                      overflow: "hidden", position: "relative",
                     }}>
-                      {/* Fill level */}
+                      {/* Liquid fill */}
                       <div style={{
                         position: "absolute", bottom: 0, left: 0, right: 0,
                         height: `${fillPct}%`,
-                        background: "linear-gradient(180deg,#1A8FBF 0%,#0D4F7A 100%)",
-                        transition: "height 1.6s cubic-bezier(0.34,1.56,0.64,1)",
+                        background: "linear-gradient(180deg, #5060EE 0%, #7830C8 48%, #C840B8 100%)",
+                        transition: "height 1.8s cubic-bezier(0.34,1.56,0.64,1)",
                       }}>
-                        {/* Wave surface */}
-                        {fillPct > 0 && (
-                          <div className="es-wave" style={{
-                            position: "absolute", top: -8, left: -4, right: -4, height: 16,
-                            background: "#1A8FBF",
-                          }} />
-                        )}
+                        {/* Wave 1 */}
+                        <div style={{
+                          position: "absolute", top: -20, left: "-32%",
+                          width: "164%", height: 40,
+                          borderRadius: "50%",
+                          background: "rgba(110,130,255,0.8)",
+                          animation: "es-w1 3.8s ease-in-out infinite",
+                        }} />
+                        {/* Wave 2 */}
+                        <div style={{
+                          position: "absolute", top: -13, left: "-22%",
+                          width: "144%", height: 30,
+                          borderRadius: "50%",
+                          background: "rgba(80,90,230,0.55)",
+                          animation: "es-w2 2.9s ease-in-out infinite",
+                        }} />
                       </div>
-                    </div>
-                    {/* Score label (centered in body) */}
-                    <div style={{
-                      position: "absolute", bottom: 0, left: 0, right: 0, height: 130,
-                      display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-                      zIndex: 1, pointerEvents: "none",
-                    }}>
-                      <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: isHigh ? "#fff" : "#1A8FBF", transition: "color 0.4s", lineHeight: 1 }}>
-                        {es < 1000 ? es : ((es / 1000) % 1 === 0 ? (es / 1000).toFixed(0) : (es / 1000).toFixed(1)) + "k"}
+
+                      {/* Floating dot */}
+                      <div style={{
+                        position: "absolute",
+                        top: 22, left: "50%",
+                        width: 7, height: 7, borderRadius: "50%",
+                        background: "#5B9FFF",
+                        boxShadow: "0 0 8px #5B9FFF, 0 0 18px rgba(91,159,255,0.55)",
+                        animation: "es-dot 2.6s ease-in-out infinite",
+                      }} />
+
+                      {/* Score overlay */}
+                      <div style={{
+                        position: "absolute", inset: 0,
+                        display: "flex", flexDirection: "column",
+                        alignItems: "center", justifyContent: "center",
+                        zIndex: 1, pointerEvents: "none",
+                      }}>
+                        <div style={{
+                          fontFamily: "Syne, sans-serif", fontWeight: 800,
+                          fontSize: 26, color: "#fff", lineHeight: 1,
+                          textShadow: "0 2px 10px rgba(0,0,0,0.7)",
+                        }}>
+                          {es < 1000 ? es : ((es / 1000) % 1 === 0 ? (es / 1000).toFixed(0) : (es / 1000).toFixed(1)) + "k"}
+                        </div>
+                        <div style={{ fontSize: 10, fontWeight: 600, color: "rgba(255,255,255,0.55)", marginTop: 4 }}>/ 10k</div>
                       </div>
-                      <div style={{ fontSize: 9, fontWeight: 600, color: isHigh ? "rgba(255,255,255,0.65)" : "var(--text-muted)", marginTop: 2 }}>/ 10k</div>
                     </div>
                   </div>
                 );
