@@ -165,7 +165,7 @@ export default function CommunityDetailsPage() {
           min_contribution_amount: Number(comm.min_contribution_amount || 1000),
         });
       } else {
-        console.log("[Community] comm is null — using fallback community info");
+        console.log("[Community] comm is null â€” using fallback community info");
         setCommunity({
           id, name: "Community", address: "Nigeria",
           naira_pool: 0, cely_pool: 0, rank: null,
@@ -225,7 +225,7 @@ export default function CommunityDetailsPage() {
   if (loading) {
     return (
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 300 }}>
-        <div style={{ fontSize: 14, color: "var(--text-muted, rgba(255,255,255,0.4))" }}>Loading community…</div>
+        <div style={{ fontSize: 14, color: "var(--text-muted, rgba(255,255,255,0.4))" }}>Loading communityâ€¦</div>
       </div>
     );
   }
@@ -288,7 +288,7 @@ export default function CommunityDetailsPage() {
           </span>
           <span style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 13, color: "var(--hero-muted)" }}>
             <Trophy size={13} strokeWidth={2} />
-            Rank #{community.rank || "—"}
+            Rank #{community.rank || "â€”"}
           </span>
         </div>
 
@@ -393,7 +393,7 @@ export default function CommunityDetailsPage() {
               Community Code
             </div>
             <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary, white)", fontFamily: "DM Mono, monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {community.code || "—"}
+              {community.code || "â€”"}
             </div>
           </div>
         </div>
@@ -441,7 +441,7 @@ export default function CommunityDetailsPage() {
             onMouseOut={e => { e.currentTarget.style.background = "rgba(239,68,68,0.08)"; }}
           >
             <LogOut size={13} />
-            {leavingComm ? "Leaving…" : "Leave"}
+            {leavingComm ? "Leavingâ€¦" : "Leave"}
           </button>
         )}
       </div>
@@ -480,7 +480,7 @@ export default function CommunityDetailsPage() {
               </span>
             </div>
           </div>
-          <span style={{ fontSize: 14, color: "rgba(255,255,255,0.25)" }}>›</span>
+          <span style={{ fontSize: 14, color: "rgba(255,255,255,0.25)" }}>â€º</span>
         </div>
       )}
 
@@ -707,7 +707,7 @@ export default function CommunityDetailsPage() {
                         transition: "opacity 0.2s",
                       }}
                     >
-                      {donating ? "Processing…" : `Pay ${donate.currency === "naira" ? "?" : "??"}${donateAmount || "0"} ?`}
+                      {donating ? "Processingâ€¦" : `Pay ${donate.currency === "naira" ? "?" : "??"}${donateAmount || "0"} ?`}
                     </button>
                   </div>
                 </>
