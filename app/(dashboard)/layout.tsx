@@ -325,51 +325,50 @@ const markReadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   }, [pathname]);
 
   useEffect(() => {
-  loadNotifications();
+    loadNotifications();
 
-  // Close dropdown on outside click
-  function handleClick(e: MouseEvent) {
-    if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-      setNotifOpen(false);
+    let cancelled = false;
+    let notifChannel: ReturnType<typeof supabase.channel> | null = null;
+    let profileChannel: ReturnType<typeof supabase.channel> | null = null;
+
+    function handleClick(e: MouseEvent) {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
     }
-  }
-  document.addEventListener("mousedown", handleClick);
+    document.addEventListener("mousedown", handleClick);
 
-  let notifChannel: ReturnType<typeof supabase.channel> | null = null;
-  let profileChannel: ReturnType<typeof supabase.channel> | null = null;
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!user || cancelled) return;
 
-  supabase.auth.getUser().then(({ data: { user } }) => {
-    if (!user) return;
+      notifChannel = supabase
+        .channel(`notifs:${user.id}`)
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
+          () => loadNotifications()
+        )
+        .subscribe();
 
-    // Subscribe to new notifications
-    notifChannel = supabase
-      .channel(`notifs:${user.id}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
-        () => loadNotifications()
-      )
-      .subscribe();
+      profileChannel = supabase
+        .channel(`profile-balance:${user.id}`)
+        .on(
+          "postgres_changes",
+          { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${user.id}` },
+          (payload) => {
+            setProfile((prev: any) => prev ? { ...prev, ...payload.new } : payload.new);
+          }
+        )
+        .subscribe();
+    });
 
-    // Subscribe to profile balance changes (wallet + CELY)
-    profileChannel = supabase
-      .channel(`profile-balance:${user.id}`)
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${user.id}` },
-        (payload) => {
-          setProfile((prev: any) => prev ? { ...prev, ...payload.new } : payload.new);
-        }
-      )
-      .subscribe();
-  });
-
-  return () => {
-    document.removeEventListener("mousedown", handleClick);
-    if (notifChannel) supabase.removeChannel(notifChannel);
-    if (profileChannel) supabase.removeChannel(profileChannel);
-  };
-}, []);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("mousedown", handleClick);
+      if (notifChannel) supabase.removeChannel(notifChannel);
+      if (profileChannel) supabase.removeChannel(profileChannel);
+    };
+  }, []);
 
 async function loadNotifications() {
   const { data: { user } } = await supabase.auth.getUser();

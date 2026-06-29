@@ -76,14 +76,8 @@ function getQuarterlyMax(tier: string): number {
   return { starter: 35000, standard: 75000, premium: 180000, elite: 999999 }[tier] || 35000;
 }
 
-function CommunityCodeDisplay({ communityId }: { communityId: string }) {
-  const supabase = createClient();
-  const [code,   setCode]   = useState("");
+function CommunityCodeDisplay({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    supabase.from("sub_communities").select("community_code").eq("id", communityId).single()
-      .then(({ data }) => { if (data) setCode(data.community_code); });
-  }, [communityId]);
   if (!code) return null;
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -129,6 +123,7 @@ export default function DashboardPage() {
   const [projToggle,       setProjToggle]       = useState<"month" | "quarter">("month");
   const [paceMade,         setPaceMade]         = useState(0);
   const [paceCommSize,     setPaceCommSize]     = useState(0);
+  const [communityCode,    setCommunityCode]    = useState("");
   const [showSlideshow,    setShowSlideshow]    = useState(false);
   const [currentUserId,    setCurrentUserId]    = useState<string | null>(null);
   const [bdayExpanded,     setBdayExpanded]     = useState(false);
@@ -138,118 +133,109 @@ export default function DashboardPage() {
   useEffect(() => {
     async function load() {
       try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setLoading(false); return; }
-      const { data: prof } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-      if (prof) {
-        setProfile(prof as Profile);
-        const circ = 2 * Math.PI * 38;
-        const healthVal = Math.min((prof as Profile).account_health ?? 60, 100);
-        setTimeout(() => setHealthOffset(circ * (1 - healthVal / 100)), 100);
-        const esPct = Math.min(Math.round(((prof as Profile).engagement_score ?? 0) / 10000 * 100), 100);
-        setTimeout(() => setEsFillPct(esPct), 100);
-      }
-      const { data: t } = await supabase.from("transactions").select("*")
-        .eq("user_id", user.id).in("type", ["task_reward", "cely_earned"])
-        .order("created_at", { ascending: false }).limit(10);
-      if (t) setTxns(t as Transaction[]);
-      if (prof && isBirthdayToday(prof.date_of_birth)) {
-        const { data: pg } = await supabase.rpc("get_birthday_contribution_progress", { p_recipient_id: user.id });
-        if (pg) setProgress(pg as ContributionProgress);
-      }
-      const nextWeek = new Date();
-      nextWeek.setDate(nextWeek.getDate() + 7);
-      const { data: upcoming } = await supabase
-        .from("scheduled_contributions")
-        .select(`*, profiles!recipient_id(full_name, date_of_birth, tier)`)
-        .eq("contributor_id", user.id).eq("status", "pending")
-        .lte("due_date", nextWeek.toISOString().split("T")[0])
-        .order("due_date", { ascending: true });
-      if (upcoming) setUpcomingContribs(upcoming);
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) { setLoading(false); return; }
 
-      // Saved birthdays — find soonest
-      const { data: savedBdays } = await supabase
-        .from("saved_birthdays")
-        .select(`profiles!saved_user_id(id, full_name, date_of_birth)`)
-        .eq("user_id", user.id);
-      if (savedBdays) {
-        const withDays = (savedBdays as any[])
-          .map((s: any) => s.profiles)
-          .filter((p: any) => p?.date_of_birth)
-          .map((p: any) => ({ ...p, days: daysUntilBirthday(p.date_of_birth) }))
-          .sort((a: any, b: any) => a.days - b.days);
-        if (withDays.length > 0) setLovedOneBirthday({ full_name: withDays[0].full_name, days: withDays[0].days });
-      }
+        const now = new Date();
+        const nextWeek = new Date();
+        nextWeek.setDate(nextWeek.getDate() + 7);
+        const startOfMonth   = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+        const startOfQuarter = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1).toISOString();
 
-      // Monthly / quarterly contribution totals
-      const now = new Date();
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-      const qtrIdx = Math.floor(now.getMonth() / 3);
-      const startOfQuarter = new Date(now.getFullYear(), qtrIdx * 3, 1).toISOString();
-      const [monthRes, qtrRes] = await Promise.all([
-        supabase.from("transactions").select("amount").eq("user_id", user.id).eq("type", "contribution").gte("created_at", startOfMonth),
-        supabase.from("transactions").select("amount").eq("user_id", user.id).eq("type", "contribution").gte("created_at", startOfQuarter),
-      ]);
-      if (monthRes.data) setMonthlyTotal(monthRes.data.reduce((s: number, t: any) => s + t.amount, 0));
-      if (qtrRes.data) setQuarterlyTotal(qtrRes.data.reduce((s: number, t: any) => s + t.amount, 0));
+        // All user-level queries in one parallel batch
+        const [profRes, txnRes, upcomingRes, savedBdaysRes, monthRes, qtrRes] = await Promise.all([
+          supabase.from("profiles").select("*").eq("id", user.id).single(),
+          supabase.from("transactions").select("*")
+            .eq("user_id", user.id).in("type", ["task_reward", "cely_earned"])
+            .order("created_at", { ascending: false }).limit(10),
+          supabase.from("scheduled_contributions")
+            .select(`*, profiles!recipient_id(full_name, date_of_birth, tier)`)
+            .eq("contributor_id", user.id).eq("status", "pending")
+            .lte("due_date", nextWeek.toISOString().split("T")[0])
+            .order("due_date", { ascending: true }),
+          supabase.from("saved_birthdays")
+            .select(`profiles!saved_user_id(id, full_name, date_of_birth)`)
+            .eq("user_id", user.id),
+          supabase.from("transactions").select("amount")
+            .eq("user_id", user.id).eq("type", "contribution").gte("created_at", startOfMonth),
+          supabase.from("transactions").select("amount")
+            .eq("user_id", user.id).eq("type", "contribution").gte("created_at", startOfQuarter),
+        ]);
 
-      // Pending contributions count (community members with birthday this month, not yet paid)
-      if (prof?.community_id) {
-        const { data: commMembers } = await supabase
-          .from("profiles")
-          .select("id, date_of_birth")
-          .eq("community_id", prof.community_id)
-          .not("date_of_birth", "is", null)
-          .neq("id", user.id);
-        if (commMembers) {
-          const thisMonthBdays = (commMembers as any[]).filter((m: any) => {
-            const dob = new Date(m.date_of_birth);
-            return dob.getMonth() === now.getMonth();
-          });
-          if (thisMonthBdays.length > 0) {
-            const recipientIds = thisMonthBdays.map((m: any) => m.id);
-            const { data: paidContribs } = await supabase
-              .from("scheduled_contributions")
-              .select("recipient_id")
-              .eq("contributor_id", user.id)
-              .eq("status", "paid")
-              .in("recipient_id", recipientIds)
-              .gte("due_date", `${now.getFullYear()}-01-01`);
-            const paidIds = new Set((paidContribs || []).map((c: any) => c.recipient_id));
-            setPendingCount(thisMonthBdays.filter((m: any) => !paidIds.has(m.id)).length);
+        const prof = profRes.data;
+
+        if (prof) {
+          setProfile(prof as Profile);
+          const circ     = 2 * Math.PI * 38;
+          const healthVal = Math.min((prof as Profile).account_health ?? 60, 100);
+          setTimeout(() => setHealthOffset(circ * (1 - healthVal / 100)), 100);
+          const esPct = Math.min(Math.round(((prof as Profile).engagement_score ?? 0) / 10000 * 100), 100);
+          setTimeout(() => setEsFillPct(esPct), 100);
+        }
+        if (txnRes.data)       setTxns(txnRes.data as Transaction[]);
+        if (upcomingRes.data)  setUpcomingContribs(upcomingRes.data);
+        if (monthRes.data)     setMonthlyTotal(monthRes.data.reduce((s: number, t: any) => s + t.amount, 0));
+        if (qtrRes.data)       setQuarterlyTotal(qtrRes.data.reduce((s: number, t: any) => s + t.amount, 0));
+
+        if (savedBdaysRes.data) {
+          const withDays = (savedBdaysRes.data as any[])
+            .map((s: any) => s.profiles).filter((p: any) => p?.date_of_birth)
+            .map((p: any) => ({ ...p, days: daysUntilBirthday(p.date_of_birth) }))
+            .sort((a: any, b: any) => a.days - b.days);
+          if (withDays.length > 0) setLovedOneBirthday({ full_name: withDays[0].full_name, days: withDays[0].days });
+        }
+
+        setCurrentUserId(user.id);
+        if (prof && isBirthdayToday(prof.date_of_birth)) {
+          const yr = now.getFullYear();
+          let alreadySeen = false;
+          try { alreadySeen = !!localStorage.getItem(`celeray-slideshow-${user.id}-${yr}`); } catch {}
+          if (!alreadySeen) setShowSlideshow(true);
+        }
+
+        // Community-dependent queries — second parallel batch
+        if (prof?.community_id) {
+          const cid = prof.community_id;
+          const yr  = now.getFullYear();
+
+          const [commMembersRes, paidRes, sizeRes, codeRes] = await Promise.all([
+            supabase.from("profiles").select("id, date_of_birth")
+              .eq("community_id", cid).not("date_of_birth", "is", null).neq("id", user.id),
+            supabase.from("scheduled_contributions").select("id", { count: "exact", head: true })
+              .eq("contributor_id", user.id).in("status", ["paid", "covered"]).gte("due_date", `${yr}-01-01`),
+            supabase.from("community_members").select("id", { count: "exact", head: true })
+              .eq("community_id", cid),
+            supabase.from("sub_communities").select("community_code").eq("id", cid).single(),
+          ]);
+
+          setPaceMade(paidRes.count ?? 0);
+          setPaceCommSize(sizeRes.count ?? 0);
+          if (codeRes.data?.community_code) setCommunityCode(codeRes.data.community_code);
+
+          if (commMembersRes.data) {
+            const thisMonthBdays = (commMembersRes.data as any[]).filter((m: any) => {
+              const dob = new Date(m.date_of_birth);
+              return dob.getMonth() === now.getMonth();
+            });
+            if (thisMonthBdays.length > 0) {
+              const recipientIds = thisMonthBdays.map((m: any) => m.id);
+              const { data: paidContribs } = await supabase
+                .from("scheduled_contributions").select("recipient_id")
+                .eq("contributor_id", user.id).eq("status", "paid")
+                .in("recipient_id", recipientIds).gte("due_date", `${yr}-01-01`);
+              const paidIds = new Set((paidContribs || []).map((c: any) => c.recipient_id));
+              setPendingCount(thisMonthBdays.filter((m: any) => !paidIds.has(m.id)).length);
+            }
           }
         }
-      }
 
-      // Slideshow check: show once on birthday day
-      setCurrentUserId(user.id);
-      if (prof && isBirthdayToday(prof.date_of_birth)) {
-        const yr = new Date().getFullYear();
-        let alreadySeen = false;
-        try { alreadySeen = !!localStorage.getItem(`celeray-slideshow-${user.id}-${yr}`); } catch {}
-        if (!alreadySeen) setShowSlideshow(true);
-      }
+        // Birthday progress — only needed on the user's actual birthday
+        if (prof && isBirthdayToday(prof.date_of_birth)) {
+          const { data: pg } = await supabase.rpc("get_birthday_contribution_progress", { p_recipient_id: user.id });
+          if (pg) setProgress(pg as ContributionProgress);
+        }
 
-      // Contribution Pace data
-      if (prof?.community_id) {
-        const yr = now.getFullYear();
-        const [paidRes, sizeRes] = await Promise.all([
-          supabase
-            .from("scheduled_contributions")
-            .select("id", { count: "exact", head: true })
-            .eq("contributor_id", user.id)
-            .in("status", ["paid", "covered"])
-            .gte("due_date", `${yr}-01-01`),
-          supabase
-            .from("community_members")
-            .select("id", { count: "exact", head: true })
-            .eq("community_id", prof.community_id),
-        ]);
-        setPaceMade(paidRes.count ?? 0);
-        setPaceCommSize(sizeRes.count ?? 0);
-      }
-
-      setLoading(false);
+        setLoading(false);
       } catch (err) {
         console.error("Dashboard load error:", err);
         setLoading(false);
@@ -832,7 +818,7 @@ export default function DashboardPage() {
               <div style={{ fontSize: 13, color: "var(--text-secondary)", marginBottom: 12, lineHeight: 1.6 }}>
                 Share this code with friends to invite them into your community.
               </div>
-              <CommunityCodeDisplay communityId={profile.community_id} />
+              <CommunityCodeDisplay code={communityCode} />
             </div>
           ) : (
             <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "24px", textAlign: "center" }}>

@@ -213,6 +213,7 @@ export default function WalletPage() {
 
 
   useEffect(() => {
+    let cancelled = false;
     let profileChannel: ReturnType<typeof supabase.channel> | null = null;
     let txnChannel: ReturnType<typeof supabase.channel> | null = null;
 
@@ -220,7 +221,23 @@ export default function WalletPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       if (user.email) setUserEmail(user.email);
-      const { data: prof } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+
+      // All user-level queries in one parallel batch
+      const [profRes, txnRes, banksRes, cardsRes, bpRes] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", user.id).single(),
+        supabase.from("transactions").select("*").eq("user_id", user.id)
+          .order("created_at", { ascending: false }).limit(200),
+        supabase.from("saved_bank_accounts").select("*").eq("user_id", user.id)
+          .order("is_default", { ascending: false }),
+        supabase.from("saved_cards").select("*").eq("user_id", user.id)
+          .order("is_default", { ascending: false }),
+        supabase.from("birthday_progress")
+          .select("collected_amount, contributor_count, birthday_date, payout_processed")
+          .eq("user_id", user.id).eq("birthday_year", new Date().getFullYear())
+          .maybeSingle(),
+      ]);
+
+      const prof = profRes.data;
       if (prof) {
         setProfile(prof as Profile);
         const prefs = (prof as any).notification_preferences;
@@ -231,31 +248,13 @@ export default function WalletPage() {
           auto_debit:          prefs.auto_debit           ?? false,
         });
       }
-      const { data: t } = await supabase
-        .from("transactions").select("*").eq("user_id", user.id)
-        .order("created_at", { ascending: false }).limit(200);
-      if (t) setTxns(t as Transaction[]);
-      const { data: banks } = await supabase
-        .from("saved_bank_accounts").select("*").eq("user_id", user.id)
-        .order("is_default", { ascending: false });
-      if (banks) setBankAccounts(banks as BankAccount[]);
+      if (txnRes.data)  setTxns(txnRes.data as Transaction[]);
+      if (banksRes.data) setBankAccounts(banksRes.data as BankAccount[]);
+      if (cardsRes.data) setSavedCards(cardsRes.data as SavedCard[]);
+      if (bpRes.data)   setBirthdayProgress(bpRes.data as BirthdayProgress);
 
-      const { data: cards } = await supabase
-        .from("saved_cards").select("*").eq("user_id", user.id)
-        .order("is_default", { ascending: false });
-      if (cards) setSavedCards(cards as SavedCard[]);
-
-      // Load birthday progress for current year
-      const { data: bp } = await supabase
-        .from("birthday_progress")
-        .select("collected_amount, contributor_count, birthday_date, payout_processed")
-        .eq("user_id", user.id)
-        .eq("birthday_year", new Date().getFullYear())
-        .maybeSingle();
-      if (bp) setBirthdayProgress(bp as BirthdayProgress);
-
-      // Load projection data: community min, upcoming birthdays, missed contributions
-      const commId = (prof as any).community_id;
+      // Community-dependent queries (need community_id from profile)
+      const commId = (prof as any)?.community_id;
       if (commId) {
         const now = new Date();
         const yearStart = `${now.getFullYear()}-01-01`;
@@ -286,6 +285,7 @@ export default function WalletPage() {
       }
 
       setLoading(false);
+      if (cancelled) return;
 
       // Realtime: profile balance changes (wallet_balance + cely_balance)
       profileChannel = supabase
@@ -318,6 +318,7 @@ export default function WalletPage() {
     load();
 
     return () => {
+      cancelled = true;
       if (profileChannel) supabase.removeChannel(profileChannel);
       if (txnChannel) supabase.removeChannel(txnChannel);
     };
