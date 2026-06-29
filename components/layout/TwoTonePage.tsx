@@ -101,7 +101,7 @@ export default function TwoTonePage({
       <div
         style={{
           background: "var(--bg-secondary)",
-          borderRadius: "24px 24px 0 0",
+          borderRadius: 0,
           marginTop: -16,
           paddingTop: fab ? 28 : 24,
           paddingBottom: 100,

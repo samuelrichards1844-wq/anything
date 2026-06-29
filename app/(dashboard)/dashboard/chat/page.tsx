@@ -582,7 +582,7 @@ function ChatContent() {
 
       const targetUserId = searchParams?.get("user");
       if (targetUserId) {
-        router.replace(`/dashboard/chat/${targetUserId}`);
+        router.replace(`/dashboard/users/${targetUserId}`);
         return;
       }
 
@@ -762,7 +762,7 @@ function ChatContent() {
         {/* Card surface */}
         <div style={{
           background: "var(--bg-secondary)",
-          borderRadius: "22px 22px 0 0",
+          borderRadius: 0,
           marginTop: -16,
           minHeight: "calc(var(--visual-viewport-height, 100dvh) + 60px)",
         }}>
@@ -808,7 +808,7 @@ function ChatContent() {
                   <ConvoItem
                     key={u.id}
                     convo={{ user: u, unreadCount: 0 }}
-                    onClick={() => router.push(`/dashboard/chat/${u.id}`)}
+                    onClick={() => router.push(`/dashboard/users/${u.id}`)}
                     onAvatarClick={() => router.push(`/dashboard/users/${u.id}`)}
                   />
                 ))}
@@ -820,7 +820,7 @@ function ChatContent() {
                   convo={c}
                   onClick={() => {
                     if (lockedIds.has(c.user.id)) { setLockGuard(c.user.id); return; }
-                    router.push(`/dashboard/chat/${c.user.id}`);
+                    router.push(`/dashboard/users/${c.user.id}`);
                   }}
                   onAvatarClick={() => router.push(`/dashboard/users/${c.user.id}`)}
                   onArchive={() => setArchivedIds(prev => new Set([...prev, c.user.id]))}
