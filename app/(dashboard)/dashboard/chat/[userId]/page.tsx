@@ -249,6 +249,15 @@ export default function DMChatPage() {
   const [showGift,     setShowGift]     = useState(false);
   const [msgCopied,    setMsgCopied]    = useState(false);
   const [swipingMsg,   setSwipingMsg]   = useState<{ id: string; x: number } | null>(null);
+  const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
+
+  function scrollToMessage(msgId: string) {
+    const el = document.getElementById(msgId);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    setHighlightedMsgId(msgId);
+    setTimeout(() => setHighlightedMsgId(null), 1400);
+  }
   const swipeGesture = useRef<{ msgId: string; startX: number; startY: number; direction: "h"|"v"|null; crossed: boolean }>({ msgId: "", startX: 0, startY: 0, direction: null, crossed: false });
   const [reactions, setReactions] = useState<ReactionsMap>({});
   const reactionsInitRef = useRef(false);
@@ -623,6 +632,8 @@ export default function DMChatPage() {
         [data-theme="light"] .chat-bubble-recv * { color: var(--text-primary) !important; }
         @keyframes chat-es-w1 { 0%,100% { transform: translateX(-25%) scaleY(1); } 50% { transform: translateX(25%) scaleY(0.85); } }
         @keyframes chat-es-bubble { 0% { transform: translateY(0) scale(1); opacity: 0.7; } 80% { opacity: 0.6; } 100% { transform: translateY(-40px) scale(3); opacity: 0; } }
+        @keyframes msg-flash { 0%,100% { background: transparent; } 30%,70% { background: rgba(212,168,32,0.18); } }
+        .msg-flash { animation: msg-flash 1.4s ease; border-radius: 18px; }
         @keyframes dm-bounce {
           0%, 80%, 100% { transform: translateY(0); }
           40%           { transform: translateY(-5px); }
@@ -710,6 +721,8 @@ export default function DMChatPage() {
             return (
               <div
                 key={msg.id}
+                id={msg.id}
+                className={highlightedMsgId === msg.id ? "msg-flash" : undefined}
                 style={{ display: "flex", flexDirection: isMe ? "row-reverse" : "row", alignItems: "flex-end", gap: 8, marginBottom: 2, WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", touchAction: "pan-y" }}
                 onContextMenu={e => e.preventDefault()}
                 onTouchStart={(e) => {
@@ -772,14 +785,18 @@ export default function DMChatPage() {
                   ) : (
                     <div className={isMe ? "chat-bubble-sent" : "chat-bubble-recv"} style={{ padding: "10px 14px", background: isMe ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.08)", borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px" }}>
                       {msg.reply_to_id && replyMap[msg.reply_to_id] && (
-                        <div style={{
-                          marginBottom: 6, padding: "5px 9px",
-                          background: isMe ? "rgba(5,13,24,0.18)" : "rgba(255,255,255,0.1)",
-                          borderLeft: `3px solid ${isMe ? "rgba(5,13,24,0.4)" : "rgba(255,255,255,0.3)"}`,
-                          borderRadius: 6, fontSize: 11,
-                          color: isMe ? "rgba(5,13,24,0.6)" : "rgba(255,255,255,0.55)",
-                          overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                        }}>
+                        <div
+                          onClick={() => scrollToMessage(msg.reply_to_id!)}
+                          style={{
+                            marginBottom: 6, padding: "5px 9px",
+                            background: isMe ? "rgba(5,13,24,0.18)" : "rgba(255,255,255,0.1)",
+                            borderLeft: `3px solid ${isMe ? "rgba(5,13,24,0.4)" : "rgba(255,255,255,0.3)"}`,
+                            borderRadius: 6, fontSize: 11,
+                            color: isMe ? "rgba(5,13,24,0.6)" : "rgba(255,255,255,0.55)",
+                            cursor: "pointer",
+                            display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const,
+                            overflow: "hidden",
+                          }}>
                           {replyMap[msg.reply_to_id].content}
                         </div>
                       )}

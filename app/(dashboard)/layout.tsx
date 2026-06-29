@@ -173,6 +173,97 @@ function InlineActions() {
   );
 }
 
+function FloatingChatButton() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [isDown, setIsDown] = useState(false);
+
+  const r = useRef({
+    down: false, hasMoved: false,
+    startX: 0, startY: 0, startPX: 0, startPY: 0,
+  });
+
+  function onDown(clientX: number, clientY: number, px: number, py: number) {
+    const s = r.current;
+    s.down = true; s.hasMoved = false;
+    s.startX = clientX; s.startY = clientY;
+    s.startPX = px; s.startPY = py;
+    setIsDown(true);
+  }
+
+  function onMove(clientX: number, clientY: number) {
+    const s = r.current;
+    if (!s.down) return;
+    const dx = clientX - s.startX, dy = clientY - s.startY;
+    if (Math.abs(dx) + Math.abs(dy) > 4) {
+      if (!s.hasMoved) { s.hasMoved = true; setIsDragging(true); }
+      setPos({ x: s.startPX + dx, y: s.startPY + dy });
+    }
+  }
+
+  function onUp() {
+    const s = r.current;
+    const moved = s.hasMoved;
+    s.down = false; s.hasMoved = false;
+    setIsDown(false); setIsDragging(false);
+    if (!moved) router.push("/dashboard/chat");
+  }
+
+  useEffect(() => {
+    if (!isDown) return;
+    const mm = (e: MouseEvent) => onMove(e.clientX, e.clientY);
+    const tm = (e: TouchEvent) => { if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY); };
+    const up = () => onUp();
+    window.addEventListener("mousemove", mm);
+    window.addEventListener("mouseup", up);
+    window.addEventListener("touchmove", tm, { passive: true });
+    window.addEventListener("touchend", up);
+    return () => {
+      window.removeEventListener("mousemove", mm);
+      window.removeEventListener("mouseup", up);
+      window.removeEventListener("touchmove", tm);
+      window.removeEventListener("touchend", up);
+    };
+  }, [isDown]);
+
+  const isActive = pathname.startsWith("/dashboard/chat");
+
+  return (
+    <div style={{
+      position: "fixed", bottom: 90, right: 20, zIndex: 400,
+      transform: `translate(${pos.x}px, ${pos.y}px)`,
+      userSelect: "none", touchAction: "none", WebkitTouchCallout: "none",
+    }}>
+      <button
+        aria-label="Messages"
+        onContextMenu={e => e.preventDefault()}
+        onMouseDown={(e) => { onDown(e.clientX, e.clientY, pos.x, pos.y); e.preventDefault(); }}
+        onTouchStart={(e) => onDown(e.touches[0].clientX, e.touches[0].clientY, pos.x, pos.y)}
+        style={{
+          width: 50, height: 50, borderRadius: "50%",
+          background: isActive
+            ? "linear-gradient(135deg,#D4A820,#F0C93A)"
+            : "var(--bg-secondary)",
+          border: isActive ? "none" : "1px solid var(--border-default)",
+          cursor: isDragging ? "grabbing" : "pointer",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          boxShadow: isDragging
+            ? "0 6px 28px rgba(0,0,0,0.4)"
+            : isActive
+              ? "0 4px 20px rgba(212,168,32,0.45)"
+              : "0 4px 16px rgba(0,0,0,0.25)",
+          color: isActive ? "#050D18" : "var(--icon-primary)",
+          transition: isDragging ? "none" : "background 0.2s, box-shadow 0.2s",
+        }}
+      >
+        <MessageCircle size={22} strokeWidth={1.8} />
+      </button>
+    </div>
+  );
+}
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   const router   = useRouter();
@@ -944,25 +1035,6 @@ async function markOneRead(id: string) {
             {/* Theme toggle */}
             <ThemeToggle />
 
-            {/* Chat icon */}
-            <Link
-              href="/dashboard/chat"
-              aria-label="Messages"
-              style={{
-                width: 36, height: 36, borderRadius: "50%",
-                background: pathname.startsWith("/dashboard/chat")
-                  ? "rgba(212,168,32,0.12)"
-                  : "var(--bg-input)",
-                border: "none",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                color: pathname.startsWith("/dashboard/chat")
-                  ? "#F0C93A"
-                  : "var(--icon-primary)",
-                flexShrink: 0, textDecoration: "none", transition: "all 0.2s",
-              }}
-            >
-              <MessageCircle size={18} strokeWidth={1.8} />
-            </Link>
           </div>
         </div>
 
@@ -987,7 +1059,8 @@ async function markOneRead(id: string) {
       {/* ── PUSH PERMISSION PROMPT ── */}
       <PushPermissionPrompt />
 
-      {/* ── FLOATING ACTION BUTTON (moved to top bar) ── */}
+      {/* ── FLOATING CHAT BUTTON ── */}
+      <FloatingChatButton />
 
       {/* ── MOBILE BOTTOM NAV ── */}
       <nav

@@ -120,6 +120,15 @@ export default function ChannelChatPage() {
   const [chatMeter,    setChatMeter]    = useState(0);
   const [meterFlushing,setMeterFlushing]= useState(false);
   const [swipingMsg,   setSwipingMsg]   = useState<{ id: string; x: number } | null>(null);
+  const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
+
+  function scrollToMessage(msgId: string) {
+    const el = document.getElementById(msgId);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    setHighlightedMsgId(msgId);
+    setTimeout(() => setHighlightedMsgId(null), 1400);
+  }
   const swipeGesture = useRef<{ msgId: string; startX: number; startY: number; direction: "h"|"v"|null; crossed: boolean }>({ msgId: "", startX: 0, startY: 0, direction: null, crossed: false });
   const [reactions, setReactions] = useState<ReactionsMap>({});
 
@@ -469,7 +478,7 @@ export default function ChannelChatPage() {
 
   return (
     <div className="ch-outer" style={{
-      height: "calc(var(--visual-viewport-height, 100dvh) - 60px)",
+      height: "var(--visual-viewport-height, 100dvh)",
       display: "flex", flexDirection: "column", overflow: "hidden",
       background: "var(--comm-hero-bg)",
       transform: "translateY(var(--viewport-offset-top, 0px))",
@@ -489,12 +498,17 @@ export default function ChannelChatPage() {
           --comm-hero-glass: rgba(0,0,0,0.05);
           --comm-hero-glass-border: rgba(0,0,0,0.1);
         }
+        .topbar { display: none !important; }
         .mobile-bottom-nav { display: none !important; }
         .ch-back:hover { opacity: 0.7; }
         ::-webkit-scrollbar { width: 3px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
         [data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); }
+        @keyframes chat-es-w1 { 0%,100% { transform: translateX(-25%) scaleY(1); } 50% { transform: translateX(25%) scaleY(0.85); } }
+        @keyframes chat-es-bubble { 0% { transform: translateY(0) scale(1); opacity: 0.7; } 80% { opacity: 0.6; } 100% { transform: translateY(-40px) scale(3); opacity: 0; } }
+        @keyframes msg-flash { 0%,100% { background: transparent; } 30%,70% { background: rgba(212,168,32,0.18); } }
+        .msg-flash { animation: msg-flash 1.4s ease; border-radius: 18px; }
         @keyframes ch-in {
           from { opacity: 0; transform: translateY(5px); }
           to   { opacity: 1; transform: translateY(0); }
@@ -597,6 +611,8 @@ export default function ChannelChatPage() {
               return (
                 <div
                   key={msg.id}
+                  id={msg.id}
+                  className={highlightedMsgId === msg.id ? "msg-flash" : undefined}
                   style={{
                     display: "flex",
                     flexDirection: isMe ? "row-reverse" : "row",
@@ -685,14 +701,18 @@ export default function ChannelChatPage() {
                       wordBreak: "break-word",
                     }}>
                       {msg.reply_to_id && replyMap[msg.reply_to_id] && (
-                        <div style={{
-                          marginBottom: 6, padding: "5px 9px",
-                          background: isMe ? "rgba(5,13,24,0.18)" : "rgba(0,0,0,0.06)",
-                          borderLeft: `3px solid ${isMe ? "rgba(5,13,24,0.4)" : "var(--border-strong)"}`,
-                          borderRadius: 6, fontSize: 11,
-                          color: isMe ? "rgba(5,13,24,0.6)" : "var(--text-muted)",
-                          overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                        }}>
+                        <div
+                          onClick={() => scrollToMessage(msg.reply_to_id!)}
+                          style={{
+                            marginBottom: 6, padding: "5px 9px",
+                            background: isMe ? "rgba(5,13,24,0.18)" : "rgba(0,0,0,0.06)",
+                            borderLeft: `3px solid ${isMe ? "rgba(5,13,24,0.4)" : "var(--border-strong)"}`,
+                            borderRadius: 6, fontSize: 11,
+                            color: isMe ? "rgba(5,13,24,0.6)" : "var(--text-muted)",
+                            cursor: "pointer",
+                            display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const,
+                            overflow: "hidden",
+                          }}>
                           {replyMap[msg.reply_to_id].content}
                         </div>
                       )}
@@ -804,29 +824,52 @@ export default function ChannelChatPage() {
         placeholder={`Message #${channel?.name || "channel"}`}
         disabled={sending || loading}
         giftButton={
-          <div style={{
-            position: "relative", display: "flex", alignItems: "center",
-            height: 44, minWidth: 90, flexShrink: 0,
-            background: meterFlushing ? "rgba(34,197,94,0.08)" : "rgba(26,143,191,0.08)",
-            border: `1px solid ${meterFlushing ? "rgba(34,197,94,0.4)" : chatMeter >= 3 ? "rgba(26,143,191,0.55)" : "rgba(26,143,191,0.2)"}`,
-            borderRadius: 22, overflow: "hidden", transition: "border-color 0.3s, background 0.3s",
-          }}>
+          <div style={{ position: "relative", width: 44, height: 44, flexShrink: 0 }}>
             <div style={{
-              position: "absolute", left: 0, top: 0, bottom: 0,
-              width: `${Math.min((chatMeter / 4) * 100, 100)}%`,
-              background: meterFlushing
-                ? "linear-gradient(90deg,rgba(34,197,94,0.35),rgba(34,197,94,0.55))"
-                : "linear-gradient(90deg,rgba(26,143,191,0.25),rgba(26,143,191,0.45))",
-              borderRadius: 22, transition: meterFlushing ? "width 0.15s" : "width 0.4s ease",
-            }} />
-            <span style={{
-              position: "relative", zIndex: 1, width: "100%", textAlign: "center",
-              fontSize: 11, fontWeight: 700, fontFamily: "DM Sans, sans-serif",
-              color: meterFlushing ? "#22C55E" : "#1A8FBF",
-              transition: "color 0.3s",
+              width: 44, height: 44, borderRadius: "50%",
+              border: `1.5px solid ${meterFlushing ? "rgba(34,197,94,0.45)" : chatMeter >= 3 ? "rgba(26,143,191,0.55)" : "rgba(26,143,191,0.25)"}`,
+              overflow: "hidden",
+              background: meterFlushing ? "rgba(34,197,94,0.06)" : "rgba(26,143,191,0.06)",
+              position: "relative",
+              transition: "border-color 0.3s, background 0.3s",
             }}>
-              {meterFlushing ? "⚡ +4 pts" : `${chatMeter.toFixed(2)} / 4`}
-            </span>
+              <div style={{
+                position: "absolute", bottom: 0, left: 0, right: 0,
+                height: `${Math.min((chatMeter / 4) * 100, 100)}%`,
+                background: meterFlushing
+                  ? "linear-gradient(180deg,rgba(34,197,94,0.45) 0%,rgba(34,197,94,0.75) 100%)"
+                  : "linear-gradient(180deg,rgba(26,143,191,0.45) 0%,rgba(26,143,191,0.75) 100%)",
+                transition: meterFlushing ? "height 0.15s" : "height 0.4s ease",
+              }}>
+                <div style={{
+                  position: "absolute", top: -8, left: "-50%", width: "200%", height: 16,
+                  background: meterFlushing ? "rgba(34,197,94,0.55)" : "rgba(26,143,191,0.55)",
+                  borderRadius: "50%",
+                  animation: "chat-es-w1 1.5s ease-in-out infinite",
+                }} />
+                {[{ left: "22%", delay: "0s", dur: "2.1s" }, { left: "55%", delay: "0.8s", dur: "1.7s" }, { left: "74%", delay: "1.5s", dur: "2.4s" }].map((b, i) => (
+                  <div key={i} style={{
+                    position: "absolute", bottom: 3, left: b.left,
+                    width: 4, height: 4, borderRadius: "50%",
+                    background: meterFlushing ? "rgba(34,197,94,0.7)" : "rgba(26,143,191,0.7)",
+                    animation: `chat-es-bubble ${b.dur} ${b.delay} ease-in infinite`,
+                  }} />
+                ))}
+              </div>
+              <div style={{
+                position: "absolute", inset: 0, zIndex: 1,
+                display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+              }}>
+                {meterFlushing ? (
+                  <span style={{ fontSize: 9, fontWeight: 800, color: "#22C55E", lineHeight: 1 }}>⚡+4</span>
+                ) : (
+                  <>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: "#1A8FBF", lineHeight: 1 }}>{chatMeter.toFixed(1)}</span>
+                    <span style={{ fontSize: 7, color: "rgba(26,143,191,0.6)", lineHeight: 1.2 }}>/4</span>
+                  </>
+                )}
+              </div>
+            </div>
           </div>
         }
       />
