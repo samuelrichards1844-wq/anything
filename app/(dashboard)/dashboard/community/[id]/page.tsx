@@ -302,7 +302,7 @@ export default function CommunityDetailsPage() {
       fab={<>
         <button
           onClick={() => { setDonate({ open: true, currency: "naira" }); setDonateAmount(""); }}
-          style={{ flex: 1, padding: "12px 16px", borderRadius: 12, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#22C55E,#16A34A)", color: "white", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
+          style={{ flex: 1, padding: "12px 16px", borderRadius: 12, border: "1px solid var(--border-default)", cursor: "pointer", background: "var(--bg-card)", color: "var(--text-primary)", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
         >
           ? Donate Naira
         </button>

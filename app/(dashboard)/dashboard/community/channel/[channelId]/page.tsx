@@ -49,8 +49,9 @@ function avatarColor(name: string): string {
   return AVATAR_PALETTE[Math.abs(h) % AVATAR_PALETTE.length];
 }
 
-function MiniAvatar({ name, size = 36 }: { name: string; size?: number }) {
+function MiniAvatar({ name, size = 36, avatarUrl }: { name: string; size?: number; avatarUrl?: string | null }) {
   const bg = avatarColor(name || "?");
+  const [imgError, setImgError] = useState(false);
   return (
     <div style={{
       width: size, height: size, borderRadius: "50%", flexShrink: 0,
@@ -58,8 +59,12 @@ function MiniAvatar({ name, size = 36 }: { name: string; size?: number }) {
       display: "flex", alignItems: "center", justifyContent: "center",
       fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800,
       fontSize: Math.round(size * 0.38), color: "white",
+      overflow: "hidden",
     }}>
-      {(name || "?")[0].toUpperCase()}
+      {avatarUrl && !imgError
+        ? <img src={avatarUrl} onError={() => setImgError(true)} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt={name} />
+        : (name || "?")[0].toUpperCase()
+      }
     </div>
   );
 }
@@ -121,6 +126,8 @@ export default function ChannelChatPage() {
   const [meterFlushing,setMeterFlushing]= useState(false);
   const [swipingMsg,   setSwipingMsg]   = useState<{ id: string; x: number } | null>(null);
   const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
+  const [avatarMap,        setAvatarMap]        = useState<Record<string, string | null>>({});
+  const fetchedAvatarIds = useRef<Set<string>>(new Set());
 
   function scrollToMessage(msgId: string) {
     const el = document.getElementById(msgId);
@@ -338,6 +345,23 @@ export default function ChannelChatPage() {
     return () => { ch.unsubscribe(); };
   }, [me?.id, channelId]);
 
+  // ── Avatar fetch ──────────────────────────────────────────────────────
+
+  useEffect(() => {
+    const missingIds = [...new Set(
+      messages.filter(m => !m.id.startsWith("s") && !fetchedAvatarIds.current.has(m.user_id)).map(m => m.user_id)
+    )];
+    if (missingIds.length === 0) return;
+    missingIds.forEach(id => fetchedAvatarIds.current.add(id));
+    sb.from("profiles").select("id, avatar_url").in("id", missingIds)
+      .then(({ data }) => {
+        if (!data) return;
+        const entries: Record<string, string | null> = {};
+        for (const p of data) entries[p.id] = (p as any).avatar_url ?? null;
+        setAvatarMap(prev => ({ ...prev, ...entries }));
+      });
+  }, [messages]);
+
   // ── Auto-scroll ───────────────────────────────────────────────────────
 
   useEffect(() => {
@@ -508,7 +532,8 @@ export default function ChannelChatPage() {
         @keyframes chat-es-w1 { 0%,100% { transform: translateX(-25%) scaleY(1); } 50% { transform: translateX(25%) scaleY(0.85); } }
         @keyframes chat-es-bubble { 0% { transform: translateY(0) scale(1); opacity: 0.7; } 80% { opacity: 0.6; } 100% { transform: translateY(-40px) scale(3); opacity: 0; } }
         @keyframes msg-flash { 0%,100% { background: transparent; } 30%,70% { background: rgba(212,168,32,0.18); } }
-        .msg-flash { animation: msg-flash 1.4s ease; border-radius: 18px; }
+        .msg-flash { animation: msg-flash 1.4s ease !important; border-radius: 18px; }
+        .ch-msg { animation: ch-in 0.18s ease; }
         @keyframes ch-in {
           from { opacity: 0; transform: translateY(5px); }
           to   { opacity: 1; transform: translateY(0); }
@@ -612,15 +637,14 @@ export default function ChannelChatPage() {
                 <div
                   key={msg.id}
                   id={msg.id}
-                  className={highlightedMsgId === msg.id ? "msg-flash" : undefined}
+                  className={highlightedMsgId === msg.id ? "msg-flash" : "ch-msg"}
                   style={{
                     display: "flex",
                     flexDirection: isMe ? "row-reverse" : "row",
                     alignItems: "flex-end",
                     gap: 8,
                     marginBottom: groupEnd ? 14 : 3,
-                    animation: "ch-in 0.18s ease",
-                  WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", touchAction: "pan-y",
+                    WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", touchAction: "pan-y",
                   }}
                   onContextMenu={e => e.preventDefault()}
                   onTouchStart={(e) => {
@@ -659,7 +683,7 @@ export default function ChannelChatPage() {
                   {/* Avatar slot (left side only) */}
                   {!isMe && (
                     <div style={{ width: 34, flexShrink: 0, alignSelf: "flex-end" }}>
-                      {groupEnd ? <MiniAvatar name={msg.author_name} size={34} /> : null}
+                      {groupEnd ? <MiniAvatar name={msg.author_name} size={34} avatarUrl={avatarMap[msg.user_id]} /> : null}
                     </div>
                   )}
 
