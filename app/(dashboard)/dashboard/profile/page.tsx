@@ -537,10 +537,12 @@ export default function ProfilePage() {
           <>
         <RoleHeroCard role={role} account_health={profile.account_health} engagement_score={profile.engagement_score} />
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12, margin: "0 -18px" }}>
 
           {/* Account Health Score */}
-          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "22px" }}>
+          <div style={{ background: "linear-gradient(135deg, rgba(34,197,94,0.12) 0%, rgba(34,197,94,0.04) 100%)", border: "1px solid rgba(34,197,94,0.22)", borderRadius: 16, padding: "22px", boxShadow: "0 0 28px rgba(34,197,94,0.1)", position: "relative", overflow: "hidden" }}>
+            <div style={{ position: "absolute", top: -40, right: -40, width: 140, height: 140, borderRadius: "50%", background: "rgba(34,197,94,0.18)", filter: "blur(52px)", pointerEvents: "none" }} />
+            <div style={{ position: "absolute", bottom: -30, left: -20, width: 100, height: 100, borderRadius: "50%", background: "rgba(34,197,94,0.1)", filter: "blur(40px)", pointerEvents: "none" }} />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
                 Account Health
@@ -611,7 +613,9 @@ export default function ProfilePage() {
           </div>
 
           {/* Engagement Score */}
-          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "22px" }}>
+          <div style={{ background: "linear-gradient(135deg, rgba(80,96,238,0.13) 0%, rgba(120,48,200,0.05) 100%)", border: "1px solid rgba(100,70,220,0.24)", borderRadius: 16, padding: "22px", boxShadow: "0 0 28px rgba(100,70,220,0.13)", position: "relative", overflow: "hidden" }}>
+            <div style={{ position: "absolute", top: -40, right: -40, width: 140, height: 140, borderRadius: "50%", background: "rgba(100,70,220,0.22)", filter: "blur(52px)", pointerEvents: "none" }} />
+            <div style={{ position: "absolute", bottom: -30, left: -20, width: 100, height: 100, borderRadius: "50%", background: "rgba(80,96,238,0.12)", filter: "blur(40px)", pointerEvents: "none" }} />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
                 Engagement Score
@@ -747,7 +751,9 @@ export default function ProfilePage() {
           </div>
 
           {/* Role progress — expandable */}
-          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "22px" }}>
+          <div style={{ background: `linear-gradient(135deg, ${ROLE_COLORS[role]}1E 0%, ${ROLE_COLORS[role]}08 100%)`, border: `1px solid ${ROLE_COLORS[role]}38`, borderRadius: 16, padding: "22px", boxShadow: `0 0 28px ${ROLE_COLORS[role]}1A`, position: "relative", overflow: "hidden" }}>
+            <div style={{ position: "absolute", top: -40, right: -40, width: 140, height: 140, borderRadius: "50%", background: `${ROLE_COLORS[role]}28`, filter: "blur(52px)", pointerEvents: "none" }} />
+            <div style={{ position: "absolute", bottom: -30, left: -20, width: 100, height: 100, borderRadius: "50%", background: `${ROLE_COLORS[role]}14`, filter: "blur(40px)", pointerEvents: "none" }} />
             <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
               Role Ladder
             </div>
@@ -888,7 +894,9 @@ export default function ProfilePage() {
           </div>
 
           {/* Account details */}
-          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "22px" }}>
+          <div style={{ background: "linear-gradient(135deg, rgba(212,168,32,0.12) 0%, rgba(212,168,32,0.04) 100%)", border: "1px solid rgba(212,168,32,0.24)", borderRadius: 16, padding: "22px", boxShadow: "0 0 28px rgba(212,168,32,0.09)", position: "relative", overflow: "hidden" }}>
+            <div style={{ position: "absolute", top: -40, right: -40, width: 140, height: 140, borderRadius: "50%", background: "rgba(212,168,32,0.2)", filter: "blur(52px)", pointerEvents: "none" }} />
+            <div style={{ position: "absolute", bottom: -30, left: -20, width: 100, height: 100, borderRadius: "50%", background: "rgba(240,201,58,0.1)", filter: "blur(40px)", pointerEvents: "none" }} />
             <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 18 }}>
               Account Details
             </div>
