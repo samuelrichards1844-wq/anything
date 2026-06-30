@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import ChatInputBar from "@/components/chat/ChatInputBar";
 import RoleBadge from "@/components/RoleBadge";
-import { ArrowLeft, Phone, CornerUpLeft, Copy, Pencil, Share2, Trash2, Check, Play, Pause } from "lucide-react";
+import { ArrowLeft, Phone, CornerUpLeft, Copy, Pencil, Share2, Trash2, Check, Play, Pause, CheckSquare, Square, X } from "lucide-react";
 import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
 import { HERO_CSS } from "@/components/layout/TwoTonePage";
 
@@ -93,8 +93,8 @@ function AudioBubble({ url, isMe }: { url: string; isMe: boolean }) {
   const [playing, setPlaying]   = useState(false);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [speed,    setSpeed]    = useState<1 | 1.5 | 2>(1);
   const audioRef = useRef<HTMLAudioElement>(null);
-
   const accent = isMe ? "#050D18" : "#D4A820";
 
   function toggle() {
@@ -104,31 +104,46 @@ function AudioBubble({ url, isMe }: { url: string; isMe: boolean }) {
     else { a.play(); setPlaying(true); }
   }
 
+  function cycleSpeed() {
+    const next: 1 | 1.5 | 2 = speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1;
+    setSpeed(next);
+    if (audioRef.current) audioRef.current.playbackRate = next;
+  }
+
+  function handleSeek(clientX: number, el: HTMLElement) {
+    if (!audioRef.current || !duration) return;
+    const rect = el.getBoundingClientRect();
+    audioRef.current.currentTime = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)) * duration;
+  }
+
+  const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  const cur = audioRef.current?.currentTime || 0;
+
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 180, maxWidth: 240, padding: "10px 14px", background: isMe ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.08)", borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px" }}>
-      <button
-        onClick={toggle}
-        style={{ width: 32, height: 32, borderRadius: "50%", flexShrink: 0, border: "none", cursor: "pointer", background: isMe ? "rgba(5,13,24,0.18)" : "rgba(212,168,32,0.2)", display: "flex", alignItems: "center", justifyContent: "center", color: accent }}
-      >
+    <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 200, maxWidth: 260, padding: "10px 14px", background: isMe ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.08)", borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px" }}>
+      <button onClick={toggle} style={{ width: 32, height: 32, borderRadius: "50%", flexShrink: 0, border: "none", cursor: "pointer", background: isMe ? "rgba(5,13,24,0.18)" : "rgba(212,168,32,0.2)", display: "flex", alignItems: "center", justifyContent: "center", color: accent }}>
         {playing ? <Pause size={14} strokeWidth={2.5} /> : <Play size={14} strokeWidth={2.5} />}
       </button>
       <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>
-        <div style={{ height: 3, background: isMe ? "rgba(5,13,24,0.2)" : "rgba(255,255,255,0.15)", borderRadius: 2, position: "relative", overflow: "hidden", cursor: "pointer" }}
-          onClick={e => {
-            if (!audioRef.current || !duration) return;
-            const rect = e.currentTarget.getBoundingClientRect();
-            const pct = (e.clientX - rect.left) / rect.width;
-            audioRef.current.currentTime = pct * duration;
-          }}
+        {/* Seek bar — tall touch area */}
+        <div
+          style={{ position: "relative", height: 20, display: "flex", alignItems: "center", cursor: "pointer" }}
+          onClick={e => handleSeek(e.clientX, e.currentTarget)}
+          onTouchEnd={e => { e.preventDefault(); if (e.changedTouches[0]) handleSeek(e.changedTouches[0].clientX, e.currentTarget); }}
         >
-          <div style={{ position: "absolute", left: 0, top: 0, height: "100%", width: `${progress}%`, background: accent, borderRadius: 2, transition: "width 0.1s linear" }} />
+          <div style={{ position: "absolute", left: 0, right: 0, height: 4, background: isMe ? "rgba(5,13,24,0.2)" : "rgba(255,255,255,0.15)", borderRadius: 2, overflow: "hidden" }}>
+            <div style={{ position: "absolute", left: 0, top: 0, height: "100%", width: `${progress}%`, background: accent, borderRadius: 2, transition: "width 0.1s linear" }} />
+          </div>
+          <div style={{ position: "absolute", left: `${progress}%`, top: "50%", transform: "translate(-50%,-50%)", width: 10, height: 10, borderRadius: "50%", background: accent, pointerEvents: "none" }} />
         </div>
-        <span style={{ fontSize: 10, color: accent, opacity: 0.7 }}>
-          {duration > 0
-            ? `${Math.floor((audioRef.current?.currentTime || 0) / 60)}:${String(Math.floor((audioRef.current?.currentTime || 0) % 60)).padStart(2, "0")} / ${Math.floor(duration / 60)}:${String(Math.floor(duration % 60)).padStart(2, "0")}`
-            : "Voice note"
-          }
-        </span>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span style={{ fontSize: 10, color: accent, opacity: 0.7 }}>
+            {duration > 0 ? `${fmt(cur)} / ${fmt(duration)}` : "Voice note"}
+          </span>
+          <button onClick={cycleSpeed} style={{ background: "none", border: `1px solid ${accent}55`, borderRadius: 4, padding: "1px 5px", fontSize: 10, color: accent, cursor: "pointer", fontWeight: 700 }}>
+            {speed}×
+          </button>
+        </div>
       </div>
       <audio
         ref={audioRef}
@@ -305,6 +320,9 @@ export default function DMChatPage() {
   const [msgCopied,    setMsgCopied]    = useState(false);
   const [swipingMsg,   setSwipingMsg]   = useState<{ id: string; x: number } | null>(null);
   const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
+  const [selectMode,       setSelectMode]       = useState(false);
+  const [selectedIds,      setSelectedIds]      = useState<Set<string>>(new Set());
+  const [bulkForwardOpen,  setBulkForwardOpen]  = useState(false);
 
   function scrollToMessage(msgId: string) {
     const el = document.getElementById(msgId);
@@ -654,8 +672,22 @@ export default function DMChatPage() {
     }
   }
 
-  async function openForward(msg: DM) {
-    setForwardMsg(msg);
+  async function handleBulkDelete() {
+    const toDelete = messages.filter(m =>
+      selectedIds.has(m.id) && m.sender_id === me?.id && !m.id.startsWith("local_")
+    );
+    setMessages(prev => prev.filter(m => !selectedIds.has(m.id)));
+    setSelectMode(false);
+    setSelectedIds(new Set());
+    for (const m of toDelete) {
+      if (!activeUser?.id.startsWith("demo")) {
+        await sb.from("direct_messages").delete().eq("id", m.id);
+      }
+    }
+  }
+
+  async function openForward(msg?: DM) {
+    if (msg) setForwardMsg(msg);
     setContextMsg(null);
     const { data } = await sb.from("profiles")
       .select("id, full_name, avatar_url, role")
@@ -664,12 +696,34 @@ export default function DMChatPage() {
     setForwardUsers((data || []) as {id:string;full_name:string;avatar_url?:string;role:string}[]);
   }
 
+  async function openBulkForward() {
+    setBulkForwardOpen(true);
+    const { data } = await sb.from("profiles")
+      .select("id, full_name, avatar_url, role")
+      .neq("id", me?.id || "")
+      .limit(40);
+    setForwardUsers((data || []) as {id:string;full_name:string;avatar_url?:string;role:string}[]);
+  }
+
   async function handleForward(toUserId: string) {
-    if (!forwardMsg || !me || toUserId.startsWith("demo")) return;
-    await sb.from("direct_messages").insert({
-      sender_id: me.id, receiver_id: toUserId,
-      content: forwardMsg.content, type: "text", gift_amount: 0, gift_cely: 0,
-    });
+    if (!me || toUserId.startsWith("demo")) return;
+    if (bulkForwardOpen && selectedIds.size > 0) {
+      const msgsToFwd = messages.filter(m => selectedIds.has(m.id));
+      for (const m of msgsToFwd) {
+        await sb.from("direct_messages").insert({
+          sender_id: me.id, receiver_id: toUserId,
+          content: m.content, type: "text", gift_amount: 0, gift_cely: 0,
+        });
+      }
+      setBulkForwardOpen(false);
+      setSelectMode(false);
+      setSelectedIds(new Set());
+    } else if (forwardMsg) {
+      await sb.from("direct_messages").insert({
+        sender_id: me.id, receiver_id: toUserId,
+        content: forwardMsg.content, type: "text", gift_amount: 0, gift_cely: 0,
+      });
+    }
     setForwardMsg(null);
     setForwardUsers([]);
   }
@@ -799,10 +853,12 @@ export default function DMChatPage() {
                 onTouchStart={(e) => {
                   const t = e.touches[0];
                   swipeGesture.current = { msgId: msg.id, startX: t.clientX, startY: t.clientY, direction: null, crossed: false };
-                  longPressRef.current = setTimeout(() => {
-                    setContextMsg(msg); setConfirmDelete(false);
-                    if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(50);
-                  }, 500);
+                  if (!selectMode) {
+                    longPressRef.current = setTimeout(() => {
+                      setContextMsg(msg); setConfirmDelete(false);
+                      if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(50);
+                    }, 500);
+                  }
                 }}
                 onTouchMove={(e) => {
                   const g = swipeGesture.current;
@@ -810,12 +866,15 @@ export default function DMChatPage() {
                   const t = e.touches[0];
                   const dx = t.clientX - g.startX;
                   const dy = t.clientY - g.startY;
+                  // Cancel long press immediately on any vertical movement (Bug 5 fix)
+                  if (Math.abs(dy) > 2 && longPressRef.current) { clearTimeout(longPressRef.current); longPressRef.current = null; }
                   if (!g.direction) {
                     if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
                     g.direction = Math.abs(dx) >= Math.abs(dy) ? "h" : "v";
                   }
                   if (g.direction === "v") return;
                   if (longPressRef.current) { clearTimeout(longPressRef.current); longPressRef.current = null; }
+                  if (selectMode) return;
                   if (dx <= 0) { if (swipingMsg?.id === msg.id) setSwipingMsg(null); return; }
                   const x = Math.min(dx * 0.55, 80);
                   if (!g.crossed && x >= 60) { g.crossed = true; if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(35); }
@@ -824,11 +883,29 @@ export default function DMChatPage() {
                 onTouchEnd={() => {
                   if (longPressRef.current) { clearTimeout(longPressRef.current); longPressRef.current = null; }
                   const g = swipeGesture.current;
-                  if (g.direction === "h" && g.crossed) setReplyTo(msg);
+                  if (selectMode && g.direction === null) {
+                    setSelectedIds(prev => {
+                      const next = new Set(prev);
+                      if (next.has(msg.id)) next.delete(msg.id); else next.add(msg.id);
+                      return next;
+                    });
+                    setSwipingMsg(null);
+                    swipeGesture.current = { ...g, direction: null, crossed: false, msgId: "" };
+                    return;
+                  }
+                  if (!selectMode && g.direction === "h" && g.crossed) setReplyTo(msg);
                   setSwipingMsg(null);
                   swipeGesture.current = { ...g, direction: null, crossed: false, msgId: "" };
                 }}
               >
+                {selectMode && (
+                  <div style={{ width: 28, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", alignSelf: "center" }}>
+                    {selectedIds.has(msg.id)
+                      ? <CheckSquare size={22} color="#D4A820" strokeWidth={2} />
+                      : <Square size={22} color="var(--text-muted)" strokeWidth={2} />
+                    }
+                  </div>
+                )}
                 {!isMe && (
                   <div style={{ width: 32, flexShrink: 0 }}>
                     {showAv && activeUser && <Avatar user={activeUser} size={32} onClick={() => router.push(`/dashboard/users/${activeUser.id}`)} />}
@@ -950,7 +1027,23 @@ export default function DMChatPage() {
           </div>
         )}
 
-        {/* Input */}
+        {/* Input / Bulk action bar */}
+        {selectMode ? (
+          <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", paddingBottom: "max(10px, calc(10px + env(safe-area-inset-bottom, 0px)))", background: "var(--bg-card)", borderTop: "1px solid var(--border-subtle)" }}>
+            <button onClick={() => { setSelectMode(false); setSelectedIds(new Set()); }} style={{ flexShrink: 0, width: 40, height: 40, borderRadius: "50%", border: "none", cursor: "pointer", background: "var(--bg-card-hover)", color: "var(--text-muted)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <X size={18} strokeWidth={2.5} />
+            </button>
+            <span style={{ flex: 1, fontSize: 14, fontWeight: 700, color: "var(--text-primary)", fontFamily: "system-ui, -apple-system, sans-serif" }}>
+              {selectedIds.size} selected
+            </span>
+            <button onClick={openBulkForward} disabled={selectedIds.size === 0} style={{ height: 40, padding: "0 16px", borderRadius: 20, border: "none", cursor: selectedIds.size > 0 ? "pointer" : "not-allowed", background: selectedIds.size > 0 ? "var(--bg-card-hover)" : "transparent", color: selectedIds.size > 0 ? "var(--text-primary)" : "var(--text-disabled)", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, fontFamily: "system-ui, -apple-system, sans-serif" }}>
+              <Share2 size={15} strokeWidth={2} /> Forward
+            </button>
+            <button onClick={handleBulkDelete} disabled={selectedIds.size === 0} style={{ height: 40, padding: "0 16px", borderRadius: 20, border: "none", cursor: selectedIds.size > 0 ? "pointer" : "not-allowed", background: selectedIds.size > 0 ? "rgba(239,68,68,0.1)" : "transparent", color: selectedIds.size > 0 ? "#EF4444" : "var(--text-disabled)", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, fontFamily: "system-ui, -apple-system, sans-serif" }}>
+              <Trash2 size={15} strokeWidth={2} /> Delete
+            </button>
+          </div>
+        ) : (
         <ChatInputBar
           autoFocus
           value={input}
@@ -1015,6 +1108,7 @@ export default function DMChatPage() {
             </div>
           }
         />
+        )}
       </div>
 
       {/* ── Context menu ── */}
@@ -1075,12 +1169,13 @@ export default function DMChatPage() {
                 <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 16 }}>This cannot be undone.</div>
                 <div style={{ display: "flex", gap: 10 }}>
                   <button onClick={() => setConfirmDelete(false)} style={{ flex: 1, padding: "13px", borderRadius: 12, background: "var(--bg-card)", border: "1px solid var(--border-default)", color: "var(--text-primary)", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "system-ui, -apple-system, sans-serif" }}>Cancel</button>
-                  <button onClick={async () => { await handleDelete(contextMsg); setContextMsg(null); setConfirmDelete(false); }} style={{ flex: 1, padding: "13px", borderRadius: 12, background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", color: "#EF4444", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "system-ui, -apple-system, sans-serif" }}>Delete</button>
+                  <button onClick={() => { const m = contextMsg; setContextMsg(null); setConfirmDelete(false); if (m) handleDelete(m); }} style={{ flex: 1, padding: "13px", borderRadius: 12, background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", color: "#EF4444", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "system-ui, -apple-system, sans-serif" }}>Delete</button>
                 </div>
               </div>
             ) : (
               <div style={{ padding: "0 10px" }}>
                 {([
+                  { label: "Select",                        Icon: CheckSquare,  isRed: false, show: true,                            action: () => { setSelectMode(true); setSelectedIds(new Set([contextMsg.id])); setContextMsg(null); setConfirmDelete(false); } },
                   { label: "Reply",                        Icon: CornerUpLeft, isRed: false, show: true,                            action: () => { setReplyTo(contextMsg); setContextMsg(null); } },
                   { label: msgCopied ? "Copied!" : "Copy", Icon: msgCopied ? Check : Copy,  isRed: false, show: true,               action: () => { navigator.clipboard.writeText(contextMsg.content).catch(() => {}); setMsgCopied(true); setTimeout(() => setMsgCopied(false), 1500); setContextMsg(null); } },
                   { label: "Edit",                         Icon: Pencil,       isRed: false, show: contextMsg.sender_id === me?.id,  action: () => { setEditingMsg(contextMsg); setInput(contextMsg.content); setContextMsg(null); } },
@@ -1120,10 +1215,10 @@ export default function DMChatPage() {
         </div>
       )}
 
-      {/* ── Forward sheet ── */}
-      {forwardMsg && (
+      {/* ── Forward sheet (individual + bulk) ── */}
+      {(forwardMsg || bulkForwardOpen) && (
         <div
-          onClick={() => { setForwardMsg(null); setForwardUsers([]); }}
+          onClick={() => { setForwardMsg(null); setBulkForwardOpen(false); setForwardUsers([]); }}
           style={{ position: "fixed", inset: 0, zIndex: 301, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)" }}
         >
           <div
@@ -1134,7 +1229,9 @@ export default function DMChatPage() {
               <div style={{ width: 36, height: 4, background: "var(--border-strong)", borderRadius: 2 }} />
             </div>
             <div style={{ padding: "0 18px 14px", flexShrink: 0 }}>
-              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 16, color: "var(--text-primary)" }}>Forward to…</div>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 16, color: "var(--text-primary)" }}>
+                {bulkForwardOpen ? `Forward ${selectedIds.size} message${selectedIds.size !== 1 ? "s" : ""} to…` : "Forward to…"}
+              </div>
             </div>
             <div style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain" }}>
               {forwardUsers.length === 0 ? (

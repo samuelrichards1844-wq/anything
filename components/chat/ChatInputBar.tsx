@@ -56,6 +56,7 @@ export default function ChatInputBar({
   const cancelHintRef = useRef<HTMLSpanElement>(null);
   const lockHintRef   = useRef<HTMLSpanElement>(null);
   const micBtnWrapRef = useRef<HTMLDivElement>(null);
+  const permGrantedRef = useRef(false);
 
   // ── Auto-resize textarea ─────────────────────────────────────────────────
   useEffect(() => {
@@ -94,6 +95,13 @@ export default function ChatInputBar({
       audioCtxRef.current.close().catch(() => {});
       audioCtxRef.current = null;
     }
+  }
+
+  function requestMicPermission() {
+    if (permGrantedRef.current) return;
+    navigator.mediaDevices?.getUserMedia({ audio: true })
+      .then(s => { s.getTracks().forEach(t => t.stop()); permGrantedRef.current = true; })
+      .catch(() => {});
   }
 
   function _resetRings() {
@@ -330,6 +338,7 @@ export default function ChatInputBar({
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     holdRef.current = { x: e.clientX, y: e.clientY, started: false };
+    requestMicPermission();
     holdPendingRef.current = setTimeout(async () => {
       holdPendingRef.current = null;
       if (!holdRef.current) return;
@@ -339,7 +348,7 @@ export default function ChatInputBar({
         setRecMode("holding");
         setRecSecs(0);
       }
-    }, 120);
+    }, 60);
   }
 
   function onMicPointerMove(e: React.PointerEvent<HTMLButtonElement>) {
@@ -349,27 +358,27 @@ export default function ChatInputBar({
     const dy = e.clientY - h.y;
 
     // Live visual feedback — direct DOM (no re-renders)
-    const cancelPct = Math.min(Math.max(-dx, 0) / 55, 1);
-    const lockPct   = Math.min(Math.max(-dy, 0) / 65, 1);
+    const cancelPct = Math.min(Math.max(-dx, 0) / 100, 1);
+    const lockPct   = Math.min(Math.max(-dy, 0) / 100, 1);
     if (cancelHintRef.current) {
       cancelHintRef.current.style.color     = cancelPct > 0.04 ? `rgba(239,68,68,${Math.min(0.5 + cancelPct * 0.5, 1)})` : "";
-      cancelHintRef.current.style.transform = `translateX(${-cancelPct * 14}px)`;
+      cancelHintRef.current.style.transform = `translateX(${-cancelPct * 24}px)`;
     }
     if (lockHintRef.current) {
       lockHintRef.current.style.color     = lockPct > 0.04 ? `rgba(212,168,32,${Math.min(0.5 + lockPct * 0.5, 1)})` : "";
-      lockHintRef.current.style.transform = `translateY(${-lockPct * 7}px)`;
+      lockHintRef.current.style.transform = `translateY(${-lockPct * 14}px)`;
     }
     if (micBtnWrapRef.current) {
-      const mx = dx < 0 ? Math.max(dx * 0.85, -50) : 0;
-      const my = dy < 0 ? Math.max(dy * 0.85, -60) : 0;
+      const mx = dx < 0 ? Math.max(dx * 0.85, -90) : 0;
+      const my = dy < 0 ? Math.max(dy * 0.85, -90) : 0;
       micBtnWrapRef.current.style.transform = `translate(${mx}px,${my}px)`;
     }
 
-    if (dx < -55) {
+    if (dx < -100) {
       holdRef.current = null;
       _resetSwipeHints();
       cancelRecording();
-    } else if (dy < -65) {
+    } else if (dy < -100) {
       holdRef.current = null;
       _resetSwipeHints();
       setRecMode("locked");
