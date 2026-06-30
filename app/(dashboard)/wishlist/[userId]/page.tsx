@@ -438,12 +438,12 @@ export default function DashboardPage() {
               Without verification you cannot receive contributions from your community on your birthday.
             </div>
           </div>
-          <a
+          <Link
             href="/dashboard/profile?tab=Verification"
             style={{ padding: "9px 18px", borderRadius: 10, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontSize: 13, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" as const, flexShrink: 0 }}
           >
             Verify now →
-          </a>
+          </Link>
         </div>
       )}
 
@@ -734,9 +734,9 @@ export default function DashboardPage() {
               <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7, marginBottom: 18, maxWidth: 300, margin: "0 auto 18px" }}>
                 Your health score, engagement score, and role become active once your identity is verified.
               </div>
-              <a href="/dashboard/profile?tab=Verification" style={{ display: "inline-flex", padding: "10px 22px", borderRadius: 10, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 13, textDecoration: "none" }}>
+              <Link href="/dashboard/profile?tab=Verification" style={{ display: "inline-flex", padding: "10px 22px", borderRadius: 10, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 13, textDecoration: "none" }}>
                 Verify identity →
-              </a>
+              </Link>
             </div>
           )}
         </div>

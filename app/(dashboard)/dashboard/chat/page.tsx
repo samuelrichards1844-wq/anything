@@ -586,11 +586,19 @@ function ChatContent() {
         return;
       }
 
-      const { data: others } = await supabase
-        .from("profiles")
-        .select("*, sub_communities!community_id(name, community_code)")
-        .neq("id", user.id);
-      const realUsers = (others || []).map((p: any) => {
+      const [othersRes, dmsRes] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("*, sub_communities!community_id(name, community_code)")
+          .neq("id", user.id),
+        supabase
+          .from("direct_messages")
+          .select("*")
+          .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
+          .order("created_at", { ascending: false }),
+      ]);
+
+      const realUsers = (othersRes.data || []).map((p: any) => {
         const comm = p.sub_communities;
         return { ...p, community_name: comm?.name, community_code: comm?.community_code } as UserProfile;
       });
@@ -599,11 +607,7 @@ function ChatContent() {
       const allU     = [...realUsers, ...demoFill];
       setAllUsers(allU);
 
-      const { data: dms } = await supabase
-        .from("direct_messages")
-        .select("*")
-        .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
-        .order("created_at", { ascending: false });
+      const dms = dmsRes.data;
 
       const dmList = (dms || []) as DM[];
       const convMap = new Map<string, { last: DM; unread: number }>();
