@@ -664,7 +664,7 @@ export default function ChannelChatPage() {
 
       {/* ── Messages ── */}
       <div style={{
-        flex: 1, overflowY: "auto", overscrollBehavior: "contain",
+        flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain",
         background: "var(--bg-secondary)", borderRadius: "24px 24px 0 0",
         padding: "20px 16px 8px",
       }}>

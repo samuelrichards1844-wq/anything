@@ -360,8 +360,8 @@ export default function ChatInputBar({
       lockHintRef.current.style.transform = `translateY(${-lockPct * 7}px)`;
     }
     if (micBtnWrapRef.current) {
-      const mx = dx < 0 ? Math.max(dx * 0.4, -18) : 0;
-      const my = dy < 0 ? Math.max(dy * 0.4, -18) : 0;
+      const mx = dx < 0 ? Math.max(dx * 0.85, -50) : 0;
+      const my = dy < 0 ? Math.max(dy * 0.85, -60) : 0;
       micBtnWrapRef.current.style.transform = `translate(${mx}px,${my}px)`;
     }
 
@@ -555,7 +555,7 @@ export default function ChatInputBar({
             </button>
           ) : (
             /* Mic button with concentric ripple rings */
-            <div ref={micBtnWrapRef} style={{ position: "relative", flexShrink: 0, width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div ref={micBtnWrapRef} style={{ position: "relative", flexShrink: 0, width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none" }}>
               {/* Ring 1 — innermost */}
               <div ref={ring1Ref} style={{ position: "absolute", inset: -6, borderRadius: "50%", border: "1.5px solid rgba(239,68,68,0.55)", opacity: 0, transform: "scale(1)", pointerEvents: "none" }} />
               {/* Ring 2 */}
@@ -568,6 +568,7 @@ export default function ChatInputBar({
                 onPointerMove={onMicPointerMove}
                 onPointerUp={onMicPointerUp}
                 onPointerCancel={onMicPointerUp}
+                onContextMenu={e => e.preventDefault()}
                 style={{
                   width: 40, height: 40, borderRadius: "50%", border: "none",
                   cursor: "pointer",
@@ -577,6 +578,9 @@ export default function ChatInputBar({
                   transition: "background 0.15s, color 0.15s",
                   touchAction: "none",
                   userSelect: "none",
+                  WebkitUserSelect: "none",
+                  WebkitTouchCallout: "none",
+                  WebkitTapHighlightColor: "transparent",
                   position: "relative", zIndex: 1,
                 }}
               >
