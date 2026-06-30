@@ -66,13 +66,13 @@ export default function AdminTransactions() {
   const INPUT: React.CSSProperties = {
     padding: "8px 12px", background: "rgba(255,255,255,0.05)",
     border: "1px solid rgba(255,255,255,0.1)", borderRadius: 9,
-    color: "white", fontSize: 13, outline: "none", fontFamily: "DM Sans, sans-serif",
+    color: "white", fontSize: 13, outline: "none", fontFamily: "system-ui, -apple-system, sans-serif",
   };
 
   return (
     <div style={{ color: "white" }}>
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: "white", marginBottom: 4 }}>Transactions</h1>
+        <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 26, color: "white", marginBottom: 4 }}>Transactions</h1>
         <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>{txns.length} total transactions recorded</p>
       </div>
 
@@ -85,7 +85,7 @@ export default function AdminTransactions() {
           { label: "Contributions made", val: totalContribs.toLocaleString(),color: "#D4A820" },
         ].map(s => (
           <div key={s.label} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 14, padding: "16px" }}>
-            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: s.color, marginBottom: 4 }}>{s.val}</div>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: s.color, marginBottom: 4 }}>{s.val}</div>
             <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
           </div>
         ))}
@@ -118,7 +118,7 @@ export default function AdminTransactions() {
         {loading ? (
           <div style={{ padding: "60px", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
             <Spinner size={16} />
-            <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading transactions…</div>
+            <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "system-ui, -apple-system, sans-serif" }}>Loading transactions…</div>
           </div>
         ) : filtered.length === 0 ? (
           <div style={{ padding: "60px", textAlign: "center", color: "rgba(255,255,255,0.3)", fontSize: 14 }}>No transactions found</div>
@@ -147,7 +147,7 @@ export default function AdminTransactions() {
                 {TX_ICONS[t.type] || "•"} {t.type.replace("_"," ")}
               </span>
             </div>
-            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 13, color: ["credit","gift_received"].includes(t.type) ? "#22C55E" : "#EF4444" }}>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 13, color: ["credit","gift_received"].includes(t.type) ? "#22C55E" : "#EF4444" }}>
               {["credit","gift_received"].includes(t.type) ? "+" : "-"}₦{fmt(t.amount)}
             </div>
             <div style={{ fontSize: 12, color: t.cely_amount > 0 ? "#F0C93A" : "rgba(255,255,255,0.2)", fontWeight: 600 }}>

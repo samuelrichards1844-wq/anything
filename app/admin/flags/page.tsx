@@ -40,7 +40,7 @@ export default function AdminFlags() {
   return (
     <div style={{ color: "white" }}>
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: "white", marginBottom: 4 }}>Flags & Reports</h1>
+        <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 26, color: "white", marginBottom: 4 }}>Flags & Reports</h1>
         <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>
           {flags.filter(f => f.status === "open").length} open · {flags.length} total
         </p>
@@ -50,7 +50,7 @@ export default function AdminFlags() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 24 }}>
         {["open","reviewed","resolved","dismissed"].map(s => (
           <div key={s} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 14, padding: "14px 16px" }}>
-            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 24, color: STATUS_COLORS[s], marginBottom: 2 }}>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 24, color: STATUS_COLORS[s], marginBottom: 2 }}>
               {flags.filter(f => f.status === s).length}
             </div>
             <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", textTransform: "capitalize" }}>{s}</div>
@@ -61,12 +61,12 @@ export default function AdminFlags() {
       {loading ? (
         <div style={{ padding: "60px", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
           <Spinner size={16} />
-          <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading flags…</div>
+          <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "system-ui, -apple-system, sans-serif" }}>Loading flags…</div>
         </div>
       ) : flags.length === 0 ? (
         <div style={{ textAlign: "center", padding: "80px 20px" }}>
           <div style={{ fontSize: 48, marginBottom: 12 }}>🎉</div>
-          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "white", marginBottom: 8 }}>No flags yet</div>
+          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "white", marginBottom: 8 }}>No flags yet</div>
           <div style={{ fontSize: 14, color: "rgba(255,255,255,0.4)" }}>The community is clean. No reports have been filed.</div>
         </div>
       ) : (

@@ -49,7 +49,7 @@ function AvatarBubble({ name, src, size = 36 }: { name: string; src?: string; si
       width: size, height: size, borderRadius: "50%", overflow: "hidden", flexShrink: 0,
       background: `linear-gradient(135deg,${color},${color}99)`,
       display: "flex", alignItems: "center", justifyContent: "center",
-      fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: size * 0.38, color: "white",
+      fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: size * 0.38, color: "white",
       border: "2px solid rgba(255,255,255,0.15)",
     }}>
       {src && !err
@@ -167,11 +167,11 @@ export default function BirthdaySlideshow({ userId, year, firstName, communityNa
       <div style={{ textAlign: "center" }}>
         <div style={{ fontSize: 72, marginBottom: 20, lineHeight: 1,
           animation: "cake-bounce 1s ease-in-out infinite alternate" }}>🎂</div>
-        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800,
+        <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800,
           fontSize: "clamp(28px,8vw,42px)", color: "#F0C93A", marginBottom: 10 }}>
           Happy Birthday,
         </div>
-        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800,
+        <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800,
           fontSize: "clamp(32px,10vw,52px)",
           background: "linear-gradient(135deg,#D4A820,#F0C93A)",
           WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
@@ -190,7 +190,7 @@ export default function BirthdaySlideshow({ userId, year, firstName, communityNa
     (
       <div style={{ textAlign: "center", width: "100%" }}>
         <div style={{ fontSize: 48, marginBottom: 16 }}>🤝</div>
-        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800,
+        <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800,
           fontSize: "clamp(40px,12vw,64px)", color: "#F0C93A", marginBottom: 4 }}>
           {contributorCnt}
         </div>
@@ -222,7 +222,7 @@ export default function BirthdaySlideshow({ userId, year, firstName, communityNa
       <div style={{ width: "100%", maxHeight: 360, overflowY: "auto" }}>
         <div style={{ textAlign: "center", marginBottom: 20 }}>
           <div style={{ fontSize: 40, marginBottom: 8 }}>💌</div>
-          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "#F0C93A" }}>
+          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "#F0C93A" }}>
             Messages from your community
           </div>
         </div>
@@ -257,7 +257,7 @@ export default function BirthdaySlideshow({ userId, year, firstName, communityNa
           Your birthday payout
         </div>
         <div style={{
-          fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800,
+          fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800,
           fontSize: "clamp(32px,10vw,52px)",
           background: "linear-gradient(135deg,#D4A820,#F0C93A)",
           WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
@@ -286,7 +286,7 @@ export default function BirthdaySlideshow({ userId, year, firstName, communityNa
             display: "inline-flex", alignItems: "center", gap: 6,
             padding: "12px 24px", borderRadius: 12,
             background: "linear-gradient(135deg,#D4A820,#F0C93A)",
-            color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif",
+            color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif",
             fontWeight: 800, fontSize: 14, textDecoration: "none",
           }}
         >
@@ -299,7 +299,7 @@ export default function BirthdaySlideshow({ userId, year, firstName, communityNa
     (
       <div style={{ textAlign: "center" }}>
         <div style={{ fontSize: 56, marginBottom: 20 }}>✨</div>
-        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26,
+        <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 26,
           color: "rgba(255,255,255,0.9)", marginBottom: 8 }}>
           Your community celebrated you.
         </div>
@@ -319,7 +319,7 @@ export default function BirthdaySlideshow({ userId, year, firstName, communityNa
                 padding: "12px 28px", borderRadius: 12,
                 background: "rgba(255,255,255,0.1)",
                 border: "1px solid rgba(255,255,255,0.2)",
-                color: "white", fontFamily: "Plus Jakarta Sans, sans-serif",
+                color: "white", fontFamily: "system-ui, -apple-system, sans-serif",
                 fontWeight: 700, fontSize: 14, cursor: "pointer",
               }}
             >
@@ -332,7 +332,7 @@ export default function BirthdaySlideshow({ userId, year, firstName, communityNa
               padding: "12px 28px", borderRadius: 12,
               background: "linear-gradient(135deg,#D4A820,#F0C93A)",
               border: "none",
-              color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif",
+              color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif",
               fontWeight: 800, fontSize: 14, cursor: "pointer",
             }}
           >

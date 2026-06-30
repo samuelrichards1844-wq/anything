@@ -1,554 +1,218 @@
-"use client";
+﻿"use client";
 
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import TwoTonePage from "@/components/layout/TwoTonePage";
-import { ArrowLeft, Users, Banknote, TrendingUp, Gift, Calendar, Search, ChevronDown, ChevronUp } from "lucide-react";
+import { Ticket, ChevronLeft, CheckCircle, Clock, Copy } from "lucide-react";
 
-// ── Types ────────────────────────────────────────────────────────────────────
-
-type ContribRow = {
-  id: string;
-  contributor_id: string;
-  contributor_name: string;
-  contributor_role: string;
-  contributor_username?: string;
-  recipient_id: string;
-  recipient_name: string;
-  recipient_role: string;
-  amount: number;
-  surcharge: number;
-  contribution_date: string;
-  status: string;
-  message: string | null;
-  days_early: number;
-  source: "direct" | "scheduled";
+const STATUS_COLOR: Record<string, string> = {
+  open:       "#F97316",
+  in_review:  "#1A8FBF",
+  resolved:   "#22C55E",
+  closed:     "var(--text-muted)",
 };
 
-type PayoutRow = {
-  id: string;
-  recipient_id: string;
-  recipient_name: string;
-  recipient_role: string;
-  birthday_date: string;
-  total_payout: number;
-  contributors_count: number;
-  status: string;
-  processed_at: string | null;
+const STATUS_LABEL: Record<string, string> = {
+  open:       "Open",
+  in_review:  "In Review",
+  resolved:   "Resolved",
+  closed:     "Closed",
 };
 
-type CommunityInfo = {
-  id: string;
-  name: string;
-  member_count?: number;
-};
+type PastTicket = { case_id: string; subject: string; status: string; created_at: string };
 
-type TabType = "contributions" | "payouts" | "summary";
-
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-const ROLE_COLORS: Record<string, string> = {
-  newcomer: "#3B82F6", contributor: "#1A8FBF",
-  reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
-};
-
-const AVATAR_PALETTE = ["#D4A820","#1A8FBF","#22C55E","#8B5CF6","#EF4444","#F97316","#EC4899","#14B8A6","#6366F1","#F59E0B"];
-function avatarColor(name: string) {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h << 5) - h + name.charCodeAt(i);
-  return AVATAR_PALETTE[Math.abs(h) % AVATAR_PALETTE.length];
-}
-
-function fmt(n: number) {
-  return n.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-function fmtShort(n: number) {
-  if (n >= 1_000_000) return `₦${(n / 1_000_000).toFixed(1)}m`;
-  if (n >= 1_000)     return `₦${(n / 1_000).toFixed(0)}k`;
-  return `₦${n.toLocaleString("en-NG", { minimumFractionDigits: 0 })}`;
-}
-
-function MiniAvatar({ name, size = 34 }: { name: string; size?: number }) {
-  const ac = avatarColor(name);
-  return (
-    <div style={{ width: size, height: size, borderRadius: "50%", flexShrink: 0, background: `linear-gradient(135deg,${ac},${ac}bb)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: size * 0.38, color: "white" }}>
-      {name?.[0]?.toUpperCase() ?? "?"}
-    </div>
-  );
-}
-
-const STATUS_COLORS: Record<string, string> = {
-  paid: "#22C55E", completed: "#22C55E", covered_by_reserve: "#F97316",
-  defaulted: "#EF4444", pending: "#888",
-};
-const STATUS_LABELS: Record<string, string> = {
-  paid: "Paid", completed: "Completed", covered_by_reserve: "Reserve", defaulted: "Missed", pending: "Pending",
-};
-
-// ── Main Page ────────────────────────────────────────────────────────────────
-
-export default function CommunityBreakdownPage() {
-  const { id: communityId } = useParams<{ id: string }>();
-  const router = useRouter();
+export default function TicketsPage() {
+  const router   = useRouter();
   const supabase = createClient();
 
-  const [community,     setCommunity]     = useState<CommunityInfo | null>(null);
-  const [contributions, setContributions] = useState<ContribRow[]>([]);
-  const [payouts,       setPayouts]       = useState<PayoutRow[]>([]);
-  const [loading,       setLoading]       = useState(true);
-  const [activeTab,     setActiveTab]     = useState<TabType>("contributions");
-  const [search,        setSearch]        = useState("");
-  const [expandedId,    setExpandedId]    = useState<string | null>(null);
-  const [periodFilter,  setPeriodFilter]  = useState<"all" | "month" | "year">("all");
+  const [communityId, setCommunityId] = useState<string | null>(null);
+  const [subject,     setSubject]     = useState("");
+  const [description, setDesc]        = useState("");
+  const [loading,     setLoading]     = useState(false);
+  const [error,       setError]       = useState("");
+  const [done,        setDone]        = useState<{ case_id: string } | null>(null);
+  const [copied,      setCopied]      = useState(false);
+  const [past,        setPast]        = useState<PastTicket[]>([]);
+  const [pastLoading, setPastLoading] = useState(true);
 
   useEffect(() => {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { router.replace("/login"); return; }
-
-      // Verify user belongs to this community
-      const { data: memberCheck } = await supabase
-        .from("community_members")
-        .select("user_id")
-        .eq("community_id", communityId)
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (!memberCheck) { router.replace("/dashboard/community"); return; }
-
-      // Load community info + member count
-      const { data: comm } = await supabase
-        .from("sub_communities")
-        .select("id, name")
-        .eq("id", communityId)
-        .single();
-
-      if (comm) {
-        const { count } = await supabase
-          .from("community_members")
-          .select("*", { count: "exact", head: true })
-          .eq("community_id", communityId);
-        setCommunity({ ...comm, member_count: count ?? 0 });
+      if (!user) return;
+      const { data: prof } = await supabase.from("profiles").select("community_id").eq("id", user.id).single();
+      if (prof?.community_id) setCommunityId(prof.community_id);
+      const res = await fetch("/api/community/tickets");
+      if (res.ok) {
+        const json = await res.json();
+        setPast(json.tickets || []);
       }
-
-      // Load contributions for this community (scheduled_contributions is the active system)
-      const { data: scheduledContribs } = await supabase
-        .from("scheduled_contributions")
-        .select("id, contributor_id, recipient_id, amount, due_date, status, paid_at, contributor:contributor_id(full_name, username, role), recipient:recipient_id(full_name, username, role)")
-        .eq("community_id", communityId)
-        .in("status", ["paid", "covered_by_reserve", "defaulted"])
-        .order("due_date", { ascending: false });
-
-      const rows: ContribRow[] = (scheduledContribs ?? []).map((c: any) => ({
-        id:                   c.id,
-        contributor_id:       c.contributor_id,
-        contributor_name:     c.contributor?.full_name ?? "Unknown",
-        contributor_role:     c.contributor?.role ?? "newcomer",
-        contributor_username: c.contributor?.username,
-        recipient_id:         c.recipient_id,
-        recipient_name:       c.recipient?.full_name ?? "Unknown",
-        recipient_role:       c.recipient?.role ?? "newcomer",
-        amount:               Number(c.amount),
-        surcharge:            0,
-        contribution_date:    c.paid_at ? c.paid_at.split("T")[0] : c.due_date,
-        status:               c.status,
-        message:              null,
-        days_early:           0,
-        source:               "scheduled",
-      }));
-
-      setContributions(rows.sort((a, b) =>
-        new Date(b.contribution_date).getTime() - new Date(a.contribution_date).getTime()
-      ));
-
-      // Load payouts for this community
-      const { data: payoutData } = await supabase
-        .from("birthday_payouts")
-        .select("id, recipient_id, birthday_date, total_payout, contributors_count, status, processed_at, recipient:recipient_id(full_name, username, role)")
-        .eq("community_id", communityId)
-        .order("birthday_date", { ascending: false });
-
-      setPayouts((payoutData ?? []).map((p: any) => ({
-        id:                   p.id,
-        recipient_id:         p.recipient_id,
-        recipient_name:       p.recipient?.full_name ?? "Unknown",
-        recipient_role:       p.recipient?.role ?? "newcomer",
-        birthday_date:        p.birthday_date,
-        total_payout:       Number(p.total_payout),
-        contributors_count: p.contributors_count ?? 0,
-        status:             p.status,
-        processed_at:         p.processed_at,
-      })));
-
-      setLoading(false);
+      setPastLoading(false);
     }
     load();
-  }, [communityId]);
+  }, []);
 
-  // ── Derived stats ─────────────────────────────────────────────────────────
-
-  const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split("T")[0];
-  const startOfYear  = `${now.getFullYear()}-01-01`;
-
-  function filterByPeriod<T extends { contribution_date?: string; birthday_date?: string }>(rows: T[]): T[] {
-    if (periodFilter === "all") return rows;
-    const cutoff = periodFilter === "month" ? startOfMonth : startOfYear;
-    return rows.filter(r => {
-      const date = r.contribution_date ?? r.birthday_date ?? "";
-      return date >= cutoff;
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (!subject.trim()) { setError("Please enter a subject."); return; }
+    if (description.trim().length < 20) { setError("Description must be at least 20 characters."); return; }
+    setLoading(true);
+    const res = await fetch("/api/community/tickets", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ subject, description, community_id: communityId }),
     });
+    const data = await res.json();
+    setLoading(false);
+    if (!res.ok) { setError(data.error || "Failed to submit. Please try again."); return; }
+    setDone({ case_id: data.case_id });
+    setPast(prev => [{ case_id: data.case_id, subject, status: "open", created_at: new Date().toISOString() }, ...prev]);
   }
 
-  const filteredContribs = filterByPeriod(contributions).filter(c => {
-    if (!search) return true;
-    const q = search.toLowerCase();
-    return c.contributor_name.toLowerCase().includes(q) ||
-           c.recipient_name.toLowerCase().includes(q) ||
-           (c.contributor_username ?? "").toLowerCase().includes(q);
-  });
-
-  const filteredPayouts = filterByPeriod(payouts).filter(p => {
-    if (!search) return true;
-    return p.recipient_name.toLowerCase().includes(search.toLowerCase());
-  });
-
-  const paidContribs   = contributions.filter(c => c.status === "paid" || c.status === "covered_by_reserve");
-  const totalContribed = paidContribs.reduce((s, c) => s + c.amount, 0);
-  const totalPayedOut  = payouts.filter(p => p.status === "completed" || p.status === "paid").reduce((s, p) => s + p.total_payout, 0);
-  const uniqueContributors = new Set(paidContribs.map(c => c.contributor_id)).size;
-  const uniqueRecipients   = new Set(payouts.map(p => p.recipient_id)).size;
-
-  // Top contributors
-  const contribByPerson: Record<string, { name: string; role: string; total: number; count: number }> = {};
-  for (const c of paidContribs) {
-    if (!contribByPerson[c.contributor_id]) contribByPerson[c.contributor_id] = { name: c.contributor_name, role: c.contributor_role, total: 0, count: 0 };
-    contribByPerson[c.contributor_id].total += c.amount;
-    contribByPerson[c.contributor_id].count++;
-  }
-  const topContributors = Object.values(contribByPerson).sort((a, b) => b.total - a.total).slice(0, 5);
-
-  if (loading) {
-    return (
-      <TwoTonePage hero={
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ width: 200, height: 26, borderRadius: 8 }} className="shimmer" />
-          <div style={{ width: 140, height: 14, borderRadius: 6 }} className="shimmer" />
-        </div>
-      }>
-        <div style={{ padding: "0 18px", display: "flex", flexDirection: "column", gap: 12 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-            {[...Array(4)].map((_, i) => <div key={i} style={{ height: 80, borderRadius: 14 }} className="shimmer" />)}
-          </div>
-          {[...Array(5)].map((_, i) => <div key={i} style={{ height: 68, borderRadius: 12 }} className="shimmer" />)}
-        </div>
-      </TwoTonePage>
-    );
+  function copyId(id: string) {
+    navigator.clipboard.writeText(id).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   }
 
-  const TAB = (id: TabType, label: string, count?: number) => (
-    <button
-      onClick={() => setActiveTab(id)}
-      style={{
-        flex: 1, padding: "9px 4px", borderRadius: 10, border: "none", cursor: "pointer",
-        fontFamily: "DM Sans, sans-serif", fontSize: 12, fontWeight: 600, transition: "all 0.2s",
-        background: activeTab === id ? "rgba(212,168,32,0.12)" : "transparent",
-        color: activeTab === id ? "#F0C93A" : "var(--text-muted)",
-        outline: activeTab === id ? "1px solid rgba(212,168,32,0.2)" : "1px solid transparent",
-      }}
-    >
-      {label}{count !== undefined ? ` (${count})` : ""}
-    </button>
-  );
+  const INPUT: React.CSSProperties = {
+    width: "100%", boxSizing: "border-box",
+    padding: "12px 14px", borderRadius: 12,
+    background: "var(--bg-input)", border: "1px solid var(--border-input)",
+    color: "var(--text-primary)", fontSize: 14, outline: "none",
+    fontFamily: "system-ui, -apple-system, sans-serif", transition: "border-color 0.2s",
+  };
 
   return (
-    <TwoTonePage
-      hero={
-        <>
-          <button
-            onClick={() => router.back()}
-            style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: "none", cursor: "pointer", color: "var(--hero-muted)", fontSize: 13, fontWeight: 600, padding: 0, marginBottom: 10 }}
-          >
-            <ArrowLeft size={14} /> Back
-          </button>
-          <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", margin: "0 0 4px" }}>
-            Contribution Breakdown
-          </h1>
-          <p style={{ fontSize: 13, color: "var(--hero-muted)", margin: 0 }}>
-            {community?.name ?? "Community"} · {community?.member_count ?? 0} members
-          </p>
-        </>
-      }
-      heroPaddingBottom={36}
-    >
-      <div style={{ padding: "0 18px", display: "flex", flexDirection: "column", gap: 14, color: "var(--text-primary)" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--bg-primary)", fontFamily: "system-ui, -apple-system, sans-serif", paddingBottom: 80 }}>
+      <style>{`input:focus,textarea:focus{border-color:#F97316!important}`}</style>
 
-        {/* ── Summary stat cards ─────────────────────────────────────────── */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          {[
-            { Icon: Banknote,   label: "Total contributed", val: fmtShort(totalContribed),      color: "#22C55E" },
-            { Icon: Gift,       label: "Total paid out",    val: fmtShort(totalPayedOut),        color: "#D4A820" },
-            { Icon: Users,      label: "Contributors",      val: String(uniqueContributors),     color: "#1A8FBF" },
-            { Icon: TrendingUp, label: "Beneficiaries",     val: String(uniqueRecipients),       color: "#8B5CF6" },
-          ].map(s => (
-            <div key={s.label} style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 14, padding: "14px 16px" }}>
-              <s.Icon size={16} color={s.color} strokeWidth={1.8} style={{ marginBottom: 6 }} />
-              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 20, color: s.color, marginBottom: 2 }}>{s.val}</div>
-              <div style={{ fontSize: 10, fontWeight: 600, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
-            </div>
-          ))}
+      {/* Header */}
+      <div style={{ padding: "18px 18px 14px", display: "flex", alignItems: "center", gap: 12, borderBottom: "1px solid var(--border-subtle)" }}>
+        <button onClick={() => router.back()} style={{ background: "none", border: "none", cursor: "pointer", padding: 4, color: "var(--text-muted)" }}>
+          <ChevronLeft size={20} strokeWidth={2} />
+        </button>
+        <div style={{ width: 34, height: 34, borderRadius: 10, background: "rgba(249,115,22,0.12)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Ticket size={17} color="#F97316" strokeWidth={2} />
         </div>
-
-        {/* ── Top contributors ───────────────────────────────────────────── */}
-        {topContributors.length > 0 && (
-          <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "16px 18px" }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 12 }}>Top Contributors</div>
-            {topContributors.map((c, i) => (
-              <div key={c.name} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: i < topContributors.length - 1 ? "1px solid var(--border-subtle)" : "none" }}>
-                <div style={{ width: 22, fontSize: 14, textAlign: "center", flexShrink: 0 }}>
-                  {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : <span style={{ fontSize: 11, color: "var(--text-muted)", fontWeight: 700 }}>#{i + 1}</span>}
-                </div>
-                <MiniAvatar name={c.name} size={32} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.name}</div>
-                  <div style={{ fontSize: 10, color: ROLE_COLORS[c.role] ?? "#888", fontWeight: 600, textTransform: "capitalize" }}>{c.role} · {c.count} contribution{c.count !== 1 ? "s" : ""}</div>
-                </div>
-                <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 13, color: "#22C55E", flexShrink: 0 }}>₦{fmt(c.total)}</div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* ── Period + Search ────────────────────────────────────────────── */}
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <div style={{ display: "flex", gap: 4, background: "var(--bg-card)", padding: 4, borderRadius: 10, flexShrink: 0 }}>
-            {(["all", "month", "year"] as const).map(p => (
-              <button key={p} onClick={() => setPeriodFilter(p)} style={{ padding: "5px 10px", borderRadius: 7, border: "none", cursor: "pointer", fontSize: 11, fontWeight: 700, background: periodFilter === p ? "rgba(212,168,32,0.18)" : "transparent", color: periodFilter === p ? "#F0C93A" : "var(--text-muted)" }}>
-                {p === "all" ? "All" : p === "month" ? "Month" : "Year"}
-              </button>
-            ))}
-          </div>
-          <div style={{ flex: 1, position: "relative" }}>
-            <Search size={13} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--icon-muted)", pointerEvents: "none" }} />
-            <input
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search by name…"
-              style={{ width: "100%", padding: "8px 10px 8px 30px", background: "var(--bg-input)", border: "1px solid var(--border-default)", borderRadius: 10, color: "var(--text-primary)", fontSize: 12, outline: "none", fontFamily: "DM Sans, sans-serif" }}
-            />
-          </div>
+        <div>
+          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)" }}>Support Tickets</div>
+          <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Create a case — get a case ID to track it</div>
         </div>
-
-        {/* ── Tabs ──────────────────────────────────────────────────────── */}
-        <div style={{ display: "flex", gap: 6, background: "var(--bg-card)", padding: 4, borderRadius: 12 }}>
-          {TAB("contributions", "Contributions", filteredContribs.length)}
-          {TAB("payouts",       "Payouts",       filteredPayouts.length)}
-          {TAB("summary",       "By Member")}
-        </div>
-
-        {/* ══ TAB: CONTRIBUTIONS ══ */}
-        {activeTab === "contributions" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {filteredContribs.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "48px 0" }}>
-                <div style={{ fontSize: 40, marginBottom: 10 }}>📭</div>
-                <div style={{ fontSize: 14, color: "var(--text-muted)" }}>No contributions found.</div>
-              </div>
-            ) : filteredContribs.map(c => {
-              const isExpanded = expandedId === c.id;
-              const statusColor = STATUS_COLORS[c.status] ?? "#888";
-              return (
-                <div
-                  key={c.id}
-                  style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 14, overflow: "hidden", transition: "border-color 0.15s", cursor: "pointer" }}
-                  onClick={() => setExpandedId(isExpanded ? null : c.id)}
-                >
-                  {/* Main row */}
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px" }}>
-                    <MiniAvatar name={c.contributor_name} size={36} />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                        <span style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)" }}>{c.contributor_name}</span>
-                        <span style={{ fontSize: 10, color: "var(--text-muted)" }}>→</span>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: ROLE_COLORS[c.recipient_role] ?? "#888" }}>{c.recipient_name}</span>
-                      </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 3, flexWrap: "wrap" }}>
-                        <span style={{ fontSize: 10, color: "var(--text-muted)" }}>
-                          {new Date(c.contribution_date).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
-                        </span>
-                        <span style={{ fontSize: 10, color: "var(--text-disabled)" }}>·</span>
-                        <span style={{ fontSize: 9, padding: "1px 6px", borderRadius: 99, fontWeight: 700, background: c.source === "direct" ? "rgba(139,92,246,0.12)" : "rgba(26,143,191,0.12)", color: c.source === "direct" ? "#8B5CF6" : "#1A8FBF" }}>
-                          {c.source === "direct" ? "Direct" : "Scheduled"}
-                        </span>
-                        <span style={{ fontSize: 9, padding: "1px 6px", borderRadius: 99, fontWeight: 700, background: `${statusColor}18`, color: statusColor }}>
-                          {STATUS_LABELS[c.status] ?? c.status}
-                        </span>
-                      </div>
-                    </div>
-                    <div style={{ textAlign: "right", flexShrink: 0 }}>
-                      <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, color: "#22C55E" }}>₦{fmt(c.amount)}</div>
-                      {isExpanded ? <ChevronUp size={12} color="var(--icon-faint)" style={{ marginTop: 3 }} /> : <ChevronDown size={12} color="var(--icon-faint)" style={{ marginTop: 3 }} />}
-                    </div>
-                  </div>
-
-                  {/* Expanded detail */}
-                  {isExpanded && (
-                    <div style={{ borderTop: "1px solid var(--border-subtle)", padding: "12px 14px", background: "rgba(255,255,255,0.02)", display: "flex", flexDirection: "column", gap: 6 }}>
-                      {[
-                        { label: "Contributor",    val: `${c.contributor_name}${c.contributor_username ? ` (@${c.contributor_username})` : ""}` },
-                        { label: "Contributor role", val: c.contributor_role, cap: true },
-                        { label: "Beneficiary",    val: c.recipient_name },
-                        { label: "Beneficiary role", val: c.recipient_role, cap: true },
-                        { label: "Amount",         val: `₦${fmt(c.amount)}` },
-                        ...(c.surcharge > 0 ? [{ label: "Reserve surcharge (4%)", val: `₦${fmt(c.surcharge)}` }] : []),
-                        { label: "Date",           val: new Date(c.contribution_date).toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) },
-                        ...(c.days_early > 0 ? [{ label: "Days early", val: `${c.days_early} day${c.days_early !== 1 ? "s" : ""} before birthday` }] : []),
-                        { label: "Type",           val: c.source === "direct" ? "Direct / app-submitted" : "Scheduled auto-debit" },
-                        { label: "Status",         val: STATUS_LABELS[c.status] ?? c.status },
-                        ...(c.message ? [{ label: "Birthday note", val: `"${c.message}"`, italic: true }] : []),
-                      ].map(row => (
-                        <div key={row.label} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 12 }}>
-                          <span style={{ color: "var(--text-muted)", flexShrink: 0 }}>{row.label}</span>
-                          <span style={{ color: "var(--text-primary)", fontWeight: 600, textAlign: "right", textTransform: (row as any).cap ? "capitalize" : undefined, fontStyle: (row as any).italic ? "italic" : undefined }}>{row.val}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* ══ TAB: PAYOUTS ══ */}
-        {activeTab === "payouts" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {filteredPayouts.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "48px 0" }}>
-                <div style={{ fontSize: 40, marginBottom: 10 }}>🎂</div>
-                <div style={{ fontSize: 14, color: "var(--text-muted)" }}>No payouts yet.</div>
-              </div>
-            ) : filteredPayouts.map(p => {
-              const isPaid = p.status === "completed" || p.status === "paid";
-              const isExpanded = expandedId === p.id;
-              return (
-                <div
-                  key={p.id}
-                  style={{ background: isPaid ? "rgba(34,197,94,0.04)" : "rgba(212,168,32,0.04)", border: `1px solid ${isPaid ? "rgba(34,197,94,0.15)" : "rgba(212,168,32,0.15)"}`, borderRadius: 14, overflow: "hidden", cursor: "pointer" }}
-                  onClick={() => setExpandedId(isExpanded ? null : p.id)}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px" }}>
-                    <div style={{ fontSize: 28, flexShrink: 0 }}>🎂</div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)" }}>{p.recipient_name}</div>
-                      <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 3 }}>
-                        <span style={{ fontSize: 10, color: ROLE_COLORS[p.recipient_role] ?? "#888", fontWeight: 600, textTransform: "capitalize" }}>{p.recipient_role}</span>
-                        <span style={{ fontSize: 10, color: "var(--text-disabled)" }}>·</span>
-                        <span style={{ fontSize: 10, color: "var(--text-muted)" }}>
-                          {new Date(p.birthday_date).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })}
-                        </span>
-                        <span style={{ fontSize: 10, color: "var(--text-disabled)" }}>·</span>
-                        <span style={{ fontSize: 10, fontWeight: 700, color: isPaid ? "#22C55E" : "#F0C93A" }}>
-                          {isPaid ? "✓ Paid" : "⏳ Pending"}
-                        </span>
-                      </div>
-                    </div>
-                    <div style={{ textAlign: "right", flexShrink: 0 }}>
-                      <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: isPaid ? "#22C55E" : "#F0C93A" }}>₦{fmt(p.total_payout)}</div>
-                      <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>{p.contributors_count} contributors</div>
-                    </div>
-                  </div>
-                  {isExpanded && (
-                    <div style={{ borderTop: "1px solid var(--border-subtle)", padding: "12px 14px", background: "rgba(255,255,255,0.02)", display: "flex", flexDirection: "column", gap: 6 }}>
-                      {[
-                        { label: "Beneficiary",     val: p.recipient_name },
-                        { label: "Birthday date",   val: new Date(p.birthday_date).toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) },
-                        { label: "Total payout",    val: `₦${fmt(p.total_payout)}` },
-                        { label: "Contributors",    val: String(p.contributors_count) },
-                        { label: "Status",          val: isPaid ? "Completed" : "Pending" },
-                        ...(p.processed_at ? [{ label: "Paid on", val: new Date(p.processed_at).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" }) }] : []),
-                      ].map(row => (
-                        <div key={row.label} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 12 }}>
-                          <span style={{ color: "var(--text-muted)" }}>{row.label}</span>
-                          <span style={{ color: "var(--text-primary)", fontWeight: 600, textAlign: "right" }}>{row.val}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* ══ TAB: SUMMARY BY MEMBER ══ */}
-        {activeTab === "summary" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {Object.entries(contribByPerson).length === 0 ? (
-              <div style={{ textAlign: "center", padding: "48px 0", fontSize: 14, color: "var(--text-muted)" }}>No data yet.</div>
-            ) : Object.entries(contribByPerson)
-              .filter(([, v]) => !search || v.name.toLowerCase().includes(search.toLowerCase()))
-              .sort(([, a], [, b]) => b.total - a.total)
-              .map(([uid, v], i) => {
-                const isExpanded = expandedId === uid;
-                const memberPayouts = payouts.filter(p => p.recipient_id === uid);
-                const totalReceived = memberPayouts.filter(p => p.status === "completed" || p.status === "paid").reduce((s, p) => s + p.total_payout, 0);
-                return (
-                  <div
-                    key={uid}
-                    style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 14, overflow: "hidden", cursor: "pointer" }}
-                    onClick={() => setExpandedId(isExpanded ? null : uid)}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px" }}>
-                      <MiniAvatar name={v.name} size={38} />
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)" }}>{v.name}</div>
-                        <div style={{ fontSize: 10, color: ROLE_COLORS[v.role] ?? "#888", fontWeight: 600, textTransform: "capitalize", marginTop: 2 }}>{v.role}</div>
-                      </div>
-                      <div style={{ textAlign: "right", flexShrink: 0 }}>
-                        <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 2 }}>Contributed</div>
-                        <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 13, color: "#22C55E" }}>₦{fmt(v.total)}</div>
-                      </div>
-                    </div>
-                    {isExpanded && (
-                      <div style={{ borderTop: "1px solid var(--border-subtle)", padding: "12px 14px", background: "rgba(255,255,255,0.02)", display: "flex", flexDirection: "column", gap: 8 }}>
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                          {[
-                            { label: "Total contributed", val: `₦${fmt(v.total)}`, color: "#22C55E" },
-                            { label: "No. of contributions", val: String(v.count), color: "#1A8FBF" },
-                            { label: "Total received (payouts)", val: totalReceived > 0 ? `₦${fmt(totalReceived)}` : "—", color: "#D4A820" },
-                            { label: "Payout events", val: memberPayouts.length > 0 ? String(memberPayouts.length) : "—", color: "#8B5CF6" },
-                          ].map(s => (
-                            <div key={s.label} style={{ background: "var(--bg-card)", borderRadius: 10, padding: "10px 12px" }}>
-                              <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 15, color: s.color, marginBottom: 2 }}>{s.val}</div>
-                              <div style={{ fontSize: 10, color: "var(--text-muted)" }}>{s.label}</div>
-                            </div>
-                          ))}
-                        </div>
-                        {memberPayouts.length > 0 && (
-                          <div>
-                            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>Received payouts</div>
-                            {memberPayouts.map(mp => (
-                              <div key={mp.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 12, padding: "5px 0", borderBottom: "1px solid var(--border-subtle)" }}>
-                                <span style={{ color: "var(--text-muted)" }}>{new Date(mp.birthday_date).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}</span>
-                                <span style={{ color: "#D4A820", fontWeight: 700 }}>₦{fmt(mp.total_payout)}</span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            }
-          </div>
-        )}
-
-        <div style={{ height: 20 }} />
       </div>
-    </TwoTonePage>
+
+      <div style={{ padding: "20px 18px", display: "flex", flexDirection: "column", gap: 20, maxWidth: 560 }}>
+
+        {/* Success state */}
+        {done ? (
+          <div style={{ background: "rgba(34,197,94,0.07)", border: "1px solid rgba(34,197,94,0.25)", borderRadius: 18, padding: "28px 20px", textAlign: "center" }}>
+            <div style={{ width: 56, height: 56, borderRadius: "50%", background: "rgba(34,197,94,0.12)", border: "2px solid #22C55E", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
+              <CheckCircle size={28} color="#22C55E" strokeWidth={2} />
+            </div>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 8 }}>
+              Case submitted
+            </div>
+            <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 20, lineHeight: 1.7 }}>
+              Your case ID is below. Save it to follow up on your ticket.
+            </div>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 10, padding: "12px 18px", background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 12 }}>
+              <span style={{ fontFamily: "monospace", fontWeight: 800, fontSize: 20, color: "#F97316", letterSpacing: "0.1em" }}>{done.case_id}</span>
+              <button
+                onClick={() => copyId(done.case_id)}
+                style={{ background: "none", border: "none", cursor: "pointer", color: copied ? "#22C55E" : "var(--text-muted)", padding: 2, display: "flex" }}
+              >
+                {copied ? <CheckCircle size={16} strokeWidth={2} /> : <Copy size={16} strokeWidth={2} />}
+              </button>
+            </div>
+            <button
+              onClick={() => { setDone(null); setSubject(""); setDesc(""); }}
+              style={{ display: "block", margin: "20px auto 0", background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "#F97316", fontWeight: 600, textDecoration: "underline" }}
+            >
+              Submit another case
+            </button>
+          </div>
+        ) : (
+          /* New ticket form */
+          <form onSubmit={handleSubmit} style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 18, padding: "22px 18px", display: "flex", flexDirection: "column", gap: 16 }}>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--text-primary)" }}>New case</div>
+
+            <div>
+              <label style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", display: "block", marginBottom: 7, textTransform: "uppercase", letterSpacing: "0.07em" }}>
+                Subject
+              </label>
+              <input
+                style={INPUT}
+                type="text"
+                placeholder="Brief summary of your issue"
+                value={subject}
+                onChange={e => setSubject(e.target.value)}
+                maxLength={120}
+              />
+            </div>
+
+            <div>
+              <label style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", display: "block", marginBottom: 7, textTransform: "uppercase", letterSpacing: "0.07em" }}>
+                Description
+              </label>
+              <textarea
+                style={{ ...INPUT, minHeight: 120, resize: "vertical" as const }}
+                placeholder="Describe your issue in detail. Include any relevant dates, amounts, or member names."
+                value={description}
+                onChange={e => setDesc(e.target.value)}
+                maxLength={2000}
+              />
+              <div style={{ fontSize: 11, color: "var(--text-disabled)", marginTop: 4, textAlign: "right" }}>{description.length}/2000</div>
+            </div>
+
+            {error && (
+              <div style={{ padding: "11px 14px", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: 10, fontSize: 13, color: "#FCA5A5" }}>
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              style={{
+                padding: "13px", borderRadius: 12, border: "none", cursor: loading ? "not-allowed" : "pointer",
+                background: loading ? "rgba(249,115,22,0.3)" : "linear-gradient(135deg,#F97316,#FB923C)",
+                color: loading ? "rgba(5,13,24,0.5)" : "#050D18",
+                fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15,
+                opacity: loading ? 0.7 : 1,
+              }}
+            >
+              {loading ? "Submitting…" : "Submit case →"}
+            </button>
+          </form>
+        )}
+
+        {/* Past tickets */}
+        {(pastLoading || past.length > 0) && (
+          <div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>Your cases</div>
+            {pastLoading ? (
+              <div style={{ fontSize: 13, color: "var(--text-muted)" }}>Loading…</div>
+            ) : past.map(t => (
+              <div key={t.case_id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 12, marginBottom: 8 }}>
+                <div style={{ width: 8, height: 8, borderRadius: "50%", background: STATUS_COLOR[t.status] || "#888", flexShrink: 0 }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.subject}</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 3 }}>
+                    <span style={{ fontFamily: "monospace", fontSize: 11, color: "#F97316", fontWeight: 700 }}>{t.case_id}</span>
+                    <span style={{ fontSize: 10, color: "var(--text-disabled)", display: "flex", alignItems: "center", gap: 3 }}>
+                      <Clock size={10} strokeWidth={2} />
+                      {new Date(t.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
+                    </span>
+                  </div>
+                </div>
+                <span style={{ fontSize: 11, fontWeight: 700, color: STATUS_COLOR[t.status] || "#888", flexShrink: 0 }}>
+                  {STATUS_LABEL[t.status] || t.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

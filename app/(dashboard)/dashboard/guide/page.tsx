@@ -161,7 +161,7 @@ const GLOSSARY = [
 /* ─── Shared style helpers ─── */
 const S = {
   sectionHeader: {
-    fontFamily: "Plus Jakarta Sans, sans-serif",
+    fontFamily: "system-ui, -apple-system, sans-serif",
     fontWeight: 800,
     fontSize: "clamp(20px, 5vw, 36px)",
     color: "var(--text-primary)",
@@ -169,7 +169,7 @@ const S = {
     lineHeight: 1.2,
   } as React.CSSProperties,
   subheading: {
-    fontFamily: "Plus Jakarta Sans, sans-serif",
+    fontFamily: "system-ui, -apple-system, sans-serif",
     fontWeight: 700,
     fontSize: "clamp(15px, 4vw, 18px)",
     color: "var(--text-primary)",
@@ -177,7 +177,7 @@ const S = {
     marginTop: 32,
   } as React.CSSProperties,
   body: {
-    fontFamily: "DM Sans, sans-serif",
+    fontFamily: "system-ui, -apple-system, sans-serif",
     fontSize: 15,
     lineHeight: 1.8,
     color: "var(--text-secondary)",
@@ -188,7 +188,7 @@ const S = {
     background: "rgba(212,168,32,0.06)",
     padding: "16px 20px",
     borderRadius: "0 12px 12px 0",
-    fontFamily: "DM Sans, sans-serif",
+    fontFamily: "system-ui, -apple-system, sans-serif",
     fontSize: 14,
     lineHeight: 1.7,
     color: "var(--text-secondary)",
@@ -207,7 +207,7 @@ function RoleBadge({ name, color }: { name: string; color: string }) {
       fontSize: 10, fontWeight: 700, padding: "2px 10px",
       borderRadius: 99, textTransform: "uppercase",
       background: `${color}22`, color, border: `1px solid ${color}44`,
-      fontFamily: "DM Sans, sans-serif", letterSpacing: "0.04em",
+      fontFamily: "system-ui, -apple-system, sans-serif", letterSpacing: "0.04em",
     }}>
       {name}
     </span>
@@ -233,7 +233,7 @@ function FaqItem({ q, a }: { q: string; a: string }) {
         }}
       >
         <span style={{
-          fontFamily: "DM Sans, sans-serif", fontSize: 14,
+          fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 14,
           fontWeight: 600, color: "var(--text-primary)", lineHeight: 1.5,
         }}>
           {q}
@@ -246,7 +246,7 @@ function FaqItem({ q, a }: { q: string; a: string }) {
       </button>
       {open && (
         <p style={{
-          fontFamily: "DM Sans, sans-serif", fontSize: 13,
+          fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 13,
           lineHeight: 1.8, color: "var(--text-secondary)",
           margin: "0 0 16px 0", paddingRight: 28,
         }}>
@@ -275,10 +275,10 @@ function HealthGauge({ score }: { score: number }) {
           transform="rotate(-90 50 50)"
           style={{ transition: "stroke-dashoffset 1s ease" }}
         />
-        <text x={50} y={46} textAnchor="middle" style={{ fill: "var(--text-primary)" }} fontSize={20} fontWeight={800} fontFamily="Plus Jakarta Sans, sans-serif">{score}</text>
-        <text x={50} y={60} textAnchor="middle" style={{ fill: "var(--text-muted)" }} fontSize={9} fontFamily="DM Sans, sans-serif">/100</text>
+        <text x={50} y={46} textAnchor="middle" style={{ fill: "var(--text-primary)" }} fontSize={20} fontWeight={800} fontFamily="system-ui, -apple-system, sans-serif">{score}</text>
+        <text x={50} y={60} textAnchor="middle" style={{ fill: "var(--text-muted)" }} fontSize={9} fontFamily="system-ui, -apple-system, sans-serif">/100</text>
       </svg>
-      <span style={{ fontSize: 12, color, fontWeight: 700, fontFamily: "DM Sans, sans-serif" }}>
+      <span style={{ fontSize: 12, color, fontWeight: 700, fontFamily: "system-ui, -apple-system, sans-serif" }}>
         {score >= 95 ? "High Standing" : score >= 75 ? "Good Standing" : score >= 50 ? "Fair Standing" : "Poor Standing"}
       </span>
     </div>
@@ -305,16 +305,16 @@ function ProgressBarMockup({
           🎂
         </div>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)" }}>{name}</div>
+          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)" }}>{name}</div>
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3, flexWrap: "wrap" }}>
             <RoleBadge name={role} color={roleColor} />
-            <span style={{ fontSize: 12, color: "var(--text-muted)", fontFamily: "DM Sans, sans-serif" }}>Health {health}/100</span>
+            <span style={{ fontSize: 12, color: "var(--text-muted)", fontFamily: "system-ui, -apple-system, sans-serif" }}>Health {health}/100</span>
           </div>
         </div>
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, flexWrap: "wrap", gap: 4 }}>
-        <span style={{ fontSize: 13, color: "var(--text-muted)", fontFamily: "DM Sans, sans-serif" }}>Target: {fmt(target)}</span>
-        <span style={{ fontSize: 13, color: "var(--text-muted)", fontFamily: "DM Sans, sans-serif" }}>
+        <span style={{ fontSize: 13, color: "var(--text-muted)", fontFamily: "system-ui, -apple-system, sans-serif" }}>Target: {fmt(target)}</span>
+        <span style={{ fontSize: 13, color: "var(--text-muted)", fontFamily: "system-ui, -apple-system, sans-serif" }}>
           Collected: <span style={{ color: "var(--text-primary)", fontWeight: 700 }}>{fmt(collected)}</span>
         </span>
       </div>
@@ -327,11 +327,11 @@ function ProgressBarMockup({
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
         <div>
-          <span style={{ fontSize: 12, color: barColor, fontWeight: 700, fontFamily: "DM Sans, sans-serif" }}>
+          <span style={{ fontSize: 12, color: barColor, fontWeight: 700, fontFamily: "system-ui, -apple-system, sans-serif" }}>
             {green ? "✓ Bonus zone — keep giving" : `${pct}% collected`}
           </span>
           {gifts > 0 && (
-            <span style={{ fontSize: 12, color: "var(--text-muted)", fontFamily: "DM Sans, sans-serif", marginLeft: 10 }}>
+            <span style={{ fontSize: 12, color: "var(--text-muted)", fontFamily: "system-ui, -apple-system, sans-serif", marginLeft: 10 }}>
               +{fmt(gifts)} voluntary gifts
             </span>
           )}
@@ -340,7 +340,7 @@ function ProgressBarMockup({
           background: `linear-gradient(135deg,${GOLD},#F0C93A)`,
           border: "none", borderRadius: 10, padding: "8px 16px",
           fontSize: 13, fontWeight: 700, color: "#050D18",
-          fontFamily: "DM Sans, sans-serif", cursor: "pointer",
+          fontFamily: "system-ui, -apple-system, sans-serif", cursor: "pointer",
         }}>
           Contribute now
         </button>
@@ -353,7 +353,7 @@ function ProgressBarMockup({
 function ScrollTable({ children }: { children: React.ReactNode }) {
   return (
     <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
-      <table style={{ minWidth: 480, width: "100%", borderCollapse: "collapse", fontFamily: "DM Sans, sans-serif" }}>
+      <table style={{ minWidth: 480, width: "100%", borderCollapse: "collapse", fontFamily: "system-ui, -apple-system, sans-serif" }}>
         {children}
       </table>
     </div>
@@ -400,10 +400,10 @@ export default function GuidePage() {
             <ChevronLeft size={18} />
           </button>
           <div>
-            <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", margin: 0 }}>
+            <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", margin: 0 }}>
               How Celeray Works
             </h1>
-            <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--hero-muted)", fontFamily: "DM Sans, sans-serif" }}>
+            <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--hero-muted)", fontFamily: "system-ui, -apple-system, sans-serif" }}>
               The complete guide
             </p>
           </div>
@@ -437,7 +437,7 @@ export default function GuidePage() {
               whiteSpace: "nowrap", height: 44, flexShrink: 0,
               color: activeSection === s.id ? GOLD : "var(--text-muted)",
               borderBottom: activeSection === s.id ? `2px solid ${GOLD}` : "2px solid transparent",
-              fontFamily: "DM Sans, sans-serif", transition: "color 0.2s",
+              fontFamily: "system-ui, -apple-system, sans-serif", transition: "color 0.2s",
             }}
           >
             {s.label}
@@ -465,7 +465,7 @@ export default function GuidePage() {
               style={{
                 width: "100%", background: "none", border: "none",
                 cursor: "pointer", padding: "10px 20px",
-                textAlign: "left", fontFamily: "DM Sans, sans-serif",
+                textAlign: "left", fontFamily: "system-ui, -apple-system, sans-serif",
                 fontSize: 13, fontWeight: activeSection === s.id ? 700 : 500,
                 color: activeSection === s.id ? GOLD : "var(--text-muted)",
                 borderLeft: activeSection === s.id ? `3px solid ${GOLD}` : "3px solid transparent",
@@ -507,7 +507,7 @@ export default function GuidePage() {
               ].map(s => (
                 <div key={s.step} style={{ ...S.card, textAlign: "center" }}>
                   <div style={{
-                    fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 11,
+                    fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 11,
                     color: GOLD, marginBottom: 12, textTransform: "uppercase", letterSpacing: "0.08em",
                   }}>
                     Step {s.step}
@@ -515,10 +515,10 @@ export default function GuidePage() {
                   <div style={{ color: GOLD, display: "flex", justifyContent: "center", marginBottom: 10 }}>
                     {s.icon}
                   </div>
-                  <div style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14, color: "var(--text-primary)", marginBottom: 4 }}>
+                  <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14, color: "var(--text-primary)", marginBottom: 4 }}>
                     {s.label}
                   </div>
-                  <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: 13, color: "var(--text-muted)" }}>
+                  <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 13, color: "var(--text-muted)" }}>
                     {s.desc}
                   </div>
                 </div>
@@ -546,7 +546,7 @@ export default function GuidePage() {
               Every contribution carries a 4% surcharge that goes into the community reserve fund. The surcharge is added on top — it does not reduce what the birthday person receives.
             </p>
             <div style={{ ...S.card, background: "rgba(0,0,0,0.3)" }}>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 13, color: GOLD, marginBottom: 14, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 13, color: GOLD, marginBottom: 14, textTransform: "uppercase", letterSpacing: "0.06em" }}>
                 Example calculation
               </div>
               {[
@@ -558,7 +558,7 @@ export default function GuidePage() {
                 <div key={r.label} style={{
                   display: "flex", justifyContent: "space-between",
                   padding: "8px 0", borderBottom: "1px solid var(--border-subtle)",
-                  fontFamily: "DM Sans, sans-serif",
+                  fontFamily: "system-ui, -apple-system, sans-serif",
                 }}>
                   <span style={{ fontSize: 14, color: "var(--text-secondary)" }}>{r.label}</span>
                   <span style={{ fontSize: 14, fontWeight: 700, color: r.color }}>{r.val}</span>
@@ -608,7 +608,7 @@ export default function GuidePage() {
             </p>
 
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)", fontFamily: "DM Sans, sans-serif", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+              <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)", fontFamily: "system-ui, -apple-system, sans-serif", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.06em" }}>
                 Amber state — base not yet covered
               </div>
               <ProgressBarMockup
@@ -619,7 +619,7 @@ export default function GuidePage() {
             </div>
 
             <div style={{ marginBottom: 24 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)", fontFamily: "DM Sans, sans-serif", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+              <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)", fontFamily: "system-ui, -apple-system, sans-serif", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.06em" }}>
                 Green state — bonus zone
               </div>
               <ProgressBarMockup
@@ -637,10 +637,10 @@ export default function GuidePage() {
                 { label: "Green bar", desc: "Target met — all further contributions are bonus gifts on top", color: "#22C55E" },
               ].map(item => (
                 <div key={item.label} style={{ ...S.card, padding: 16 }}>
-                  <div style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13, color: item.color, marginBottom: 4 }}>
+                  <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 13, color: item.color, marginBottom: 4 }}>
                     {item.label}
                   </div>
-                  <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6 }}>
+                  <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6 }}>
                     {item.desc}
                   </div>
                 </div>
@@ -668,13 +668,13 @@ export default function GuidePage() {
                     width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
                     background: `${GOLD}22`, border: `1px solid ${GOLD}44`,
                     display: "flex", alignItems: "center", justifyContent: "center",
-                    fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 13, color: GOLD,
+                    fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 13, color: GOLD,
                   }}>
                     {item.n}
                   </div>
                   <div>
-                    <div style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14, color: "var(--text-primary)", marginBottom: 2 }}>{item.t}</div>
-                    <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: 13, color: "var(--text-muted)" }}>{item.d}</div>
+                    <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14, color: "var(--text-primary)", marginBottom: 2 }}>{item.t}</div>
+                    <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 13, color: "var(--text-muted)" }}>{item.d}</div>
                   </div>
                 </div>
               ))}
@@ -721,7 +721,7 @@ export default function GuidePage() {
                         padding: "3px 14px", borderRadius: 99,
                         background: `linear-gradient(135deg,${r.color},${r.color}CC)`,
                         fontSize: 10, fontWeight: 800, color: "var(--text-primary)",
-                        fontFamily: "DM Sans, sans-serif", textTransform: "uppercase", letterSpacing: "0.08em",
+                        fontFamily: "system-ui, -apple-system, sans-serif", textTransform: "uppercase", letterSpacing: "0.08em",
                       }}>
                         Pinnacle
                       </div>
@@ -736,10 +736,10 @@ export default function GuidePage() {
                       </div>
                       <div>
                         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                          <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: r.color }}>{r.name}</span>
+                          <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: r.color }}>{r.name}</span>
                           <RoleBadge name={r.name} color={r.color} />
                         </div>
-                        <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>
+                        <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>
                           ⏱ {r.eta}
                         </div>
                       </div>
@@ -754,7 +754,7 @@ export default function GuidePage() {
                           }}>
                             ✓
                           </div>
-                          <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "clamp(13px, 3vw, 14px)", color: "var(--text-secondary)", lineHeight: 1.6 }}>
+                          <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: "clamp(13px, 3vw, 14px)", color: "var(--text-secondary)", lineHeight: 1.6 }}>
                             {c}
                           </span>
                         </div>
@@ -791,7 +791,7 @@ export default function GuidePage() {
               ].map(g => (
                 <div key={g.label} style={{ textAlign: "center" }}>
                   <HealthGauge score={g.score} />
-                  <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: 13, color: "var(--text-muted)", marginTop: 4 }}>{g.label}</div>
+                  <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 13, color: "var(--text-muted)", marginTop: 4 }}>{g.label}</div>
                 </div>
               ))}
               <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 10, minWidth: 140 }}>
@@ -803,7 +803,7 @@ export default function GuidePage() {
                 ].map(b => (
                   <div key={b.range} style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <div style={{ width: 10, height: 10, borderRadius: "50%", background: b.color, flexShrink: 0 }} />
-                    <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: 12, color: "var(--text-secondary)" }}>
+                    <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 12, color: "var(--text-secondary)" }}>
                       <span style={{ fontWeight: 700, color: b.color }}>{b.range}</span> — {b.label}
                     </span>
                   </div>
@@ -870,7 +870,7 @@ export default function GuidePage() {
                 },
               ].map(col => (
                 <div key={col.label} style={{ ...S.card, padding: 16 }}>
-                  <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 13, color: col.color, marginBottom: 12, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                  <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 13, color: col.color, marginBottom: 12, textTransform: "uppercase", letterSpacing: "0.06em" }}>
                     {col.label}
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -879,7 +879,7 @@ export default function GuidePage() {
                         <span style={{ color: col.color, fontSize: 12, marginTop: 2, flexShrink: 0 }}>
                           {col.color === "#22C55E" ? "✓" : "✗"}
                         </span>
-                        <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5 }}>{item}</span>
+                        <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5 }}>{item}</span>
                       </div>
                     ))}
                   </div>
@@ -894,7 +894,7 @@ export default function GuidePage() {
               background: `${GOLD}08`,
               padding: "clamp(16px, 3vw, 24px)",
             }}>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, color: GOLD, marginBottom: 16 }}>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: GOLD, marginBottom: 16 }}>
                 When your health score reaches 95–100 on your birthday, you receive:
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -909,13 +909,13 @@ export default function GuidePage() {
                       width: 24, height: 24, borderRadius: "50%", flexShrink: 0,
                       background: `${GOLD}22`, border: `1px solid ${GOLD}55`,
                       display: "flex", alignItems: "center", justifyContent: "center",
-                      fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 11, color: GOLD,
+                      fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 11, color: GOLD,
                     }}>
                       {item.n}
                     </div>
                     <div>
-                      <span style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14, color: GOLD }}>{item.t}</span>
-                      <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: 13, color: "var(--text-secondary)", marginLeft: 8 }}>— {item.d}</span>
+                      <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14, color: GOLD }}>{item.t}</span>
+                      <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 13, color: "var(--text-secondary)", marginLeft: 8 }}>— {item.d}</span>
                     </div>
                   </div>
                 ))}
@@ -927,7 +927,7 @@ export default function GuidePage() {
 
             <h3 style={S.subheading}>A Real Example</h3>
             <div style={{ ...S.card, background: "rgba(0,0,0,0.25)", padding: "clamp(16px, 3vw, 24px)" }}>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 16 }}>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 16 }}>
                 Adaeze's Birthday
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -944,11 +944,11 @@ export default function GuidePage() {
                     { label: "Total payout", val: "₦118,000", color: GOLD, big: true },
                   ].map(row => (
                     <div key={row.label} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0" }}>
-                      <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: 14, color: "var(--text-secondary)" }}>
+                      <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 14, color: "var(--text-secondary)" }}>
                         {row.label}
                       </span>
                       <span style={{
-                        fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800,
+                        fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800,
                         fontSize: row.big ? 18 : 14, color: row.color,
                       }}>
                         {row.val}
@@ -984,7 +984,7 @@ export default function GuidePage() {
                 },
               ].map(method => (
                 <div key={method.title} style={{ ...S.card, padding: 18 }}>
-                  <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 14, color: GOLD, marginBottom: 14 }}>{method.title}</div>
+                  <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14, color: GOLD, marginBottom: 14 }}>{method.title}</div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     {method.steps.map((step, i) => (
                       <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
@@ -992,11 +992,11 @@ export default function GuidePage() {
                           width: 20, height: 20, borderRadius: "50%", flexShrink: 0,
                           background: `${GOLD}22`, border: `1px solid ${GOLD}44`,
                           display: "flex", alignItems: "center", justifyContent: "center",
-                          fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 10, color: GOLD,
+                          fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 10, color: GOLD,
                         }}>
                           {i + 1}
                         </div>
-                        <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6 }}>{step}</span>
+                        <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6 }}>{step}</span>
                       </div>
                     ))}
                   </div>
@@ -1046,7 +1046,7 @@ export default function GuidePage() {
                 },
               ].map(item => (
                 <div key={item.title} style={{ ...S.card, padding: 18 }}>
-                  <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 8 }}>{item.title}</div>
+                  <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 8 }}>{item.title}</div>
                   <p style={{ ...S.body, margin: 0 }}>{item.body}</p>
                 </div>
               ))}
@@ -1079,10 +1079,10 @@ export default function GuidePage() {
                   border: "1px solid var(--border-default)",
                   borderRadius: 12, padding: 16,
                 }}>
-                  <div style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13, color: GOLD, marginBottom: 6 }}>
+                  <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 13, color: GOLD, marginBottom: 6 }}>
                     {g.term}
                   </div>
-                  <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6 }}>
+                  <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6 }}>
                     {g.def}
                   </div>
                 </div>

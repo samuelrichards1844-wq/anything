@@ -96,7 +96,7 @@ export default function AdminPayoutsPage() {
   return (
     <div style={{ color: "white" }}>
       <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: "white", marginBottom: 4 }}>
+        <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 26, color: "white", marginBottom: 4 }}>
           Birthday <span style={goldText}>Payout Engine</span>
         </h1>
         <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>
@@ -114,7 +114,7 @@ export default function AdminPayoutsPage() {
           { label: "Default Rate",    val: `${stats.defaultRate}%`,                           color: stats.defaultRate > 10 ? "#EF4444" : "#22C55E" },
         ].map(s => (
           <div key={s.label} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 14, padding: "16px" }}>
-            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: s.color, marginBottom: 4 }}>{s.val}</div>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 22, color: s.color, marginBottom: 4 }}>{s.val}</div>
             <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
           </div>
         ))}
@@ -146,7 +146,7 @@ export default function AdminPayoutsPage() {
                 {running === a.id
                   ? <Spinner size={20} color={a.color} />
                   : <a.Icon size={20} color={a.color} strokeWidth={1.8} />}
-                <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, color: a.color }}>
+                <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: a.color }}>
                   {running === a.id ? "Running…" : a.label}
                 </span>
               </div>
@@ -166,7 +166,7 @@ export default function AdminPayoutsPage() {
               {result.error
                 ? <AlertCircle size={16} color="#EF4444" />
                 : <CheckCircle size={16} color="#22C55E" />}
-              <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, color: result.error ? "#FCA5A5" : "#86EFAC" }}>
+              <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, color: result.error ? "#FCA5A5" : "#86EFAC" }}>
                 {result.error ? "Error" : "Completed"}
               </span>
             </div>
@@ -228,7 +228,7 @@ export default function AdminPayoutsPage() {
                 <div style={{ fontSize: 12, color: "rgba(255,255,255,0.6)" }}>
                   {new Date(p.birthday_date).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
                 </div>
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, color: "#22C55E" }}>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: "#22C55E" }}>
                   ₦{Number(p.total_payout).toLocaleString("en-NG")}
                 </div>
                 <div style={{ fontSize: 13, color: "white", fontWeight: 600 }}>

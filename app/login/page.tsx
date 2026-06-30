@@ -62,7 +62,7 @@ export default function LoginPage() {
       <nav style={{ padding: "20px 24px", display: "flex", alignItems: "center", justifyContent: "space-between",
         borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
         <Link href="/" style={{ textDecoration: "none" }}>
-          <div style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: 800, fontSize: 20, color: "white" }}>
+          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "white" }}>
             Celer<span style={{ background: "linear-gradient(135deg,#D4A820,#F0C93A)", WebkitBackgroundClip: "text",
               WebkitTextFillColor: "transparent", backgroundClip: "text" }}>ay</span>
           </div>
@@ -78,10 +78,10 @@ export default function LoginPage() {
 
           <div style={{ textAlign: "center", marginBottom: 36 }}>
             <div style={{ fontSize: 40, marginBottom: 12 }}>🎂</div>
-            <h1 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: 800, fontSize: 32, color: "white", marginBottom: 8 }}>
+            <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 32, color: "white", marginBottom: 8 }}>
               Welcome back
             </h1>
-            <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 15, fontFamily: "'DM Sans', sans-serif" }}>
+            <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 15, fontFamily: "system-ui, -apple-system, sans-serif" }}>
               Log in to track your $CELY, contributions, and birthday countdown.
             </p>
           </div>
@@ -115,7 +115,7 @@ export default function LoginPage() {
                   onClick={() => setShowPass(!showPass)}
                   style={{ position: "absolute", right: 16, top: "50%", transform: "translateY(-50%)",
                     background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.3)",
-                    fontSize: 13, fontFamily: "'DM Sans', sans-serif" }}>
+                    fontSize: 13, fontFamily: "system-ui, -apple-system, sans-serif" }}>
                   {showPass ? "Hide" : "Show"}
                 </button>
               </div>

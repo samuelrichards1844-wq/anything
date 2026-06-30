@@ -127,7 +127,7 @@ function Avatar({ profile, size = 40 }: { profile: Profile; size?: number }) {
       width: size, height: size, borderRadius: "50%", flexShrink: 0,
       background: `linear-gradient(135deg,${ac},${ac}bb)`,
       display: "flex", alignItems: "center", justifyContent: "center",
-      fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: size * 0.38, color: "white",
+      fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: size * 0.38, color: "white",
       border: `2px solid ${ac}55`, position: "relative",
     }}>
       {profile.full_name?.[0]?.toUpperCase()}
@@ -187,7 +187,7 @@ function ContributeModal({
         {done ? (
           <div style={{ textAlign: "center", padding: "20px 0" }}>
             <div style={{ fontSize: 56, marginBottom: 12 }}>🎉</div>
-            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "#22C55E", marginBottom: 6 }}>Contribution Sent!</div>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 22, color: "#22C55E", marginBottom: 6 }}>Contribution Sent!</div>
             <div style={{ fontSize: 14, color: "var(--text-muted)" }}>
               Your {selectedLabel?.label} contribution for {recipient.full_name.split(" ")[0]} is saved in escrow and will be released on their birthday.
             </div>
@@ -198,7 +198,7 @@ function ContributeModal({
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
               <Avatar profile={recipient} size={48} />
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>
                   Contribute for {recipient.full_name.split(" ")[0]}
                 </div>
                 <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
@@ -227,7 +227,7 @@ function ContributeModal({
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
                     <div style={{ width: 8, height: 8, borderRadius: "50%", background: g.color, flexShrink: 0 }} />
-                    <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 13, color: selectedLabel?.label === g.label ? g.color : "var(--text-primary, white)" }}>
+                    <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 13, color: selectedLabel?.label === g.label ? g.color : "var(--text-primary, white)" }}>
                       {g.label}
                     </span>
                   </div>
@@ -251,7 +251,7 @@ function ContributeModal({
                       width: "100%", padding: "11px 14px 11px 28px",
                       background: "var(--bg-input)",
                       border: "1px solid var(--border-input)",
-                      borderRadius: 12, color: "var(--text-primary)", fontSize: 15, outline: "none", fontFamily: "DM Sans, sans-serif",
+                      borderRadius: 12, color: "var(--text-primary)", fontSize: 15, outline: "none", fontFamily: "system-ui, -apple-system, sans-serif",
                     }}
                     type="number"
                     placeholder={`${fmt(selectedLabel.min)} – ${selectedLabel.max === Infinity ? "any" : fmt(selectedLabel.max)}`}
@@ -276,7 +276,7 @@ function ContributeModal({
                   border: "1px solid var(--border-input)",
                   borderRadius: 12,
                   color: "var(--text-primary)", fontSize: 13, outline: "none",
-                  fontFamily: "DM Sans, sans-serif", resize: "none", lineHeight: 1.6,
+                  fontFamily: "system-ui, -apple-system, sans-serif", resize: "none", lineHeight: 1.6,
                 }}
                 rows={2}
                 placeholder={`Write a birthday message for ${recipient.full_name.split(" ")[0]}…`}
@@ -319,7 +319,7 @@ function ContributeModal({
                 width: "100%", padding: "14px", borderRadius: 12, border: "none",
                 background: canSend ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card-hover)",
                 color: canSend ? "#050D18" : "var(--text-muted)",
-                fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15,
+                fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15,
                 cursor: canSend ? "pointer" : "not-allowed", transition: "all 0.2s",
               }}
             >
@@ -370,7 +370,7 @@ function BirthdayCard({
 
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-              <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: compact ? 14 : 16, color: "var(--text-primary)" }}>
+              <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: compact ? 14 : 16, color: "var(--text-primary)" }}>
                 {member.full_name}
               </span>
               {member.is_verified && <span style={{ fontSize: 10, color: "#F0C93A" }}>✓</span>}
@@ -400,7 +400,7 @@ function BirthdayCard({
               { label: "$CELY",    val: (member.cely_balance || 0).toLocaleString(), color: "#F0C93A" },
             ].map(s => (
               <div key={s.label} style={{ padding: "8px 10px", background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 10, textAlign: "center" }}>
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 13, color: s.color, marginBottom: 2 }}>{s.val}</div>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 13, color: s.color, marginBottom: 2 }}>{s.val}</div>
                 <div style={{ fontSize: 10, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
               </div>
             ))}
@@ -439,7 +439,7 @@ function BirthdayCard({
             style={{
               flex: 1, padding: compact ? "8px" : "10px 14px", borderRadius: 10, border: "none",
               background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18",
-              fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 13, cursor: "pointer",
+              fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 13, cursor: "pointer",
               transition: "all 0.2s",
             }}
           >
@@ -825,19 +825,19 @@ setLoading(false);
     return (
       <div style={{ color: "var(--text-primary)" }}>
         <div style={{ marginBottom: 28 }}>
-          <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: "clamp(24px,4vw,34px)", color: "var(--text-primary)", marginBottom: 6 }}>
+          <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: "clamp(24px,4vw,34px)", color: "var(--text-primary)", marginBottom: 6 }}>
             <span style={{ background: "linear-gradient(135deg,#D4A820,#F0C93A)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>Birthdays</span>
           </h1>
         </div>
         <div style={{ textAlign: "center", padding: "80px 20px" }}>
           <div style={{ fontSize: 52, marginBottom: 16 }}>🎂</div>
-          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", marginBottom: 10 }}>
+          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", marginBottom: 10 }}>
             Join a community first
           </div>
           <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.8, maxWidth: 400, margin: "0 auto 24px" }}>
             You need to be in a community to see member birthdays, track upcoming events, and contribute to birthday pools.
           </div>
-          <a href="/dashboard/search?tab=communities" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "12px 24px", borderRadius: 12, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}>
+          <a href="/dashboard/search?tab=communities" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "12px 24px", borderRadius: 12, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}>
             Find a community →
           </a>
         </div>
@@ -857,7 +857,7 @@ setLoading(false);
       onClick={() => setActiveTab(id)}
       style={{
         padding: "9px 18px", borderRadius: 10, border: "none", cursor: "pointer",
-        fontFamily: "DM Sans, sans-serif", fontSize: 13, fontWeight: 600, transition: "all 0.2s",
+        fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 13, fontWeight: 600, transition: "all 0.2s",
         background: activeTab === id ? "rgba(212,168,32,0.12)" : "transparent",
         color: activeTab === id ? "#F0C93A" : "var(--text-muted)",
         outline: activeTab === id ? "1px solid rgba(212,168,32,0.2)" : "1px solid transparent",
@@ -874,7 +874,7 @@ setLoading(false);
     <TwoTonePage
       hero={
         <>
-          <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", margin: "0 0 4px" }}>
+          <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", margin: "0 0 4px" }}>
             🎂 <span style={{ color: "#F0C93A" }}>Birthdays</span>
           </h1>
           <p style={{ fontSize: 13, color: "var(--hero-muted)", margin: 0 }}>
@@ -920,7 +920,7 @@ setLoading(false);
               <div style={{ fontSize: 12, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 4, fontWeight: 700 }}>
                 Your Birthday Countdown
               </div>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: "clamp(22px,4vw,32px)", color: "var(--text-primary)", marginBottom: 6 }}>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: "clamp(22px,4vw,32px)", color: "var(--text-primary)", marginBottom: 6 }}>
                 {(() => {
                   const d = daysUntil(me.date_of_birth!);
                   if (d === 0) return <span style={goldText}>Your birthday is TODAY! 🎉</span>;
@@ -971,7 +971,7 @@ setLoading(false);
               { label: "Month", val: thisMonth.length,color: "#D4A820" },
             ].map(s => (
               <div key={s.label} style={{ textAlign: "center", flex: 1 }}>
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: s.color, lineHeight: 1 }}>{s.val}</div>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 26, color: s.color, lineHeight: 1 }}>{s.val}</div>
                 <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 4 }}>{s.label}</div>
               </div>
             ))}
@@ -980,7 +980,7 @@ setLoading(false);
         {/* Contributions card with period selector */}
         <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 14, padding: "16px", boxShadow: "var(--shadow-card)" }}>
           <Gift size={22} color="#22C55E" strokeWidth={1.8} style={{ marginBottom: 8 }} />
-          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "#22C55E", marginBottom: 2 }}>
+          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 22, color: "#22C55E", marginBottom: 2 }}>
             {contribPeriod === "total" ? contribStats.total : contribPeriod === "month" ? contribStats.thisMonth : contribStats.thisWeek}
           </div>
           <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>Contributions</div>
@@ -1012,7 +1012,7 @@ setLoading(false);
             <div style={{ marginBottom: 28 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
                 <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#EF4444" }} />
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>🎉 Today's Birthdays</div>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>🎉 Today's Birthdays</div>
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(239,68,68,0.15)", color: "#EF4444", fontSize: 11, fontWeight: 700 }}>{today.length}</div>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -1025,7 +1025,7 @@ setLoading(false);
             <div style={{ marginBottom: 28 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
                 <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#F97316" }} />
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>This Week</div>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>This Week</div>
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(249,115,22,0.15)", color: "#F97316", fontSize: 11, fontWeight: 700 }}>{thisWeek.length}</div>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -1038,7 +1038,7 @@ setLoading(false);
             <div style={{ marginBottom: 28 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
                 <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#D4A820" }} />
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>This Month</div>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>This Month</div>
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(212,168,32,0.15)", color: "#D4A820", fontSize: 11, fontWeight: 700 }}>{thisMonth.length}</div>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -1051,7 +1051,7 @@ setLoading(false);
             <div style={{ marginBottom: 28 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
                 <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#888" }} />
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>Later this year</div>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>Later this year</div>
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "var(--bg-card-hover)", color: "var(--text-muted)", fontSize: 11, fontWeight: 700 }}>{upcoming.length}</div>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -1063,7 +1063,7 @@ setLoading(false);
           {withDays.length === 0 && (
             <div style={{ textAlign: "center", padding: "60px 20px" }}>
               <div style={{ fontSize: 48, marginBottom: 12 }}>🎂</div>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 8 }}>No birthdays yet</div>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 8 }}>No birthdays yet</div>
               <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.7 }}>Community members will appear here as they join and verify their date of birth.</div>
             </div>
           )}
@@ -1077,7 +1077,7 @@ setLoading(false);
             <div style={{ position: "relative" }}>
               <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--icon-muted)", pointerEvents: "none" }}>🔍</span>
               <input
-                style={{ width: "100%", padding: "9px 12px 9px 34px", background: "var(--bg-input)", border: "1px solid var(--border-default)", borderRadius: 10, color: "var(--text-primary)", fontSize: 13, outline: "none", fontFamily: "DM Sans, sans-serif" }}
+                style={{ width: "100%", padding: "9px 12px 9px 34px", background: "var(--bg-input)", border: "1px solid var(--border-default)", borderRadius: 10, color: "var(--text-primary)", fontSize: 13, outline: "none", fontFamily: "system-ui, -apple-system, sans-serif" }}
                 placeholder="Search members…"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
@@ -1109,11 +1109,11 @@ setLoading(false);
           {savedMembers.length === 0 ? (
             <div style={{ textAlign: "center", padding: "60px 20px" }}>
               <div style={{ fontSize: 48, marginBottom: 12 }}>📅</div>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 8 }}>No saved birthdays yet</div>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 8 }}>No saved birthdays yet</div>
               <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.7, maxWidth: 400, margin: "0 auto" }}>
                 Tap "Save" on any birthday card to bookmark it here. Saved birthdays persist across sessions.
               </div>
-              <button onClick={() => setActiveTab("upcoming")} style={{ marginTop: 20, padding: "11px 24px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>
+              <button onClick={() => setActiveTab("upcoming")} style={{ marginTop: 20, padding: "11px 24px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>
                 Browse upcoming birthdays →
               </button>
             </div>
@@ -1137,7 +1137,7 @@ setLoading(false);
             {myPayouts.length === 0 ? (
               <div style={{ textAlign: "center", padding: "40px 16px" }}>
                 <div style={{ fontSize: 44, marginBottom: 12 }}>🎂</div>
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 8 }}>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 8 }}>
                   No payouts yet
                 </div>
                 <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7 }}>
@@ -1167,7 +1167,7 @@ setLoading(false);
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                         <span style={{ fontSize: 24 }}>🎂</span>
                         <div>
-                          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)" }}>
+                          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)" }}>
                             {bdYear} Birthday Payout
                           </div>
                           <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
@@ -1176,7 +1176,7 @@ setLoading(false);
                         </div>
                       </div>
                       <div style={{ textAlign: "right" }}>
-                        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: isPaid ? "#22C55E" : "#F0C93A" }}>
+                        <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 22, color: isPaid ? "#22C55E" : "#F0C93A" }}>
                           ₦{Number(p.total_payout ?? 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
                         <div style={{ fontSize: 11, padding: "2px 8px", borderRadius: 99, display: "inline-block", marginTop: 3, background: isPaid ? "rgba(34,197,94,0.12)" : "rgba(212,168,32,0.12)", color: isPaid ? "#22C55E" : "#F0C93A", fontWeight: 700 }}>
@@ -1201,7 +1201,7 @@ setLoading(false);
             <div style={{ fontSize: 13, fontWeight: 700, color: "#D4A820", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 14 }}>
               How your payout is calculated
             </div>
-            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 14, color: "#F0C93A", marginBottom: 14, padding: "10px 14px", background: "rgba(212,168,32,0.08)", borderRadius: 10, lineHeight: 1.7 }}>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14, color: "#F0C93A", marginBottom: 14, padding: "10px 14px", background: "rgba(212,168,32,0.08)", borderRadius: 10, lineHeight: 1.7 }}>
               Payout = Base Pool Share + Voluntary Boosts + Escrow Contributions
             </div>
             {[
@@ -1238,7 +1238,7 @@ setLoading(false);
 
             {/* Send a wish */}
             <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "18px 20px", marginBottom: 20 }}>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)", marginBottom: 14, display: "flex", alignItems: "center", gap: 8 }}>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)", marginBottom: 14, display: "flex", alignItems: "center", gap: 8 }}>
                 <Heart size={16} color="#EF4444" fill="#EF4444" strokeWidth={0} /> Send a Birthday Wish
               </div>
 
@@ -1249,7 +1249,7 @@ setLoading(false);
                     value={wishSearch}
                     onChange={e => setWishSearch(e.target.value)}
                     placeholder="Search for a member…"
-                    style={{ width: "100%", padding: "11px 14px", background: "var(--bg-input)", border: "1px solid var(--border-input)", borderRadius: 10, color: "var(--text-primary)", fontSize: 14, outline: "none", fontFamily: "DM Sans, sans-serif", marginBottom: 10 }}
+                    style={{ width: "100%", padding: "11px 14px", background: "var(--bg-input)", border: "1px solid var(--border-input)", borderRadius: 10, color: "var(--text-primary)", fontSize: 14, outline: "none", fontFamily: "system-ui, -apple-system, sans-serif", marginBottom: 10 }}
                     onFocus={e => (e.target.style.borderColor = "#EF4444")}
                     onBlur={e => (e.target.style.borderColor = "var(--border-input)")}
                   />
@@ -1262,7 +1262,7 @@ setLoading(false);
                         onMouseOver={e => (e.currentTarget.style.background = "rgba(239,68,68,0.07)")}
                         onMouseOut={e => (e.currentTarget.style.background = "var(--bg-card)")}
                       >
-                        <div style={{ width: 36, height: 36, borderRadius: "50%", background: `linear-gradient(135deg,${avatarColor(m.full_name)},${avatarColor(m.full_name)}bb)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, color: "white", flexShrink: 0 }}>
+                        <div style={{ width: 36, height: 36, borderRadius: "50%", background: `linear-gradient(135deg,${avatarColor(m.full_name)},${avatarColor(m.full_name)}bb)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, color: "white", flexShrink: 0 }}>
                           {m.full_name?.[0]?.toUpperCase()}
                         </div>
                         <div>
@@ -1283,7 +1283,7 @@ setLoading(false);
                 <div>
                   {/* Selected target */}
                   <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", background: "rgba(239,68,68,0.07)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: 10, marginBottom: 12 }}>
-                    <div style={{ width: 36, height: 36, borderRadius: "50%", background: `linear-gradient(135deg,${avatarColor(wishTarget.full_name)},${avatarColor(wishTarget.full_name)}bb)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, color: "white", flexShrink: 0 }}>
+                    <div style={{ width: 36, height: 36, borderRadius: "50%", background: `linear-gradient(135deg,${avatarColor(wishTarget.full_name)},${avatarColor(wishTarget.full_name)}bb)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, color: "white", flexShrink: 0 }}>
                       {wishTarget.full_name?.[0]?.toUpperCase()}
                     </div>
                     <div style={{ flex: 1 }}>
@@ -1300,7 +1300,7 @@ setLoading(false);
                     onChange={e => setWishMessage(e.target.value)}
                     placeholder={`Write a birthday wish for ${wishTarget.full_name.split(" ")[0]}…`}
                     rows={3}
-                    style={{ width: "100%", padding: "12px 14px", background: "var(--bg-input)", border: "1px solid var(--border-input)", borderRadius: 10, color: "var(--text-primary)", fontSize: 14, outline: "none", fontFamily: "DM Sans, sans-serif", resize: "vertical", marginBottom: 10 }}
+                    style={{ width: "100%", padding: "12px 14px", background: "var(--bg-input)", border: "1px solid var(--border-input)", borderRadius: 10, color: "var(--text-primary)", fontSize: 14, outline: "none", fontFamily: "system-ui, -apple-system, sans-serif", resize: "vertical", marginBottom: 10 }}
                     onFocus={e => (e.target.style.borderColor = "#EF4444")}
                     onBlur={e => (e.target.style.borderColor = "var(--border-input)")}
                   />
@@ -1319,7 +1319,7 @@ setLoading(false);
                   <button
                     onClick={sendWish}
                     disabled={sendingWish || !wishMessage.trim()}
-                    style={{ width: "100%", padding: "12px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#EF4444,#DC2626)", color: "white", cursor: sendingWish || !wishMessage.trim() ? "not-allowed" : "pointer", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, opacity: !wishMessage.trim() ? 0.5 : 1 }}
+                    style={{ width: "100%", padding: "12px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#EF4444,#DC2626)", color: "white", cursor: sendingWish || !wishMessage.trim() ? "not-allowed" : "pointer", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, opacity: !wishMessage.trim() ? 0.5 : 1 }}
                   >
                     <Send size={14} /> {sendingWish ? "Sending…" : "Send Wish 🎂"}
                   </button>
@@ -1329,7 +1329,7 @@ setLoading(false);
 
             {/* Received wishes */}
             <div style={{ marginBottom: 20 }}>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
                 <Heart size={14} color="#EF4444" fill="#EF4444" strokeWidth={0} />
                 Received ({wishesReceived.length})
               </div>
@@ -1356,7 +1356,7 @@ setLoading(false);
 
             {/* Sent wishes */}
             <div>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 12 }}>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 12 }}>
                 Sent ({wishesSent.length})
               </div>
               {wishesSent.length === 0 ? (

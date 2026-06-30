@@ -247,7 +247,7 @@ export default function TasksPage() {
     <TwoTonePage
       hero={
         <>
-          <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", margin: "0 0 4px" }}>
+          <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", margin: "0 0 4px" }}>
             Tasks <span style={{ color: "#F0C93A" }}>&</span> Achievements
           </h1>
           <p style={{ fontSize: 13, color: "var(--hero-muted)", margin: "0 0 20px" }}>
@@ -260,7 +260,7 @@ export default function TasksPage() {
               { val: totalCelyFromTasks.toLocaleString(), label: "$CELY", color: "#F0C93A" },
             ].map(s => (
               <div key={s.label} style={{ flex: 1, background: "var(--hero-pill-bg)", border: "1px solid var(--hero-border)", borderRadius: 14, padding: "12px 10px", textAlign: "center" }}>
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: s.color }}>{s.val}</div>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: s.color }}>{s.val}</div>
                 <div style={{ fontSize: 10, fontWeight: 700, color: "var(--hero-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginTop: 2 }}>{s.label}</div>
               </div>
             ))}
@@ -291,7 +291,7 @@ export default function TasksPage() {
         ].map(s => (
           <div key={s.label} style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 14, padding: "16px", boxShadow: "var(--shadow-card)" }}>
             <s.Icon size={22} color={s.color} strokeWidth={1.8} style={{ marginBottom: 8 }} />
-            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: s.color, marginBottom: 2 }}>{s.val}</div>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 22, color: s.color, marginBottom: 2 }}>{s.val}</div>
             <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
           </div>
         ))}
@@ -343,7 +343,7 @@ export default function TasksPage() {
               onClick={() => setActiveTab(cat)}
               style={{
                 padding: "7px 14px", borderRadius: 9, border: "none", cursor: "pointer",
-                fontFamily: "DM Sans, sans-serif", fontSize: 12, fontWeight: 600, transition: "all 0.2s",
+                fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 12, fontWeight: 600, transition: "all 0.2s",
                 background: activeTab === cat ? "rgba(212,168,32,0.12)" : "transparent",
                 color: activeTab === cat ? "#F0C93A" : "var(--text-muted)",
                 outline: activeTab === cat ? "1px solid rgba(212,168,32,0.2)" : "1px solid transparent",
@@ -423,7 +423,7 @@ export default function TasksPage() {
               <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
                 <div style={{ fontSize: 28, flexShrink: 0 }}>{task.icon}</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, color: claimed ? "#86EFAC" : task.completed ? "#F0C93A" : "var(--text-primary)", marginBottom: 4, lineHeight: 1.3 }}>
+                  <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: claimed ? "#86EFAC" : task.completed ? "#F0C93A" : "var(--text-primary)", marginBottom: 4, lineHeight: 1.3 }}>
                     {claimed && "✓ "}{task.title}
                   </div>
                   <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
@@ -466,14 +466,14 @@ export default function TasksPage() {
               {/* Rewards */}
               <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
                 <div style={{ flex: 1, padding: "8px 10px", background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.15)", borderRadius: 10, textAlign: "center" }}>
-                  <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, color: "#F0C93A" }}>
+                  <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: "#F0C93A" }}>
                     +{task.reward_cely.toLocaleString()}
                   </div>
                   <div style={{ fontSize: 10, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em" }}>$CELY</div>
                 </div>
                 {task.reward_es > 0 && (
                   <div style={{ flex: 1, padding: "8px 10px", background: "rgba(26,143,191,0.08)", border: "1px solid rgba(26,143,191,0.15)", borderRadius: 10, textAlign: "center" }}>
-                    <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, color: "#1A8FBF" }}>
+                    <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: "#1A8FBF" }}>
                       +{task.reward_es}
                     </div>
                     <div style={{ fontSize: 10, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Eng. Score</div>
@@ -497,7 +497,7 @@ export default function TasksPage() {
                   style={{
                     width: "100%", padding: "11px", borderRadius: 10, border: "none", cursor: "pointer",
                     background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18",
-                    fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14,
+                    fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14,
                     opacity: claiming ? 0.7 : 1, transition: "all 0.2s",
                   }}
                 >
@@ -516,7 +516,7 @@ export default function TasksPage() {
       {filtered.length === 0 && (
         <div style={{ textAlign: "center", padding: "60px 20px" }}>
           <Target size={48} color="var(--icon-muted)" strokeWidth={1} style={{ marginBottom: 12 }} />
-          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 8 }}>No tasks found</div>
+          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 8 }}>No tasks found</div>
           <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>Try a different filter or show completed tasks.</div>
         </div>
       )}

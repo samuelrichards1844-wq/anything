@@ -138,7 +138,7 @@ function UserCard({
           width: 52, height: 52, borderRadius: "50%", flexShrink: 0,
           background: `linear-gradient(135deg,${roleColor},${roleColor}66)`,
           display: "flex", alignItems: "center", justifyContent: "center",
-          fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "white",
+          fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "white",
           border: `2px solid ${roleColor}44`, position: "relative",
         }}>
           {user.full_name?.[0]?.toUpperCase()}
@@ -150,7 +150,7 @@ function UserCard({
         {/* Info */}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 4 }}>
-            <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)" }}>
+            <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)" }}>
               {user.full_name}
             </span>
             {user.is_verified && (
@@ -200,7 +200,7 @@ function UserCard({
             style={{
               display: "flex", alignItems: "center", gap: 6,
               padding: "8px 16px", borderRadius: 10, border: "none", cursor: "pointer",
-              fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 13,
+              fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 13,
               background: following ? "var(--bg-card-hover)" : "linear-gradient(135deg,#D4A820,#F0C93A)",
               color: following ? "var(--text-secondary)" : "#050D18",
               outline: following ? "1px solid var(--border-default)" : "none",
@@ -231,7 +231,7 @@ function UserCard({
           { label: "Health",     val: `${user.account_health || 0}`, color: "#22C55E" },
         ].map(s => (
           <div key={s.label}>
-            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, color: s.color || "var(--text-primary)" }}>{s.val}</div>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, color: s.color || "var(--text-primary)" }}>{s.val}</div>
             <div style={{ fontSize: 10, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
           </div>
         ))}
@@ -355,7 +355,7 @@ function CommunityDiscovery({
             paddingLeft:38, paddingRight:14, paddingTop:10, paddingBottom:10,
             borderRadius:12, border:"1px solid var(--border-input)",
             background:"var(--bg-input)", color:"var(--text-primary)", fontSize:13,
-            outline:"none", fontFamily:"DM Sans, sans-serif",
+            outline:"none", fontFamily:"system-ui, -apple-system, sans-serif",
           }}
         />
       </div>
@@ -386,10 +386,10 @@ function CommunityDiscovery({
               }}>
                 <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:14 }}>
                   <div>
-                    <div style={{ fontFamily:"Plus Jakarta Sans, sans-serif", fontWeight:800, fontSize:16, color:"var(--text-primary)", marginBottom:3, textTransform:"capitalize" }}>{c.name}</div>
+                    <div style={{ fontFamily:"system-ui, -apple-system, sans-serif", fontWeight:800, fontSize:16, color:"var(--text-primary)", marginBottom:3, textTransform:"capitalize" }}>{c.name}</div>
                   </div>
                   <div style={{ textAlign:"right" }}>
-                    <div style={{ fontFamily:"Plus Jakarta Sans, sans-serif", fontWeight:800, fontSize:22, color:spotsLeft <= 5 ? "#F97316" : "#22C55E" }}>
+                    <div style={{ fontFamily:"system-ui, -apple-system, sans-serif", fontWeight:800, fontSize:22, color:spotsLeft <= 5 ? "#F97316" : "#22C55E" }}>
                       {spotsLeft}
                     </div>
                     <div style={{ fontSize:10, color:"var(--text-muted)", textTransform:"uppercase", letterSpacing:"0.05em" }}>spots left</div>
@@ -424,7 +424,7 @@ function CommunityDiscovery({
                     marginTop:14, width:"100%", padding:"10px", borderRadius:10, border:"none",
                     background: hasJoined ? "rgba(34,197,94,0.12)" : spotsLeft === 0 ? "var(--bg-card)" : "linear-gradient(135deg,#D4A820,#F0C93A)",
                     color: hasJoined ? "#22C55E" : spotsLeft === 0 ? "var(--text-disabled)" : "#050D18",
-                    fontFamily:"Plus Jakarta Sans, sans-serif", fontWeight:800, fontSize:13,
+                    fontFamily:"system-ui, -apple-system, sans-serif", fontWeight:800, fontSize:13,
                     cursor: hasJoined || spotsLeft === 0 ? "default" : "pointer",
                     display:"flex", alignItems:"center", justifyContent:"center", gap:6,
                   }}
@@ -547,7 +547,7 @@ export default function SearchPage() {
     <TwoTonePage
       hero={
         <>
-          <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", margin: "0 0 12px" }}>
+          <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", margin: "0 0 12px" }}>
             Find <span style={{ color: "#F0C93A" }}>People</span>
           </h1>
           {/* Search bar in hero */}
@@ -558,7 +558,7 @@ export default function SearchPage() {
                 width: "100%", padding: "12px 14px 12px 42px", boxSizing: "border-box",
                 background: "var(--hero-pill-bg)", border: "1px solid var(--hero-border)",
                 borderRadius: 12, fontSize: 15, color: "var(--hero-text)", outline: "none",
-                fontFamily: "DM Sans, sans-serif",
+                fontFamily: "system-ui, -apple-system, sans-serif",
               }}
               placeholder="Name, @username, or email…"
               value={query}
@@ -588,7 +588,7 @@ export default function SearchPage() {
       style={{
         display: "flex", alignItems: "center", gap: 6,
         padding: "8px 18px", borderRadius: 9, border: "none", cursor: "pointer",
-        fontFamily: "DM Sans, sans-serif", fontSize: 13, fontWeight: 600,
+        fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 13, fontWeight: 600,
         background: activeSection === t.id ? "rgba(212,168,32,0.12)" : "transparent",
         color:      activeSection === t.id ? "#F0C93A" : "var(--text-label)",
         outline:    activeSection === t.id ? "1px solid rgba(212,168,32,0.2)" : "1px solid transparent",
@@ -658,7 +658,7 @@ export default function SearchPage() {
     />
 
     <div style={{
-      fontFamily: "Plus Jakarta Sans, sans-serif",
+      fontFamily: "system-ui, -apple-system, sans-serif",
       fontWeight: 800,
       fontSize: 18,
       color: "var(--text-primary)",

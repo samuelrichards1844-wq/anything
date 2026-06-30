@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import type { CSSProperties } from "react";
 import { getRoleConfig } from "@/lib/roles/config";
@@ -33,7 +33,7 @@ export default function RoleBadge({ role, size = "md", showIcon = true, showName
     padding: pad,
     borderRadius: 99,
     border: `1px solid ${cfg.borderColor}`,
-    fontFamily: "DM Sans, sans-serif",
+    fontFamily: "system-ui, -apple-system, sans-serif",
     flexShrink: 0,
     whiteSpace: "nowrap",
     position: "relative",

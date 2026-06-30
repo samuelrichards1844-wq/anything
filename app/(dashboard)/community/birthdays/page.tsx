@@ -139,7 +139,7 @@ export default function CommunityBirthdaysPage() {
 
       {/* Header */}
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: "clamp(22px,3vw,28px)", marginBottom: 4 }}>
+        <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: "clamp(22px,3vw,28px)", marginBottom: 4 }}>
           🎂 Community <span style={goldText}>Birthdays</span>
         </h1>
         <p style={{ fontSize: 14, color: "rgba(255,255,255,0.4)" }}>
@@ -158,7 +158,7 @@ export default function CommunityBirthdaysPage() {
             background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)",
             borderRadius: 14, padding: "16px",
           }}>
-            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: s.color, marginBottom: 2 }}>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 22, color: s.color, marginBottom: 2 }}>
               {s.icon} {s.val}
             </div>
             <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
@@ -195,7 +195,7 @@ export default function CommunityBirthdaysPage() {
               background: filter === f ? "rgba(212,168,32,0.12)" : "rgba(255,255,255,0.05)",
               color:      filter === f ? "#F0C93A" : "rgba(255,255,255,0.45)",
               outline:    filter === f ? "1px solid rgba(212,168,32,0.25)" : "1px solid transparent",
-              fontFamily: "DM Sans, sans-serif", fontWeight: 600, fontSize: 13,
+              fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 600, fontSize: 13,
               textTransform: "capitalize",
             }}
           >
@@ -214,7 +214,7 @@ export default function CommunityBirthdaysPage() {
       {loading ? (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "60px 0", gap: 10 }}>
           <Spinner size={16} />
-          <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading…</div>
+          <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "system-ui, -apple-system, sans-serif" }}>Loading…</div>
         </div>
       ) : filtered.length === 0 ? (
         <div style={{ textAlign: "center", padding: "60px 0" }}>
@@ -246,14 +246,14 @@ export default function CommunityBirthdaysPage() {
                   <div style={{ width: 44, height: 44, borderRadius: "50%",
                     background: `linear-gradient(135deg, #D4A820, #F0C93A)`,
                     display: "flex", alignItems: "center", justifyContent: "center",
-                    fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "#0A1628",
+                    fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "#0A1628",
                     flexShrink: 0,
                   }}>
                     {e.full_name[0]?.toUpperCase()}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                      <span style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary, white)", fontFamily: "Plus Jakarta Sans, sans-serif" }}>
+                      <span style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary, white)", fontFamily: "system-ui, -apple-system, sans-serif" }}>
                         {e.full_name}
                       </span>
                       <RoleBadge role={e.role} size="sm" />
@@ -272,7 +272,7 @@ export default function CommunityBirthdaysPage() {
 
                   {!e.is_active && (
                     <div style={{ textAlign: "right", flexShrink: 0 }}>
-                      <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20,
+                      <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20,
                         color: daysLeft <= 7 ? "#D4A820" : "rgba(255,255,255,0.4)" }}>
                         {daysLeft}d
                       </div>

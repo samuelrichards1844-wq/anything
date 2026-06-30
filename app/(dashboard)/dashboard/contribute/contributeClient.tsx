@@ -306,7 +306,7 @@ export default function ContributePage() {
     width: "100%", padding: "13px 16px",
     background: "var(--bg-input)", border: "1px solid var(--border-strong)",
     borderRadius: 12, fontSize: 15, color: "var(--text-primary)", outline: "none",
-    fontFamily: "DM Sans, sans-serif", transition: "border-color 0.2s",
+    fontFamily: "system-ui, -apple-system, sans-serif", transition: "border-color 0.2s",
   };
   const LABEL: React.CSSProperties = {
     fontSize: 12, fontWeight: 700, color: "var(--text-muted)",
@@ -317,7 +317,7 @@ export default function ContributePage() {
     return (
       <TwoTonePage heroPaddingBottom={32} hero={<>
         <div style={{ fontSize: 44, marginBottom: 10 }}>🎉</div>
-        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", marginBottom: 4 }}>
+        <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", marginBottom: 4 }}>
           Contribution sent!
         </div>
         <div style={{ fontSize: 14, color: "var(--hero-muted)" }}>+100 $CELY earned</div>
@@ -332,7 +332,7 @@ export default function ContributePage() {
               <p style={{ color: "var(--text-disabled)", fontSize: 12, marginBottom: 16, fontFamily: "monospace" }}>Ref: {txResult.transaction_id}</p>
             )}
             <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
-              <Link href="/dashboard/birthdays" style={{ padding: "11px 24px", borderRadius: 12, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}>
+              <Link href="/dashboard/birthdays" style={{ padding: "11px 24px", borderRadius: 12, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}>
                 View birthdays
               </Link>
               <button onClick={() => { setSuccess(false); setTxResult(null); resetSearch(); }} style={{ padding: "11px 24px", borderRadius: 12, background: "var(--bg-card)", outline: "1px solid var(--border-strong)", color: "var(--text-secondary)", fontSize: 14, fontWeight: 600, border: "none", cursor: "pointer" }}>
@@ -348,7 +348,7 @@ export default function ContributePage() {
   if (me && !isContributorVerified) {
     return (
       <TwoTonePage heroPaddingBottom={32} hero={<>
-        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: "clamp(20px,4vw,28px)", color: "var(--hero-text)", marginBottom: 6 }}>
+        <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: "clamp(20px,4vw,28px)", color: "var(--hero-text)", marginBottom: 6 }}>
           Contribute for a Birthday
         </div>
         <div style={{ fontSize: 14, color: "var(--hero-muted)" }}>Send to community members</div>
@@ -356,13 +356,13 @@ export default function ContributePage() {
         <div style={{ padding: "0 18px", color: "var(--text-primary)" }}>
           <div style={{ background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.3)", borderRadius: 16, padding: "28px 24px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 14, maxWidth: 520 }}>
             <div style={{ fontSize: 40 }}>🛡️</div>
-            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)" }}>Identity verification required</div>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)" }}>Identity verification required</div>
             <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.7, maxWidth: 400 }}>
               You need to verify your identity before contributing to birthday pools. This protects community members and ensures payout integrity.
             </div>
             <Link
               href="/dashboard/profile?tab=Verification"
-              style={{ padding: "12px 28px", borderRadius: 12, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}
+              style={{ padding: "12px 28px", borderRadius: 12, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}
             >
               Verify Identity →
             </Link>
@@ -374,7 +374,7 @@ export default function ContributePage() {
 
   return (
     <TwoTonePage heroPaddingBottom={32} hero={<>
-      <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: "clamp(20px,4vw,28px)", color: "var(--hero-text)", marginBottom: 6 }}>
+      <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: "clamp(20px,4vw,28px)", color: "var(--hero-text)", marginBottom: 6 }}>
         Contribute for a Birthday
       </div>
       <div style={{ fontSize: 14, color: "var(--hero-muted)", marginBottom: me ? 14 : 0 }}>
@@ -413,7 +413,7 @@ export default function ContributePage() {
                 const pendingDays = daysUntil(m.date_of_birth);
                 return (
                   <div key={m.id} style={{ flexShrink: 0, width: 140, background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 14, padding: "16px 12px", display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-                    <div style={{ width: 48, height: 48, borderRadius: "50%", flexShrink: 0, overflow: "hidden", background: `linear-gradient(135deg,${ROLE_COLORS[m.role] || "#888"},rgba(0,0,0,0.3))`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "white" }}>
+                    <div style={{ width: 48, height: 48, borderRadius: "50%", flexShrink: 0, overflow: "hidden", background: `linear-gradient(135deg,${ROLE_COLORS[m.role] || "#888"},rgba(0,0,0,0.3))`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "white" }}>
                       {m.avatar_url
                         ? <img src={m.avatar_url} alt={m.full_name} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                         : m.full_name?.[0]?.toUpperCase()}
@@ -495,7 +495,7 @@ export default function ContributePage() {
             // Recipient confirmed — show compact name + change button
             <div style={{ marginBottom: 18, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: sameCommunity ? "rgba(34,197,94,0.06)" : "rgba(249,115,22,0.06)", border: `1px solid ${sameCommunity ? "rgba(34,197,94,0.2)" : "rgba(249,115,22,0.2)"}`, borderRadius: 12 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <div style={{ width: 34, height: 34, borderRadius: "50%", overflow: "hidden", flexShrink: 0, background: `linear-gradient(135deg,${ROLE_COLORS[recipient.role] || "#888"},rgba(0,0,0,0.3))`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, color: "white" }}>
+                <div style={{ width: 34, height: 34, borderRadius: "50%", overflow: "hidden", flexShrink: 0, background: `linear-gradient(135deg,${ROLE_COLORS[recipient.role] || "#888"},rgba(0,0,0,0.3))`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, color: "white" }}>
                   {recipient.avatar_url
                     ? <img src={recipient.avatar_url} alt={recipient.full_name} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                     : recipient.full_name?.[0]?.toUpperCase()}
@@ -660,7 +660,7 @@ export default function ContributePage() {
               <button
                 onClick={handleSubmit}
                 disabled={submitting || !canSubmit}
-                style={{ width: "100%", padding: "14px", borderRadius: 12, border: "none", background: canSubmit ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card)", color: canSubmit ? "#050D18" : "var(--text-disabled)", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, cursor: submitting ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}
+                style={{ width: "100%", padding: "14px", borderRadius: 12, border: "none", background: canSubmit ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card)", color: canSubmit ? "#050D18" : "var(--text-disabled)", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, cursor: submitting ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}
               >
                 {submitting ? <><Spinner size={16} color="#050D18" /> Processing…</> : <><Gift size={16} strokeWidth={2.5} /> Send contribution</>}
               </button>
@@ -707,13 +707,13 @@ export default function ContributePage() {
                 )}
 
                 <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-                  <div style={{ width: 52, height: 52, borderRadius: "50%", overflow: "hidden", flexShrink: 0, background: `linear-gradient(135deg,${ROLE_COLORS[recipient.role] || "#888"},rgba(0,0,0,0.3))`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "white" }}>
+                  <div style={{ width: 52, height: 52, borderRadius: "50%", overflow: "hidden", flexShrink: 0, background: `linear-gradient(135deg,${ROLE_COLORS[recipient.role] || "#888"},rgba(0,0,0,0.3))`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "white" }}>
                     {recipient.avatar_url
                       ? <img src={recipient.avatar_url} alt={recipient.full_name} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                       : recipient.full_name?.[0]?.toUpperCase()}
                   </div>
                   <div>
-                    <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 2 }}>
+                    <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 2 }}>
                       {recipient.full_name}
                       {recipient.is_verified && <span style={{ marginLeft: 6, fontSize: 12, color: "#F0C93A" }}>✓</span>}
                     </div>
@@ -739,7 +739,7 @@ export default function ContributePage() {
                   <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>Wallet Address</div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, background: "var(--bg-input)", border: "1px solid var(--border-input)", borderRadius: 10, padding: "8px 12px" }}>
                     <span style={{ flex: 1, fontFamily: "Courier New, monospace", fontSize: 12, color: "var(--text-secondary)", wordBreak: "break-all" }}>
-                      {recipient.wallet_address || <span style={{ color: "var(--text-disabled)", fontFamily: "DM Sans, sans-serif" }}>No wallet address</span>}
+                      {recipient.wallet_address || <span style={{ color: "var(--text-disabled)", fontFamily: "system-ui, -apple-system, sans-serif" }}>No wallet address</span>}
                     </span>
                     {recipient.wallet_address && (
                       <button

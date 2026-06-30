@@ -59,7 +59,7 @@ export default function FollowButton({
         display: "flex", alignItems: "center", gap: isSmall ? 4 : 6,
         padding: isSmall ? "5px 12px" : "9px 18px",
         borderRadius: 10, border: "none", cursor: acting ? "not-allowed" : "pointer",
-        fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700,
+        fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700,
         fontSize: isSmall ? 12 : 13,
         background: following
           ? "rgba(255,255,255,0.07)"

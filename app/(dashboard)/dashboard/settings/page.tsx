@@ -229,7 +229,7 @@ export default function SettingsPage() {
               width: 54, height: 54, borderRadius: "50%", flexShrink: 0,
               background: `linear-gradient(135deg,${ROLE_COLORS[profile.role||"newcomer"]},${ROLE_COLORS[profile.role||"newcomer"]}88)`,
               display: "flex", alignItems: "center", justifyContent: "center",
-              fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "white",
+              fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 22, color: "white",
             }}>
               {(profile.full_name || "U")[0]}
             </div>
@@ -237,7 +237,7 @@ export default function SettingsPage() {
             <div style={{ width: 54, height: 54, borderRadius: "50%", background: "rgba(255,255,255,0.06)", flexShrink: 0 }} />
           )}
           <div>
-            <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", margin: 0, marginBottom: 2 }}>
+            <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", margin: 0, marginBottom: 2 }}>
               Settings
             </h1>
             <div style={{ fontSize: 13, color: "var(--hero-muted)" }}>
@@ -247,7 +247,7 @@ export default function SettingsPage() {
           </div>
         </div>
       }
-      cardStyle={{ fontFamily: "DM Sans, sans-serif" }}
+      cardStyle={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
     >
       <div style={{ padding: "0 18px", maxWidth: 560, margin: "0 auto" }}>
 
@@ -267,7 +267,7 @@ export default function SettingsPage() {
             width: 50, height: 50, borderRadius: "50%", flexShrink: 0,
             background: `linear-gradient(135deg,${ROLE_COLORS[role]},${ROLE_COLORS[role]}88)`,
             display: "flex", alignItems: "center", justifyContent: "center",
-            fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "white",
+            fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "white",
           }}>
             {(profile.full_name || "U")[0]}
           </div>
@@ -406,7 +406,7 @@ export default function SettingsPage() {
                     width: "100%", padding: "10px 12px 10px 28px", borderRadius: 10,
                     background: isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.04)",
                     border: `1px solid ${cardBorder}`,
-                    color: text, fontSize: 14, fontFamily: "DM Sans, sans-serif", outline: "none",
+                    color: text, fontSize: 14, fontFamily: "system-ui, -apple-system, sans-serif", outline: "none",
                   }}
                   onFocus={e => (e.target.style.borderColor = "#D4A820")}
                   onBlur={e => (e.target.style.borderColor = cardBorder)}
@@ -424,7 +424,7 @@ export default function SettingsPage() {
                   style={{
                     padding: "6px 16px", borderRadius: 8, border: "none", cursor: "pointer",
                     background: "linear-gradient(135deg,#D4A820,#F0C93A)",
-                    color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 12,
+                    color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 12,
                     opacity: savingAmount || !contributionAmount ? 0.6 : 1,
                   }}
                 >
@@ -468,7 +468,7 @@ export default function SettingsPage() {
                   width: "100%", padding: "10px 12px", borderRadius: 10, resize: "vertical",
                   background: isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.04)",
                   border: `1px solid ${cardBorder}`,
-                  color: text, fontSize: 13, fontFamily: "DM Sans, sans-serif", outline: "none",
+                  color: text, fontSize: 13, fontFamily: "system-ui, -apple-system, sans-serif", outline: "none",
                   lineHeight: 1.6,
                 }}
               />
@@ -477,7 +477,7 @@ export default function SettingsPage() {
                 <button
                   onClick={saveDefaultMessage}
                   disabled={savingMsg}
-                  style={{ padding: "6px 16px", borderRadius: 8, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 12, opacity: savingMsg ? 0.6 : 1 }}
+                  style={{ padding: "6px 16px", borderRadius: 8, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 12, opacity: savingMsg ? 0.6 : 1 }}
                 >
                   {savingMsg ? "Saving…" : "Save message"}
                 </button>

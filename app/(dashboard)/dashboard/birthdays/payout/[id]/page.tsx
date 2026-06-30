@@ -72,7 +72,7 @@ function HealthRing({ value, size = 34 }: { value: number; size?: number }) {
       <div style={{
         position: "absolute", inset: 0,
         display: "flex", alignItems: "center", justifyContent: "center",
-        fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 8, color: col,
+        fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 8, color: col,
       }}>
         {value}
       </div>
@@ -105,7 +105,7 @@ function Avatar({ name, url, size = 40, color = "#888" }: { name: string; url?: 
       width: size, height: size, borderRadius: "50%", flexShrink: 0,
       background: `linear-gradient(135deg,${color},${color}66)`,
       display: "flex", alignItems: "center", justifyContent: "center",
-      fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: size * 0.4, color: "white",
+      fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: size * 0.4, color: "white",
     }}>
       {name?.[0]?.toUpperCase() ?? "?"}
     </div>
@@ -201,7 +201,7 @@ function MemberRow({ member, currentUserId, onRemoved }: {
         {/* Name + meta */}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{
-            fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 14,
+            fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14,
             color: "var(--text-primary)", display: "flex", alignItems: "center", gap: 5,
           }}>
             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -304,7 +304,7 @@ function MemberRow({ member, currentUserId, onRemoved }: {
                             {new Date(c.date).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
                           </div>
                         </div>
-                        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 13, color: "#22C55E" }}>
+                        <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 13, color: "#22C55E" }}>
                           ₦{fmt(c.amount)}
                         </div>
                       </div>
@@ -352,7 +352,7 @@ function MemberRow({ member, currentUserId, onRemoved }: {
                     display: "flex", alignItems: "center", gap: 7,
                     padding: "9px 16px", borderRadius: 10, border: "1px solid rgba(239,68,68,0.25)",
                     background: "rgba(239,68,68,0.06)", color: "#EF4444",
-                    fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 12,
+                    fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 12,
                     cursor: "pointer",
                   }}
                 >
@@ -438,7 +438,7 @@ function BirthdayCard({ row, onRemind }: { row: BirthdayRow; onRemind: (id: stri
         <Avatar name={row.full_name} url={row.avatar_url} size={40} color="#D4A820" />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{
-            fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 14,
+            fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14,
             color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
           }}>
             {row.full_name}
@@ -477,7 +477,7 @@ function BirthdayCard({ row, onRemind }: { row: BirthdayRow; onRemind: (id: stri
                 alignSelf: "flex-start", padding: "8px 16px", borderRadius: 10, border: "none",
                 background: remindSent ? "rgba(34,197,94,0.1)" : "rgba(212,168,32,0.1)",
                 color: remindSent ? "#22C55E" : "#D4A820",
-                fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 12,
+                fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 12,
                 cursor: remindSent ? "default" : "pointer",
                 display: "flex", alignItems: "center", gap: 6,
               }}
@@ -695,7 +695,7 @@ export default function ModDashboardPage() {
     <TwoTonePage hero={
       <div style={{ textAlign: "center", padding: "20px 0" }}>
         <Shield size={36} color="var(--hero-muted)" strokeWidth={1.5} style={{ marginBottom: 10 }} />
-        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--hero-text)" }}>
+        <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--hero-text)" }}>
           Mod access only
         </div>
         <div style={{ fontSize: 13, color: "var(--hero-muted)", marginTop: 6 }}>
@@ -727,7 +727,7 @@ export default function ModDashboardPage() {
           {/* Title */}
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
             <Shield size={18} color="#D4A820" strokeWidth={2} />
-            <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--hero-text)" }}>
+            <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--hero-text)" }}>
               Mod Dashboard
             </span>
           </div>
@@ -750,7 +750,7 @@ export default function ModDashboardPage() {
               }}>
                 <s.Icon size={15} color={s.color} strokeWidth={1.8} style={{ flexShrink: 0 }} />
                 <div>
-                  <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 13, color: "var(--hero-text)", lineHeight: 1 }}>
+                  <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 13, color: "var(--hero-text)", lineHeight: 1 }}>
                     {s.value}
                   </div>
                   <div style={{ fontSize: 9, color: "var(--hero-muted)", marginTop: 3, textTransform: "uppercase", letterSpacing: "0.05em" }}>
@@ -777,7 +777,7 @@ export default function ModDashboardPage() {
                     background: active ? "var(--bg-secondary)" : "transparent",
                     boxShadow: active ? "0 1px 4px rgba(0,0,0,0.12)" : "none",
                     color: active ? "#D4A820" : "var(--text-muted)",
-                    fontFamily: "DM Sans, sans-serif", fontWeight: active ? 700 : 500, fontSize: 12,
+                    fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: active ? 700 : 500, fontSize: 12,
                     display: "flex", alignItems: "center", justifyContent: "center", gap: 5,
                     transition: "all 0.15s",
                   }}
@@ -806,7 +806,7 @@ export default function ModDashboardPage() {
 
               {/* Upcoming */}
               <div>
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--text-primary)", marginBottom: 12 }}>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--text-primary)", marginBottom: 12 }}>
                   Upcoming birthdays
                 </div>
                 {upcoming.length === 0 ? (
@@ -823,7 +823,7 @@ export default function ModDashboardPage() {
               {/* Paid out */}
               {processed.length > 0 && (
                 <div>
-                  <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 13, color: "var(--text-muted)", marginBottom: 10 }}>
+                  <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 13, color: "var(--text-muted)", marginBottom: 10 }}>
                     Paid out this year ({processed.length})
                   </div>
                   <div style={{ background: "var(--bg-card)", borderRadius: 14, overflow: "hidden" }}>
@@ -845,7 +845,7 @@ export default function ModDashboardPage() {
 
               {/* Ledger */}
               <div>
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--text-primary)", marginBottom: 12 }}>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--text-primary)", marginBottom: 12 }}>
                   Recent contributions
                 </div>
                 <div style={{ background: "var(--bg-card)", borderRadius: 14, overflow: "hidden" }}>
@@ -862,7 +862,7 @@ export default function ModDashboardPage() {
                         width: 34, height: 34, borderRadius: "50%", flexShrink: 0,
                         background: "rgba(212,168,32,0.1)", border: "1px solid rgba(212,168,32,0.15)",
                         display: "flex", alignItems: "center", justifyContent: "center",
-                        fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 13, color: "#D4A820",
+                        fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 13, color: "#D4A820",
                       }}>
                         {(t.profiles as any)?.full_name?.[0]?.toUpperCase() ?? "?"}
                       </div>
@@ -874,7 +874,7 @@ export default function ModDashboardPage() {
                           {new Date(t.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
                         </div>
                       </div>
-                      <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, color: "#D4A820", flexShrink: 0 }}>
+                      <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, color: "#D4A820", flexShrink: 0 }}>
                         ₦{fmt(t.amount)}
                       </div>
                     </div>
@@ -952,7 +952,7 @@ export default function ModDashboardPage() {
                     background: "var(--bg-card)",
                   }}>
                     <s.Icon size={14} color={s.color} strokeWidth={2} style={{ marginBottom: 5 }} />
-                    <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: s.color }}>{s.value}</div>
+                    <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: s.color }}>{s.value}</div>
                     <div style={{ fontSize: 9, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 3 }}>{s.label}</div>
                   </div>
                 ))}
@@ -976,7 +976,7 @@ export default function ModDashboardPage() {
                     style={{
                       width: "100%", padding: "12px 14px", borderRadius: 12,
                       background: "var(--bg-input)", border: "1px solid var(--border-default)",
-                      color: "var(--text-primary)", fontSize: 15, fontFamily: "Plus Jakarta Sans, sans-serif",
+                      color: "var(--text-primary)", fontSize: 15, fontFamily: "system-ui, -apple-system, sans-serif",
                       fontWeight: 700, boxSizing: "border-box", outline: "none",
                     }}
                   />
@@ -1015,7 +1015,7 @@ export default function ModDashboardPage() {
                         onClick={() => setMinMonths(n)}
                         style={{
                           padding: "7px 18px", borderRadius: 99, cursor: "pointer",
-                          fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 13,
+                          fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 13,
                           border: minMonths === n ? "1.5px solid rgba(212,168,32,0.45)" : "1.5px solid var(--border-subtle)",
                           background: minMonths === n ? "rgba(212,168,32,0.10)" : "var(--bg-secondary)",
                           color: minMonths === n ? "#C49A18" : "var(--text-muted)",
@@ -1038,7 +1038,7 @@ export default function ModDashboardPage() {
                   style={{
                     padding: "12px 28px", borderRadius: 12, border: "none",
                     background: "linear-gradient(135deg,#D4A820,#F0C93A)",
-                    color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif",
+                    color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif",
                     fontWeight: 800, fontSize: 14, cursor: saving ? "default" : "pointer",
                     opacity: saving ? 0.7 : 1,
                   }}
@@ -1124,7 +1124,7 @@ export default function ModDashboardPage() {
                     }}>
                       <s.Icon size={16} color={s.color} strokeWidth={2} style={{ flexShrink: 0 }} />
                       <div>
-                        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 13, color: s.color, lineHeight: 1 }}>
+                        <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 13, color: s.color, lineHeight: 1 }}>
                           {s.value}
                         </div>
                         <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 3, textTransform: "uppercase", letterSpacing: "0.05em" }}>
@@ -1140,7 +1140,7 @@ export default function ModDashboardPage() {
                   {(["all", "contributions", "defaults", "payouts"] as const).map(f => (
                     <button key={f} onClick={() => setReportFilter(f)} style={{
                       padding: "6px 14px", borderRadius: 99, border: "none", cursor: "pointer",
-                      fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 11,
+                      fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 11,
                       background: reportFilter === f ? "#D4A820" : "var(--bg-input)",
                       color: reportFilter === f ? "#050D18" : "var(--text-muted)",
                       textTransform: "capitalize",
@@ -1193,7 +1193,7 @@ export default function ModDashboardPage() {
 
                           {/* Amount */}
                           {e.amount > 0 && (
-                            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, color: ts.color, flexShrink: 0 }}>
+                            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, color: ts.color, flexShrink: 0 }}>
                               ₦{fmt(e.amount)}
                             </div>
                           )}

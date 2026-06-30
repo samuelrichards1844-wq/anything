@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Heart, Zap } from "lucide-react";
 import RoleBadge from "@/components/RoleBadge";
@@ -52,7 +52,7 @@ export default function RoleHeroCard({ role, account_health = 0, engagement_scor
         <span style={{
           fontSize: 11, fontWeight: 700, color: cfg.color,
           background: `${cfg.color}18`, border: `1px solid ${cfg.borderColor}`,
-          borderRadius: 99, padding: "2px 10px", fontFamily: "DM Sans, sans-serif",
+          borderRadius: 99, padding: "2px 10px", fontFamily: "system-ui, -apple-system, sans-serif",
         }}>
           Rank {rank} of 5
         </span>
@@ -73,7 +73,7 @@ export default function RoleHeroCard({ role, account_health = 0, engagement_scor
           display: "inline-flex", alignItems: "center", gap: 5,
           fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 99,
           background: `${cfg.color}14`, border: `1px solid ${cfg.color}33`, color: cfg.color,
-          fontFamily: "DM Sans, sans-serif",
+          fontFamily: "system-ui, -apple-system, sans-serif",
         }}>
           <Heart size={12} strokeWidth={2} />
           Health {account_health}/100
@@ -82,7 +82,7 @@ export default function RoleHeroCard({ role, account_health = 0, engagement_scor
           display: "inline-flex", alignItems: "center", gap: 5,
           fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 99,
           background: "rgba(139,92,246,0.1)", border: "1px solid rgba(139,92,246,0.25)", color: "#8B5CF6",
-          fontFamily: "DM Sans, sans-serif",
+          fontFamily: "system-ui, -apple-system, sans-serif",
         }}>
           <Zap size={12} strokeWidth={2} />
           Engagement {fmtES(engagement_score)}

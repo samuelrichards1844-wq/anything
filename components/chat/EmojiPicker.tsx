@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import dynamic from "next/dynamic";
 
 const EmojiPickerReact = dynamic(() => import("emoji-picker-react"), { ssr: false });
@@ -42,7 +42,7 @@ export default function EmojiPicker({ onSelect }: Props) {
         }
         .epr-search-container input {
           color: white !important;
-          font-family: DM Sans, sans-serif !important;
+          font-family: system-ui, -apple-system, sans-serif !important;
         }
       `}</style>
     </div>

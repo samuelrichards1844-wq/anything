@@ -605,7 +605,7 @@ handler.openIframe();
 
   const TAB_STYLE = (active: boolean) => ({
     padding: "10px 18px", borderRadius: 10, cursor: "pointer",
-    fontFamily: "DM Sans, sans-serif", fontSize: 13, fontWeight: 600,
+    fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 13, fontWeight: 600,
     background: active ? "rgba(212,168,32,0.12)" : "transparent",
     color: active ? "#F0C93A" : "var(--text-muted)",
     border: active ? "1px solid rgba(212,168,32,0.2)" : "1px solid transparent",
@@ -618,7 +618,7 @@ handler.openIframe();
     background: "var(--bg-input)",
     border: "1px solid var(--border-input)",
     borderRadius: 12, fontSize: 16, color: "var(--text-primary)", outline: "none",
-    fontFamily: "DM Sans, sans-serif", transition: "border-color 0.2s",
+    fontFamily: "system-ui, -apple-system, sans-serif", transition: "border-color 0.2s",
   };
 
   const LABEL = {
@@ -632,7 +632,7 @@ handler.openIframe();
       hero={
       <>
         <>
-        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", marginBottom: 2 }}>
+        <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", marginBottom: 2 }}>
           My, <span style={{ color: "#F0C93A" }}>Wallet</span> 👋
           </div>
           <div style={{ fontSize: 13, color: "var(--hero-muted)" }}>Here&apos;s your Wallet overview.</div>
@@ -665,13 +665,13 @@ handler.openIframe();
               </div>
             )}
             {/* Celeray mark */}
-            <div style={{ position: "absolute", top: 14, right: 18, fontSize: 12, fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, color: "rgba(212,168,32,0.4)" }}>C</div>
+            <div style={{ position: "absolute", top: 14, right: 18, fontSize: 12, fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, color: "rgba(212,168,32,0.4)" }}>C</div>
             <div style={{ position: "relative", zIndex: 1, paddingTop: 60 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
                 <ArrowDownCircle size={16} color="rgba(212,168,32,0.7)" strokeWidth={2} />
                 <span style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: "0.1em" }}>Available Balance</span>
               </div>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: "clamp(24px,6vw,36px)", color: "#F0C93A", marginBottom: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: "clamp(24px,6vw,36px)", color: "#F0C93A", marginBottom: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 ₦{fmt(walletBal)}
               </div>
               <div style={{ display: "flex", gap: 8 }}>
@@ -716,7 +716,7 @@ handler.openIframe();
                   <Lock size={14} color="#D4A820" strokeWidth={2} />
                   <span style={{ fontSize: 11, fontWeight: 700, color: "#D4A820", textTransform: "uppercase", letterSpacing: "0.1em" }}>Birthday Fund</span>
                 </div>
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: "clamp(18px,4vw,26px)", color: "var(--hero-text)", marginBottom: 8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: "clamp(18px,4vw,26px)", color: "var(--hero-text)", marginBottom: 8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   ₦{fmt(lockedBal)}
                 </div>
                 {birthdayProgress && (
@@ -761,7 +761,7 @@ handler.openIframe();
             <Coins size={13} color="#F0C93A" strokeWidth={2} />
             <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>$CELY Balance</span>
           </div>
-          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: "clamp(18px,4vw,32px)", color: "#F0C93A", marginBottom: 10, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: "clamp(18px,4vw,32px)", color: "#F0C93A", marginBottom: 10, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {fmtShort(celyBal)}
           </div>
           <div style={{ fontSize: 11, color: "var(--text-label)", lineHeight: 1.3 }}>Testnet · Converts at TGE</div>
@@ -789,7 +789,7 @@ handler.openIframe();
                   <span style={{ fontSize: 18, color: "var(--text-muted)", lineHeight: 1, transform: projExpanded ? "rotate(180deg)" : "none", display: "inline-block", transition: "transform 0.2s" }}>›</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 10 }}>
-                  <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: "clamp(22px,4vw,34px)", color: "var(--text-primary)" }}>
+                  <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: "clamp(22px,4vw,34px)", color: "var(--text-primary)" }}>
                     ₦{fmt(projTotal)}
                   </div>
                   <div style={{ fontSize: 12, color: coverColor, fontWeight: 700 }}>
@@ -817,7 +817,7 @@ handler.openIframe();
                             <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{b.full_name}</div>
                             <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{b.daysUntil === 0 ? "Today" : `In ${b.daysUntil} day${b.daysUntil !== 1 ? "s" : ""}`}</div>
                           </div>
-                          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 14, color: "#1A8FBF" }}>
+                          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14, color: "#1A8FBF" }}>
                             {b.suggestedAmount > 0 ? `₦${fmt(b.suggestedAmount)}` : "No min set"}
                           </div>
                         </div>
@@ -834,7 +834,7 @@ handler.openIframe();
                             <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{m.recipient_name}</div>
                             <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Due {new Date(m.due_date).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}</div>
                           </div>
-                          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 14, color: "#EF4444" }}>₦{fmt(m.amount)}</div>
+                          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14, color: "#EF4444" }}>₦{fmt(m.amount)}</div>
                         </div>
                       ))}
                     </>
@@ -879,7 +879,7 @@ handler.openIframe();
                 <span style={{ fontSize: 22 }}>{balanceHealth === "good" ? "✅" : balanceHealth === "warning" ? "⚠️" : "🔴"}</span>
               </div>
               <div>
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: healthColor, marginBottom: 2, textTransform: "capitalize" }}>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: healthColor, marginBottom: 2, textTransform: "capitalize" }}>
                   {balanceHealth === "good" ? "Good" : balanceHealth === "warning" ? "Needs attention" : "Low — act now"}
                 </div>
                 <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
@@ -926,7 +926,7 @@ handler.openIframe();
             <button onClick={() => setActiveTab("topup")} style={{
               marginTop: 16, width: "100%", padding: "11px", borderRadius: 10, border: "none",
               background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18",
-              fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer",
+              fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer",
             }}>
               Top up wallet →
             </button>
@@ -1175,7 +1175,7 @@ handler.openIframe();
                 style={{
                   width: "100%", padding: "14px", borderRadius: 12, border: "none",
                   background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18",
-                  fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15,
+                  fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15,
                   cursor: topupLoading || !topupAmount ? "not-allowed" : "pointer",
                   opacity: topupLoading || !topupAmount || Number(topupAmount) <= 0 ? 0.6 : 1,
                   transition: "all 0.2s",
@@ -1318,7 +1318,7 @@ handler.openIframe();
   width: "100%", padding: "14px", borderRadius: 12,
   background: "rgba(239,68,68,0.15)", color: "#FCA5A5",
   outline: "1px solid rgba(239,68,68,0.25)",
-  fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15,
+  fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15,
   cursor: withdrawLoading ? "not-allowed" : "pointer",
   opacity: withdrawLoading || !withdrawAmount || Number(withdrawAmount) <= 0 || Number(withdrawAmount) > walletBal || !withdrawBank || !withdrawAccount ? 0.5 : 1,
   transition: "all 0.2s",
@@ -1453,7 +1453,7 @@ handler.openIframe();
                     {/* Amount */}
                     <div style={{ textAlign: "right", flexShrink: 0 }}>
                       {!isCelyOnly && (
-                        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, color: amtColor, display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
+                        <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: amtColor, display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
                           {t.is_locked && <Lock size={11} color="#D4A820" />}
                           {isIn ? "+" : "-"}₦{fmt(t.amount)}
                         </div>
@@ -1464,7 +1464,7 @@ handler.openIframe();
                         </div>
                       )}
                       {t.cely_amount > 0 && (
-                        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, color: "#F0C93A", display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
+                        <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: "#F0C93A", display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
                           +{t.cely_amount.toLocaleString()} $CELY
                         </div>
                       )}
@@ -1482,13 +1482,13 @@ handler.openIframe();
         <div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
             <div>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 4 }}>Saved Cards</div>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 4 }}>Saved Cards</div>
               <div style={{ fontSize: 13, color: "var(--text-muted)" }}>Saved cards can be used for faster top-ups.</div>
             </div>
             <button
               onClick={openAddCard}
               disabled={addingCard || !paystackReady}
-              style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", borderRadius: 10, border: "none", cursor: (addingCard || !paystackReady) ? "not-allowed" : "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13, opacity: (addingCard || !paystackReady) ? 0.6 : 1 }}
+              style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", borderRadius: 10, border: "none", cursor: (addingCard || !paystackReady) ? "not-allowed" : "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 13, opacity: (addingCard || !paystackReady) ? 0.6 : 1 }}
             >
               <Plus size={14} /> {addingCard ? "Opening…" : !paystackReady ? "Loading…" : "Add Card"}
             </button>
@@ -1508,9 +1508,9 @@ handler.openIframe();
           {savedCards.length === 0 ? (
             <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, padding: "48px 24px", textAlign: "center" }}>
               <div style={{ fontSize: 40, marginBottom: 12 }}>💳</div>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 16, color: "var(--text-primary)", marginBottom: 6 }}>No saved cards yet</div>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 16, color: "var(--text-primary)", marginBottom: 6 }}>No saved cards yet</div>
               <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 20 }}>Add a card to enable faster top-ups. A ₦50 authorization charge is made and refunded.</div>
-              <button onClick={openAddCard} disabled={addingCard} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 20px", borderRadius: 10, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13 }}>
+              <button onClick={openAddCard} disabled={addingCard} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 20px", borderRadius: 10, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 13 }}>
                 <Plus size={14} /> Add Card via Paystack
               </button>
             </div>
@@ -1527,7 +1527,7 @@ handler.openIframe();
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>
-                        <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 14, color: "var(--text-primary)", textTransform: "capitalize" }}>
+                        <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14, color: "var(--text-primary)", textTransform: "capitalize" }}>
                           {card.card_type || "Card"} •••• {card.last4}
                         </span>
                         {card.is_default && (
@@ -1566,13 +1566,13 @@ handler.openIframe();
         <div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
             <div>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary, white)", marginBottom: 4 }}>Saved Bank Accounts</div>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary, white)", marginBottom: 4 }}>Saved Bank Accounts</div>
               <div style={{ fontSize: 13, color: "var(--text-muted, rgba(255,255,255,0.45))" }}>Used for withdrawals. Set one as default.</div>
             </div>
             {!addingBank && (
               <button
                 onClick={() => setAddingBank(true)}
-                style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", borderRadius: 10, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13 }}
+                style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", borderRadius: 10, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 13 }}
               >
                 <Plus size={14} /> Add Account
               </button>
@@ -1588,15 +1588,15 @@ handler.openIframe();
           {/* Add account form */}
           {addingBank && (
             <div style={{ background: "var(--card-solid, #0A1628)", border: "1px solid var(--border-light, rgba(255,255,255,0.1))", borderRadius: 16, padding: "20px 20px 24px", marginBottom: 20 }}>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary, white)", marginBottom: 16 }}>New Bank Account</div>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary, white)", marginBottom: 16 }}>New Bank Account</div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
                 <div>
                   <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "var(--text-faint, rgba(255,255,255,0.3))", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>Bank Name</label>
-                  <input value={bankName} onChange={e => setBankName(e.target.value)} placeholder="e.g. GTBank" style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid var(--border-strong)", borderRadius: 10, color: "var(--text-primary)", fontSize: 14, outline: "none", fontFamily: "DM Sans, sans-serif" }} onFocus={e => (e.target.style.borderColor = "#D4A820")} onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")} />
+                  <input value={bankName} onChange={e => setBankName(e.target.value)} placeholder="e.g. GTBank" style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid var(--border-strong)", borderRadius: 10, color: "var(--text-primary)", fontSize: 14, outline: "none", fontFamily: "system-ui, -apple-system, sans-serif" }} onFocus={e => (e.target.style.borderColor = "#D4A820")} onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")} />
                 </div>
                 <div>
                   <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "var(--text-faint, rgba(255,255,255,0.3))", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>Bank Code</label>
-                  <input value={bankCode} onChange={e => setBankCode(e.target.value)} placeholder="e.g. 058" style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid var(--border-strong)", borderRadius: 10, color: "var(--text-primary)", fontSize: 14, outline: "none", fontFamily: "DM Sans, sans-serif" }} onFocus={e => (e.target.style.borderColor = "#D4A820")} onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")} />
+                  <input value={bankCode} onChange={e => setBankCode(e.target.value)} placeholder="e.g. 058" style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid var(--border-strong)", borderRadius: 10, color: "var(--text-primary)", fontSize: 14, outline: "none", fontFamily: "system-ui, -apple-system, sans-serif" }} onFocus={e => (e.target.style.borderColor = "#D4A820")} onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")} />
                 </div>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 20 }}>
@@ -1606,12 +1606,12 @@ handler.openIframe();
                 </div>
                 <div>
                   <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "var(--text-faint, rgba(255,255,255,0.3))", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>Account Name</label>
-                  <input value={bankAcctName} onChange={e => setBankAcctName(e.target.value)} placeholder="Name on account" style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid var(--border-strong)", borderRadius: 10, color: "var(--text-primary)", fontSize: 14, outline: "none", fontFamily: "DM Sans, sans-serif" }} onFocus={e => (e.target.style.borderColor = "#D4A820")} onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")} />
+                  <input value={bankAcctName} onChange={e => setBankAcctName(e.target.value)} placeholder="Name on account" style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid var(--border-strong)", borderRadius: 10, color: "var(--text-primary)", fontSize: 14, outline: "none", fontFamily: "system-ui, -apple-system, sans-serif" }} onFocus={e => (e.target.style.borderColor = "#D4A820")} onBlur={e => (e.target.style.borderColor = "rgba(255,255,255,0.1)")} />
                 </div>
               </div>
               <div style={{ display: "flex", gap: 10 }}>
-                <button onClick={() => { setAddingBank(false); setBankName(""); setBankCode(""); setBankNumber(""); setBankAcctName(""); }} style={{ flex: 1, padding: "11px", borderRadius: 10, background: "rgba(255,255,255,0.05)", border: "1px solid var(--border-strong)", color: "var(--text-muted)", cursor: "pointer", fontFamily: "DM Sans, sans-serif", fontWeight: 600, fontSize: 14 }}>Cancel</button>
-                <button onClick={saveBankAccount} disabled={savingBank || !bankName || !bankNumber || !bankAcctName} style={{ flex: 2, padding: "11px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", cursor: savingBank ? "not-allowed" : "pointer", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14, opacity: (!bankName || !bankNumber || !bankAcctName) ? 0.5 : 1 }}>
+                <button onClick={() => { setAddingBank(false); setBankName(""); setBankCode(""); setBankNumber(""); setBankAcctName(""); }} style={{ flex: 1, padding: "11px", borderRadius: 10, background: "rgba(255,255,255,0.05)", border: "1px solid var(--border-strong)", color: "var(--text-muted)", cursor: "pointer", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 600, fontSize: 14 }}>Cancel</button>
+                <button onClick={saveBankAccount} disabled={savingBank || !bankName || !bankNumber || !bankAcctName} style={{ flex: 2, padding: "11px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", cursor: savingBank ? "not-allowed" : "pointer", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14, opacity: (!bankName || !bankNumber || !bankAcctName) ? 0.5 : 1 }}>
                   {savingBank ? "Saving…" : "Save Account →"}
                 </button>
               </div>
@@ -1622,9 +1622,9 @@ handler.openIframe();
           {bankAccounts.length === 0 && !addingBank ? (
             <div style={{ background: "var(--card-solid, #0A1628)", border: "1px solid var(--border-light, rgba(255,255,255,0.1))", borderRadius: 16, padding: "48px 24px", textAlign: "center" }}>
               <div style={{ fontSize: 40, marginBottom: 12 }}>🏦</div>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 16, color: "var(--text-primary, white)", marginBottom: 6 }}>No saved accounts yet</div>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 16, color: "var(--text-primary, white)", marginBottom: 6 }}>No saved accounts yet</div>
               <div style={{ fontSize: 13, color: "var(--text-muted, rgba(255,255,255,0.4))", marginBottom: 20 }}>Add a bank account to speed up withdrawals.</div>
-              <button onClick={() => setAddingBank(true)} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 20px", borderRadius: 10, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13 }}>
+              <button onClick={() => setAddingBank(true)} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 20px", borderRadius: 10, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 13 }}>
                 <Plus size={14} /> Add Bank Account
               </button>
             </div>
@@ -1637,7 +1637,7 @@ handler.openIframe();
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
-                      <span style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14, color: "var(--text-primary, white)" }}>{acct.bank_name}</span>
+                      <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14, color: "var(--text-primary, white)" }}>{acct.bank_name}</span>
                       {acct.is_default && <span style={{ fontSize: 10, fontWeight: 700, padding: "1px 7px", borderRadius: 99, background: "rgba(212,168,32,0.15)", color: "#D4A820", border: "1px solid rgba(212,168,32,0.25)" }}>DEFAULT</span>}
                     </div>
                     <div style={{ fontSize: 13, fontFamily: "DM Mono, monospace", color: "var(--text-muted, rgba(255,255,255,0.45))" }}>

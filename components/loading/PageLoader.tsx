@@ -22,7 +22,7 @@
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
         {/* Wordmark */}
         <div style={{
-          fontFamily: "Plus Jakarta Sans, sans-serif",
+          fontFamily: "system-ui, -apple-system, sans-serif",
           fontWeight: 800,
           fontSize: "clamp(28px, 6vw, 40px)",
           background: "linear-gradient(90deg, rgba(212,168,32,0.4) 0%, rgba(212,168,32,0.4) 30%, rgba(240,201,58,1) 45%, rgba(255,255,255,1) 50%, rgba(240,201,58,1) 55%, rgba(212,168,32,0.4) 70%, rgba(212,168,32,0.4) 100%)",
@@ -58,7 +58,7 @@
         {/* Optional message */}
         {message && (
           <div style={{
-            fontFamily: "DM Sans, sans-serif",
+            fontFamily: "system-ui, -apple-system, sans-serif",
             fontSize: 12,
             color: "rgba(255,255,255,0.3)",
             letterSpacing: "0.04em",

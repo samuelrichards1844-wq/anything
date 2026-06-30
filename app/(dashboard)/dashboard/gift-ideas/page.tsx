@@ -134,7 +134,7 @@ export default function GiftIdeasPage() {
       heroPaddingBottom={32}
       hero={
         <>
-          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: "clamp(20px,4vw,28px)", color: "var(--hero-text)", marginBottom: 6 }}>
+          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: "clamp(20px,4vw,28px)", color: "var(--hero-text)", marginBottom: 6 }}>
             Gift <span style={{ color: "#F0C93A" }}>Ideas</span>
           </div>
           <div style={{ fontSize: 13, color: "var(--hero-muted)" }}>
@@ -171,7 +171,7 @@ export default function GiftIdeasPage() {
               onClick={() => setTab(t.id)}
               style={{
                 flex: 1, padding: "9px 18px", borderRadius: 10, border: "none", cursor: "pointer",
-                fontFamily: "DM Sans, sans-serif", fontSize: 13, fontWeight: 600, transition: "all 0.2s",
+                fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 13, fontWeight: 600, transition: "all 0.2s",
                 background: tab === t.id ? "rgba(212,168,32,0.12)" : "transparent",
                 color: tab === t.id ? "#F0C93A" : "var(--text-muted)",
                 outline: tab === t.id ? "1px solid rgba(212,168,32,0.2)" : "1px solid transparent",
@@ -250,7 +250,7 @@ export default function GiftIdeasPage() {
             {wishlistProducts.length === 0 ? (
               <div style={{ textAlign: "center", padding: "60px 20px" }}>
                 <div style={{ fontSize: 48, marginBottom: 12 }}>💝</div>
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 8 }}>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 8 }}>
                   Your wishlist is empty
                 </div>
                 <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.7, marginBottom: 20 }}>
@@ -258,7 +258,7 @@ export default function GiftIdeasPage() {
                 </div>
                 <button
                   onClick={() => setTab("browse")}
-                  style={{ padding: "11px 24px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}
+                  style={{ padding: "11px 24px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}
                 >
                   Browse gifts →
                 </button>

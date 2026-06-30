@@ -80,11 +80,11 @@ export default function TicketsPage() {
     padding: "12px 14px", borderRadius: 12,
     background: "var(--bg-input)", border: "1px solid var(--border-input)",
     color: "var(--text-primary)", fontSize: 14, outline: "none",
-    fontFamily: "DM Sans, sans-serif", transition: "border-color 0.2s",
+    fontFamily: "system-ui, -apple-system, sans-serif", transition: "border-color 0.2s",
   };
 
   return (
-    <div style={{ minHeight: "100dvh", background: "var(--bg-primary)", fontFamily: "DM Sans, sans-serif", paddingBottom: 80 }}>
+    <div style={{ minHeight: "100dvh", background: "var(--bg-primary)", fontFamily: "system-ui, -apple-system, sans-serif", paddingBottom: 80 }}>
       <style>{`input:focus,textarea:focus{border-color:#F97316!important}`}</style>
 
       {/* Header */}
@@ -96,7 +96,7 @@ export default function TicketsPage() {
           <Ticket size={17} color="#F97316" strokeWidth={2} />
         </div>
         <div>
-          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)" }}>Support Tickets</div>
+          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)" }}>Support Tickets</div>
           <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Create a case — get a case ID to track it</div>
         </div>
       </div>
@@ -109,7 +109,7 @@ export default function TicketsPage() {
             <div style={{ width: 56, height: 56, borderRadius: "50%", background: "rgba(34,197,94,0.12)", border: "2px solid #22C55E", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
               <CheckCircle size={28} color="#22C55E" strokeWidth={2} />
             </div>
-            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 8 }}>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 8 }}>
               Case submitted
             </div>
             <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 20, lineHeight: 1.7 }}>
@@ -134,7 +134,7 @@ export default function TicketsPage() {
         ) : (
           /* New ticket form */
           <form onSubmit={handleSubmit} style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 18, padding: "22px 18px", display: "flex", flexDirection: "column", gap: 16 }}>
-            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--text-primary)" }}>New case</div>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--text-primary)" }}>New case</div>
 
             <div>
               <label style={{ fontSize: 12, fontWeight: 700, color: "var(--text-label)", display: "block", marginBottom: 7, textTransform: "uppercase", letterSpacing: "0.07em" }}>
@@ -177,7 +177,7 @@ export default function TicketsPage() {
                 padding: "13px", borderRadius: 12, border: "none", cursor: loading ? "not-allowed" : "pointer",
                 background: loading ? "rgba(249,115,22,0.3)" : "linear-gradient(135deg,#F97316,#FB923C)",
                 color: loading ? "rgba(5,13,24,0.5)" : "#050D18",
-                fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15,
+                fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15,
                 opacity: loading ? 0.7 : 1,
               }}
             >

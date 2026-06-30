@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ArrowLeft, Users, Trophy, MapPin, X, Copy, Check, Shield, LogOut, Settings } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
+import RoleBadge from "@/components/RoleBadge";
 
 const ROLE_COLORS: Record<string, string> = {
   newcomer: "#888888", contributor: "#1A8FBF",
@@ -14,10 +15,7 @@ const ROLE_COLORS: Record<string, string> = {
 const ROLE_RANK: Record<string, number> = {
   odogwu: 5, champion: 4, reliable: 3, contributor: 2, newcomer: 1,
 };
-const ROLE_ICON: Record<string, string> = {
-  newcomer: "???", contributor: "?", reliable: "???", champion: "??", odogwu: "??",
-};
-const RANK_MEDALS = ["??", "??", "??"];
+const RANK_MEDALS = ["🥇", "🥈", "🥉"];
 
 type Member = {
   id: string;
@@ -29,6 +27,7 @@ type Member = {
   engagement_score: number;
   wallet_balance?: number;
   cely_balance?: number;
+  avatar_url?: string;
 };
 
 type ModProfile = {
@@ -41,6 +40,7 @@ type ModProfile = {
   bio?: string;
   engagement_score: number;
   account_health?: number;
+  avatar_url?: string;
 };
 
 type CommunityInfo = {
@@ -66,7 +66,7 @@ function Avatar({ name, color, size = 72 }: { name: string; color: string; size?
       width: size, height: size, borderRadius: "50%", flexShrink: 0,
       background: `linear-gradient(135deg, ${color}, ${color}99)`,
       display: "flex", alignItems: "center", justifyContent: "center",
-      fontFamily: "Syne, sans-serif", fontWeight: 800,
+      fontWeight: 800,
       fontSize: size * 0.36, color: "white",
       border: `3px solid ${color}44`,
       boxShadow: `0 0 24px ${color}33`,
@@ -76,15 +76,29 @@ function Avatar({ name, color, size = 72 }: { name: string; color: string; size?
   );
 }
 
-function MemberAvatar({ name, role, size = 40 }: { name: string; role: string; size?: number }) {
+function MemberAvatar({ name, role, avatarUrl, size = 40 }: { name: string; role: string; avatarUrl?: string; size?: number }) {
+  const [imgErr, setImgErr] = useState(false);
+  const color = ROLE_COLORS[role] || "#888";
+  if (avatarUrl && !imgErr) {
+    return (
+      <img
+        src={avatarUrl}
+        alt={name}
+        onError={() => setImgErr(true)}
+        style={{
+          width: size, height: size, borderRadius: "50%", flexShrink: 0,
+          objectFit: "cover", border: `2px solid ${color}44`,
+        }}
+      />
+    );
+  }
   return (
     <div style={{
       width: size, height: size, borderRadius: "50%", flexShrink: 0,
-      background: `linear-gradient(135deg, ${ROLE_COLORS[role] || "#888"}, ${ROLE_COLORS[role] || "#888"}66)`,
+      background: `linear-gradient(135deg, ${color}, ${color}66)`,
       display: "flex", alignItems: "center", justifyContent: "center",
-      fontFamily: "Syne, sans-serif", fontWeight: 800,
-      fontSize: size * 0.38, color: "white",
-      border: `2px solid ${ROLE_COLORS[role] || "#888"}44`,
+      fontWeight: 800, fontSize: size * 0.38, color: "white",
+      border: `2px solid ${color}44`,
     }}>
       {name?.[0]?.toUpperCase() || "?"}
     </div>
@@ -125,7 +139,7 @@ export default function CommunityDetailsPage() {
         supabase.from("sub_communities").select("*").eq("id", id).single(),
         supabase
           .from("profiles")
-          .select("id,full_name,username,role,tier,is_verified,engagement_score,wallet_balance", { count: "exact" })
+          .select("id,full_name,username,role,tier,is_verified,engagement_score,wallet_balance,avatar_url", { count: "exact" })
           .eq("community_id", id)
           .order("engagement_score", { ascending: false }),
       ]);
@@ -143,7 +157,7 @@ export default function CommunityDetailsPage() {
       if (comm?.mod_id) {
         const { data: mod } = await supabase
           .from("profiles")
-          .select("id,full_name,username,role,tier,is_verified,bio,engagement_score,account_health")
+          .select("id,full_name,username,role,tier,is_verified,bio,engagement_score,account_health,avatar_url")
           .eq("id", comm.mod_id)
           .single();
         if (mod) setModProfile(mod as ModProfile);
@@ -241,7 +255,7 @@ export default function CommunityDetailsPage() {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
           <button
             onClick={() => router.back()}
-            style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: "none", cursor: "pointer", color: "var(--hero-muted)", fontSize: 13, fontWeight: 600, fontFamily: "DM Sans, sans-serif" }}
+            style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: "none", cursor: "pointer", color: "var(--hero-muted)", fontSize: 13, fontWeight: 600, fontFamily: "system-ui, -apple-system, sans-serif" }}
           >
             <ArrowLeft size={15} strokeWidth={2} />
           </button>
@@ -267,7 +281,7 @@ export default function CommunityDetailsPage() {
         </div>
 
         {/* Name */}
-        <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", textAlign: "center", marginBottom: 6 }}>
+        <div style={{ fontWeight: 800, fontSize: 22, color: "var(--hero-text)", textAlign: "center", marginBottom: 6 }}>
           {community.name}
         </div>
 
@@ -302,13 +316,13 @@ export default function CommunityDetailsPage() {
       fab={<>
         <button
           onClick={() => { setDonate({ open: true, currency: "naira" }); setDonateAmount(""); }}
-          style={{ flex: 1, padding: "12px 16px", borderRadius: 12, border: "1px solid var(--border-default)", cursor: "pointer", background: "var(--bg-card)", color: "var(--text-primary)", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
+          style={{ flex: 1, padding: "12px 16px", borderRadius: 12, border: "1px solid var(--border-default)", cursor: "pointer", background: "var(--bg-card)", color: "var(--text-primary)", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
         >
-          ? Donate Naira
+          ₦ Donate Naira
         </button>
         <button
           onClick={() => { setDonate({ open: true, currency: "cely" }); setDonateAmount(""); }}
-          style={{ flex: 1, padding: "12px 16px", borderRadius: 12, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
+          style={{ flex: 1, padding: "12px 16px", borderRadius: 12, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
         >
           Donate $CELY
         </button>
@@ -326,8 +340,8 @@ export default function CommunityDetailsPage() {
           <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-faint)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>
             Naira Pool
           </div>
-          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "#22C55E" }}>
-            ?{(community.naira_pool || 0).toLocaleString()}
+          <div style={{ fontWeight: 800, fontSize: 22, color: "#22C55E" }}>
+            ₦{(community.naira_pool || 0).toLocaleString()}
           </div>
           <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}>Community fund</div>
         </div>
@@ -339,7 +353,7 @@ export default function CommunityDetailsPage() {
           <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-faint)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>
             $CELY Pool
           </div>
-          <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22, color: "#F0C93A" }}>
+          <div style={{ fontWeight: 800, fontSize: 22, color: "#F0C93A" }}>
             {(community.cely_pool || 0).toLocaleString()}
           </div>
           <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}>Token pool</div>
@@ -386,13 +400,13 @@ export default function CommunityDetailsPage() {
             background: "rgba(26,143,191,0.1)", border: "1px solid rgba(26,143,191,0.2)",
             display: "flex", alignItems: "center", justifyContent: "center",
           }}>
-            <span style={{ fontSize: 15 }}>??</span>
+            <span style={{ fontSize: 15 }}>#️⃣</span>
           </div>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-faint)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 2 }}>
               Community Code
             </div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary, white)", fontFamily: "DM Mono, monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary, white)", fontFamily: "monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {community.code || "—"}
             </div>
           </div>
@@ -411,7 +425,7 @@ export default function CommunityDetailsPage() {
               background: copied ? "rgba(34,197,94,0.12)" : "rgba(255,255,255,0.05)",
               border: `1px solid ${copied ? "rgba(34,197,94,0.3)" : "rgba(255,255,255,0.1)"}`,
               color: copied ? "#22C55E" : "var(--text-muted)",
-              cursor: "pointer", fontFamily: "DM Sans, sans-serif",
+              cursor: "pointer", fontFamily: "system-ui, -apple-system, sans-serif",
               fontWeight: 600, fontSize: 13, flexShrink: 0,
               transition: "all 0.2s",
             }}
@@ -433,7 +447,7 @@ export default function CommunityDetailsPage() {
               border: "1px solid rgba(239,68,68,0.2)",
               color: "#EF4444",
               cursor: leavingComm ? "not-allowed" : "pointer",
-              fontFamily: "DM Sans, sans-serif", fontWeight: 600, fontSize: 13,
+              fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 600, fontSize: 13,
               flexShrink: 0, opacity: leavingComm ? 0.6 : 1,
               transition: "all 0.2s",
             }}
@@ -474,10 +488,8 @@ export default function CommunityDetailsPage() {
             </div>
             <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary, white)", display: "flex", alignItems: "center", gap: 6 }}>
               {modProfile.full_name}
-              {modProfile.is_verified && <span style={{ fontSize: 11, color: "#22C55E" }}>?</span>}
-              <span style={{ fontSize: 11, fontWeight: 700, padding: "1px 7px", borderRadius: 99, background: `${ROLE_COLORS[modProfile.role] || "#888"}18`, color: ROLE_COLORS[modProfile.role] || "#888", border: `1px solid ${ROLE_COLORS[modProfile.role] || "#888"}33`, textTransform: "capitalize" }}>
-                {ROLE_ICON[modProfile.role]} {modProfile.role}
-              </span>
+              {modProfile.is_verified && <span style={{ fontSize: 11, color: "#22C55E" }}>✓</span>}
+              <RoleBadge role={modProfile.role} size="sm" />
             </div>
           </div>
           <span style={{ fontSize: 14, color: "rgba(255,255,255,0.25)" }}>›</span>
@@ -501,11 +513,15 @@ export default function CommunityDetailsPage() {
                 background: activeTab === tab ? "rgba(212,168,32,0.08)" : "transparent",
                 borderBottom: activeTab === tab ? "2px solid #D4A820" : "2px solid transparent",
                 color: activeTab === tab ? "#D4A820" : "var(--text-muted)",
-                fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 13,
+                fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 13,
                 transition: "all 0.15s",
+                display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
               }}
             >
-              {tab === "role" ? "?? Role Ranking" : "? Naira Ranking"}
+              {tab === "role"
+                ? <><Trophy size={13} strokeWidth={2} /> Role Ranking</>
+                : <>₦ Naira Ranking</>
+              }
             </button>
           ))}
         </div>
@@ -545,15 +561,14 @@ export default function CommunityDetailsPage() {
                       width: 28, textAlign: "center", flexShrink: 0,
                       fontSize: i < 3 ? 18 : 13, fontWeight: 700,
                       color: i < 3 ? "inherit" : "var(--text-faint)",
-                      fontFamily: "Syne, sans-serif",
                     }}>
                       {i < 3 ? RANK_MEDALS[i] : `${i + 1}`}
                     </div>
-                    <MemberAvatar name={member.full_name} role={member.role} size={40} />
+                    <MemberAvatar name={member.full_name} role={member.role} avatarUrl={member.avatar_url} size={40} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary, white)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {member.full_name}
-                        {member.is_verified && <span style={{ marginLeft: 5, fontSize: 11, color: "#22C55E" }}>?</span>}
+                        {member.is_verified && <span style={{ marginLeft: 5, fontSize: 11, color: "#22C55E" }}>✓</span>}
                       </div>
                       {member.username && (
                         <div style={{ fontSize: 12, color: "var(--text-faint)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -562,18 +577,10 @@ export default function CommunityDetailsPage() {
                       )}
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
-                      <span style={{
-                        fontSize: 11, fontWeight: 700, padding: "3px 9px", borderRadius: 99,
-                        background: `${ROLE_COLORS[member.role] || "#888"}18`,
-                        color: ROLE_COLORS[member.role] || "#888",
-                        border: `1px solid ${ROLE_COLORS[member.role] || "#888"}33`,
-                        textTransform: "capitalize",
-                      }}>
-                        {ROLE_ICON[member.role]} {member.role}
-                      </span>
+                      <RoleBadge role={member.role} size="sm" />
                       {activeTab === "naira" && (
                         <span style={{ fontSize: 12, fontWeight: 700, color: "#22C55E" }}>
-                          ?{(member.wallet_balance || 0).toLocaleString()}
+                          ₦{(member.wallet_balance || 0).toLocaleString()}
                         </span>
                       )}
                     </div>
@@ -613,7 +620,7 @@ export default function CommunityDetailsPage() {
             <div style={{ padding: "24px 24px 28px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
                 <div>
-                  <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary, white)", marginBottom: 4 }}>
+                  <div style={{ fontWeight: 800, fontSize: 18, color: "var(--text-primary, white)", marginBottom: 4 }}>
                     Donate {donate.currency === "naira" ? "Naira" : "$CELY"}
                   </div>
                   <div style={{ fontSize: 13, color: "var(--text-muted)" }}>to {community.name}</div>
@@ -628,21 +635,21 @@ export default function CommunityDetailsPage() {
 
               {donateSuccess ? (
                 <div style={{ textAlign: "center", padding: "20px 0" }}>
-                  <div style={{ fontSize: 48, marginBottom: 12 }}>??</div>
-                  <div style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 18, color: "#22C55E", marginBottom: 6 }}>Donation sent!</div>
+                  <div style={{ fontSize: 48, marginBottom: 12 }}>🎉</div>
+                  <div style={{ fontWeight: 800, fontSize: 18, color: "#22C55E", marginBottom: 6 }}>Donation sent!</div>
                   <div style={{ fontSize: 14, color: "var(--text-muted)" }}>
-                    {donate.currency === "naira" ? `?${parseFloat(donateAmount).toLocaleString()}` : `${parseFloat(donateAmount).toLocaleString()} $CELY`} added to the community pool.
+                    {donate.currency === "naira" ? `₦${parseFloat(donateAmount).toLocaleString()}` : `${parseFloat(donateAmount).toLocaleString()} $CELY`} added to the community pool.
                   </div>
                 </div>
               ) : (
                 <>
                   <div style={{ marginBottom: 20 }}>
                     <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "var(--text-faint)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>
-                      Amount ({donate.currency === "naira" ? "?" : "$CELY"})
+                      Amount ({donate.currency === "naira" ? "₦" : "$CELY"})
                     </label>
                     <div style={{ position: "relative" }}>
                       <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", fontSize: 15, color: "var(--text-muted)", fontWeight: 700 }}>
-                        {donate.currency === "naira" ? "?" : "??"}
+                        {donate.currency === "naira" ? "₦" : "$"}
                       </span>
                       <input
                         type="number" min="1"
@@ -654,7 +661,7 @@ export default function CommunityDetailsPage() {
                           background: "var(--input-bg, rgba(255,255,255,0.06))",
                           border: "1px solid var(--border-light, rgba(255,255,255,0.1))",
                           borderRadius: 12, color: "var(--text-primary, white)",
-                          fontSize: 16, outline: "none", fontFamily: "DM Sans, sans-serif", fontWeight: 600,
+                          fontSize: 16, outline: "none", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 600,
                         }}
                         onFocus={e => (e.target.style.borderColor = "#D4A820")}
                         onBlur={e => (e.target.style.borderColor = "var(--border-light, rgba(255,255,255,0.1))")}
@@ -670,10 +677,10 @@ export default function CommunityDetailsPage() {
                             background: donateAmount === v ? "rgba(212,168,32,0.15)" : "var(--input-bg, rgba(255,255,255,0.05))",
                             border: `1px solid ${donateAmount === v ? "rgba(212,168,32,0.3)" : "var(--border-light, rgba(255,255,255,0.08))"}`,
                             color: donateAmount === v ? "#D4A820" : "var(--text-muted)",
-                            fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "DM Sans, sans-serif",
+                            fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "system-ui, -apple-system, sans-serif",
                           }}
                         >
-                          {donate.currency === "naira" ? "?" : ""}{v}
+                          {donate.currency === "naira" ? "₦" : ""}{v}
                         </button>
                       ))}
                     </div>
@@ -687,7 +694,7 @@ export default function CommunityDetailsPage() {
                         background: "var(--input-bg, rgba(255,255,255,0.06))",
                         border: "1px solid var(--border-light, rgba(255,255,255,0.1))",
                         color: "var(--text-muted)", cursor: "pointer",
-                        fontFamily: "DM Sans, sans-serif", fontWeight: 600, fontSize: 14,
+                        fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 600, fontSize: 14,
                       }}
                     >
                       Cancel
@@ -702,12 +709,12 @@ export default function CommunityDetailsPage() {
                           : "linear-gradient(135deg,#D4A820,#F0C93A)",
                         color: donate.currency === "naira" ? "white" : "#050D18",
                         cursor: !donateAmount || parseFloat(donateAmount) <= 0 || donating ? "not-allowed" : "pointer",
-                        fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 14,
+                        fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14,
                         opacity: !donateAmount || parseFloat(donateAmount) <= 0 ? 0.5 : 1,
                         transition: "opacity 0.2s",
                       }}
                     >
-                      {donating ? "Processing…" : `Pay ${donate.currency === "naira" ? "?" : "??"}${donateAmount || "0"} ?`}
+                      {donating ? "Processing…" : `Pay ${donate.currency === "naira" ? "₦" : "$"}${donateAmount || "0"}`}
                     </button>
                   </div>
                 </>
@@ -758,39 +765,43 @@ export default function CommunityDetailsPage() {
 
             {/* Avatar row */}
             <div style={{ padding: "0 20px", marginTop: -36, display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginBottom: 16 }}>
-              <div style={{
-                width: 72, height: 72, borderRadius: "50%",
-                background: `linear-gradient(135deg, ${ROLE_COLORS[modProfile.role] || "#8B5CF6"}, ${ROLE_COLORS[modProfile.role] || "#8B5CF6"}66)`,
-                display: "flex", alignItems: "center", justifyContent: "center",
-                fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 28, color: "white",
-                border: "4px solid #0A1628",
-                boxShadow: `0 0 20px ${ROLE_COLORS[modProfile.role] || "#8B5CF6"}44`,
-              }}>
-                {modProfile.full_name?.[0]?.toUpperCase()}
-              </div>
+              {modProfile.avatar_url ? (
+                <img
+                  src={modProfile.avatar_url}
+                  alt={modProfile.full_name}
+                  style={{
+                    width: 72, height: 72, borderRadius: "50%",
+                    objectFit: "cover",
+                    border: "4px solid #0A1628",
+                    boxShadow: `0 0 20px ${ROLE_COLORS[modProfile.role] || "#8B5CF6"}44`,
+                  }}
+                />
+              ) : (
+                <div style={{
+                  width: 72, height: 72, borderRadius: "50%",
+                  background: `linear-gradient(135deg, ${ROLE_COLORS[modProfile.role] || "#8B5CF6"}, ${ROLE_COLORS[modProfile.role] || "#8B5CF6"}66)`,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontWeight: 800, fontSize: 28, color: "white",
+                  border: "4px solid #0A1628",
+                  boxShadow: `0 0 20px ${ROLE_COLORS[modProfile.role] || "#8B5CF6"}44`,
+                }}>
+                  {modProfile.full_name?.[0]?.toUpperCase()}
+                </div>
+              )}
             </div>
 
             {/* Info */}
             <div style={{ padding: "0 20px 24px" }}>
-              <div style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: 20, color: "var(--text-primary, white)", marginBottom: 2 }}>
+              <div style={{ fontWeight: 700, fontSize: 20, color: "var(--text-primary, white)", marginBottom: 2 }}>
                 {modProfile.full_name}
-                {modProfile.is_verified && <span style={{ marginLeft: 8, fontSize: 12, color: "#22C55E" }}>?</span>}
+                {modProfile.is_verified && <span style={{ marginLeft: 8, fontSize: 12, color: "#22C55E" }}>✓</span>}
               </div>
               {modProfile.username && (
                 <div style={{ fontSize: 13, color: "rgba(255,255,255,0.35)", marginBottom: 12 }}>@{modProfile.username}</div>
               )}
 
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 16 }}>
-                <span style={{
-                  display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700,
-                  padding: "3px 10px", borderRadius: 99,
-                  background: `${ROLE_COLORS[modProfile.role] || "#888"}18`,
-                  color: ROLE_COLORS[modProfile.role] || "#888",
-                  border: `1px solid ${ROLE_COLORS[modProfile.role] || "#888"}44`,
-                  textTransform: "capitalize",
-                }}>
-                  {ROLE_ICON[modProfile.role]} {modProfile.role}
-                </span>
+                <RoleBadge role={modProfile.role} size="sm" />
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700,
                   padding: "3px 10px", borderRadius: 99,
@@ -798,7 +809,7 @@ export default function CommunityDetailsPage() {
                   color: "#A78BFA",
                   border: "1px solid rgba(139,92,246,0.25)",
                 }}>
-                  ??? Mod
+                  <Shield size={10} strokeWidth={2} /> Mod
                 </span>
               </div>
 
@@ -810,13 +821,13 @@ export default function CommunityDetailsPage() {
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                 <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
-                  <div style={{ fontSize: 16, fontWeight: 800, color: "#1A8FBF", fontFamily: "Syne, sans-serif", marginBottom: 2 }}>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#1A8FBF", marginBottom: 2 }}>
                     {(() => { const n = modProfile.engagement_score || 0; return n < 1000 ? n : ((n/1000)%1===0?(n/1000).toFixed(0):(n/1000).toFixed(1))+"k"; })()}
                   </div>
                   <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Engagement</div>
                 </div>
                 <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
-                  <div style={{ fontSize: 16, fontWeight: 800, color: "#D4A820", fontFamily: "Syne, sans-serif", marginBottom: 2 }}>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#D4A820", marginBottom: 2 }}>
                     {modProfile.account_health ?? 60}/100
                   </div>
                   <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Health</div>

@@ -201,7 +201,7 @@ export default function AdminFulfillmentPage() {
     background: "var(--bg-input, #0D1B2E)",
     border: "1px solid var(--border-default, rgba(255,255,255,0.1))",
     borderRadius: 8, color: "var(--text-primary, #fff)", fontSize: 13,
-    fontFamily: "DM Sans, sans-serif", outline: "none",
+    fontFamily: "system-ui, -apple-system, sans-serif", outline: "none",
   };
 
   const LABEL: React.CSSProperties = {
@@ -225,7 +225,7 @@ export default function AdminFulfillmentPage() {
 
       {/* Header */}
       <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: "var(--text-primary, #fff)", marginBottom: 6 }}>
+        <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 26, color: "var(--text-primary, #fff)", marginBottom: 6 }}>
           🎁 Fulfillment Queue
         </h1>
         <div style={{
@@ -233,7 +233,7 @@ export default function AdminFulfillmentPage() {
           background: "rgba(212,168,32,0.08)", border: "1px solid rgba(212,168,32,0.2)",
           borderRadius: 12,
         }}>
-          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "#F0C93A", marginBottom: 2 }}>
+          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 22, color: "#F0C93A", marginBottom: 2 }}>
             ₦{fmt(activeTotal)}
           </div>
           <div style={{ fontSize: 12, color: "var(--text-muted, #94A3B8)" }}>
@@ -258,7 +258,7 @@ export default function AdminFulfillmentPage() {
           <div key={status} style={{ marginBottom: 32 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
               <div style={{ color, display: "flex", alignItems: "center" }}>{STATUS_ICONS[status]}</div>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary, #fff)", textTransform: "capitalize" }}>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary, #fff)", textTransform: "capitalize" }}>
                 {status}
               </div>
               <div style={{ padding: "2px 10px", borderRadius: 99, background: `${color}18`, color, fontSize: 11, fontWeight: 700, border: `1px solid ${color}33` }}>
@@ -287,7 +287,7 @@ export default function AdminFulfillmentPage() {
                     {/* Top row */}
                     <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
                       <div style={{ flex: 1, minWidth: 200 }}>
-                        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--text-primary, #fff)", marginBottom: 4 }}>
+                        <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: "var(--text-primary, #fff)", marginBottom: 4 }}>
                           {order.product_title}
                         </div>
                         <div style={{ fontSize: 12, color: "var(--text-muted, #94A3B8)", marginBottom: 2 }}>
@@ -298,7 +298,7 @@ export default function AdminFulfillmentPage() {
                         </div>
                       </div>
                       <div style={{ textAlign: "right" }}>
-                        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "#F0C93A" }}>
+                        <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "#F0C93A" }}>
                           ₦{fmt(order.amount_charged)}
                         </div>
                         <div style={{ display: "inline-flex", alignItems: "center", gap: 5, marginTop: 4, padding: "3px 10px", borderRadius: 99, background: `${color}18`, border: `1px solid ${color}33`, color, fontSize: 11, fontWeight: 700 }}>
@@ -376,7 +376,7 @@ export default function AdminFulfillmentPage() {
                         style={{
                           padding: "10px 20px", borderRadius: 10, border: "none",
                           background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18",
-                          fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 13,
+                          fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 13,
                           cursor: isSavingThis ? "not-allowed" : "pointer",
                           opacity: isSavingThis ? 0.7 : 1,
                         }}

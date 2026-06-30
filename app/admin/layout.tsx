@@ -43,7 +43,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return (
       <div style={{ minHeight: "100vh", background: "#050D18", display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 12 }}>
         <div style={{ fontSize: 28 }}>🔐</div>
-        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 14, fontFamily: "DM Sans, sans-serif" }}>
+        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 14, fontFamily: "system-ui, -apple-system, sans-serif" }}>
           Verifying admin access…
         </div>
       </div>
@@ -58,7 +58,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "#050D18", display: "flex", fontFamily: "DM Sans, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "#050D18", display: "flex", fontFamily: "system-ui, -apple-system, sans-serif" }}>
       <style>{`
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
@@ -72,7 +72,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         {/* Logo */}
         <div style={{ padding: "22px 20px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
-          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "white" }}>
+          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "white" }}>
             Celer<span style={goldText}>ay</span>
           </div>
           <div style={{ marginTop: 6, display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 10px", borderRadius: 99, background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.25)" }}>
@@ -125,7 +125,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* Admin strip */}
         <div style={{ padding: "12px 14px", background: "#040B16", borderTop: "1px solid rgba(255,255,255,0.06)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <div style={{ width: 30, height: 30, borderRadius: "50%", background: "rgba(239,68,68,0.2)", border: "1px solid rgba(239,68,68,0.3)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, color: "#FCA5A5", fontWeight: 800, fontFamily: "Plus Jakarta Sans, sans-serif" }}>
+            <div style={{ width: 30, height: 30, borderRadius: "50%", background: "rgba(239,68,68,0.2)", border: "1px solid rgba(239,68,68,0.3)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, color: "#FCA5A5", fontWeight: 800, fontFamily: "system-ui, -apple-system, sans-serif" }}>
               {admin?.full_name?.[0]?.toUpperCase()}
             </div>
             <div>

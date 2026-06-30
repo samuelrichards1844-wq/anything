@@ -146,7 +146,7 @@ export default function TransactionHistoryPage() {
           <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 6 }}>
             Transaction History
           </div>
-          <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: "#fff", marginBottom: 4 }}>
+          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 26, color: "#fff", marginBottom: 4 }}>
             All Activity
           </div>
           <div style={{ fontSize: 13, color: "rgba(255,255,255,0.45)" }}>
@@ -169,7 +169,7 @@ export default function TransactionHistoryPage() {
               paddingTop: 10, paddingBottom: 10,
               background: "var(--bg-input)", border: "1px solid var(--border-input)",
               borderRadius: 12, fontSize: 14, color: "var(--text-primary)",
-              fontFamily: "DM Sans, sans-serif", outline: "none",
+              fontFamily: "system-ui, -apple-system, sans-serif", outline: "none",
             }}
           />
           {search && (
@@ -256,7 +256,7 @@ export default function TransactionHistoryPage() {
                     width: "100%", padding: "8px 10px",
                     background: "var(--bg-input)", border: "1px solid var(--border-input)",
                     borderRadius: 10, fontSize: 13, color: "var(--text-primary)",
-                    fontFamily: "DM Sans, sans-serif", outline: "none",
+                    fontFamily: "system-ui, -apple-system, sans-serif", outline: "none",
                   }}
                 />
               </div>
@@ -270,7 +270,7 @@ export default function TransactionHistoryPage() {
                     width: "100%", padding: "8px 10px",
                     background: "var(--bg-input)", border: "1px solid var(--border-input)",
                     borderRadius: 10, fontSize: 13, color: "var(--text-primary)",
-                    fontFamily: "DM Sans, sans-serif", outline: "none",
+                    fontFamily: "system-ui, -apple-system, sans-serif", outline: "none",
                   }}
                 />
               </div>
@@ -357,7 +357,7 @@ export default function TransactionHistoryPage() {
 
                   <div style={{ textAlign: "right", flexShrink: 0 }}>
                     {!isCelyOnly && (
-                      <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, color: amtColor, display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
+                      <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: amtColor, display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
                         {t.is_locked && <Lock size={11} color="#D4A820" />}
                         {isIn ? "+" : "-"}₦{fmt(t.amount)}
                       </div>
@@ -368,7 +368,7 @@ export default function TransactionHistoryPage() {
                       </div>
                     )}
                     {t.cely_amount > 0 && (
-                      <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, color: "#F0C93A", display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
+                      <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: "#F0C93A", display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
                         +{t.cely_amount.toLocaleString()} $CELY
                       </div>
                     )}

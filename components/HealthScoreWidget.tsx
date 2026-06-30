@@ -55,7 +55,7 @@ export default function HealthScoreWidget({ score, size = 120, showLabel = true 
           alignItems: "center", justifyContent: "center",
         }}>
           <div style={{
-            fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800,
+            fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800,
             fontSize: size * 0.25, color,
           }}>
             {normalised}
@@ -66,14 +66,14 @@ export default function HealthScoreWidget({ score, size = 120, showLabel = true 
 
       {showLabel && (
         <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color, fontFamily: "DM Sans, sans-serif" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color, fontFamily: "system-ui, -apple-system, sans-serif" }}>
             {scoreLabel(normalised)}
           </div>
           {isHighStanding && (
             <div style={{
               marginTop: 4, fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
               background: "rgba(212,168,32,0.15)", color: "#F0C93A",
-              border: "1px solid rgba(212,168,32,0.35)", fontFamily: "DM Sans, sans-serif",
+              border: "1px solid rgba(212,168,32,0.35)", fontFamily: "system-ui, -apple-system, sans-serif",
             }}>
               ⭐ High Standing Member
             </div>

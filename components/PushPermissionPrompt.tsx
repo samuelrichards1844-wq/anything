@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { Bell, X } from "lucide-react";
@@ -77,7 +77,7 @@ export default function PushPermissionPrompt() {
       background: "rgba(212,168,32,0.1)", border: "1px solid rgba(212,168,32,0.25)",
       borderRadius: 14, padding: "12px 16px",
       boxShadow: "0 4px 20px rgba(0,0,0,0.3)",
-      fontFamily: "DM Sans, sans-serif",
+      fontFamily: "system-ui, -apple-system, sans-serif",
     }}>
       <div style={{ flexShrink: 0, display: "flex", alignItems: "center" }}>
         <Bell size={16} color="#D4A820" strokeWidth={2} />

@@ -116,7 +116,7 @@ export default function AdminOverview() {
     return (
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 400, flexDirection: "column", gap: 10 }}>
         <Spinner size={28} />
-        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading platform stats…</div>
+        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: "system-ui, -apple-system, sans-serif" }}>Loading platform stats…</div>
       </div>
     );
   }
@@ -137,7 +137,7 @@ export default function AdminOverview() {
 
       {/* Header */}
       <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: "clamp(22px,3vw,30px)", color: "white", marginBottom: 6 }}>
+        <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: "clamp(22px,3vw,30px)", color: "white", marginBottom: 6 }}>
           Platform <span style={goldText}>Overview</span>
         </h1>
         <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>
@@ -161,7 +161,7 @@ export default function AdminOverview() {
             { label: "Spots used",        val: stats.totalUsers.toString() },
           ].map(s => (
             <div key={s.label} style={{ textAlign: "center" }}>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "#F0C93A" }}>{s.val}</div>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 16, color: "#F0C93A" }}>{s.val}</div>
               <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.label}</div>
             </div>
           ))}
@@ -180,7 +180,7 @@ export default function AdminOverview() {
         ].map(s => (
           <div key={s.label} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px 16px" }}>
             <div style={{ fontSize: 22, marginBottom: 10 }}>{s.icon}</div>
-            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 24, color: s.color, marginBottom: 3 }}>{s.val}</div>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 24, color: s.color, marginBottom: 3 }}>{s.val}</div>
             <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.6)", marginBottom: 2 }}>{s.label}</div>
             <div style={{ fontSize: 11, color: "rgba(255,255,255,0.3)" }}>{s.sub}</div>
           </div>
@@ -332,7 +332,7 @@ export default function AdminOverview() {
                 onMouseOver={e => e.currentTarget.style.background = "rgba(255,255,255,0.02)"}
                 onMouseOut={e => e.currentTarget.style.background = "transparent"}
               >
-                <div style={{ width: 34, height: 34, borderRadius: "50%", background: "rgba(26,143,191,0.2)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, color: "#1A8FBF", flexShrink: 0 }}>
+                <div style={{ width: 34, height: 34, borderRadius: "50%", background: "rgba(26,143,191,0.2)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, color: "#1A8FBF", flexShrink: 0 }}>
                   {a.full_name?.[0]?.toUpperCase()}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>

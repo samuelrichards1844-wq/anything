@@ -45,15 +45,15 @@ export default function ResetPasswordPage() {
     width: "100%", padding: "14px 16px",
     background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)",
     borderRadius: 12, fontSize: 15, color: "white", outline: "none",
-    fontFamily: "DM Sans, sans-serif", transition: "border-color 0.2s",
+    fontFamily: "system-ui, -apple-system, sans-serif", transition: "border-color 0.2s",
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "#050D18", display: "flex", flexDirection: "column", fontFamily: "DM Sans, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "#050D18", display: "flex", flexDirection: "column", fontFamily: "system-ui, -apple-system, sans-serif" }}>
 
       <nav style={{ padding: "20px 24px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
         <Link href="/" style={{ textDecoration: "none" }}>
-          <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "white" }}>
+          <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "white" }}>
             Celer<span style={goldText}>ay</span>
           </span>
         </Link>
@@ -65,7 +65,7 @@ export default function ResetPasswordPage() {
           {done ? (
             <div style={{ textAlign: "center" }}>
               <div style={{ fontSize: 56, marginBottom: 16 }}>✅</div>
-              <h2 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: "white", marginBottom: 8 }}>
+              <h2 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 26, color: "white", marginBottom: 8 }}>
                 Password updated!
               </h2>
               <p style={{ color: "rgba(255,255,255,0.5)", fontSize: 15 }}>Taking you to your dashboard…</p>
@@ -74,7 +74,7 @@ export default function ResetPasswordPage() {
             <div>
               <div style={{ textAlign: "center", marginBottom: 36 }}>
                 <div style={{ fontSize: 40, marginBottom: 12 }}>🔐</div>
-                <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 28, color: "white", marginBottom: 8 }}>
+                <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 28, color: "white", marginBottom: 8 }}>
                   Set new password
                 </h1>
                 <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 15 }}>
@@ -141,7 +141,7 @@ export default function ResetPasswordPage() {
                 style={{
                   marginTop: 24, width: "100%", padding: "14px", borderRadius: 12, border: "none",
                   background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18",
-                  fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16,
+                  fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 16,
                   cursor: loading ? "not-allowed" : "pointer",
                   opacity: loading || password.length < 8 || password !== confirm ? 0.6 : 1,
                 }}

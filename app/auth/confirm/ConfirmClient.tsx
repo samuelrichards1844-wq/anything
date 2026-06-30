@@ -108,11 +108,11 @@ export default function ConfirmClient() {
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "#050D18", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px", fontFamily: "DM Sans, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "#050D18", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px", fontFamily: "system-ui, -apple-system, sans-serif" }}>
 
       <div style={{ width: "100%", maxWidth: 440, textAlign: "center" }}>
 
-        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 28, color: "white", marginBottom: 40 }}>
+        <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 28, color: "white", marginBottom: 40 }}>
           Celer<span style={goldText}>ay</span>
         </div>
 
@@ -121,7 +121,7 @@ export default function ConfirmClient() {
             <div style={{ display: "flex", justifyContent: "center", margin: "0 auto 24px" }}>
               <Spinner size={48} thickness={3} />
             </div>
-            <h2 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "white", marginBottom: 8 }}>
+            <h2 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 22, color: "white", marginBottom: 8 }}>
               Confirming your email…
             </h2>
             <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>Just a second</p>
@@ -133,7 +133,7 @@ export default function ConfirmClient() {
             <div style={{ width: 72, height: 72, borderRadius: "50%", background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.3)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 24px", fontSize: 32 }}>
               ✅
             </div>
-            <h2 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 24, color: "white", marginBottom: 8 }}>
+            <h2 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 24, color: "white", marginBottom: 8 }}>
               Email confirmed!
             </h2>
             <p style={{ color: "rgba(255,255,255,0.5)", fontSize: 15, lineHeight: 1.7, marginBottom: 6 }}>
@@ -148,17 +148,17 @@ export default function ConfirmClient() {
             <div style={{ width: 72, height: 72, borderRadius: "50%", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 24px", fontSize: 32 }}>
               ❌
             </div>
-            <h2 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 24, color: "white", marginBottom: 12 }}>
+            <h2 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 24, color: "white", marginBottom: 12 }}>
               Confirmation failed
             </h2>
             <p style={{ color: "rgba(255,255,255,0.5)", fontSize: 14, lineHeight: 1.7, marginBottom: 28 }}>
               {message}
             </p>
             <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
-              <Link href="/signup" style={{ padding: "11px 24px", borderRadius: 12, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}>
+              <Link href="/signup" style={{ padding: "11px 24px", borderRadius: 12, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}>
                 Sign up again
               </Link>
-              <Link href="/login" style={{ padding: "11px 24px", borderRadius: 12, background: "rgba(255,255,255,0.06)", outline: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.7)", fontFamily: "DM Sans, sans-serif", fontWeight: 600, fontSize: 14, textDecoration: "none" }}>
+              <Link href="/login" style={{ padding: "11px 24px", borderRadius: 12, background: "rgba(255,255,255,0.06)", outline: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.7)", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 600, fontSize: 14, textDecoration: "none" }}>
                 Log in
               </Link>
             </div>

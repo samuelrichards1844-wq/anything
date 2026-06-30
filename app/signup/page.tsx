@@ -37,7 +37,7 @@ export default function SignupPage() {
     width: "100%", padding: "13px 16px",
     background: "var(--bg-input)", border: "1px solid var(--border-input)",
     borderRadius: 12, fontSize: 15, color: "var(--text-primary)", outline: "none",
-    fontFamily: "DM Sans, sans-serif", transition: "border-color 0.2s",
+    fontFamily: "system-ui, -apple-system, sans-serif", transition: "border-color 0.2s",
   };
   const LABEL: React.CSSProperties = {
     fontSize: 12, fontWeight: 700, color: "var(--text-label)",
@@ -126,7 +126,7 @@ export default function SignupPage() {
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg-primary)", fontFamily: "DM Sans, sans-serif", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100vh", background: "var(--bg-primary)", fontFamily: "system-ui, -apple-system, sans-serif", display: "flex", flexDirection: "column" }}>
       <style>{`
         input::placeholder { color: var(--text-placeholder, rgba(128,128,128,0.5)); }
         textarea::placeholder { color: var(--text-placeholder, rgba(128,128,128,0.5)); }
@@ -136,7 +136,7 @@ export default function SignupPage() {
       {/* Nav */}
       <nav style={{ padding: "20px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
         <Link href="/" style={{ textDecoration: "none" }}>
-          <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)" }}>
+          <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)" }}>
             Celer<span style={goldText}>ay</span>
           </span>
         </Link>
@@ -149,7 +149,7 @@ export default function SignupPage() {
           {step === 99 && (
             <div style={{ textAlign: "center" }}>
               <div style={{ fontSize: 64, marginBottom: 20 }}>📬</div>
-              <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 28, color: "var(--text-primary)", marginBottom: 12 }}>
+              <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 28, color: "var(--text-primary)", marginBottom: 12 }}>
                 Check your email
               </h1>
               <p style={{ color: "var(--text-muted)", fontSize: 15, lineHeight: 1.8, marginBottom: 8 }}>
@@ -214,7 +214,7 @@ export default function SignupPage() {
 
               {/* Title */}
               <div style={{ marginBottom: 28 }}>
-                <h1 style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 28, color: "var(--text-primary)", marginBottom: 6 }}>
+                <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 28, color: "var(--text-primary)", marginBottom: 6 }}>
                   {step === 1 ? <>Create your <span style={goldText}>account</span></> :
                    step === 2 ? <>Personal <span style={goldText}>details</span></> :
                                <>Verify your <span style={goldText}>identity</span></>}
@@ -266,7 +266,7 @@ export default function SignupPage() {
                       <p style={{ fontSize: 12, color: "#EF4444", marginTop: 4 }}>Passwords do not match</p>
                     )}
                   </div>
-                  <button onClick={goStep2} style={{ padding: "14px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 4 }}>
+                  <button onClick={goStep2} style={{ padding: "14px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 16, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 4 }}>
                     Continue <ArrowRight size={18} strokeWidth={2.5} />
                   </button>
                   <p style={{ textAlign: "center", fontSize: 13, color: "var(--text-disabled)" }}>
@@ -299,7 +299,7 @@ export default function SignupPage() {
                       type="button"
                       onClick={detectLocation}
                       disabled={geoLoading}
-                      style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", marginBottom: 8, borderRadius: 10, border: "1px solid var(--border-default)", background: "var(--bg-card)", color: "var(--text-secondary)", fontSize: 13, fontFamily: "DM Sans, sans-serif", cursor: "pointer", width: "100%", transition: "all 0.15s" }}
+                      style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", marginBottom: 8, borderRadius: 10, border: "1px solid var(--border-default)", background: "var(--bg-card)", color: "var(--text-secondary)", fontSize: 13, fontFamily: "system-ui, -apple-system, sans-serif", cursor: "pointer", width: "100%", transition: "all 0.15s" }}
                     >
                       <MapPin size={14} color={geoLoading ? "#D4A820" : "var(--icon-muted)"} />
                       {geoLoading ? "Detecting your location…" : "Use my location"}
@@ -320,7 +320,7 @@ export default function SignupPage() {
                   </div>
                   <div style={{ display: "flex", gap: 10, marginTop: 4 }}>
                     <button onClick={() => setStep(1)} style={backBtn}>Back</button>
-                    <button onClick={goSubmit} disabled={loading} style={{ flex: 2, padding: "13px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, cursor: loading ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, opacity: loading ? 0.7 : 1 }}>
+                    <button onClick={goSubmit} disabled={loading} style={{ flex: 2, padding: "13px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, cursor: loading ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, opacity: loading ? 0.7 : 1 }}>
                       {loading ? <><Spinner size={16} color="#050D18" /> Creating account…</> : <>Create Account <ArrowRight size={16} strokeWidth={2.5} /></>}
                     </button>
                   </div>
