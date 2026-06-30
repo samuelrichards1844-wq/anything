@@ -1,12 +1,13 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import { Plus } from "lucide-react";
-import CustomKeyboard from "./CustomKeyboard";
+import { Plus, Mic, Square, Play, Pause } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
 interface ChatInputBarProps {
   value: string;
   onChange: (val: string) => void;
   onSend: () => void;
+  onVoiceNote?: (url: string) => void;
   onTypingStart?: () => void;
   onTypingStop?: () => void;
   placeholder?: string;
@@ -15,20 +16,25 @@ interface ChatInputBarProps {
   autoFocus?: boolean;
 }
 
+type RecState = "idle" | "recording" | "uploading";
+
 export default function ChatInputBar({
-  value, onChange, onSend,
+  value, onChange, onSend, onVoiceNote,
   onTypingStart, onTypingStop,
   placeholder = "Type a message…",
   disabled = false,
   giftButton,
   autoFocus = false,
 }: ChatInputBarProps) {
-  const [showEmoji, setShowEmoji] = useState(false);
-  const containerRef  = useRef<HTMLDivElement>(null);
   const textareaRef   = useRef<HTMLTextAreaElement>(null);
-  const cursorRef     = useRef({ start: 0, end: 0 });
   const typingRef     = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wasTypingRef  = useRef(false);
+
+  const [recState,   setRecState]   = useState<RecState>("idle");
+  const [recSeconds, setRecSeconds] = useState(0);
+  const recRef    = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const timerRef  = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Auto-resize textarea
   useEffect(() => {
@@ -38,21 +44,8 @@ export default function ChatInputBar({
     el.style.height = Math.min(el.scrollHeight, 120) + "px";
   }, [value]);
 
-  // Close keyboard on outside tap
-  useEffect(() => {
-    if (!showEmoji) return;
-    function handlePointerDown(e: PointerEvent) {
-      if (!containerRef.current?.contains(e.target as Node)) {
-        setShowEmoji(false);
-      }
-    }
-    document.addEventListener("pointerdown", handlePointerDown);
-    return () => document.removeEventListener("pointerdown", handlePointerDown);
-  }, [showEmoji]);
-
   function handleChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
     onChange(e.target.value);
-    // Typing presence
     if (!wasTypingRef.current) {
       wasTypingRef.current = true;
       onTypingStart?.();
@@ -75,38 +68,63 @@ export default function ChatInputBar({
     if (typingRef.current) clearTimeout(typingRef.current);
     wasTypingRef.current = false;
     onTypingStop?.();
-    setShowEmoji(false);
     onSend();
   }
 
-  function toggleEmoji() {
-    const ta = textareaRef.current;
-    if (ta && !showEmoji) {
-      cursorRef.current = { start: ta.selectionStart, end: ta.selectionEnd };
+  async function startRecording() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      chunksRef.current = [];
+      const mr = new MediaRecorder(stream);
+      mr.ondataavailable = e => { if (e.data.size > 0) chunksRef.current.push(e.data); };
+      mr.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+        setRecState("uploading");
+        const url = await uploadBlob(blob);
+        if (timerRef.current) clearInterval(timerRef.current);
+        setRecState("idle");
+        setRecSeconds(0);
+        if (url) onVoiceNote?.(url);
+      };
+      mr.start();
+      recRef.current = mr;
+      setRecState("recording");
+      timerRef.current = setInterval(() => setRecSeconds(s => s + 1), 1000);
+    } catch {
+      // mic permission denied — silently ignore
     }
-    setShowEmoji(v => !v);
   }
 
-  function insertEmoji(emoji: string) {
-    const { start, end } = cursorRef.current;
-    const newVal = value.slice(0, start) + emoji + value.slice(end);
-    onChange(newVal);
-    const newPos = start + emoji.length;
-    cursorRef.current = { start: newPos, end: newPos };
-    requestAnimationFrame(() => {
-      if (textareaRef.current) {
-        textareaRef.current.focus();
-        textareaRef.current.selectionStart = newPos;
-        textareaRef.current.selectionEnd   = newPos;
-      }
-    });
+  function stopRecording() {
+    if (timerRef.current) clearInterval(timerRef.current);
+    recRef.current?.stop();
+  }
+
+  async function uploadBlob(blob: Blob): Promise<string | null> {
+    try {
+      const sb = createClient();
+      const path = `voice_${Date.now()}_${Math.random().toString(36).slice(2)}.webm`;
+      const { data, error } = await sb.storage.from("voice-notes").upload(path, blob, {
+        contentType: "audio/webm",
+        upsert: false,
+      });
+      if (error || !data) return null;
+      const { data: { publicUrl } } = sb.storage.from("voice-notes").getPublicUrl(data.path);
+      return publicUrl;
+    } catch {
+      return null;
+    }
+  }
+
+  function fmtSecs(s: number) {
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   }
 
   const hasContent = value.trim().length > 0;
 
   return (
-    <div ref={containerRef} style={{ flexShrink: 0 }}>
-
+    <div style={{ flexShrink: 0 }}>
       {/* ── Input bar ── */}
       <div style={{
         display: "flex", alignItems: "flex-end", gap: 8,
@@ -128,77 +146,94 @@ export default function ChatInputBar({
           <Plus size={17} strokeWidth={2.2} />
         </button>
 
-        {/* Textarea wrapper — emoji lives inside at far right */}
+        {/* Textarea wrapper — mic lives inside at far right */}
         <div style={{ flex: 1, position: "relative" }}>
-          <textarea
-            ref={textareaRef}
-            value={value}
-            onChange={handleChange}
-            onKeyDown={handleKeyDown}
-            disabled={disabled}
-            placeholder={placeholder}
-            autoFocus={autoFocus}
-            rows={1}
-            style={{
-              width: "100%", padding: "9px 38px 9px 14px",
+          {recState === "idle" ? (
+            <textarea
+              ref={textareaRef}
+              value={value}
+              onChange={handleChange}
+              onKeyDown={handleKeyDown}
+              disabled={disabled}
+              placeholder={placeholder}
+              autoFocus={autoFocus}
+              rows={1}
+              style={{
+                width: "100%", padding: "9px 38px 9px 14px",
+                background: "var(--bg-input)",
+                border: "1px solid var(--border-default)",
+                borderRadius: 24, color: "var(--text-primary)", fontSize: 14,
+                resize: "none", fontFamily: "system-ui, -apple-system, sans-serif",
+                lineHeight: 1.5, maxHeight: 120, overflowY: "auto",
+                outline: "none", boxSizing: "border-box",
+              }}
+            />
+          ) : (
+            <div style={{
+              display: "flex", alignItems: "center", gap: 8,
+              padding: "9px 14px",
               background: "var(--bg-input)",
-              border: "1px solid var(--border-default)",
-              borderRadius: 24, color: "var(--text-primary)", fontSize: 14,
-              resize: "none", fontFamily: "DM Sans, sans-serif",
-              lineHeight: 1.5, maxHeight: 120, overflowY: "auto",
-              outline: "none", boxSizing: "border-box",
-            }}
-          />
-          {/* Emoji toggle — inside textarea, far right */}
-          <button
-            onClick={toggleEmoji}
-            style={{
-              position: "absolute", right: 8, bottom: 7,
-              width: 26, height: 26, borderRadius: "50%",
-              background: showEmoji ? "rgba(240,201,58,0.18)" : "transparent",
-              border: "none", cursor: "pointer", fontSize: 16,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              transition: "background 0.15s",
-            }}
-          >
-            {showEmoji ? "⌨️" : "😊"}
-          </button>
+              border: `1px solid ${recState === "recording" ? "rgba(239,68,68,0.4)" : "rgba(255,255,255,0.12)"}`,
+              borderRadius: 24, height: 42,
+            }}>
+              {recState === "recording" && (
+                <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#EF4444", flexShrink: 0, animation: "rec-pulse 1s ease-in-out infinite" }} />
+              )}
+              <span style={{ fontSize: 13, color: recState === "recording" ? "#EF4444" : "var(--text-muted)", fontFamily: "system-ui, -apple-system, sans-serif", flex: 1 }}>
+                {recState === "recording" ? `Recording… ${fmtSecs(recSeconds)}` : "Uploading…"}
+              </span>
+            </div>
+          )}
+
+          {/* Mic toggle — inside textarea, far right */}
+          {recState !== "uploading" && (
+            <button
+              onClick={recState === "idle" ? startRecording : stopRecording}
+              style={{
+                position: "absolute", right: 8, bottom: 7,
+                width: 26, height: 26, borderRadius: "50%",
+                background: recState === "recording" ? "rgba(239,68,68,0.18)" : "transparent",
+                border: "none", cursor: "pointer",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                transition: "background 0.15s",
+                color: recState === "recording" ? "#EF4444" : "var(--text-muted)",
+              }}
+            >
+              {recState === "recording"
+                ? <Square size={14} strokeWidth={2} fill="currentColor" />
+                : <Mic size={15} strokeWidth={2} />
+              }
+            </button>
+          )}
         </div>
 
         {/* Send */}
         <button
           onClick={doSend}
-          disabled={!hasContent || disabled}
+          disabled={!hasContent || disabled || recState !== "idle"}
           style={{
             flexShrink: 0, width: 38, height: 38, borderRadius: "50%",
             border: "none",
-            cursor: hasContent && !disabled ? "pointer" : "default",
-            background: hasContent && !disabled
+            cursor: hasContent && !disabled && recState === "idle" ? "pointer" : "default",
+            background: hasContent && !disabled && recState === "idle"
               ? "linear-gradient(135deg,#D4A820,#F0C93A)"
               : "var(--bg-card-hover)",
-            color: hasContent && !disabled ? "#050D18" : "var(--text-disabled)",
+            color: hasContent && !disabled && recState === "idle" ? "#050D18" : "var(--text-disabled)",
             display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: 15, transition: "all 0.18s",
-            transform: hasContent && !disabled ? "scale(1.05)" : "scale(1)",
+            transform: hasContent && !disabled && recState === "idle" ? "scale(1.05)" : "scale(1)",
           }}
         >
           ➤
         </button>
       </div>
 
-      {/* ── Custom keyboard — in-flow, no layout shift ── */}
-      {showEmoji && (
-        <div style={{ animation: "cib-slide-up 0.18s ease" }}>
-          <CustomKeyboard onSelect={insertEmoji} />
-        </div>
-      )}
-
       <style>{`
-        @keyframes cib-slide-up {
-          from { transform: translateY(12px); opacity: 0; }
-          to   { transform: translateY(0);    opacity: 1; }
-        }
         textarea::placeholder { color: var(--text-placeholder, rgba(255,255,255,0.28)) !important; }
+        @keyframes rec-pulse {
+          0%,100% { opacity: 1; }
+          50% { opacity: 0.3; }
+        }
       `}</style>
     </div>
   );

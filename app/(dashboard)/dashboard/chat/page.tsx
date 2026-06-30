@@ -157,7 +157,7 @@ function Avatar({ user, size = 40, showOnline = false }: {
         width: size, height: size, borderRadius: "50%",
         background: `linear-gradient(135deg, ${ac}, ${ac}bb)`,
         display: "flex", alignItems: "center", justifyContent: "center",
-        fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800,
+        fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800,
         fontSize: size * 0.38, color: "white", border: `2px solid ${ac}55`,
         overflow: "hidden", position: "relative",
       }}>
@@ -407,10 +407,10 @@ function ChatContextMenu({
         <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 20px 16px" }}>
           <Avatar user={convo.user} size={48} />
           <div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", fontFamily: "DM Sans, sans-serif" }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", fontFamily: "system-ui, -apple-system, sans-serif" }}>
               {convo.user.full_name}
             </div>
-            <div style={{ fontSize: 12, fontWeight: 600, textTransform: "capitalize", fontFamily: "DM Sans, sans-serif", color: ROLE_COLORS[convo.user.role] || "#888" }}>
+            <div style={{ fontSize: 12, fontWeight: 600, textTransform: "capitalize", fontFamily: "system-ui, -apple-system, sans-serif", color: ROLE_COLORS[convo.user.role] || "#888" }}>
               {convo.user.role}
             </div>
           </div>
@@ -442,7 +442,7 @@ function ChatContextMenu({
                     fontSize: 12,
                     color: "var(--text-primary)",
                     lineHeight: 1.45,
-                    fontFamily: "DM Sans, sans-serif",
+                    fontFamily: "system-ui, -apple-system, sans-serif",
                   }}>
                     {msg.type === "gift" ? "🎁 Sent a gift" : msg.content}
                   </div>
@@ -463,10 +463,10 @@ function ChatContextMenu({
                 <AlertTriangle size={18} color="#EF4444" strokeWidth={2} />
               </div>
               <div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 4, fontFamily: "DM Sans, sans-serif" }}>
+                <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 4, fontFamily: "system-ui, -apple-system, sans-serif" }}>
                   {confirming === "clear" ? "Clear this chat?" : "Delete this chat?"}
                 </div>
-                <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5, fontFamily: "DM Sans, sans-serif" }}>
+                <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5, fontFamily: "system-ui, -apple-system, sans-serif" }}>
                   {confirming === "clear"
                     ? "All messages will be permanently deleted. The conversation will remain in your list."
                     : "All messages will be deleted and this conversation will be removed from your list. This cannot be undone."}
@@ -476,13 +476,13 @@ function ChatContextMenu({
             <div style={{ display: "flex", gap: 10 }}>
               <button
                 onClick={() => setConfirming(null)}
-                style={{ flex: 1, padding: "13px", borderRadius: 12, background: "var(--bg-card)", border: "1px solid var(--border-subtle)", color: "var(--text-primary)", fontFamily: "DM Sans, sans-serif", fontSize: 14, fontWeight: 600, cursor: "pointer" }}
+                style={{ flex: 1, padding: "13px", borderRadius: 12, background: "var(--bg-card)", border: "1px solid var(--border-subtle)", color: "var(--text-primary)", fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 14, fontWeight: 600, cursor: "pointer" }}
               >
                 Cancel
               </button>
               <button
                 onClick={() => onAction(confirming)}
-                style={{ flex: 1, padding: "13px", borderRadius: 12, background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.25)", color: "#EF4444", fontFamily: "DM Sans, sans-serif", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
+                style={{ flex: 1, padding: "13px", borderRadius: 12, background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.25)", color: "#EF4444", fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
               >
                 {confirming === "clear" ? "Clear" : "Delete"}
               </button>
@@ -517,7 +517,7 @@ function ChatContextMenu({
                     flex: 1,
                     fontSize: 14, fontWeight: 600,
                     color: a.key === "delete" ? "#EF4444" : "var(--text-primary)",
-                    fontFamily: "DM Sans, sans-serif",
+                    fontFamily: "system-ui, -apple-system, sans-serif",
                   }}>
                     {a.label}
                   </span>
@@ -547,7 +547,7 @@ export default function ChatPage() {
     <Suspense fallback={
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", flexDirection: "column", gap: 10 }}>
         <Spinner size={24} />
-        <div style={{ color: "var(--text-muted)", fontSize: 13, fontFamily: "DM Sans, sans-serif" }}>Loading…</div>
+        <div style={{ color: "var(--text-muted)", fontSize: 13, fontFamily: "system-ui, -apple-system, sans-serif" }}>Loading…</div>
       </div>
     }>
       <ChatContent />
@@ -755,7 +755,7 @@ function ChatContent() {
                 background: "var(--hero-pill-bg)", borderRadius: 99,
                 border: "none", outline: "none",
                 color: "var(--hero-text)", fontSize: 13,
-                fontFamily: "DM Sans, sans-serif", boxSizing: "border-box" as const,
+                fontFamily: "system-ui, -apple-system, sans-serif", boxSizing: "border-box" as const,
               }}
               placeholder="Search users…"
               value={search}
@@ -867,15 +867,15 @@ function ChatContent() {
             style={{ width: "100%", background: "var(--bg-secondary)", borderRadius: "22px 22px 0 0", padding: "36px 24px 48px", textAlign: "center" }}
           >
             <div style={{ fontSize: 44, marginBottom: 14 }}>🔒</div>
-            <div style={{ fontSize: 17, fontWeight: 700, color: "var(--text-primary)", marginBottom: 8, fontFamily: "DM Sans, sans-serif" }}>
+            <div style={{ fontSize: 17, fontWeight: 700, color: "var(--text-primary)", marginBottom: 8, fontFamily: "system-ui, -apple-system, sans-serif" }}>
               Chat is Locked
             </div>
-            <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6, marginBottom: 28, fontFamily: "DM Sans, sans-serif" }}>
+            <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6, marginBottom: 28, fontFamily: "system-ui, -apple-system, sans-serif" }}>
               Long-press on this conversation to unlock it.
             </div>
             <button
               onClick={() => setLockGuard(null)}
-              style={{ width: "100%", padding: "14px", borderRadius: 12, background: "rgba(212,168,32,0.12)", border: "1px solid rgba(212,168,32,0.25)", color: "#D4A820", fontFamily: "DM Sans, sans-serif", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
+              style={{ width: "100%", padding: "14px", borderRadius: 12, background: "rgba(212,168,32,0.12)", border: "1px solid rgba(212,168,32,0.25)", color: "#D4A820", fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
             >
               Got it
             </button>

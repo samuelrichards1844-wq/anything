@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import ChatInputBar from "@/components/chat/ChatInputBar";
 import RoleBadge from "@/components/RoleBadge";
-import { ArrowLeft, Phone, CornerUpLeft, Copy, Pencil, Share2, Trash2, Check } from "lucide-react";
+import { ArrowLeft, Phone, CornerUpLeft, Copy, Pencil, Share2, Trash2, Check, Play, Pause } from "lucide-react";
 import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
 import { HERO_CSS } from "@/components/layout/TwoTonePage";
 
@@ -43,6 +43,7 @@ type DM = {
   created_at: string;
   reply_to_id?: string;
   edited_at?: string;
+  audio_url?: string;
 };
 
 type GiftTier = { label: string; range: string; color: string; cely: number };
@@ -84,6 +85,60 @@ function daysUntil(dob?: string): number | null {
   const next  = new Date(today.getFullYear(), b.getMonth(), b.getDate());
   if (next <= today) next.setFullYear(today.getFullYear() + 1);
   return Math.ceil((next.getTime() - today.getTime()) / 86400000);
+}
+
+// ─── AUDIO BUBBLE ────────────────────────────────────────────────────────────
+
+function AudioBubble({ url, isMe }: { url: string; isMe: boolean }) {
+  const [playing, setPlaying]   = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const audioRef = useRef<HTMLAudioElement>(null);
+
+  const accent = isMe ? "#050D18" : "#D4A820";
+
+  function toggle() {
+    const a = audioRef.current;
+    if (!a) return;
+    if (playing) { a.pause(); setPlaying(false); }
+    else { a.play(); setPlaying(true); }
+  }
+
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 180, maxWidth: 240, padding: "10px 14px", background: isMe ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.08)", borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px" }}>
+      <button
+        onClick={toggle}
+        style={{ width: 32, height: 32, borderRadius: "50%", flexShrink: 0, border: "none", cursor: "pointer", background: isMe ? "rgba(5,13,24,0.18)" : "rgba(212,168,32,0.2)", display: "flex", alignItems: "center", justifyContent: "center", color: accent }}
+      >
+        {playing ? <Pause size={14} strokeWidth={2.5} /> : <Play size={14} strokeWidth={2.5} />}
+      </button>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>
+        <div style={{ height: 3, background: isMe ? "rgba(5,13,24,0.2)" : "rgba(255,255,255,0.15)", borderRadius: 2, position: "relative", overflow: "hidden", cursor: "pointer" }}
+          onClick={e => {
+            if (!audioRef.current || !duration) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            const pct = (e.clientX - rect.left) / rect.width;
+            audioRef.current.currentTime = pct * duration;
+          }}
+        >
+          <div style={{ position: "absolute", left: 0, top: 0, height: "100%", width: `${progress}%`, background: accent, borderRadius: 2, transition: "width 0.1s linear" }} />
+        </div>
+        <span style={{ fontSize: 10, color: accent, opacity: 0.7 }}>
+          {duration > 0
+            ? `${Math.floor((audioRef.current?.currentTime || 0) / 60)}:${String(Math.floor((audioRef.current?.currentTime || 0) % 60)).padStart(2, "0")} / ${Math.floor(duration / 60)}:${String(Math.floor(duration % 60)).padStart(2, "0")}`
+            : "Voice note"
+          }
+        </span>
+      </div>
+      <audio
+        ref={audioRef}
+        src={url}
+        onTimeUpdate={e => setProgress((e.currentTarget.currentTime / (e.currentTarget.duration || 1)) * 100)}
+        onLoadedMetadata={e => setDuration(e.currentTarget.duration)}
+        onEnded={() => { setPlaying(false); setProgress(0); if (audioRef.current) audioRef.current.currentTime = 0; }}
+      />
+    </div>
+  );
 }
 
 // ─── DEMO DATA ───────────────────────────────────────────────────────────────
@@ -159,7 +214,7 @@ function Avatar({ user, size = 40, onClick, showOnline = false }: {
         width: size, height: size, borderRadius: "50%",
         background: `linear-gradient(135deg, ${ac}, ${ac}bb)`,
         display: "flex", alignItems: "center", justifyContent: "center",
-        fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800,
+        fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800,
         fontSize: size * 0.38, color: "white", border: `2px solid ${ac}55`,
         flexShrink: 0, overflow: "hidden", position: "relative",
       }}>
@@ -196,7 +251,7 @@ function GiftModal({ recipient, onClose, onSend }: {
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
           <div style={{ fontSize: 28 }}>🎁</div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>Send a Gift</div>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)" }}>Send a Gift</div>
             <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>to {recipient.full_name}</div>
           </div>
           <button onClick={onClose} style={{ background: "none", border: "none", color: "var(--text-muted)", fontSize: 20, cursor: "pointer", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
@@ -206,7 +261,7 @@ function GiftModal({ recipient, onClose, onSend }: {
             <button key={g.label} onClick={() => setSelected(g)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", minHeight: 44, borderRadius: 12, border: "none", cursor: "pointer", textAlign: "left", background: selected?.label === g.label ? `${g.color}18` : "var(--bg-card)", outline: `2px solid ${selected?.label === g.label ? g.color : "var(--border-default)"}` }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <div style={{ width: 10, height: 10, borderRadius: "50%", background: g.color, flexShrink: 0 }} />
-                <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 14, color: selected?.label === g.label ? g.color : "var(--text-primary)" }}>{g.label}</span>
+                <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14, color: selected?.label === g.label ? g.color : "var(--text-primary)" }}>{g.label}</span>
               </div>
               <div style={{ textAlign: "right" }}>
                 <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>{g.range}</div>
@@ -215,7 +270,7 @@ function GiftModal({ recipient, onClose, onSend }: {
             </button>
           ))}
         </div>
-        <button onClick={() => { if (selected) onSend(selected.label, selected.cely); }} disabled={!selected} style={{ width: "100%", padding: "13px", borderRadius: 12, border: "none", background: selected ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card-hover)", color: selected ? "#050D18" : "var(--text-muted)", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 15, minHeight: 48, cursor: selected ? "pointer" : "not-allowed" }}>
+        <button onClick={() => { if (selected) onSend(selected.label, selected.cely); }} disabled={!selected} style={{ width: "100%", padding: "13px", borderRadius: 12, border: "none", background: selected ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card-hover)", color: selected ? "#050D18" : "var(--text-muted)", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, minHeight: 48, cursor: selected ? "pointer" : "not-allowed" }}>
           {selected ? `Send ${selected.label} Gift → +${selected.cely} $CELY` : "Select a gift level"}
         </button>
       </div>
@@ -509,8 +564,9 @@ export default function DMChatPage() {
     }).catch(() => {});
   }
 
-  async function sendMessage(content: string, type = "text", giftLabel?: string, giftCely = 0) {
-    if (!me || !activeUser || sending || !content.trim()) return;
+  async function sendMessage(content: string, type = "text", giftLabel?: string, giftCely = 0, audioUrl?: string) {
+    if (!me || !activeUser || sending) return;
+    if (type !== "voice" && !content.trim()) return;
     setSending(true);
     const replyToId = replyTo?.id ?? null;
     setReplyTo(null);
@@ -521,6 +577,7 @@ export default function DMChatPage() {
       gift_label: giftLabel, gift_cely: giftCely,
       is_read: false, created_at: new Date().toISOString(),
       reply_to_id: replyToId ?? undefined,
+      audio_url: audioUrl,
     };
     if (activeUser.id.startsWith("demo")) {
       setMessages(prev => [...prev, newMsg]);
@@ -532,6 +589,7 @@ export default function DMChatPage() {
       content, type, gift_amount: 0,
       gift_label: giftLabel, gift_cely: giftCely,
       reply_to_id: replyToId,
+      audio_url: audioUrl ?? null,
     }).select().single();
     if (data) setMessages(prev => [...prev, data as DM]);
     // Fire-and-forget push to recipient
@@ -695,7 +753,7 @@ export default function DMChatPage() {
               <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
                 <Avatar user={activeUser} size={60} />
               </div>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 4 }}>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 4 }}>
                 {activeUser.full_name}
               </div>
               <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 12 }}>
@@ -782,6 +840,8 @@ export default function DMChatPage() {
                       <div style={{ fontSize: 13, fontWeight: 700, color: "#F0C93A" }}>{msg.content}</div>
                       {msg.gift_cely > 0 && <div style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: 2 }}>+{msg.gift_cely} $CELY earned</div>}
                     </div>
+                  ) : msg.type === "voice" && msg.audio_url ? (
+                    <AudioBubble url={msg.audio_url} isMe={isMe} />
                   ) : (
                     <div className={isMe ? "chat-bubble-sent" : "chat-bubble-recv"} style={{ padding: "10px 14px", background: isMe ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.08)", borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px" }}>
                       {msg.reply_to_id && replyMap[msg.reply_to_id] && (
@@ -883,6 +943,7 @@ export default function DMChatPage() {
           value={input}
           onChange={setInput}
           onSend={handleSend}
+          onVoiceNote={url => sendMessage("", "voice", undefined, 0, url)}
           onTypingStart={handleTypingStart}
           onTypingStop={handleTypingStop}
           placeholder={activeUser ? `Message ${activeUser.full_name?.split(" ")[0]}…` : "Loading…"}
@@ -997,11 +1058,11 @@ export default function DMChatPage() {
 
             {confirmDelete ? (
               <div style={{ padding: "4px 16px" }}>
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 4 }}>Delete this message?</div>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 4 }}>Delete this message?</div>
                 <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 16 }}>This cannot be undone.</div>
                 <div style={{ display: "flex", gap: 10 }}>
-                  <button onClick={() => setConfirmDelete(false)} style={{ flex: 1, padding: "13px", borderRadius: 12, background: "var(--bg-card)", border: "1px solid var(--border-default)", color: "var(--text-primary)", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "DM Sans, sans-serif" }}>Cancel</button>
-                  <button onClick={async () => { await handleDelete(contextMsg); setContextMsg(null); setConfirmDelete(false); }} style={{ flex: 1, padding: "13px", borderRadius: 12, background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", color: "#EF4444", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "DM Sans, sans-serif" }}>Delete</button>
+                  <button onClick={() => setConfirmDelete(false)} style={{ flex: 1, padding: "13px", borderRadius: 12, background: "var(--bg-card)", border: "1px solid var(--border-default)", color: "var(--text-primary)", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "system-ui, -apple-system, sans-serif" }}>Cancel</button>
+                  <button onClick={async () => { await handleDelete(contextMsg); setContextMsg(null); setConfirmDelete(false); }} style={{ flex: 1, padding: "13px", borderRadius: 12, background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", color: "#EF4444", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "system-ui, -apple-system, sans-serif" }}>Delete</button>
                 </div>
               </div>
             ) : (
@@ -1060,7 +1121,7 @@ export default function DMChatPage() {
               <div style={{ width: 36, height: 4, background: "var(--border-strong)", borderRadius: 2 }} />
             </div>
             <div style={{ padding: "0 18px 14px", flexShrink: 0 }}>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 16, color: "var(--text-primary)" }}>Forward to…</div>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 16, color: "var(--text-primary)" }}>Forward to…</div>
             </div>
             <div style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain" }}>
               {forwardUsers.length === 0 ? (
@@ -1071,7 +1132,7 @@ export default function DMChatPage() {
                   onClick={() => handleForward(u.id)}
                   style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "12px 18px", background: "none", border: "none", cursor: "pointer", borderBottom: "1px solid var(--border-subtle)", textAlign: "left" }}
                 >
-                  <div style={{ width: 36, height: 36, borderRadius: "50%", background: "linear-gradient(135deg,#D4A820,#F0C93A)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, color: "#050D18", flexShrink: 0 }}>
+                  <div style={{ width: 36, height: 36, borderRadius: "50%", background: "linear-gradient(135deg,#D4A820,#F0C93A)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, color: "#050D18", flexShrink: 0 }}>
                     {u.full_name?.[0]?.toUpperCase() || "?"}
                   </div>
                   <span style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)" }}>{u.full_name}</span>

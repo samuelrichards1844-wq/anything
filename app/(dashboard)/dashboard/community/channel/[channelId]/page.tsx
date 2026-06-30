@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Skeleton } from "@/components/loading/Skeleton";
 import ChatInputBar from "@/components/chat/ChatInputBar";
-import { ArrowLeft, Users, CornerUpLeft, Copy, Pencil, Share2, Trash2, Check } from "lucide-react";
+import { ArrowLeft, Users, CornerUpLeft, Copy, Pencil, Share2, Trash2, Check, Play, Pause } from "lucide-react";
 import RoleBadge from "@/components/RoleBadge";
 import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
 
@@ -26,6 +26,7 @@ type Msg = {
   user_id: string; author_name: string; author_role: string; author_tier?: string;
   content: string; cely_earned: number; created_at: string;
   reply_to_id?: string; edited_at?: string;
+  type?: string; audio_url?: string;
 };
 type ReactionsMap = Record<string, Record<string, { count: number; reacted_by_me: boolean }>>;
 
@@ -40,6 +41,53 @@ const AVATAR_PALETTE = [
   "#D4A820", "#1A8FBF", "#22C55E", "#8B5CF6",
   "#EF4444", "#F97316", "#EC4899", "#14B8A6",
 ];
+
+// ── Audio Bubble ───────────────────────────────────────────────────────────
+
+function AudioBubble({ url, isMe }: { url: string; isMe: boolean }) {
+  const [playing, setPlaying]   = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const accent = isMe ? "#050D18" : "#D4A820";
+
+  function toggle() {
+    const a = audioRef.current;
+    if (!a) return;
+    if (playing) { a.pause(); setPlaying(false); }
+    else { a.play(); setPlaying(true); }
+  }
+
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 180, maxWidth: 240 }}>
+      <button onClick={toggle} style={{ width: 30, height: 30, borderRadius: "50%", flexShrink: 0, border: "none", cursor: "pointer", background: isMe ? "rgba(5,13,24,0.18)" : "rgba(212,168,32,0.2)", display: "flex", alignItems: "center", justifyContent: "center", color: accent }}>
+        {playing ? <Pause size={13} strokeWidth={2.5} /> : <Play size={13} strokeWidth={2.5} />}
+      </button>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 3 }}>
+        <div style={{ height: 3, background: isMe ? "rgba(5,13,24,0.2)" : "rgba(255,255,255,0.15)", borderRadius: 2, position: "relative", overflow: "hidden", cursor: "pointer" }}
+          onClick={e => {
+            if (!audioRef.current || !duration) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            audioRef.current.currentTime = ((e.clientX - rect.left) / rect.width) * duration;
+          }}
+        >
+          <div style={{ position: "absolute", left: 0, top: 0, height: "100%", width: `${progress}%`, background: accent, borderRadius: 2, transition: "width 0.1s linear" }} />
+        </div>
+        <span style={{ fontSize: 10, color: accent, opacity: 0.7 }}>
+          {duration > 0
+            ? `${Math.floor((audioRef.current?.currentTime || 0) / 60)}:${String(Math.floor((audioRef.current?.currentTime || 0) % 60)).padStart(2, "0")} / ${Math.floor(duration / 60)}:${String(Math.floor(duration % 60)).padStart(2, "0")}`
+            : "Voice note"
+          }
+        </span>
+      </div>
+      <audio ref={audioRef} src={url}
+        onTimeUpdate={e => setProgress((e.currentTarget.currentTime / (e.currentTarget.duration || 1)) * 100)}
+        onLoadedMetadata={e => setDuration(e.currentTarget.duration)}
+        onEnded={() => { setPlaying(false); setProgress(0); if (audioRef.current) audioRef.current.currentTime = 0; }}
+      />
+    </div>
+  );
+}
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -57,7 +105,7 @@ function MiniAvatar({ name, size = 36, avatarUrl }: { name: string; size?: numbe
       width: size, height: size, borderRadius: "50%", flexShrink: 0,
       background: `linear-gradient(135deg,${bg},${bg}bb)`,
       display: "flex", alignItems: "center", justifyContent: "center",
-      fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800,
+      fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800,
       fontSize: Math.round(size * 0.38), color: "white",
       overflow: "hidden",
     }}>
@@ -467,6 +515,24 @@ export default function ChannelChatPage() {
     setSending(false);
   }
 
+  async function sendVoiceNote(audioUrl: string) {
+    if (!me || !channel) return;
+    const optimistic: Msg = {
+      id: `opt-${Date.now()}`, community_id: channel.community_id,
+      channel: channel.name, user_id: me.id, author_name: me.full_name,
+      author_role: me.role, content: "", cely_earned: 0,
+      created_at: new Date().toISOString(),
+      type: "voice", audio_url: audioUrl,
+    };
+    setMessages(prev => [...prev, optimistic]);
+    await sb.from("community_messages").insert({
+      community_id: channel.community_id, channel: channel.name,
+      channel_id: channelId, user_id: me.id, author_name: me.full_name,
+      author_role: me.role, author_tier: me.tier || "starter",
+      content: "", cely_earned: 0, type: "voice", audio_url: audioUrl,
+    });
+  }
+
   async function handleDelete(msg: Msg) {
     if (!me || msg.user_id !== me.id || msg.id.startsWith("opt-") || msg.id.startsWith("s")) return;
     setMessages(prev => prev.filter(m => m.id !== msg.id));
@@ -570,7 +636,7 @@ export default function ChannelChatPage() {
 
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{
-            fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16,
+            fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 16,
             color: "var(--comm-hero-text)",
             overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
           }}>
@@ -710,6 +776,17 @@ export default function ChannelChatPage() {
                     )}
 
                     {/* Bubble */}
+                    {msg.type === "voice" && msg.audio_url ? (
+                      <div style={{
+                        padding: "10px 14px",
+                        background: isMe ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card)",
+                        borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
+                        border: isMe ? "none" : "1px solid var(--border-subtle)",
+                        boxShadow: isMe ? "0 2px 10px rgba(212,168,32,0.22)" : "0 1px 3px rgba(0,0,0,0.06)",
+                      }}>
+                        <AudioBubble url={msg.audio_url} isMe={isMe} />
+                      </div>
+                    ) : (
                     <div style={{
                       padding: "10px 14px",
                       background: isMe
@@ -747,6 +824,7 @@ export default function ChannelChatPage() {
                         {msg.content}
                       </div>
                     </div>
+                    )}
 
                     {Object.keys(reactions[msg.id] || {}).length > 0 && (
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4, justifyContent: isMe ? "flex-end" : "flex-start" }}>
@@ -843,6 +921,7 @@ export default function ChannelChatPage() {
         value={input}
         onChange={setInput}
         onSend={sendMessage}
+        onVoiceNote={sendVoiceNote}
         onTypingStart={handleTypingStart}
         onTypingStop={handleTypingStop}
         placeholder={`Message #${channel?.name || "channel"}`}
@@ -952,11 +1031,11 @@ export default function ChannelChatPage() {
 
             {confirmDelete ? (
               <div style={{ padding: "4px 16px" }}>
-                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 4 }}>Delete this message?</div>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 4 }}>Delete this message?</div>
                 <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 16 }}>This cannot be undone.</div>
                 <div style={{ display: "flex", gap: 10 }}>
-                  <button onClick={() => setConfirmDelete(false)} style={{ flex: 1, padding: "13px", borderRadius: 12, background: "var(--bg-card)", border: "1px solid var(--border-default)", color: "var(--text-primary)", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "DM Sans, sans-serif" }}>Cancel</button>
-                  <button onClick={async () => { await handleDelete(contextMsg); setContextMsg(null); setConfirmDelete(false); }} style={{ flex: 1, padding: "13px", borderRadius: 12, background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", color: "#EF4444", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "DM Sans, sans-serif" }}>Delete</button>
+                  <button onClick={() => setConfirmDelete(false)} style={{ flex: 1, padding: "13px", borderRadius: 12, background: "var(--bg-card)", border: "1px solid var(--border-default)", color: "var(--text-primary)", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "system-ui, -apple-system, sans-serif" }}>Cancel</button>
+                  <button onClick={async () => { await handleDelete(contextMsg); setContextMsg(null); setConfirmDelete(false); }} style={{ flex: 1, padding: "13px", borderRadius: 12, background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", color: "#EF4444", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "system-ui, -apple-system, sans-serif" }}>Delete</button>
                 </div>
               </div>
             ) : (
@@ -1015,7 +1094,7 @@ export default function ChannelChatPage() {
               <div style={{ width: 36, height: 4, background: "var(--border-strong)", borderRadius: 2 }} />
             </div>
             <div style={{ padding: "0 18px 14px", flexShrink: 0 }}>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 700, fontSize: 16, color: "var(--text-primary)" }}>Forward to…</div>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 16, color: "var(--text-primary)" }}>Forward to…</div>
             </div>
             <div style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain" }}>
               {forwardUsers.length === 0 ? (
@@ -1026,7 +1105,7 @@ export default function ChannelChatPage() {
                   onClick={() => handleForward(u.id)}
                   style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "12px 18px", background: "none", border: "none", cursor: "pointer", borderBottom: "1px solid var(--border-subtle)", textAlign: "left" }}
                 >
-                  <div style={{ width: 36, height: 36, borderRadius: "50%", background: "linear-gradient(135deg,#D4A820,#F0C93A)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, color: "#050D18", flexShrink: 0 }}>
+                  <div style={{ width: 36, height: 36, borderRadius: "50%", background: "linear-gradient(135deg,#D4A820,#F0C93A)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, color: "#050D18", flexShrink: 0 }}>
                     {u.full_name?.[0]?.toUpperCase() || "?"}
                   </div>
                   <span style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)" }}>{u.full_name}</span>

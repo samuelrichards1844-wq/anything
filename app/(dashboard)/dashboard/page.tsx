@@ -265,12 +265,12 @@ export default function DashboardPage() {
   );
   if (!profile) {
     return (
-      <TwoTonePage hero={<div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)" }}>Setting up your profile…</div>}>
+      <TwoTonePage hero={<div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)" }}>Setting up your profile…</div>}>
         <div style={{ padding: "32px 18px", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, color: "var(--text-muted)", fontSize: 14 }}>
           <div>Your profile is being prepared. This only takes a moment.</div>
           <button
             onClick={() => { setLoading(true); window.location.reload(); }}
-            style={{ padding: "10px 24px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}
+            style={{ padding: "10px 24px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}
           >
             Refresh
           </button>
@@ -312,7 +312,7 @@ export default function DashboardPage() {
               <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: progress ? 14 : 0 }}>
                 <Cake size={32} color="#050D18" strokeWidth={2} />
                 <div>
-                  <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: "clamp(18px,5vw,24px)", color: "#050D18" }}>Happy Birthday, {firstName}! 🎉</div>
+                  <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: "clamp(18px,5vw,24px)", color: "#050D18" }}>Happy Birthday, {firstName}! 🎉</div>
                   <div style={{ fontSize: 13, color: "rgba(5,13,24,0.65)" }}>Your community is celebrating you today</div>
                 </div>
               </div>
@@ -320,7 +320,7 @@ export default function DashboardPage() {
                 <div style={{ background: "rgba(5,13,24,0.12)", borderRadius: 12, padding: "14px 16px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                     <span style={{ fontSize: 12, fontWeight: 700, color: "#050D18" }}>Birthday payout pool</span>
-                    <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "#050D18" }}>₦{fmt(progress.received)} / ₦{fmt(progress.expected)}</span>
+                    <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 16, color: "#050D18" }}>₦{fmt(progress.received)} / ₦{fmt(progress.expected)}</span>
                   </div>
                   <div style={{ height: 8, background: "rgba(5,13,24,0.15)", borderRadius: 99, overflow: "hidden", marginBottom: 6 }}>
                     <div style={{ height: "100%", borderRadius: 99, background: "rgba(5,13,24,0.55)", width: `${Math.min(progress.progress_pct, 100)}%`, transition: "width 1s" }} />
@@ -332,7 +332,7 @@ export default function DashboardPage() {
           </div>
         ) : (
           <>
-            <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", marginBottom: 2 }}>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--hero-text)", marginBottom: 2 }}>
               Welcome back, <span style={{ color: "#F0C93A" }}>{firstName}</span> 👋
             </div>
             <div style={{ fontSize: 13, color: "var(--hero-muted)" }}>Here&apos;s your Celeray overview.</div>
@@ -382,7 +382,7 @@ export default function DashboardPage() {
           >
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <Cake size={20} color="#D4A820" strokeWidth={2} />
-              <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "#D4A820" }}>
+              <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 16, color: "#D4A820" }}>
                 🎂 It&apos;s your birthday!
               </span>
             </div>
@@ -397,7 +397,7 @@ export default function DashboardPage() {
                     ? <span style={{ display: "flex", alignItems: "center", gap: 5 }}><Lock size={14} color="#22C55E" /> Payout unlocked</span>
                     : <span style={{ display: "flex", alignItems: "center", gap: 5 }}><Lock size={14} color="#D4A820" /> Payout locked</span>}
                 </span>
-                <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: progress && progress.progress_pct >= 100 ? "#22C55E" : "#D4A820" }}>
+                <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 16, color: progress && progress.progress_pct >= 100 ? "#22C55E" : "#D4A820" }}>
                   {progress ? `₦${fmt(progress.received)}` : "₦0.00"}
                 </span>
               </div>
@@ -419,7 +419,7 @@ export default function DashboardPage() {
                 </>
               )}
               {progress && progress.progress_pct >= 100 && (
-                <Link href="/dashboard/wallet" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 18px", borderRadius: 10, background: "linear-gradient(135deg,#22C55E,#16A34A)", color: "white", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 13, textDecoration: "none", alignSelf: "flex-start" }}>
+                <Link href="/dashboard/wallet" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 18px", borderRadius: 10, background: "linear-gradient(135deg,#22C55E,#16A34A)", color: "white", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 13, textDecoration: "none", alignSelf: "flex-start" }}>
                   View in Wallet →
                 </Link>
               )}
@@ -483,7 +483,7 @@ export default function DashboardPage() {
         {/* Row 1: Wallet Balance */}
         <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px" }}>
           <Wallet size={18} color="#22C55E" strokeWidth={1.8} style={{ marginBottom: 10 }} />
-          <div className="stat-val" style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <div className="stat-val" style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             ₦{fmt(profile.wallet_balance || 0)}
           </div>
           <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>Wallet</div>
@@ -499,7 +499,7 @@ export default function DashboardPage() {
         {/* Row 1: $CELY Balance */}
         <div className="stat-card dash-card" style={{ background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.15)", borderRadius: 16, padding: "18px" }}>
           <Coins size={18} color="#F0C93A" strokeWidth={1.8} style={{ marginBottom: 10 }} />
-          <div className="stat-val" style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "#F0C93A", marginBottom: 2 }}>
+          <div className="stat-val" style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 22, color: "#F0C93A", marginBottom: 2 }}>
             {(profile.cely_balance || 0).toLocaleString()}
           </div>
           <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>$CELY</div>
@@ -515,7 +515,7 @@ export default function DashboardPage() {
           <Cake size={18} color={profile.date_of_birth && daysLeft <= 7 ? "#D4A820" : "var(--icon-muted)"} strokeWidth={1.8} style={{ marginBottom: 10 }} />
           {profile.date_of_birth ? (
             <>
-              <div className="stat-val" style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: daysLeft === 0 ? "#F0C93A" : "var(--text-primary)", marginBottom: 2 }}>
+              <div className="stat-val" style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 26, color: daysLeft === 0 ? "#F0C93A" : "var(--text-primary)", marginBottom: 2 }}>
                 {daysLeft === 0 ? "🎉" : `${daysLeft}d`}
               </div>
               <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2 }}>Your B-day</div>
@@ -523,7 +523,7 @@ export default function DashboardPage() {
             </>
           ) : (
             <>
-              <div className="stat-val" style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-muted)", marginBottom: 2 }}>—</div>
+              <div className="stat-val" style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-muted)", marginBottom: 2 }}>—</div>
               <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>Your B-day</div>
               <Link href="/dashboard/profile?tab=Edit+Profile" style={{ fontSize: 11, color: "#D4A820", textDecoration: "none", fontWeight: 600 }}>Set birthday →</Link>
             </>
@@ -535,7 +535,7 @@ export default function DashboardPage() {
           <Heart size={18} color="#EC4899" strokeWidth={1.8} style={{ marginBottom: 10 }} />
           {lovedOneBirthday ? (
             <>
-              <div className="stat-val" style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: "var(--text-primary)", marginBottom: 2 }}>
+              <div className="stat-val" style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 26, color: "var(--text-primary)", marginBottom: 2 }}>
                 {lovedOneBirthday.days === 0 ? "🎉" : `${lovedOneBirthday.days}d`}
               </div>
               <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -547,7 +547,7 @@ export default function DashboardPage() {
             </>
           ) : (
             <>
-              <div className="stat-val" style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: "var(--text-muted)", marginBottom: 2 }}>—</div>
+              <div className="stat-val" style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 26, color: "var(--text-muted)", marginBottom: 2 }}>—</div>
               <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>Loved One</div>
               <Link href="/dashboard/birthdays" style={{ fontSize: 11, color: "#EC4899", textDecoration: "none", fontWeight: 600 }}>Save birthdays →</Link>
             </>
@@ -590,7 +590,7 @@ export default function DashboardPage() {
                   ))}
                 </div>
               </div>
-              <div className="stat-val" style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <div className="stat-val" style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 ₦{val.toLocaleString("en-NG")}
               </div>
               <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>
@@ -606,7 +606,7 @@ export default function DashboardPage() {
         {/* Row 3: Contribution Pace */}
         <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px", height: "100%", boxSizing: "border-box" }}>
           <BarChart2 size={16} color="#8B5CF6" strokeWidth={1.8} style={{ marginBottom: 10 }} />
-          <div className="stat-val" style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 26, color: "var(--text-primary)", marginBottom: 2 }}>
+          <div className="stat-val" style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 26, color: "var(--text-primary)", marginBottom: 2 }}>
             {paceMade}
           </div>
           <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>
@@ -639,7 +639,7 @@ export default function DashboardPage() {
                 background: active ? "rgba(212,168,32,0.12)" : "var(--bg-card-hover)",
                 color: active ? "#F0C93A" : "var(--text-muted)",
                 outline: active ? "1px solid rgba(212,168,32,0.25)" : "1px solid transparent",
-                fontFamily: "DM Sans, sans-serif", fontSize: 13, fontWeight: active ? 700 : 500,
+                fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 13, fontWeight: active ? 700 : 500,
                 transition: "all 0.18s",
               }}
             >
@@ -680,7 +680,7 @@ export default function DashboardPage() {
                           style={{ transition: "stroke-dashoffset 1.5s cubic-bezier(0.34,1.56,0.64,1)" }} />
                       </svg>
                       <div style={{ position: "absolute", textAlign: "center" }}>
-                        <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 18, color: "#22C55E" }}>{profile.account_health ?? 60}</div>
+                        <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "#22C55E" }}>{profile.account_health ?? 60}</div>
                         <div style={{ fontSize: 9, color: "var(--text-disabled)" }}>/ 100</div>
                       </div>
                     </div>
@@ -692,7 +692,9 @@ export default function DashboardPage() {
 
                 {/* Engagement Score */}
                 <Link href="/dashboard/profile?tab=Reputation" style={{ textDecoration: "none" }}>
-                  <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "16px", cursor: "pointer" }}>
+                  <div style={{ background: "linear-gradient(135deg, rgba(80,96,238,0.13) 0%, rgba(120,48,200,0.05) 100%)", border: "1px solid rgba(100,70,220,0.18)", borderRadius: 16, padding: "16px", cursor: "pointer", boxShadow: "0 0 28px rgba(100,70,220,0.13)", position: "relative", overflow: "hidden" }}>
+                  <div style={{ position: "absolute", top: -30, right: -30, width: 90, height: 90, borderRadius: "50%", background: "rgba(100,70,220,0.18)", filter: "blur(36px)", pointerEvents: "none" }} />
+                  <div style={{ position: "absolute", bottom: -20, left: -15, width: 70, height: 70, borderRadius: "50%", background: "rgba(80,96,238,0.1)", filter: "blur(28px)", pointerEvents: "none" }} />
                     <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
                       <Zap size={13} color="#1A8FBF" strokeWidth={2} />
                       <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Engagement</span>
@@ -711,7 +713,7 @@ export default function DashboardPage() {
                                 ))}
                               </div>
                               <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-                                <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "#1A8FBF" }}>{fmt}</div>
+                                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 16, color: "#1A8FBF" }}>{fmt}</div>
                                 <div style={{ fontSize: 8, color: "var(--text-disabled)" }}>/ 10k</div>
                               </div>
                             </div>
@@ -730,11 +732,11 @@ export default function DashboardPage() {
           ) : (
             <div style={{ background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.2)", borderRadius: 16, padding: "28px 20px", textAlign: "center" }}>
               <div style={{ fontSize: 36, marginBottom: 12 }}>🔒</div>
-              <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)", marginBottom: 8 }}>Reputation unlocks after verification</div>
+              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)", marginBottom: 8 }}>Reputation unlocks after verification</div>
               <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7, marginBottom: 18, maxWidth: 300, margin: "0 auto 18px" }}>
                 Your health score, engagement score, and role become active once your identity is verified.
               </div>
-              <a href="/dashboard/profile?tab=Verification" style={{ display: "inline-flex", padding: "10px 22px", borderRadius: 10, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 13, textDecoration: "none" }}>
+              <a href="/dashboard/profile?tab=Verification" style={{ display: "inline-flex", padding: "10px 22px", borderRadius: 10, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 13, textDecoration: "none" }}>
                 Verify identity →
               </a>
             </div>
@@ -825,7 +827,7 @@ export default function DashboardPage() {
               <Users size={36} color="var(--icon-faint)" strokeWidth={1} style={{ marginBottom: 12 }} />
               <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 6 }}>No community yet</div>
               <div style={{ fontSize: 13, color: "var(--text-secondary)", marginBottom: 16, lineHeight: 1.6 }}>Join a community to start contributing and receiving birthday payouts.</div>
-              <Link href="/dashboard/search?tab=communities" style={{ display: "inline-flex", padding: "10px 20px", borderRadius: 10, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}>
+              <Link href="/dashboard/search?tab=communities" style={{ display: "inline-flex", padding: "10px 20px", borderRadius: 10, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}>
                 Find a community →
               </Link>
             </div>
@@ -847,7 +849,7 @@ export default function DashboardPage() {
                   const recipient = c.profiles;
                   return (
                     <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", background: "var(--bg-card-hover)", borderRadius: 10 }}>
-                      <div style={{ width: 32, height: 32, borderRadius: "50%", background: "rgba(212,168,32,0.15)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Plus Jakarta Sans, sans-serif", fontWeight: 800, fontSize: 13, color: "#D4A820", flexShrink: 0 }}>
+                      <div style={{ width: 32, height: 32, borderRadius: "50%", background: "rgba(212,168,32,0.15)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 13, color: "#D4A820", flexShrink: 0 }}>
                         {recipient?.full_name?.[0]?.toUpperCase() || "?"}
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
