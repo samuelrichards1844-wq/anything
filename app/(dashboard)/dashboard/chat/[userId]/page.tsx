@@ -570,8 +570,9 @@ export default function DMChatPage() {
     setSending(true);
     const replyToId = replyTo?.id ?? null;
     setReplyTo(null);
+    const localId = `local_${Date.now()}`;
     const newMsg: DM = {
-      id: `local_${Date.now()}`,
+      id: localId,
       sender_id: me.id, receiver_id: activeUser.id,
       content, type, gift_amount: 0,
       gift_label: giftLabel, gift_cely: giftCely,
@@ -584,32 +585,44 @@ export default function DMChatPage() {
       setSending(false);
       return;
     }
-    const { data } = await sb.from("direct_messages").insert({
-      sender_id: me.id, receiver_id: activeUser.id,
-      content, type, gift_amount: 0,
-      gift_label: giftLabel, gift_cely: giftCely,
-      reply_to_id: replyToId,
-      audio_url: audioUrl ?? null,
-    }).select().single();
-    if (data) setMessages(prev => [...prev, data as DM]);
-    // Fire-and-forget push to recipient
-    fetch("/api/chat/notify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ recipientId: activeUser.id, senderName: me.full_name, content, type }),
-    });
-    if (type === "gift" && giftCely > 0) {
-      await sb.from("profiles").update({ cely_balance: (me.cely_balance || 0) + giftCely }).eq("id", me.id);
-      setMe(p => p ? { ...p, cely_balance: (p.cely_balance || 0) + giftCely } : p);
-    }
-    if (type !== "gift") {
-      setChatMeter(prev => {
-        const next = Math.min(+(prev + 0.05).toFixed(2), 4);
-        try { localStorage.setItem(`celeray_chat_meter_${me.id}`, String(next)); } catch {}
-        return next;
+    // Voice notes: show immediately while insert is in-flight
+    if (type === "voice") setMessages(prev => [...prev, newMsg]);
+    try {
+      const { data } = await sb.from("direct_messages").insert({
+        sender_id: me.id, receiver_id: activeUser.id,
+        content, type, gift_amount: 0,
+        gift_label: giftLabel, gift_cely: giftCely,
+        reply_to_id: replyToId,
+        audio_url: audioUrl ?? null,
+      }).select().single();
+      if (type === "voice") {
+        // Replace local placeholder with DB row (gets real id for dedup)
+        if (data) setMessages(prev => prev.map(m => m.id === localId ? (data as DM) : m));
+        else setMessages(prev => prev.filter(m => m.id !== localId));
+      } else {
+        if (data) setMessages(prev => [...prev, data as DM]);
+      }
+      fetch("/api/chat/notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recipientId: activeUser.id, senderName: me.full_name, content, type }),
       });
+      if (type === "gift" && giftCely > 0) {
+        await sb.from("profiles").update({ cely_balance: (me.cely_balance || 0) + giftCely }).eq("id", me.id);
+        setMe(p => p ? { ...p, cely_balance: (p.cely_balance || 0) + giftCely } : p);
+      }
+      if (type !== "gift") {
+        setChatMeter(prev => {
+          const next = Math.min(+(prev + 0.05).toFixed(2), 4);
+          try { localStorage.setItem(`celeray_chat_meter_${me.id}`, String(next)); } catch {}
+          return next;
+        });
+      }
+    } catch {
+      if (type === "voice") setMessages(prev => prev.filter(m => m.id !== localId));
+    } finally {
+      setSending(false);
     }
-    setSending(false);
   }
 
   async function handleSend() {

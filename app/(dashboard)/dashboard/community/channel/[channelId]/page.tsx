@@ -216,7 +216,7 @@ export default function ChannelChatPage() {
       setChannel(ch);
 
       const { data: msgs } = await sb.from("community_messages")
-        .select("id,community_id,channel,user_id,author_name,author_role,author_tier,content,cely_earned,created_at,reply_to_id,edited_at")
+        .select("id,community_id,channel,user_id,author_name,author_role,author_tier,content,cely_earned,created_at,reply_to_id,edited_at,type,audio_url")
         .eq("channel_id", channelId)
         .order("created_at", { ascending: true })
         .limit(100);

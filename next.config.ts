@@ -15,6 +15,7 @@ const securityHeaders = [
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
       "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.paystack.co https://fcm.googleapis.com",
+      "media-src 'self' blob: https://*.supabase.co",
       "frame-src https://js.paystack.co https://checkout.paystack.com",
       "worker-src 'self' blob:",
       "manifest-src 'self'",

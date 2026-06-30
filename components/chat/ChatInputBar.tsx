@@ -52,6 +52,10 @@ export default function ChatInputBar({
   const analyserRef  = useRef<AnalyserNode | null>(null);
   const audioCtxRef  = useRef<AudioContext | null>(null);
   const bufRef       = useRef<Uint8Array | null>(null);
+  const mimeTypeRef  = useRef<string>("");
+  const cancelHintRef = useRef<HTMLSpanElement>(null);
+  const lockHintRef   = useRef<HTMLSpanElement>(null);
+  const micBtnWrapRef = useRef<HTMLDivElement>(null);
 
   // ── Auto-resize textarea ─────────────────────────────────────────────────
   useEffect(() => {
@@ -163,9 +167,18 @@ export default function ChatInputBar({
   async function _startRecording(): Promise<boolean> {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // If user released before getUserMedia resolved, abort cleanly
+      if (!holdRef.current) { stream.getTracks().forEach(t => t.stop()); return false; }
       streamRef.current = stream;
       chunksRef.current = [];
-      const mr = new MediaRecorder(stream);
+      const mime = [
+        "audio/webm;codecs=opus",
+        "audio/webm",
+        "audio/ogg;codecs=opus",
+        "audio/mp4",
+      ].find(m => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) ?? "";
+      mimeTypeRef.current = mime;
+      const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       mr.ondataavailable = e => { if (e.data.size > 0) chunksRef.current.push(e.data); };
       mr.start(80);
       mrRef.current = mr;
@@ -192,7 +205,8 @@ export default function ChatInputBar({
     await new Promise<void>(resolve => {
       mr.onstop = async () => {
         _stopStream();
-        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+        const mime = mimeTypeRef.current || "audio/webm";
+        const blob = new Blob(chunksRef.current, { type: mime });
         chunksRef.current = [];
         if (pbUrlRef.current) { URL.revokeObjectURL(pbUrlRef.current); pbUrlRef.current = null; }
         setRecMode("idle");
@@ -207,9 +221,16 @@ export default function ChatInputBar({
     });
   }
 
+  function _resetSwipeHints() {
+    if (cancelHintRef.current) { cancelHintRef.current.style.color = ""; cancelHintRef.current.style.transform = ""; }
+    if (lockHintRef.current)   { lockHintRef.current.style.color   = ""; lockHintRef.current.style.transform   = ""; }
+    if (micBtnWrapRef.current) micBtnWrapRef.current.style.transform = "";
+  }
+
   function cancelRecording() {
     if (holdPendingRef.current) { clearTimeout(holdPendingRef.current); holdPendingRef.current = null; }
     holdRef.current = null;
+    _resetSwipeHints();
     const mr = mrRef.current;
     if (mr && mr.state !== "inactive") {
       mr.onstop = null;
@@ -234,7 +255,7 @@ export default function ChatInputBar({
     _resetRings();
     if (pbUrlRef.current) URL.revokeObjectURL(pbUrlRef.current);
     if (chunksRef.current.length > 0) {
-      const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+      const blob = new Blob(chunksRef.current, { type: mimeTypeRef.current || "audio/webm" });
       pbUrlRef.current = URL.createObjectURL(blob);
     }
     setRecMode("paused");
@@ -268,9 +289,11 @@ export default function ChatInputBar({
   async function _uploadBlob(blob: Blob): Promise<string | null> {
     try {
       const sb = createClient();
-      const path = `voice_${Date.now()}_${Math.random().toString(36).slice(2)}.webm`;
+      const mime = mimeTypeRef.current || "audio/webm";
+      const ext  = mime.includes("mp4") ? "m4a" : mime.includes("ogg") ? "ogg" : "webm";
+      const path = `voice_${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
       const { data, error } = await sb.storage.from("voice-notes").upload(path, blob, {
-        contentType: "audio/webm", upsert: false,
+        contentType: mime, upsert: false,
       });
       if (error || !data) return null;
       return sb.storage.from("voice-notes").getPublicUrl(data.path).data.publicUrl;
@@ -324,11 +347,31 @@ export default function ChatInputBar({
     if (!h || !h.started) return;
     const dx = e.clientX - h.x;
     const dy = e.clientY - h.y;
+
+    // Live visual feedback — direct DOM (no re-renders)
+    const cancelPct = Math.min(Math.max(-dx, 0) / 55, 1);
+    const lockPct   = Math.min(Math.max(-dy, 0) / 65, 1);
+    if (cancelHintRef.current) {
+      cancelHintRef.current.style.color     = cancelPct > 0.04 ? `rgba(239,68,68,${Math.min(0.5 + cancelPct * 0.5, 1)})` : "";
+      cancelHintRef.current.style.transform = `translateX(${-cancelPct * 14}px)`;
+    }
+    if (lockHintRef.current) {
+      lockHintRef.current.style.color     = lockPct > 0.04 ? `rgba(212,168,32,${Math.min(0.5 + lockPct * 0.5, 1)})` : "";
+      lockHintRef.current.style.transform = `translateY(${-lockPct * 7}px)`;
+    }
+    if (micBtnWrapRef.current) {
+      const mx = dx < 0 ? Math.max(dx * 0.4, -18) : 0;
+      const my = dy < 0 ? Math.max(dy * 0.4, -18) : 0;
+      micBtnWrapRef.current.style.transform = `translate(${mx}px,${my}px)`;
+    }
+
     if (dx < -55) {
       holdRef.current = null;
+      _resetSwipeHints();
       cancelRecording();
     } else if (dy < -65) {
       holdRef.current = null;
+      _resetSwipeHints();
       setRecMode("locked");
     }
   }
@@ -340,6 +383,7 @@ export default function ChatInputBar({
     }
     const h = holdRef.current;
     holdRef.current = null;
+    _resetSwipeHints();
     if (!h || !h.started) return;
     // Released without locking → send immediately
     finishAndSend();
@@ -461,13 +505,13 @@ export default function ChatInputBar({
           {recMode === "holding" ? (
             <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 8, padding: "9px 14px", background: "var(--bg-input)", border: "1px solid rgba(239,68,68,0.4)", borderRadius: 24, height: 42, overflow: "hidden" }}>
               <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#EF4444", flexShrink: 0, animation: "rec-pulse 1s ease-in-out infinite" }} />
-              <span style={{ fontSize: 12, color: "var(--text-muted)", flex: 1, whiteSpace: "nowrap", overflow: "hidden", fontFamily: "system-ui, -apple-system, sans-serif" }}>
+              <span ref={cancelHintRef} style={{ fontSize: 12, color: "var(--text-muted)", flex: 1, whiteSpace: "nowrap", overflow: "hidden", fontFamily: "system-ui, -apple-system, sans-serif" }}>
                 ← Slide to cancel
               </span>
               <span style={{ fontSize: 13, fontWeight: 700, color: "#EF4444", fontFamily: "system-ui, -apple-system, sans-serif", flexShrink: 0 }}>
                 {fmtSecs(recSecs)}
               </span>
-              <span style={{ fontSize: 12, color: "var(--text-muted)", flexShrink: 0, fontFamily: "system-ui, -apple-system, sans-serif" }}>
+              <span ref={lockHintRef} style={{ fontSize: 12, color: "var(--text-muted)", flexShrink: 0, fontFamily: "system-ui, -apple-system, sans-serif" }}>
                 ↑ Lock
               </span>
             </div>
@@ -511,7 +555,7 @@ export default function ChatInputBar({
             </button>
           ) : (
             /* Mic button with concentric ripple rings */
-            <div style={{ position: "relative", flexShrink: 0, width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div ref={micBtnWrapRef} style={{ position: "relative", flexShrink: 0, width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center" }}>
               {/* Ring 1 — innermost */}
               <div ref={ring1Ref} style={{ position: "absolute", inset: -6, borderRadius: "50%", border: "1.5px solid rgba(239,68,68,0.55)", opacity: 0, transform: "scale(1)", pointerEvents: "none" }} />
               {/* Ring 2 */}
