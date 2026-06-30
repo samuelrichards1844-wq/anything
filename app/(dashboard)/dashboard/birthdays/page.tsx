@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { getCachedProfile } from "@/lib/profile-cache";
 import Link from "next/link";
 import { Users, Cake, Bookmark, Banknote, Heart, Send, X, XCircle, Clock, Gift } from "lucide-react";
 import { useScrollLock } from "@/lib/scroll/useScrollLock";
@@ -506,25 +507,12 @@ export default function BirthdaysPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const { data: prof } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .single();
+      // CRITICAL — fetch profile first, then show page immediately
+      const prof = await getCachedProfile(supabase, user.id);
 
       if (prof) setMe(prof as Profile);
 
       const communityId: string | null = prof?.community_id ?? null;
-
-      // Fetch community info separately to avoid join ambiguity
-      if (communityId) {
-        const { data: comm } = await supabase
-          .from("sub_communities")
-          .select("*")
-          .eq("id", communityId)
-          .single();
-        if (comm) setCommunityInfo(comm);
-      }
 
       if (!communityId) {
         setNoCommunity(true);
@@ -532,56 +520,67 @@ export default function BirthdaysPage() {
         return;
       }
 
-      // Fetch scheduled contributions
-      const { data: schedule } = await supabase
-        .from("scheduled_contributions")
-        .select(`*, profiles!recipient_id(id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score)`)
-        .eq("contributor_id", user.id)
-        .gte("due_date", new Date().toISOString().split("T")[0])
-        .order("due_date", { ascending: true })
-        .limit(50);
-      if (schedule) setMySchedule(schedule);
+      setLoading(false); // page renders now; secondary data loads below
 
-      const { data: payouts } = await supabase
-        .from("birthday_payouts")
-        .select("*")
-        .eq("recipient_id", user.id)
-        .order("birthday_date", { ascending: false });
-      if (payouts) setMyPayouts(payouts);
+      // SECONDARY — all independent queries run in parallel
+      const now2 = new Date();
+      const weekAgo  = new Date(now2); weekAgo.setDate(now2.getDate() - 7);
+      const monthAgo = new Date(now2); monthAgo.setDate(now2.getDate() - 30);
 
-      // Fetch community members only (filtered by community_id)
-      const { data: commMembers } = await supabase
-        .from("profiles")
-        .select("id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score, avatar_url")
-        .eq("community_id", communityId)
-        .not("date_of_birth", "is", null)
-        .neq("id", user.id)
-        .order("full_name")
-        .limit(200);
+      const [
+        commRes,
+        scheduleRes,
+        payoutsRes,
+        commMembersRes,
+        savedRes,
+        totalCountRes,
+        monthCountRes,
+        weekCountRes,
+      ] = await Promise.all([
+        supabase.from("sub_communities").select("*").eq("id", communityId).single(),
+        supabase.from("scheduled_contributions")
+          .select(`*, profiles!recipient_id(id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score)`)
+          .eq("contributor_id", user.id)
+          .gte("due_date", new Date().toISOString().split("T")[0])
+          .order("due_date", { ascending: true })
+          .limit(50),
+        supabase.from("birthday_payouts").select("*").eq("recipient_id", user.id).order("birthday_date", { ascending: false }),
+        supabase.from("profiles")
+          .select("id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score, avatar_url")
+          .eq("community_id", communityId)
+          .not("date_of_birth", "is", null)
+          .neq("id", user.id)
+          .order("full_name")
+          .limit(200),
+        supabase.from("saved_birthdays")
+          .select(`saved_user_id, profiles!saved_user_id(id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score, avatar_url)`)
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false }),
+        supabase.from("scheduled_contributions").select("*", { count: "exact", head: true }).eq("contributor_id", user.id).eq("status", "paid"),
+        supabase.from("scheduled_contributions").select("*", { count: "exact", head: true }).eq("contributor_id", user.id).eq("status", "paid").gte("paid_at", monthAgo.toISOString()),
+        supabase.from("scheduled_contributions").select("*", { count: "exact", head: true }).eq("contributor_id", user.id).eq("status", "paid").gte("paid_at", weekAgo.toISOString()),
+      ]);
 
+      if (commRes.data) setCommunityInfo(commRes.data);
+      if (scheduleRes.data) setMySchedule(scheduleRes.data);
+      if (payoutsRes.data) setMyPayouts(payoutsRes.data);
+      setContribStats({ total: totalCountRes.count ?? 0, thisMonth: monthCountRes.count ?? 0, thisWeek: weekCountRes.count ?? 0 });
+
+      const commMembers = commMembersRes.data;
       if (commMembers && commMembers.length > 0) {
         setMembers(commMembers as Profile[]);
       } else {
         setMembers(DEMO_MEMBERS);
       }
 
-      // Load saved birthdays from DB
-      const { data: saved } = await supabase
-        .from("saved_birthdays")
-        .select(`saved_user_id, profiles!saved_user_id(id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score, avatar_url)`)
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false });
-
-      if (saved) {
-        const ids = new Set(saved.map((s: any) => s.saved_user_id as string));
+      if (savedRes.data) {
+        const ids = new Set(savedRes.data.map((s: any) => s.saved_user_id as string));
         setSavedIds(ids);
-        const profs = saved
-          .map((s: any) => s.profiles)
-          .filter(Boolean) as Profile[];
+        const profs = savedRes.data.map((s: any) => s.profiles).filter(Boolean) as Profile[];
         setSavedMembers(profs);
       }
 
-      // Fetch wishlist counts for all members with birthdays today
+      // Wishlist check — depends on commMembers (genuine sequential dependency)
       if (commMembers && commMembers.length > 0) {
         const todayBirthdayIds = (commMembers as Profile[])
           .filter(m => m.date_of_birth && daysUntil(m.date_of_birth) === 0)
@@ -597,52 +596,40 @@ export default function BirthdaysPage() {
         }
       }
 
-      // Fetch real contribution counts from DB
-      const now2 = new Date();
-      const weekAgo  = new Date(now2); weekAgo.setDate(now2.getDate() - 7);
-      const monthAgo = new Date(now2); monthAgo.setDate(now2.getDate() - 30);
-      const [{ count: totalCount }, { count: monthCount }, { count: weekCount }] = await Promise.all([
-        supabase.from("scheduled_contributions").select("*", { count: "exact", head: true }).eq("contributor_id", user.id).eq("status", "paid"),
-        supabase.from("scheduled_contributions").select("*", { count: "exact", head: true }).eq("contributor_id", user.id).eq("status", "paid").gte("paid_at", monthAgo.toISOString()),
-        supabase.from("scheduled_contributions").select("*", { count: "exact", head: true }).eq("contributor_id", user.id).eq("status", "paid").gte("paid_at", weekAgo.toISOString()),
-      ]);
-      setContribStats({ total: totalCount ?? 0, thisMonth: monthCount ?? 0, thisWeek: weekCount ?? 0 });
+      // Progress RPCs and own birthday progress — run in parallel
+      const windowMems = commMembers
+        ? (commMembers as Profile[]).filter(m => { const d = m.date_of_birth ? daysUntil(m.date_of_birth) : null; return d !== null && d <= 5; })
+        : [];
+      const needsOwnProgress = prof?.date_of_birth && (daysUntil(prof.date_of_birth) ?? 366) <= 30;
 
-      // Fetch contribution progress for members with birthdays within 3 days
-      if (commMembers && commMembers.length > 0) {
-        const windowMems = (commMembers as Profile[])
-          .filter(m => { const d = m.date_of_birth ? daysUntil(m.date_of_birth) : null; return d !== null && d <= 5; });
-        if (windowMems.length > 0) {
-          const progResults = await Promise.all(
-            windowMems.map(m => supabase.rpc("get_birthday_contribution_progress", {
+      const [progResults, myProgRes] = await Promise.all([
+        windowMems.length > 0
+          ? Promise.all(windowMems.map(m => supabase.rpc("get_birthday_contribution_progress", {
               p_recipient_id: m.id,
               p_birthday_date: nextBirthdayDateStr(m.date_of_birth!),
-            }))
-          );
-          const progMap: Record<string, BdayProgress> = {};
-          windowMems.forEach((m, i) => {
-            const d = progResults[i].data as any;
-            if (d) progMap[m.id] = { received: d.received, expected: d.expected, pct: d.progress_pct };
-          });
-          setBdayProgress(progMap);
-        }
+            })))
+          : Promise.resolve([]),
+        needsOwnProgress
+          ? supabase.rpc("get_birthday_contribution_progress", {
+              p_recipient_id: user.id,
+              p_birthday_date: nextBirthdayDateStr(prof!.date_of_birth),
+            })
+          : Promise.resolve({ data: null }),
+      ]);
+
+      if (windowMems.length > 0) {
+        const progMap: Record<string, BdayProgress> = {};
+        windowMems.forEach((m, i) => {
+          const d = (progResults as any[])[i]?.data as any;
+          if (d) progMap[m.id] = { received: d.received, expected: d.expected, pct: d.progress_pct };
+        });
+        setBdayProgress(progMap);
       }
 
-      // Fetch logged-in user's own birthday progress
-      if (prof.date_of_birth) {
-        const myDays = daysUntil(prof.date_of_birth);
-        if (myDays !== null && myDays <= 30) {
-          const { data: myProg } = await supabase.rpc("get_birthday_contribution_progress", {
-            p_recipient_id: user.id,
-            p_birthday_date: nextBirthdayDateStr(prof.date_of_birth),
-          });
-          if (myProg) {
-            setMyBdayProgress({ received: (myProg as any).received, expected: (myProg as any).expected, pct: (myProg as any).progress_pct });
-          }
-        }
+      if (myProgRes.data) {
+        const d = myProgRes.data as any;
+        setMyBdayProgress({ received: d.received, expected: d.expected, pct: d.progress_pct });
       }
-
-setLoading(false);
     }
     load();
   }, []);
@@ -837,9 +824,9 @@ setLoading(false);
           <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.8, maxWidth: 400, margin: "0 auto 24px" }}>
             You need to be in a community to see member birthdays, track upcoming events, and contribute to birthday pools.
           </div>
-          <a href="/dashboard/search?tab=communities" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "12px 24px", borderRadius: 12, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}>
+          <Link href="/dashboard/search?tab=communities" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "12px 24px", borderRadius: 12, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, textDecoration: "none" }}>
             Find a community →
-          </a>
+          </Link>
         </div>
       </div>
     );

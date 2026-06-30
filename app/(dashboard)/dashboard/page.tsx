@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { getCachedProfile } from "@/lib/profile-cache";
 import {
   Cake, Wallet, Coins, TrendingUp, Gift,
   ArrowRight, Bell, CheckCircle, Users,
@@ -142,9 +143,10 @@ export default function DashboardPage() {
         const startOfMonth   = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
         const startOfQuarter = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1).toISOString();
 
-        // All user-level queries in one parallel batch
-        const [profRes, txnRes, upcomingRes, savedBdaysRes, monthRes, qtrRes] = await Promise.all([
-          supabase.from("profiles").select("*").eq("id", user.id).single(),
+        const prof = await getCachedProfile(supabase, user.id);
+
+        // Remaining user-level queries in one parallel batch
+        const [txnRes, upcomingRes, savedBdaysRes, monthRes, qtrRes] = await Promise.all([
           supabase.from("transactions").select("*")
             .eq("user_id", user.id).in("type", ["task_reward", "cely_earned"])
             .order("created_at", { ascending: false }).limit(10),
@@ -161,8 +163,6 @@ export default function DashboardPage() {
           supabase.from("transactions").select("amount")
             .eq("user_id", user.id).eq("type", "contribution").gte("created_at", startOfQuarter),
         ]);
-
-        const prof = profRes.data;
 
         if (prof) {
           setProfile(prof as Profile);
@@ -438,12 +438,12 @@ export default function DashboardPage() {
               Without verification you cannot receive contributions from your community on your birthday.
             </div>
           </div>
-          <a
+          <Link
             href="/dashboard/profile?tab=Verification"
             style={{ padding: "9px 18px", borderRadius: 10, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontSize: 13, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" as const, flexShrink: 0 }}
           >
             Verify now →
-          </a>
+          </Link>
         </div>
       )}
 
@@ -736,9 +736,9 @@ export default function DashboardPage() {
               <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7, marginBottom: 18, maxWidth: 300, margin: "0 auto 18px" }}>
                 Your health score, engagement score, and role become active once your identity is verified.
               </div>
-              <a href="/dashboard/profile?tab=Verification" style={{ display: "inline-flex", padding: "10px 22px", borderRadius: 10, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 13, textDecoration: "none" }}>
+              <Link href="/dashboard/profile?tab=Verification" style={{ display: "inline-flex", padding: "10px 22px", borderRadius: 10, background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 13, textDecoration: "none" }}>
                 Verify identity →
-              </a>
+              </Link>
             </div>
           )}
         </div>

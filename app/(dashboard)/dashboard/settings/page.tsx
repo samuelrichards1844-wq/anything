@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { getCachedProfile, invalidateProfileCache } from "@/lib/profile-cache";
 import { useTheme } from "@/lib/theme";
 import { Moon, Sun, Bell, Shield, User, ChevronRight, LogOut, Zap } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
@@ -37,7 +38,7 @@ export default function SettingsPage() {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+      const data = await getCachedProfile(supabase, user.id);
       if (data) {
         setProfile(data);
         setAutomation({
@@ -65,6 +66,7 @@ export default function SettingsPage() {
     await supabase.from("profiles").update({
       [`notif_${field}`]: newVal,
     }).eq("id", user.id);
+    invalidateProfileCache();
     setAutoToast("Preference saved");
     setTimeout(() => setAutoToast(""), 2500);
   }
@@ -77,6 +79,7 @@ export default function SettingsPage() {
     await supabase.from("profiles").update({
       [field === "contributions" ? "automate_contributions" : "automate_wishes"]: newVal,
     }).eq("id", user.id);
+    invalidateProfileCache();
     setAutoToast("Preference saved");
     setTimeout(() => setAutoToast(""), 2500);
   }
@@ -86,6 +89,7 @@ export default function SettingsPage() {
     if (!user) return;
     setSavingMsg(true);
     await supabase.from("profiles").update({ default_birthday_message: defaultMsg }).eq("id", user.id);
+    invalidateProfileCache();
     setSavingMsg(false);
     setAutoToast("Message saved");
     setTimeout(() => setAutoToast(""), 2500);
@@ -98,6 +102,7 @@ export default function SettingsPage() {
     if (isNaN(amount) || amount < 0) return;
     setSavingAmount(true);
     await supabase.from("profiles").update({ contribution_amount: amount }).eq("id", user.id);
+    invalidateProfileCache();
     // Update all future pending scheduled contributions with the new amount
     await supabase
       .from("scheduled_contributions")

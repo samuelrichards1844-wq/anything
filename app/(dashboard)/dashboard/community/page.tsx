@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { getCachedProfile } from "@/lib/profile-cache";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import RoleBadge from "@/components/RoleBadge";
 import { Skeleton } from "@/components/loading/Skeleton";
@@ -194,9 +195,7 @@ export default function CommunityPage() {
       const { data: { user } } = await sb.auth.getUser();
       if (!user) { setLoading(false); return; }
 
-      const { data: prof } = await sb.from("profiles")
-        .select("id,full_name,username,role,tier,is_verified,engagement_score,community_id,date_of_birth,avatar_url")
-        .eq("id", user.id).single();
+      const prof = await getCachedProfile(sb, user.id);
 
       if (!prof) { setLoading(false); return; }
       setMe(prof as Profile);
@@ -228,9 +227,55 @@ export default function CommunityPage() {
 
       if (commRes.data?.name) setCommName(commRes.data.name);
 
+      // Apply synchronous state from first batch immediately
+      if (chansRes.data) setChannels(chansRes.data as Channel[]);
+
+      if (memsRes.data) {
+        const mems = memsRes.data as Member[];
+        setMembers(mems);
+        setMemberCount(commRes.data?.member_count || mems.length);
+        const bdays = mems
+          .filter(m => daysUntil(m.date_of_birth) !== null)
+          .sort((a, b) => (daysUntil(a.date_of_birth) ?? 999) - (daysUntil(b.date_of_birth) ?? 999))
+          .slice(0, 4);
+        setBdayMembers(bdays);
+      }
+
+      if (actRes.data || contribActRes.data) {
+        const mems = memsRes.data as Member[] | null;
+        const profileMap: Record<string, Member> = Object.fromEntries((mems || []).map(m => [m.id, m]));
+        const msgItems: ActivityItem[] = (actRes.data || []).map(m => ({
+          id: m.id, kind: "message" as const,
+          userId: m.user_id, userName: m.author_name,
+          userRole: m.author_role, channel: m.channel,
+          content: m.content, celyEarned: m.cely_earned, createdAt: m.created_at,
+        }));
+        const contribItems: ActivityItem[] = (contribActRes.data || [])
+          .filter((t: any) => profileMap[t.user_id])
+          .map((t: any) => {
+            const sender = profileMap[t.user_id];
+            const recipientProfile = t.recipient_id ? profileMap[t.recipient_id] : null;
+            return {
+              id: t.id, kind: "contribution" as const,
+              userId: t.user_id,
+              userName: sender?.full_name || "Unknown",
+              userRole: sender?.role || "newcomer",
+              amount: t.amount,
+              recipientName: recipientProfile?.full_name || t.description?.match(/for ([^(]+)/)?.[1]?.trim() || "someone",
+              createdAt: t.created_at,
+            };
+          });
+        const merged = [...msgItems, ...contribItems]
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+          .slice(0, 20);
+        setActivity(merged);
+      }
+
+      setChartData(seedChart());
+      setLoading(false); // page renders now; secondary data loads below
+
+      // SECONDARY — unread counts, birthday progress, pool stats (fire after page is visible)
       if (chansRes.data) {
-        setChannels(chansRes.data as Channel[]);
-        // Load unread counts per channel
         try {
           const chanIds = (chansRes.data as Channel[]).map(c => c.id);
           const { data: reads } = await sb
@@ -257,13 +302,10 @@ export default function CommunityPage() {
 
       if (memsRes.data) {
         const mems = memsRes.data as Member[];
-        setMembers(mems);
-        setMemberCount(commRes.data?.member_count || mems.length);
         const bdays = mems
           .filter(m => daysUntil(m.date_of_birth) !== null)
           .sort((a, b) => (daysUntil(a.date_of_birth) ?? 999) - (daysUntil(b.date_of_birth) ?? 999))
           .slice(0, 4);
-        setBdayMembers(bdays);
         const windowBdays = bdays.filter(m => { const d = daysUntil(m.date_of_birth); return d !== null && d <= 3; });
         if (windowBdays.length > 0) {
           const progResults = await Promise.all(
@@ -281,48 +323,12 @@ export default function CommunityPage() {
         }
       }
 
-      if (actRes.data || contribActRes.data) {
-        const mems = memsRes.data as Member[] | null;
-        const profileMap: Record<string, Member> = Object.fromEntries((mems || []).map(m => [m.id, m]));
-
-        const msgItems: ActivityItem[] = (actRes.data || []).map(m => ({
-          id: m.id, kind: "message" as const,
-          userId: m.user_id, userName: m.author_name,
-          userRole: m.author_role, channel: m.channel,
-          content: m.content, celyEarned: m.cely_earned, createdAt: m.created_at,
-        }));
-
-        const contribItems: ActivityItem[] = (contribActRes.data || [])
-          .filter((t: any) => profileMap[t.user_id])
-          .map((t: any) => {
-            const sender = profileMap[t.user_id];
-            const recipientProfile = t.recipient_id ? profileMap[t.recipient_id] : null;
-            return {
-              id: t.id, kind: "contribution" as const,
-              userId: t.user_id,
-              userName: sender?.full_name || "Unknown",
-              userRole: sender?.role || "newcomer",
-              amount: t.amount,
-              recipientName: recipientProfile?.full_name || t.description?.match(/for ([^(]+)/)?.[1]?.trim() || "someone",
-              createdAt: t.created_at,
-            };
-          });
-
-        const merged = [...msgItems, ...contribItems]
-          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-          .slice(0, 20);
-        setActivity(merged);
-      }
-
-      setChartData(seedChart());
-
       if (memberIds.length > 0) {
         const now        = new Date();
         const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
         const yearStart  = new Date(now.getFullYear(), 0, 1).toISOString();
         const sumPool    = (rows: any[] | null) =>
           (rows || []).reduce((s: number, r: any) => s + Number(r.amount || 0), 0);
-
         const [pmRes, pyRes, paRes] = await Promise.all([
           sb.from("transactions").select("amount")
             .in("user_id", memberIds).eq("type", "contribution").gte("created_at", monthStart),
@@ -335,8 +341,6 @@ export default function CommunityPage() {
         setPoolYear(sumPool(pyRes.data));
         setPoolAll(sumPool(paRes.data));
       }
-
-      setLoading(false);
     }
     load();
   }, []);

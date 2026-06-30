@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { getCachedProfile } from "@/lib/profile-cache";
 import Link from "next/link";
 import {
   Gift, User, CheckCircle, AlertCircle,
@@ -108,27 +109,26 @@ export default function ContributePage() {
     async function load() {
       const { data: { user } } = await sb.auth.getUser();
       if (!user) return;
-      const { data } = await sb.from("profiles").select("*").eq("id", user.id).single();
-      if (data) {
-        setMe(data);
-        if (data.community_id) {
-          const { data: comm } = await sb
-            .from("sub_communities")
-            .select("min_contribution_amount")
-            .eq("id", data.community_id)
-            .single();
-          if (comm?.min_contribution_amount) setMinContrib(Number(comm.min_contribution_amount));
-        }
-      }
 
-      // Count voluntary contributions made this year per recipient
+      // CRITICAL — profile first
+      const data = await getCachedProfile(sb, user.id);
+      if (data) setMe(data);
+
+      // SECONDARY — sub_communities and contribution history run in parallel
       const startOfYear = `${new Date().getFullYear()}-01-01`;
-      const { data: myContribs } = await sb
-        .from("scheduled_contributions")
-        .select("recipient_id")
-        .eq("contributor_id", user.id)
-        .eq("status", "paid")
-        .gte("due_date", startOfYear);
+      const [commRes, contribRes] = await Promise.all([
+        data?.community_id
+          ? sb.from("sub_communities").select("min_contribution_amount").eq("id", data.community_id).single()
+          : Promise.resolve({ data: null }),
+        sb.from("scheduled_contributions")
+          .select("recipient_id")
+          .eq("contributor_id", user.id)
+          .eq("status", "paid")
+          .gte("due_date", startOfYear),
+      ]);
+
+      if (commRes.data?.min_contribution_amount) setMinContrib(Number(commRes.data.min_contribution_amount));
+      const myContribs = contribRes.data;
       const counts: Record<string, number> = {};
       (myContribs || []).forEach((c: any) => {
         counts[c.recipient_id] = (counts[c.recipient_id] || 0) + 1;

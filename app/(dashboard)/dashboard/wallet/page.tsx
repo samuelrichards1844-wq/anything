@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { getCachedProfile } from "@/lib/profile-cache";
 import {
   Bell, Calendar, Cake, CreditCard,
   Coins, Wallet as WalletIcon,
@@ -222,9 +223,10 @@ export default function WalletPage() {
       if (!user) return;
       if (user.email) setUserEmail(user.email);
 
-      // All user-level queries in one parallel batch
-      const [profRes, txnRes, banksRes, cardsRes, bpRes] = await Promise.all([
-        supabase.from("profiles").select("*").eq("id", user.id).single(),
+      const prof = await getCachedProfile(supabase, user.id);
+
+      // Remaining user-level queries in one parallel batch
+      const [txnRes, banksRes, cardsRes, bpRes] = await Promise.all([
         supabase.from("transactions").select("*").eq("user_id", user.id)
           .order("created_at", { ascending: false }).limit(200),
         supabase.from("saved_bank_accounts").select("*").eq("user_id", user.id)
@@ -236,8 +238,6 @@ export default function WalletPage() {
           .eq("user_id", user.id).eq("birthday_year", new Date().getFullYear())
           .maybeSingle(),
       ]);
-
-      const prof = profRes.data;
       if (prof) {
         setProfile(prof as Profile);
         const prefs = (prof as any).notification_preferences;

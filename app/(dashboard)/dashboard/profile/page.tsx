@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { getCachedProfile, invalidateProfileCache } from "@/lib/profile-cache";
 import { Camera, Link, Users, LayoutGrid, Pencil, ShieldCheck, Lock, Bell, X, LogOut, Cake, Gift, Coins, Trophy, CheckCircle2, MessageCircle, Newspaper, AlertTriangle, Calendar, MapPin } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 import { Spinner } from "@/components/loading/Spinner";
@@ -230,7 +231,7 @@ export default function ProfilePage() {
       if (!user) return;
       setEmail(user.email || "");
 
-      const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+      const data = await getCachedProfile(supabase, user.id);
       if (data) {
         const p = data as Profile;
         setProfile(p);
@@ -288,6 +289,7 @@ export default function ProfilePage() {
     setNotifPrefs(updated);
     setSavingNotif(true);
     await supabase.from("profiles").update({ notification_preferences: updated }).eq("id", profile.id);
+    invalidateProfileCache();
     setSavingNotif(false);
   }
 
@@ -306,7 +308,7 @@ export default function ProfilePage() {
     const { error: err } = await supabase.from("profiles").update(updates).eq("id", profile.id);
 
     if (err) { setError(err.message); setSaving(false); return; }
-
+    invalidateProfileCache();
     setProfile((p) => p ? { ...p, full_name: editName, username: editUsername, phone: editPhone, bio: editBio, location: editLocation.trim() || undefined, ...(!p.date_of_birth && editDob ? { date_of_birth: editDob } : {}) } : p);
     setSaving(false);
     setSaved(true);
@@ -322,6 +324,7 @@ export default function ProfilePage() {
       shipping_phone:   editShipPhone || null,
     }).eq("id", profile.id);
     if (err) { setAddrError(err.message); setSavingAddr(false); return; }
+    invalidateProfileCache();
     setProfile(p => p ? { ...p, shipping_address: editAddress, shipping_phone: editShipPhone } : p);
     setSavingAddr(false);
     setSavedAddr(true);
@@ -336,7 +339,7 @@ export default function ProfilePage() {
     const res  = await fetch("/api/profile/avatar", { method: "POST", body: form });
     const json = await res.json();
     if (!res.ok) { setAvatarError(json.error || "Upload failed"); }
-    else { setProfile(p => p ? { ...p, avatar_url: json.avatar_url } : p); }
+    else { invalidateProfileCache(); setProfile(p => p ? { ...p, avatar_url: json.avatar_url } : p); }
     setAvatarUploading(false);
   }
 

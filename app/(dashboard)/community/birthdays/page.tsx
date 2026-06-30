@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { getCachedProfile } from "@/lib/profile-cache";
 import BirthdayProgressBar from "@/components/BirthdayProgressBar";
 import RoleBadge from "@/components/RoleBadge";
 import Link from "next/link";
@@ -46,14 +47,11 @@ export default function CommunityBirthdaysPage() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setLoading(false); return; }
 
-    const { data: prof } = await supabase
-      .from("profiles")
-      .select("community_id")
-      .eq("id", user.id)
-      .single();
+    const prof = await getCachedProfile(supabase, user.id);
 
     if (!prof?.community_id) { setLoading(false); return; }
     setCommunityId(prof.community_id);
+    setLoading(false); // page skeleton renders; data loads below
 
     // Get all verified community members
     const { data: members } = await supabase
@@ -107,7 +105,6 @@ export default function CommunityBirthdaysPage() {
     });
 
     setEntries(results);
-    setLoading(false);
   }
 
   const filtered = entries.filter(e => {

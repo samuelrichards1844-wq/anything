@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { getCachedProfile } from "@/lib/profile-cache";
 import {
   Users, Settings, Calendar, BarChart2, Bell,
   ChevronDown, CheckCircle, Shield, UserX, AlertTriangle,
@@ -522,7 +523,7 @@ export default function ModDashboardPage() {
     if (!user) { setNotMod(true); setLoading(false); return; }
     setCurrentUserId(user.id);
 
-    const { data: prof } = await sb.from("profiles").select("community_id").eq("id", user.id).single();
+    const prof = await getCachedProfile(sb, user.id);
     if (!prof?.community_id) { setNotMod(true); setLoading(false); return; }
 
     const { data: comm } = await sb
