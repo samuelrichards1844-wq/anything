@@ -585,19 +585,23 @@ function ChatContent() {
         const isForMe = dm.sender_id === currentUserId || dm.receiver_id === currentUserId;
         if (!isForMe) return;
         const otherId = dm.sender_id === currentUserId ? dm.receiver_id : dm.sender_id;
+        // If the user is currently inside that chat, the chat page marks the
+        // message as read immediately — don't show an unread indicator here
+        const chatIsOpen = typeof window !== "undefined" &&
+          window.location.pathname === `/dashboard/chat/${otherId}`;
         setConvos(prev => {
           const existing = prev.find(c => c.user.id === otherId);
           if (existing) {
             return prev.map(c =>
               c.user.id === otherId
-                ? { ...c, lastMessage: dm, unreadCount: dm.receiver_id === currentUserId ? c.unreadCount + 1 : c.unreadCount }
+                ? { ...c, lastMessage: dm, unreadCount: dm.receiver_id === currentUserId && !chatIsOpen ? c.unreadCount + 1 : c.unreadCount }
                 : c
             );
           }
           // New conversation partner — look them up from allUsers
           const u = allUsers.find(x => x.id === otherId);
           if (!u) return prev;
-          return [{ user: u, lastMessage: dm, unreadCount: dm.receiver_id === currentUserId ? 1 : 0 }, ...prev];
+          return [{ user: u, lastMessage: dm, unreadCount: dm.receiver_id === currentUserId && !chatIsOpen ? 1 : 0 }, ...prev];
         });
       })
       .subscribe();

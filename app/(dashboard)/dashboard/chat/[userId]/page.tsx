@@ -337,6 +337,7 @@ export default function DMChatPage() {
 
   const msgContainerRef  = useRef<HTMLDivElement>(null);
   const typingChannelRef = useRef<ReturnType<typeof sb.channel> | null>(null);
+  const typingTimers     = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const inputRef         = useRef<HTMLTextAreaElement>(null);
   const bottomRef        = useRef<HTMLDivElement>(null);
   const longPressRef     = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -438,6 +439,11 @@ export default function DMChatPage() {
       const mine  = msg.sender_id === me.id && msg.receiver_id === activeUser.id;
       const theirs = msg.sender_id === activeUser.id && msg.receiver_id === me.id;
       if (!mine && !theirs) return;
+      // Chat is open — mark incoming messages as read immediately so the chat
+      // list's realtime handler doesn't count them as unread
+      if (theirs) {
+        sb.from("direct_messages").update({ is_read: true }).eq("id", msg.id).then(() => null);
+      }
       setMessages(prev => {
         // Remove optimistic voice note placeholder when the real message arrives
         const cleaned = (mine && msg.type === "voice")
@@ -542,15 +548,35 @@ export default function DMChatPage() {
     const ch  = sb.channel(`dm-typing-${key}`, { config: { presence: { key: me.id } } });
     ch.on("presence", { event: "sync" }, () => {
       const state = ch.presenceState<{ user_id: string; user_name: string; typing: boolean }>();
-      const names = Object.values(state).flat().filter(p => p.user_id !== me.id && p.typing).map(p => p.user_name.split(" ")[0]);
-      setTypingUsers(names);
+      const typingNow: string[] = [];
+      for (const p of Object.values(state).flat()) {
+        if (p.user_id === me.id) continue;
+        const firstName = p.user_name.split(" ")[0];
+        if (p.typing) {
+          typingNow.push(firstName);
+          // Auto-clear after 4 s in case the stop event is missed (navigation, disconnect)
+          clearTimeout(typingTimers.current[p.user_id]);
+          typingTimers.current[p.user_id] = setTimeout(() => {
+            setTypingUsers(u => u.filter(n => n !== firstName));
+            delete typingTimers.current[p.user_id];
+          }, 4000);
+        } else {
+          clearTimeout(typingTimers.current[p.user_id]);
+          delete typingTimers.current[p.user_id];
+        }
+      }
+      setTypingUsers(typingNow);
     });
     ch.subscribe(async status => {
       if (status === "SUBSCRIBED")
         await ch.track({ user_id: me.id, user_name: me.full_name, typing: false });
     });
     typingChannelRef.current = ch;
-    return () => { ch.unsubscribe(); };
+    return () => {
+      ch.unsubscribe();
+      Object.values(typingTimers.current).forEach(clearTimeout);
+      typingTimers.current = {};
+    };
   }, [activeUser?.id, me?.id]);
 
   async function handleTypingStart() {

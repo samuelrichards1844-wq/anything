@@ -212,10 +212,11 @@ export default function ChannelChatPage() {
   const swipeGesture = useRef<{ msgId: string; startX: number; startY: number; direction: "h"|"v"|null; crossed: boolean }>({ msgId: "", startX: 0, startY: 0, direction: null, crossed: false });
   const [reactions, setReactions] = useState<ReactionsMap>({});
 
-  const msgEndRef   = useRef<HTMLDivElement>(null);
-  const presRef     = useRef<ReturnType<typeof sb.channel> | null>(null);
-  const typingRef   = useRef<ReturnType<typeof sb.channel> | null>(null);
-  const longPressRef= useRef<ReturnType<typeof setTimeout> | null>(null);
+  const msgEndRef    = useRef<HTMLDivElement>(null);
+  const presRef      = useRef<ReturnType<typeof sb.channel> | null>(null);
+  const typingRef    = useRef<ReturnType<typeof sb.channel> | null>(null);
+  const typingTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const longPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { setNavVisible } = useNavVisibility();
   useEffect(() => { setNavVisible(false); return () => setNavVisible(true); }, []);
@@ -358,11 +359,24 @@ export default function ChannelChatPage() {
     });
     ch.on("presence", { event: "sync" }, () => {
       const state = ch.presenceState<{ user_id: string; name: string; typing: boolean }>();
-      const names = Object.values(state)
-        .flat()
-        .filter(p => p.user_id !== me.id && p.typing)
-        .map(p => p.name.split(" ")[0]);
-      setTypingNames(names);
+      const typingNow: string[] = [];
+      for (const p of Object.values(state).flat()) {
+        if (p.user_id === me.id) continue;
+        const firstName = p.name.split(" ")[0];
+        if (p.typing) {
+          typingNow.push(firstName);
+          // Auto-clear after 4 s in case the stop event is missed
+          clearTimeout(typingTimers.current[p.user_id]);
+          typingTimers.current[p.user_id] = setTimeout(() => {
+            setTypingNames(u => u.filter(n => n !== firstName));
+            delete typingTimers.current[p.user_id];
+          }, 4000);
+        } else {
+          clearTimeout(typingTimers.current[p.user_id]);
+          delete typingTimers.current[p.user_id];
+        }
+      }
+      setTypingNames(typingNow);
     });
     ch.subscribe(async (status) => {
       if (status === "SUBSCRIBED") {
@@ -370,7 +384,11 @@ export default function ChannelChatPage() {
       }
     });
     typingRef.current = ch;
-    return () => { ch.unsubscribe(); };
+    return () => {
+      ch.unsubscribe();
+      Object.values(typingTimers.current).forEach(clearTimeout);
+      typingTimers.current = {};
+    };
   }, [me?.id, channelId]);
 
   // Realtime reactions
