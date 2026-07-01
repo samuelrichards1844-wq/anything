@@ -16,13 +16,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
-  const { data: contributor } = await supabaseAdmin
+  // Fetch contributor profile (verification, name, role, tier, community min)
+  const { data: contribProfile } = await supabaseAdmin
     .from("profiles")
-    .select("is_verified")
+    .select("is_verified, full_name, role, tier, community_id, sub_communities!community_id(min_contribution_amount)")
     .eq("id", user.id)
     .single();
 
-  if (!contributor?.is_verified) {
+  if (!contribProfile?.is_verified) {
     return NextResponse.json(
       { error: "Identity verification required before contributing. Please verify your NIN on your profile page." },
       { status: 403 }
@@ -43,6 +44,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Maximum contribution is ₦1,000,000 per transaction" }, { status: 400 });
   }
 
+  // Enforce community-set minimum
+  const communityMin = (contribProfile as any)?.sub_communities?.min_contribution_amount ?? 0;
+  if (communityMin > 0 && Number(amount) < communityMin) {
+    return NextResponse.json(
+      { error: `Your community requires a minimum contribution of ₦${Number(communityMin).toLocaleString("en-NG")}` },
+      { status: 400 }
+    );
+  }
+
   const { data, error } = await supabaseAdmin.rpc("submit_birthday_contribution", {
     p_contributor_id: user.id,
     p_recipient_id:   recipient_id,
@@ -59,13 +69,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: data.error }, { status: 400 });
   }
 
-  // Fetch names and shared community in parallel
-  const [{ data: recipient }, { data: contributorProfile }, { data: recipientCommunities }] =
-    await Promise.all([
-      supabaseAdmin.from("profiles").select("full_name").eq("id", recipient_id).single(),
-      supabaseAdmin.from("profiles").select("full_name").eq("id", user.id).single(),
-      supabaseAdmin.from("community_members").select("community_id").eq("user_id", recipient_id),
-    ]);
+  // Fetch recipient info and shared community membership
+  const [{ data: recipient }, { data: recipientCommunities }] = await Promise.all([
+    supabaseAdmin.from("profiles").select("full_name").eq("id", recipient_id).single(),
+    supabaseAdmin.from("community_members").select("community_id").eq("user_id", recipient_id),
+  ]);
 
   // Health bonus for early contributions
   const { data: birthdayProgress } = await supabaseAdmin
@@ -101,9 +109,34 @@ export async function POST(req: NextRequest) {
     : { data: [] };
 
   const recipientName   = recipient?.full_name ?? "a community member";
-  const contributorName = contributorProfile?.full_name ?? "Someone";
+  const contributorName = contribProfile?.full_name ?? "Someone";
   const amountFormatted = "₦" + Number(amount).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const communityId     = sharedMemberships?.[0]?.community_id ?? null;
+
+  // Post a celebration message to the birthday channel
+  if (communityId) {
+    supabaseAdmin
+      .from("community_channels")
+      .select("id, name")
+      .eq("community_id", communityId)
+      .eq("type", "birthday")
+      .maybeSingle()
+      .then(({ data: bdayChannel }) => {
+        if (!bdayChannel) return;
+        supabaseAdmin.from("community_messages").insert({
+          community_id:  communityId,
+          channel:       bdayChannel.name,
+          channel_id:    bdayChannel.id,
+          user_id:       user.id,
+          author_name:   contributorName,
+          author_role:   contribProfile?.role ?? "newcomer",
+          author_tier:   contribProfile?.tier ?? "starter",
+          content:       JSON.stringify({ contributor_name: contributorName, recipient_name: recipientName, amount: amountFormatted }),
+          cely_earned:   0,
+          type:          "birthday_contribution",
+        }).then(() => {}, () => {});
+      }, () => {});
+  }
 
   // Confirm to contributor
   sendNotification({

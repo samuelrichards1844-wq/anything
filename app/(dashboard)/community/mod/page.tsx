@@ -982,7 +982,7 @@ export default function ModDashboardPage() {
                     }}
                   />
                   <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 5 }}>
-                    Advisory only — members can contribute any positive amount.
+                    Required minimum — contributions below this amount will be rejected.
                   </div>
                 </div>
                 <div>
