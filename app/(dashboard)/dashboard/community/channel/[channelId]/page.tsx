@@ -5,7 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Skeleton } from "@/components/loading/Skeleton";
 import ChatInputBar from "@/components/chat/ChatInputBar";
-import { ArrowLeft, Users, CornerUpLeft, Copy, Pencil, Share2, Trash2, Check, Play, Pause, CheckSquare, Square, X } from "lucide-react";
+import PollMessage from "@/components/chat/PollMessage";
+import { ArrowLeft, Users, CornerUpLeft, Copy, Pencil, Share2, Trash2, Check, Play, Pause, CheckSquare, Square, X, FileText } from "lucide-react";
 import RoleBadge from "@/components/RoleBadge";
 import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
 
@@ -576,6 +577,36 @@ export default function ChannelChatPage() {
     });
   }
 
+  async function sendTypedMessage(content: string, type: string) {
+    if (!me || !channel) return;
+    const optimistic: Msg = {
+      id: `opt-${Date.now()}`, community_id: channel.community_id,
+      channel: channel.name, user_id: me.id, author_name: me.full_name,
+      author_role: me.role, content, cely_earned: 0,
+      created_at: new Date().toISOString(), type,
+    };
+    setMessages(prev => [...prev, optimistic]);
+    await sb.from("community_messages").insert({
+      community_id: channel.community_id, channel: channel.name,
+      channel_id: channelId, user_id: me.id, author_name: me.full_name,
+      author_role: me.role, author_tier: me.tier || "starter",
+      content, cely_earned: 0, type,
+    });
+  }
+
+  function sendMediaMsg(url: string, mediaType: "image" | "document", fileName?: string) {
+    const content = mediaType === "document" ? JSON.stringify({ url, name: fileName ?? "Document" }) : url;
+    sendTypedMessage(content, mediaType);
+  }
+
+  function sendPollMsg(question: string, options: string[]) {
+    sendTypedMessage(JSON.stringify({ question, options }), "poll");
+  }
+
+  function sendEventMsg(evt: { title: string; date: string; time: string; location: string; description: string }) {
+    sendTypedMessage(JSON.stringify(evt), "event");
+  }
+
   async function handleDelete(msg: Msg) {
     if (!me || msg.user_id !== me.id || msg.id.startsWith("opt-") || msg.id.startsWith("s")) return;
     setMessages(prev => prev.filter(m => m.id !== msg.id));
@@ -948,7 +979,44 @@ export default function ChannelChatPage() {
                     )}
 
                     {/* Bubble */}
-                    {msg.type === "voice" && msg.audio_url ? (
+                    {msg.type === "image" ? (
+                      <img
+                        src={msg.content} alt="shared image"
+                        onClick={() => window.open(msg.content, "_blank")}
+                        style={{ maxWidth: 240, maxHeight: 200, borderRadius: isMe ? "14px 14px 4px 14px" : "14px 14px 14px 4px", display: "block", objectFit: "cover", cursor: "pointer" }}
+                      />
+                    ) : msg.type === "document" ? (() => {
+                      let doc = { url: "", name: "Document" };
+                      try { doc = JSON.parse(msg.content); } catch {}
+                      return (
+                        <a href={doc.url} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", background: isMe ? "rgba(5,13,24,0.15)" : "rgba(255,255,255,0.06)", borderRadius: isMe ? "14px 14px 4px 14px" : "14px 14px 14px 4px", textDecoration: "none", minWidth: 180, border: `1px solid ${isMe ? "rgba(5,13,24,0.2)" : "rgba(255,255,255,0.1)"}` }}>
+                          <FileText size={22} color={isMe ? "#050D18" : "#D4A820"} strokeWidth={1.5} />
+                          <div>
+                            <div style={{ fontSize: 13, fontWeight: 600, color: isMe ? "#050D18" : "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 160 }}>{doc.name}</div>
+                            <div style={{ fontSize: 10, color: isMe ? "rgba(5,13,24,0.55)" : "var(--text-muted)" }}>Tap to open</div>
+                          </div>
+                        </a>
+                      );
+                    })() : msg.type === "poll" ? (
+                      <div style={{ padding: "12px 14px", background: isMe ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card)", borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px", border: isMe ? "none" : "1px solid var(--border-subtle)" }}>
+                        {me && <PollMessage messageId={msg.id} content={msg.content} currentUserId={me.id} isMe={isMe} />}
+                      </div>
+                    ) : msg.type === "event" ? (() => {
+                      let evt = { title: "", date: "", time: "", location: "", description: "" };
+                      try { evt = JSON.parse(msg.content); } catch {}
+                      return (
+                        <div style={{ padding: "12px 14px", background: isMe ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card)", borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px", border: isMe ? "none" : "1px solid var(--border-subtle)", minWidth: 200 }}>
+                          <div style={{ fontSize: 10, fontWeight: 700, color: isMe ? "rgba(5,13,24,0.55)" : "#D4A820", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>📅 Event</div>
+                          <div style={{ fontSize: 14, fontWeight: 700, color: isMe ? "#050D18" : "var(--text-primary)", marginBottom: 8 }}>{evt.title}</div>
+                          <div style={{ fontSize: 12, color: isMe ? "rgba(5,13,24,0.7)" : "var(--text-secondary)", display: "flex", flexDirection: "column", gap: 3 }}>
+                            {evt.date && <span>📅 {new Date(evt.date).toLocaleDateString("en-NG", { weekday: "short", month: "short", day: "numeric" })}</span>}
+                            {evt.time && <span>🕐 {evt.time}</span>}
+                            {evt.location && <span>📍 {evt.location}</span>}
+                            {evt.description && <span style={{ marginTop: 3, opacity: 0.8 }}>{evt.description}</span>}
+                          </div>
+                        </div>
+                      );
+                    })() : msg.type === "voice" && msg.audio_url ? (
                       <div style={{
                         padding: "10px 14px",
                         background: isMe ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card)",
@@ -1114,6 +1182,10 @@ export default function ChannelChatPage() {
         onTypingStop={handleTypingStop}
         placeholder={`Message #${channel?.name || "channel"}`}
         disabled={sending || loading}
+        isMod={["champion", "odogwu"].includes(me?.role ?? "")}
+        onMediaSend={sendMediaMsg}
+        onPollCreate={sendPollMsg}
+        onEventCreate={sendEventMsg}
         giftButton={
           <div style={{ position: "relative", width: 44, height: 44, flexShrink: 0 }}>
             <div style={{

@@ -4,8 +4,9 @@ import { useEffect, useRef, useState, useLayoutEffect, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import ChatInputBar from "@/components/chat/ChatInputBar";
+import PollMessage from "@/components/chat/PollMessage";
 import RoleBadge from "@/components/RoleBadge";
-import { ArrowLeft, Phone, CornerUpLeft, Copy, Pencil, Share2, Trash2, Check, Play, Pause, CheckSquare, Square, X } from "lucide-react";
+import { ArrowLeft, Phone, CornerUpLeft, Copy, Pencil, Share2, Trash2, Check, Play, Pause, CheckSquare, Square, X, FileText } from "lucide-react";
 import { useNavVisibility } from "@/lib/context/NavVisibilityContext";
 import { HERO_CSS } from "@/components/layout/TwoTonePage";
 
@@ -614,6 +615,19 @@ export default function DMChatPage() {
     }).catch(() => {});
   }
 
+  function sendMedia(url: string, mediaType: "image" | "document", fileName?: string) {
+    const content = mediaType === "document" ? JSON.stringify({ url, name: fileName ?? "Document" }) : url;
+    sendMessage(content, mediaType);
+  }
+
+  function sendPollMsg(question: string, options: string[]) {
+    sendMessage(JSON.stringify({ question, options }), "poll");
+  }
+
+  function sendEventMsg(evt: { title: string; date: string; time: string; location: string; description: string }) {
+    sendMessage(JSON.stringify(evt), "event");
+  }
+
   async function sendMessage(content: string, type = "text", giftLabel?: string, giftCely = 0, audioUrl?: string) {
     if (!me || !activeUser || sending) return;
     if (type !== "voice" && !content.trim()) return;
@@ -967,7 +981,44 @@ export default function DMChatPage() {
                       <div style={{ fontSize: 13, fontWeight: 700, color: "#F0C93A" }}>{msg.content}</div>
                       {msg.gift_cely > 0 && <div style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: 2 }}>+{msg.gift_cely} $CELY earned</div>}
                     </div>
-                  ) : msg.type === "voice" && msg.audio_url ? (
+                  ) : msg.type === "image" ? (
+                    <img
+                      src={msg.content} alt="shared image"
+                      onClick={() => window.open(msg.content, "_blank")}
+                      style={{ maxWidth: 240, maxHeight: 200, borderRadius: isMe ? "14px 14px 4px 14px" : "14px 14px 14px 4px", display: "block", objectFit: "cover", cursor: "pointer" }}
+                    />
+                  ) : msg.type === "document" ? (() => {
+                    let doc = { url: "", name: "Document" };
+                    try { doc = JSON.parse(msg.content); } catch {}
+                    return (
+                      <a href={doc.url} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", background: isMe ? "rgba(5,13,24,0.15)" : "rgba(255,255,255,0.06)", borderRadius: isMe ? "14px 14px 4px 14px" : "14px 14px 14px 4px", textDecoration: "none", minWidth: 180, border: `1px solid ${isMe ? "rgba(5,13,24,0.2)" : "rgba(255,255,255,0.1)"}` }}>
+                        <FileText size={22} color={isMe ? "#050D18" : "#D4A820"} strokeWidth={1.5} />
+                        <div>
+                          <div style={{ fontSize: 13, fontWeight: 600, color: isMe ? "#050D18" : "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 160 }}>{doc.name}</div>
+                          <div style={{ fontSize: 10, color: isMe ? "rgba(5,13,24,0.55)" : "var(--text-muted)" }}>Tap to open</div>
+                        </div>
+                      </a>
+                    );
+                  })() : msg.type === "poll" ? (
+                    <div style={{ padding: "12px 14px", background: isMe ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.08)", borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px" }}>
+                      {me && <PollMessage messageId={msg.id} content={msg.content} currentUserId={me.id} isMe={isMe} />}
+                    </div>
+                  ) : msg.type === "event" ? (() => {
+                    let evt = { title: "", date: "", time: "", location: "", description: "" };
+                    try { evt = JSON.parse(msg.content); } catch {}
+                    return (
+                      <div style={{ padding: "12px 14px", background: isMe ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.08)", borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px", minWidth: 200 }}>
+                        <div style={{ fontSize: 10, fontWeight: 700, color: isMe ? "rgba(5,13,24,0.55)" : "#D4A820", opacity: 0.8, marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>📅 Event</div>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: isMe ? "#050D18" : "var(--text-primary)", marginBottom: 8 }}>{evt.title}</div>
+                        <div style={{ fontSize: 12, color: isMe ? "rgba(5,13,24,0.7)" : "var(--text-secondary)", display: "flex", flexDirection: "column", gap: 3 }}>
+                          {evt.date && <span>📅 {new Date(evt.date).toLocaleDateString("en-NG", { weekday: "short", month: "short", day: "numeric" })}</span>}
+                          {evt.time && <span>🕐 {evt.time}</span>}
+                          {evt.location && <span>📍 {evt.location}</span>}
+                          {evt.description && <span style={{ marginTop: 3, opacity: 0.8 }}>{evt.description}</span>}
+                        </div>
+                      </div>
+                    );
+                  })() : msg.type === "voice" && msg.audio_url ? (
                     <AudioBubble url={msg.audio_url} isMe={isMe} />
                   ) : (
                     <div className={isMe ? "chat-bubble-sent" : "chat-bubble-recv"} style={{ padding: "10px 14px", background: isMe ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.08)", borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px" }}>
@@ -1091,6 +1142,10 @@ export default function DMChatPage() {
           onTypingStop={handleTypingStop}
           placeholder={activeUser ? `Message ${activeUser.full_name?.split(" ")[0]}…` : "Loading…"}
           disabled={sending || !activeUser}
+          isMod={["champion", "odogwu"].includes(me?.role ?? "")}
+          onMediaSend={sendMedia}
+          onPollCreate={sendPollMsg}
+          onEventCreate={sendEventMsg}
           giftButton={
             <div style={{ position: "relative", width: 44, height: 44, flexShrink: 0 }}>
               <div style={{

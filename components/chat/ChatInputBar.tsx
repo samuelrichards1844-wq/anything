@@ -1,6 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import { Plus, Mic, Send, Trash2, Pause, Play, Lock, ChevronUp, ChevronLeft } from "lucide-react";
+import { Plus, Mic, Send, Trash2, Pause, Play, Lock, ChevronUp, ChevronLeft, Image as ImageIcon, Camera, FileText, BarChart2, Calendar, ArrowLeft, X as XIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
 
@@ -15,6 +15,10 @@ interface ChatInputBarProps {
   disabled?: boolean;
   giftButton?: React.ReactNode;
   autoFocus?: boolean;
+  isMod?: boolean;
+  onMediaSend?: (url: string, type: "image" | "document", fileName?: string) => void;
+  onPollCreate?: (question: string, options: string[]) => void;
+  onEventCreate?: (evt: { title: string; date: string; time: string; location: string; description: string }) => void;
 }
 
 type RecMode = "idle" | "holding" | "locked" | "paused";
@@ -26,6 +30,10 @@ export default function ChatInputBar({
   disabled = false,
   giftButton,
   autoFocus = false,
+  isMod = false,
+  onMediaSend,
+  onPollCreate,
+  onEventCreate,
 }: ChatInputBarProps) {
   const textareaRef  = useRef<HTMLTextAreaElement>(null);
   const typingRef    = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -34,6 +42,21 @@ export default function ChatInputBar({
   const [recMode, setRecMode]     = useState<RecMode>("idle");
   const [recSecs, setRecSecs]     = useState(0);
   const [pbPlaying, setPbPlaying] = useState(false);
+
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [attachView, setAttachView] = useState<"home" | "poll" | "event">("home");
+  const [uploading,  setUploading]  = useState(false);
+  const [pollQ,    setPollQ]    = useState("");
+  const [pollOpts, setPollOpts] = useState(["", ""]);
+  const [evtTitle, setEvtTitle] = useState("");
+  const [evtDate,  setEvtDate]  = useState("");
+  const [evtTime,  setEvtTime]  = useState("");
+  const [evtLoc,   setEvtLoc]   = useState("");
+  const [evtDesc,  setEvtDesc]  = useState("");
+
+  const photoRef  = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const docRef    = useRef<HTMLInputElement>(null);
 
   const mrRef      = useRef<MediaRecorder | null>(null);
   const streamRef  = useRef<MediaStream | null>(null);
@@ -70,6 +93,14 @@ export default function ChatInputBar({
     el.style.height = Math.min(el.scrollHeight, 120) + "px";
   }, [value]);
 
+  // ── Close attach tray on outside click ──────────────────────────────────
+  useEffect(() => {
+    if (!attachOpen) return;
+    function onOutside() { setAttachOpen(false); setAttachView("home"); }
+    document.addEventListener("pointerdown", onOutside);
+    return () => document.removeEventListener("pointerdown", onOutside);
+  }, [attachOpen]);
+
   // ── Cleanup on unmount ───────────────────────────────────────────────────
   useEffect(() => {
     return () => {
@@ -86,6 +117,23 @@ export default function ChatInputBar({
   }, []);
 
   // ── Internals ────────────────────────────────────────────────────────────
+
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>, type: "image" | "document") {
+    const file = e.target.files?.[0];
+    if (!file || !onMediaSend) return;
+    setUploading(true);
+    setAttachOpen(false);
+    const sb = createClient();
+    const ext = file.name.split(".").pop() ?? "bin";
+    const path = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+    const { error } = await sb.storage.from("chat-media").upload(path, file);
+    if (!error) {
+      const { data } = sb.storage.from("chat-media").getPublicUrl(path);
+      onMediaSend(data.publicUrl, type, file.name);
+    }
+    setUploading(false);
+    e.target.value = "";
+  }
 
   function _stopTimer() {
     if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
@@ -529,12 +577,21 @@ export default function ChatInputBar({
         }}>
           {giftButton}
 
-          <button style={{ flexShrink: 0, width: 36, height: 36, borderRadius: "50%", background: "var(--bg-input)", border: "1px solid var(--border-default)", cursor: "pointer", color: "var(--text-muted)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Plus size={17} strokeWidth={2.2} />
+          <button
+            onPointerDown={e => e.stopPropagation()}
+            onClick={() => { setAttachOpen(v => !v); if (attachOpen) setAttachView("home"); }}
+            style={{ flexShrink: 0, width: 36, height: 36, borderRadius: "50%", background: attachOpen ? "rgba(212,168,32,0.15)" : "var(--bg-input)", border: `1px solid ${attachOpen ? "rgba(212,168,32,0.35)" : "var(--border-default)"}`, cursor: "pointer", color: attachOpen ? "#D4A820" : "var(--text-muted)", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.15s" }}
+          >
+            <Plus size={17} strokeWidth={2.2} style={{ transform: attachOpen ? "rotate(45deg)" : "none", transition: "transform 0.2s" }} />
           </button>
 
-          {/* Input area: textarea or recording state */}
-          {recMode === "holding" ? (
+          {/* Input area: uploading / recording / textarea */}
+          {uploading ? (
+            <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 10, padding: "9px 14px", background: "var(--bg-input)", border: "1px solid var(--border-default)", borderRadius: 24, height: 42 }}>
+              <div style={{ width: 16, height: 16, borderRadius: "50%", border: "2px solid rgba(212,168,32,0.3)", borderTopColor: "#D4A820", animation: "spin 0.8s linear infinite", flexShrink: 0 }} />
+              <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Uploading…</span>
+            </div>
+          ) : recMode === "holding" ? (
             <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 10, padding: "9px 14px", background: "var(--bg-input)", border: "1px solid rgba(239,68,68,0.4)", borderRadius: 24, height: 42, overflow: "hidden" }}>
               <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#EF4444", flexShrink: 0, animation: "rec-pulse 1s ease-in-out infinite" }} />
               <span style={{ fontSize: 13, fontWeight: 700, color: "#EF4444", fontFamily: "system-ui, -apple-system, sans-serif", flex: 1, whiteSpace: "nowrap" }}>
@@ -624,7 +681,112 @@ export default function ChatInputBar({
         @keyframes cib-fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes cib-lock-arrow { 0%,100% { transform: translateY(0); opacity: 0.9; } 50% { transform: translateY(-5px); opacity: 0.35; } }
         @keyframes cib-cancel-arrow { 0%,100% { transform: translateX(0); opacity: 0.9; } 50% { transform: translateX(-5px); opacity: 0.35; } }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes cib-tray-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
       `}</style>
+
+      <input ref={photoRef}  type="file" accept="image/*" style={{ display: "none" }} onChange={e => handleFileChange(e, "image")} />
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" style={{ display: "none" }} onChange={e => handleFileChange(e, "image")} />
+      <input ref={docRef}    type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.csv" style={{ display: "none" }} onChange={e => handleFileChange(e, "document")} />
+
+      {/* Attach tray — portalled to body */}
+      {typeof window !== "undefined" && attachOpen && createPortal(
+        <div
+          onPointerDown={e => e.stopPropagation()}
+          style={{ position: "fixed", bottom: "calc(72px + env(safe-area-inset-bottom, 0px))", left: 0, right: 0, padding: "0 12px 12px", zIndex: 99998, animation: "cib-tray-up 0.18s ease" }}
+        >
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 20, overflow: "hidden", boxShadow: "0 -4px 28px rgba(0,0,0,0.4)" }}>
+            {attachView === "home" && (
+              <div style={{ padding: 16 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>
+                  {([
+                    { icon: <ImageIcon size={20} strokeWidth={1.5} />, label: "Photos",    action: () => { photoRef.current?.click(); setAttachOpen(false); } },
+                    { icon: <Camera    size={20} strokeWidth={1.5} />, label: "Camera",    action: () => { cameraRef.current?.click(); setAttachOpen(false); } },
+                    { icon: <FileText  size={20} strokeWidth={1.5} />, label: "Documents", action: () => { docRef.current?.click(); setAttachOpen(false); } },
+                    { icon: <BarChart2 size={20} strokeWidth={1.5} />, label: "Poll",      action: () => setAttachView("poll") },
+                    ...(isMod ? [{ icon: <Calendar size={20} strokeWidth={1.5} />, label: "Event", action: () => setAttachView("event") }] : []),
+                  ] as { icon: React.ReactNode; label: string; action: () => void }[]).map(item => (
+                    <button key={item.label} onClick={item.action} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "12px 6px", borderRadius: 14, border: "1px solid var(--border-subtle)", background: "var(--bg-input)", cursor: "pointer", color: "var(--text-primary)" }}>
+                      {item.icon}
+                      <span style={{ fontSize: 10, fontWeight: 600, color: "var(--text-secondary)" }}>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {attachView === "poll" && (
+              <div style={{ padding: 16 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+                  <button onClick={() => setAttachView("home")} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", display: "flex", padding: 0 }}>
+                    <ArrowLeft size={18} strokeWidth={2} />
+                  </button>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)" }}>Create Poll</span>
+                </div>
+                <input value={pollQ} onChange={e => setPollQ(e.target.value)} placeholder="Ask a question…" style={{ width: "100%", padding: "9px 12px", borderRadius: 10, border: "1px solid var(--border-default)", background: "var(--bg-input)", color: "var(--text-primary)", fontSize: 14, boxSizing: "border-box", marginBottom: 10, outline: "none" }} />
+                {pollOpts.map((opt, idx) => (
+                  <div key={idx} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                    <input value={opt} onChange={e => setPollOpts(o => o.map((x, i) => i === idx ? e.target.value : x))} placeholder={`Option ${idx + 1}`} style={{ flex: 1, padding: "8px 12px", borderRadius: 10, border: "1px solid var(--border-default)", background: "var(--bg-input)", color: "var(--text-primary)", fontSize: 13, outline: "none" }} />
+                    {pollOpts.length > 2 && (
+                      <button onClick={() => setPollOpts(o => o.filter((_, i) => i !== idx))} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: 0, display: "flex" }}>
+                        <XIcon size={15} strokeWidth={2} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+                <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
+                  {pollOpts.length < 4 && (
+                    <button onClick={() => setPollOpts(o => [...o, ""])} style={{ flex: 1, padding: "9px", borderRadius: 10, border: "1px dashed var(--border-default)", background: "transparent", cursor: "pointer", color: "var(--text-muted)", fontSize: 12, fontWeight: 600 }}>
+                      + Add option
+                    </button>
+                  )}
+                  <button
+                    onClick={() => {
+                      const valid = pollQ.trim() && pollOpts.filter(o => o.trim()).length >= 2;
+                      if (!valid || !onPollCreate) return;
+                      onPollCreate(pollQ.trim(), pollOpts.filter(o => o.trim()));
+                      setPollQ(""); setPollOpts(["", ""]); setAttachView("home"); setAttachOpen(false);
+                    }}
+                    style={{ flex: 1, padding: "9px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", cursor: "pointer", color: "#050D18", fontSize: 13, fontWeight: 700 }}
+                  >
+                    Send Poll
+                  </button>
+                </div>
+              </div>
+            )}
+            {attachView === "event" && (
+              <div style={{ padding: 16 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+                  <button onClick={() => setAttachView("home")} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", display: "flex", padding: 0 }}>
+                    <ArrowLeft size={18} strokeWidth={2} />
+                  </button>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)" }}>Create Event</span>
+                </div>
+                {([
+                  { val: evtTitle, set: setEvtTitle, ph: "Event title *", type: "text" },
+                  { val: evtDate,  set: setEvtDate,  ph: "Date",          type: "date" },
+                  { val: evtTime,  set: setEvtTime,  ph: "Time",          type: "time" },
+                  { val: evtLoc,   set: setEvtLoc,   ph: "Location",      type: "text" },
+                  { val: evtDesc,  set: setEvtDesc,  ph: "Description (optional)", type: "text" },
+                ] as { val: string; set: (v: string) => void; ph: string; type: string }[]).map(f => (
+                  <input key={f.ph} value={f.val} type={f.type} onChange={e => f.set(e.target.value)} placeholder={f.ph}
+                    style={{ width: "100%", padding: "8px 12px", borderRadius: 10, border: "1px solid var(--border-default)", background: "var(--bg-input)", color: "var(--text-primary)", fontSize: 13, boxSizing: "border-box", marginBottom: 8, outline: "none" }} />
+                ))}
+                <button
+                  onClick={() => {
+                    if (!evtTitle.trim() || !onEventCreate) return;
+                    onEventCreate({ title: evtTitle.trim(), date: evtDate, time: evtTime, location: evtLoc.trim(), description: evtDesc.trim() });
+                    setEvtTitle(""); setEvtDate(""); setEvtTime(""); setEvtLoc(""); setEvtDesc(""); setAttachView("home"); setAttachOpen(false);
+                  }}
+                  style={{ width: "100%", padding: "11px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", cursor: "pointer", color: "#050D18", fontSize: 14, fontWeight: 700, marginTop: 2 }}
+                >
+                  Send Event
+                </button>
+              </div>
+            )}
+          </div>
+        </div>,
+        document.body
+      )}
 
       {/* Floating lock / cancel indicators — portalled to body to escape transform ancestors */}
       {typeof window !== "undefined" && recMode === "holding" && micScreenPos.current && createPortal(
