@@ -768,7 +768,7 @@ export default function ChannelChatPage() {
         ) : (
           <>
             {messages.map((msg, idx) => {
-              // Birthday contribution celebration card — full-width, slam animation on latest
+              // Birthday contribution celebration bubble — chat bubble format, slam animation on latest
               if (msg.type === "birthday_contribution") {
                 let bdata: { contributor_name?: string; recipient_name?: string; amount?: string } = {};
                 try { bdata = JSON.parse(msg.content); } catch {}
@@ -779,37 +779,43 @@ export default function ChannelChatPage() {
                     key={msg.id}
                     id={msg.id}
                     className={isLatest ? "bday-slam" : undefined}
-                    style={{ width: "100%", marginBottom: 20, marginTop: 8 }}
+                    style={{ display: "flex", flexDirection: "row", alignItems: "flex-end", gap: 8, marginBottom: 14, marginTop: 8 }}
                   >
-                    <div style={{
-                      background: "linear-gradient(135deg,rgba(212,168,32,0.14),rgba(212,168,32,0.06))",
-                      border: "1.5px solid rgba(212,168,32,0.32)",
-                      borderRadius: 20,
-                      padding: "18px 20px 16px",
-                      position: "relative", overflow: "hidden",
-                    }}>
-                      {/* Decorative shimmer strip */}
-                      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: "linear-gradient(90deg,#D4A820,#F0C93A,#D4A820)", borderRadius: "20px 20px 0 0" }} />
-                      <div style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
-                        <div style={{ fontSize: 36, lineHeight: 1, flexShrink: 0, marginTop: 2 }}>🎂</div>
-                        <div style={{ flex: 1 }}>
-                          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 13, color: "#D4A820", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                            Birthday Pool Update 🎉
-                          </div>
-                          <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", lineHeight: 1.45 }}>
-                            <span style={{ color: "#F0C93A" }}>{bdata.contributor_name ?? "Someone"}</span>
-                            {" just dropped "}
-                            <span style={{ color: "#F0C93A" }}>{bdata.amount ?? ""}</span>
-                            {" into "}
-                            <span style={{ color: "#F0C93A" }}>{firstName}&apos;s</span>
-                            {" birthday pool!"}
-                          </div>
-                          <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 8, fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                            💛 Don&apos;t miss out — add your contribution before the big day!
-                          </div>
+                    {/* Avatar slot */}
+                    <div style={{ width: 34, flexShrink: 0, alignSelf: "flex-end" }}>
+                      <div style={{ width: 34, height: 34, borderRadius: "50%", background: "linear-gradient(135deg,#D4A820,#F0C93A)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }}>
+                        🎂
+                      </div>
+                    </div>
+                    {/* Bubble column */}
+                    <div style={{ maxWidth: "74%", display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
+                      {/* Sender label */}
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#D4A820", marginBottom: 4, paddingLeft: 2 }}>
+                        Birthday Pool 🎉
+                      </div>
+                      {/* Bubble */}
+                      <div style={{
+                        background: "linear-gradient(135deg,rgba(212,168,32,0.18),rgba(212,168,32,0.08))",
+                        border: "1.5px solid rgba(212,168,32,0.35)",
+                        borderRadius: "18px 18px 18px 4px",
+                        padding: "12px 16px 10px",
+                        position: "relative", overflow: "hidden",
+                      }}>
+                        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: "linear-gradient(90deg,#D4A820,#F0C93A,#D4A820)" }} />
+                        <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", lineHeight: 1.5 }}>
+                          <span style={{ color: "#F0C93A" }}>{bdata.contributor_name ?? "Someone"}</span>
+                          {" just dropped "}
+                          <span style={{ color: "#F0C93A" }}>{bdata.amount ?? ""}</span>
+                          {" into "}
+                          <span style={{ color: "#F0C93A" }}>{firstName}&apos;s</span>
+                          {" birthday pool! 🎁"}
+                        </div>
+                        <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 6 }}>
+                          💛 Don&apos;t miss out — add your contribution before the big day!
                         </div>
                       </div>
-                      <div style={{ fontSize: 10, color: "var(--text-disabled)", marginTop: 10, textAlign: "right" }}>
+                      {/* Timestamp */}
+                      <div style={{ fontSize: 10, color: "var(--text-disabled)", marginTop: 4, paddingLeft: 2 }}>
                         {timeLabel(msg.created_at)}
                       </div>
                     </div>

@@ -573,6 +573,37 @@ function ChatContent() {
   const [lockGuard,     setLockGuard]     = useState<string | null>(null);
 
 
+  // Realtime: update conversation list when a new DM arrives
+  useEffect(() => {
+    if (!currentUserId) return;
+    const ch = supabase
+      .channel(`dm-list-${currentUserId}`)
+      .on("postgres_changes", {
+        event: "INSERT", schema: "public", table: "direct_messages",
+      }, (payload) => {
+        const dm = payload.new as DM;
+        const isForMe = dm.sender_id === currentUserId || dm.receiver_id === currentUserId;
+        if (!isForMe) return;
+        const otherId = dm.sender_id === currentUserId ? dm.receiver_id : dm.sender_id;
+        setConvos(prev => {
+          const existing = prev.find(c => c.user.id === otherId);
+          if (existing) {
+            return prev.map(c =>
+              c.user.id === otherId
+                ? { ...c, lastMessage: dm, unreadCount: dm.receiver_id === currentUserId ? c.unreadCount + 1 : c.unreadCount }
+                : c
+            );
+          }
+          // New conversation partner — look them up from allUsers
+          const u = allUsers.find(x => x.id === otherId);
+          if (!u) return prev;
+          return [{ user: u, lastMessage: dm, unreadCount: dm.receiver_id === currentUserId ? 1 : 0 }, ...prev];
+        });
+      })
+      .subscribe();
+    return () => { ch.unsubscribe(); };
+  }, [currentUserId, allUsers]);
+
   // Load conversations
   useEffect(() => {
     async function load() {

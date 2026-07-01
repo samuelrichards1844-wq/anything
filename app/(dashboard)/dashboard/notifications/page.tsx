@@ -330,7 +330,6 @@ export default function NotificationsPage() {
         <div
           ref={scrollContainerRef}
           className="scroll-container"
-          style={{ overflowY: "auto" }}
         >
           {flatItems.map((item, idx) => {
             if (item.kind === "header") {
