@@ -540,16 +540,17 @@ export default function ChatInputBar({
               <button
                 onClick={resumeRecording}
                 style={{
-                  position: "absolute", bottom: "calc(100% + 6px)", right: 0,
-                  width: 28, height: 28, borderRadius: "50%",
-                  border: "1.5px solid var(--border-default)",
+                  position: "absolute", bottom: "calc(100% + 8px)", right: 0,
+                  width: 44, height: 44, borderRadius: "50%",
+                  border: "1.5px solid rgba(212,168,32,0.45)",
                   cursor: "pointer", background: "var(--bg-card)",
                   display: "flex", alignItems: "center", justifyContent: "center",
-                  color: "var(--text-secondary)",
+                  color: "#D4A820",
                   animation: "cib-fade-up 0.15s ease",
+                  boxShadow: "0 2px 14px rgba(0,0,0,0.18)",
                 }}
               >
-                <Mic size={13} strokeWidth={2} />
+                <Mic size={19} strokeWidth={2} />
               </button>
             )}
             <button

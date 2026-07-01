@@ -95,7 +95,9 @@ function AudioBubble({ url, isMe }: { url: string; isMe: boolean }) {
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
   const [speed,    setSpeed]    = useState<1 | 1.5 | 2>(1);
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const audioRef   = useRef<HTMLAudioElement>(null);
+  const seekBarRef = useRef<HTMLDivElement>(null);
   const accent = isMe ? "#050D18" : "#D4A820";
 
   function toggle() {
@@ -111,10 +113,14 @@ function AudioBubble({ url, isMe }: { url: string; isMe: boolean }) {
     if (audioRef.current) audioRef.current.playbackRate = next;
   }
 
-  function handleSeek(clientX: number, el: HTMLElement) {
-    if (!audioRef.current || !duration) return;
+  function seekFromPointer(clientX: number) {
+    const el = seekBarRef.current;
+    const audio = audioRef.current;
+    if (!el || !audio || !duration) return;
     const rect = el.getBoundingClientRect();
-    audioRef.current.currentTime = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)) * duration;
+    const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    audio.currentTime = pct * duration;
+    setProgress(pct * 100);
   }
 
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -126,16 +132,23 @@ function AudioBubble({ url, isMe }: { url: string; isMe: boolean }) {
         {playing ? <Pause size={14} strokeWidth={2.5} /> : <Play size={14} strokeWidth={2.5} />}
       </button>
       <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>
-        {/* Seek bar — tall touch area */}
+        {/* Seek bar — drag to seek */}
         <div
-          style={{ position: "relative", height: 20, display: "flex", alignItems: "center", cursor: "pointer" }}
-          onClick={e => handleSeek(e.clientX, e.currentTarget)}
-          onTouchEnd={e => { e.preventDefault(); if (e.changedTouches[0]) handleSeek(e.changedTouches[0].clientX, e.currentTarget); }}
+          ref={seekBarRef}
+          style={{ position: "relative", height: 24, display: "flex", alignItems: "center", cursor: "pointer", touchAction: "none" }}
+          onPointerDown={e => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            setDragging(true);
+            seekFromPointer(e.clientX);
+          }}
+          onPointerMove={e => { if (dragging) seekFromPointer(e.clientX); }}
+          onPointerUp={() => setDragging(false)}
+          onPointerCancel={() => setDragging(false)}
         >
           <div style={{ position: "absolute", left: 0, right: 0, height: 4, background: isMe ? "rgba(5,13,24,0.2)" : "rgba(255,255,255,0.15)", borderRadius: 2, overflow: "hidden" }}>
-            <div style={{ position: "absolute", left: 0, top: 0, height: "100%", width: `${progress}%`, background: accent, borderRadius: 2, transition: "width 0.1s linear" }} />
+            <div style={{ position: "absolute", left: 0, top: 0, height: "100%", width: `${progress}%`, background: accent, borderRadius: 2, transition: dragging ? "none" : "width 0.1s linear" }} />
           </div>
-          <div style={{ position: "absolute", left: `${progress}%`, top: "50%", transform: "translate(-50%,-50%)", width: 10, height: 10, borderRadius: "50%", background: accent, pointerEvents: "none" }} />
+          <div style={{ position: "absolute", left: `${progress}%`, top: "50%", transform: "translate(-50%,-50%)", width: dragging ? 14 : 10, height: dragging ? 14 : 10, borderRadius: "50%", background: accent, pointerEvents: "none", transition: dragging ? "none" : "width 0.1s, height 0.1s" }} />
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ fontSize: 10, color: accent, opacity: 0.7 }}>
@@ -653,14 +666,18 @@ export default function DMChatPage() {
     if (type === "voice") setMessages(prev => [...prev, newMsg]);
     try {
       if (type === "voice") {
-        const { error } = await sb.from("direct_messages").insert({
+        const { data, error } = await sb.from("direct_messages").insert({
           sender_id: me.id, receiver_id: activeUser.id,
           content, type, gift_amount: 0,
           gift_label: giftLabel, gift_cely: giftCely,
           reply_to_id: replyToId,
           audio_url: audioUrl ?? null,
-        });
-        if (error) setMessages(prev => prev.filter(m => m.id !== localId));
+        }).select().single();
+        if (error) {
+          setMessages(prev => prev.filter(m => m.id !== localId));
+        } else if (data) {
+          setMessages(prev => prev.map(m => m.id === localId ? (data as DM) : m));
+        }
       } else {
         const { data } = await sb.from("direct_messages").insert({
           sender_id: me.id, receiver_id: activeUser.id,
