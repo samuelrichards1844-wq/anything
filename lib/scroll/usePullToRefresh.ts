@@ -4,7 +4,7 @@ const PULL_THRESHOLD = 72;
 
 export function usePullToRefresh(
   onRefresh: () => Promise<void>,
-  scrollRef?: RefObject<HTMLDivElement>,
+  scrollRef?: RefObject<HTMLDivElement | null>,
 ) {
   const [pullY,      setPullY]      = useState(0);
   const [refreshing, setRefreshing] = useState(false);
