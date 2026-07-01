@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, RefObject } from "react";
 
 const PULL_THRESHOLD = 72;
 
-export function usePullToRefresh(onRefresh: () => Promise<void>) {
+export function usePullToRefresh(
+  onRefresh: () => Promise<void>,
+  scrollRef?: RefObject<HTMLDivElement>,
+) {
   const [pullY,      setPullY]      = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const startY    = useRef(0);
@@ -10,7 +13,8 @@ export function usePullToRefresh(onRefresh: () => Promise<void>) {
 
   useEffect(() => {
     function onTouchStart(e: TouchEvent) {
-      if (window.scrollY > 0) return;
+      const scrollTop = scrollRef?.current ? scrollRef.current.scrollTop : window.scrollY;
+      if (scrollTop > 0) return;
       startY.current = e.touches[0].clientY;
       pulling.current = true;
     }

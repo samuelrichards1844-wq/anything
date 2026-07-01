@@ -8,7 +8,6 @@ import {
   Clock, Gift, Heart, Info, MessageCircle, Star, Users, Wallet,
 } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
-import { useCollapsingHeader } from "@/lib/scroll/useCollapsingHeader";
 import { usePullToRefresh } from "@/lib/scroll/usePullToRefresh";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 
@@ -114,15 +113,14 @@ const PAGE_SIZE = 20;
 export default function NotificationsPage() {
   const router   = useRouter();
   const supabase = createClient();
-  const { collapsibleStyle } = useCollapsingHeader(52);
-
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading]             = useState(true);
   const [loadingMore, setLoadingMore]     = useState(false);
   const [hasMore, setHasMore]             = useState(false);
   const [filter, setFilter]               = useState<FilterTab>("all");
-  const observerRef = useRef<HTMLDivElement>(null);
-  const offsetRef   = useRef(0);
+  const observerRef   = useRef<HTMLDivElement>(null);
+  const offsetRef     = useRef(0);
+  const pageScrollRef = useRef<HTMLDivElement>(null);
 
   const fetchNotifications = useCallback(async (reset: boolean) => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -166,7 +164,7 @@ export default function NotificationsPage() {
     setLoadingMore(false);
   }, []);
 
-  const { indicatorStyle, ringStyle } = usePullToRefresh(async () => { await fetchNotifications(true); });
+  const { indicatorStyle, ringStyle } = usePullToRefresh(async () => { await fetchNotifications(true); }, pageScrollRef);
 
   useEffect(() => {
     fetchNotifications(true);
@@ -237,12 +235,11 @@ export default function NotificationsPage() {
     return items;
   }, [filtered]);
 
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-
   const unreadTotal = tabCounts.all;
 
   return (
     <TwoTonePage
+      scrollRef={pageScrollRef}
       hero={
         <>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -328,7 +325,6 @@ export default function NotificationsPage() {
         </div>
       ) : (
         <div
-          ref={scrollContainerRef}
           className="scroll-container"
         >
           {flatItems.map((item, idx) => {
