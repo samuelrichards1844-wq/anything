@@ -1,6 +1,7 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import { Plus, Mic, Send, Trash2, Pause, Play } from "lucide-react";
+import { Plus, Mic, Send, Trash2, Pause, Play, Lock, ChevronUp, ChevronLeft } from "lucide-react";
+import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
 
 interface ChatInputBarProps {
@@ -57,6 +58,9 @@ export default function ChatInputBar({
   const lockHintRef   = useRef<HTMLSpanElement>(null);
   const micBtnWrapRef = useRef<HTMLDivElement>(null);
   const permGrantedRef = useRef(false);
+  const micScreenPos    = useRef<{ cx: number; cy: number } | null>(null);
+  const lockOverlayRef  = useRef<HTMLDivElement>(null);
+  const cancelOverlayRef = useRef<HTMLDivElement>(null);
 
   // ── Auto-resize textarea ─────────────────────────────────────────────────
   useEffect(() => {
@@ -110,6 +114,20 @@ export default function ChatInputBar({
     }
   }
 
+  function _startIdleRingAnim() {
+    if (animRef.current) cancelAnimationFrame(animRef.current);
+    let phase = 0;
+    function tick() {
+      phase += 0.055;
+      const v = 0.35 + 0.35 * Math.sin(phase);
+      if (ring1Ref.current) { ring1Ref.current.style.transform = `scale(${1 + v * 0.28})`; ring1Ref.current.style.opacity = String(+(0.35 + v * 0.45).toFixed(2)); }
+      if (ring2Ref.current) { ring2Ref.current.style.transform = `scale(${1 + v * 0.5})`; ring2Ref.current.style.opacity = String(+(0.2 + v * 0.32).toFixed(2)); }
+      if (ring3Ref.current) { ring3Ref.current.style.transform = `scale(${1 + v * 0.75})`; ring3Ref.current.style.opacity = String(+(0.1 + v * 0.2).toFixed(2)); }
+      animRef.current = requestAnimationFrame(tick);
+    }
+    animRef.current = requestAnimationFrame(tick);
+  }
+
   function _startAnalyser(stream: MediaStream) {
     _stopAnalyser();
     try {
@@ -136,15 +154,15 @@ export default function ChatInputBar({
         // Ripple rings
         if (ring1Ref.current) {
           ring1Ref.current.style.transform = `scale(${1 + lvl * 0.45})`;
-          ring1Ref.current.style.opacity = String(Math.max(0.55 - lvl * 0.2, 0.07));
+          ring1Ref.current.style.opacity = String(Math.max(0.75 - lvl * 0.2, 0.15));
         }
         if (ring2Ref.current) {
           ring2Ref.current.style.transform = `scale(${1 + lvl * 0.9})`;
-          ring2Ref.current.style.opacity = String(Math.max(0.38 - lvl * 0.2, 0.03));
+          ring2Ref.current.style.opacity = String(Math.max(0.52 - lvl * 0.2, 0.07));
         }
         if (ring3Ref.current) {
           ring3Ref.current.style.transform = `scale(${1 + lvl * 1.4})`;
-          ring3Ref.current.style.opacity = String(Math.max(0.22 - lvl * 0.12, 0));
+          ring3Ref.current.style.opacity = String(Math.max(0.32 - lvl * 0.12, 0.03));
         }
 
         // Waveform bars — use slices of the frequency spectrum
@@ -233,6 +251,8 @@ export default function ChatInputBar({
     if (cancelHintRef.current) { cancelHintRef.current.style.color = ""; cancelHintRef.current.style.transform = ""; }
     if (lockHintRef.current)   { lockHintRef.current.style.color   = ""; lockHintRef.current.style.transform   = ""; }
     if (micBtnWrapRef.current) micBtnWrapRef.current.style.transform = "";
+    if (lockOverlayRef.current)   { lockOverlayRef.current.style.opacity = "0.6"; lockOverlayRef.current.style.transform = "translateX(-50%)"; }
+    if (cancelOverlayRef.current) { cancelOverlayRef.current.style.opacity = "0.6"; cancelOverlayRef.current.style.transform = "translateY(-50%)"; }
   }
 
   function cancelRecording() {
@@ -338,7 +358,10 @@ export default function ChatInputBar({
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     holdRef.current = { x: e.clientX, y: e.clientY, started: false };
+    const rect = micBtnWrapRef.current?.getBoundingClientRect();
+    if (rect) micScreenPos.current = { cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2 };
     requestMicPermission();
+    _startIdleRingAnim();
     holdPendingRef.current = setTimeout(async () => {
       holdPendingRef.current = null;
       if (!holdRef.current) return;
@@ -360,13 +383,13 @@ export default function ChatInputBar({
     // Live visual feedback — direct DOM (no re-renders)
     const cancelPct = Math.min(Math.max(-dx, 0) / 100, 1);
     const lockPct   = Math.min(Math.max(-dy, 0) / 100, 1);
-    if (cancelHintRef.current) {
-      cancelHintRef.current.style.color     = cancelPct > 0.04 ? `rgba(239,68,68,${Math.min(0.5 + cancelPct * 0.5, 1)})` : "";
-      cancelHintRef.current.style.transform = `translateX(${-cancelPct * 24}px)`;
+    if (lockOverlayRef.current) {
+      lockOverlayRef.current.style.opacity = String(+(0.5 + lockPct * 0.5).toFixed(2));
+      lockOverlayRef.current.style.transform = `translateX(-50%) translateY(${-lockPct * 14}px)`;
     }
-    if (lockHintRef.current) {
-      lockHintRef.current.style.color     = lockPct > 0.04 ? `rgba(212,168,32,${Math.min(0.5 + lockPct * 0.5, 1)})` : "";
-      lockHintRef.current.style.transform = `translateY(${-lockPct * 14}px)`;
+    if (cancelOverlayRef.current) {
+      cancelOverlayRef.current.style.opacity = String(+(0.5 + cancelPct * 0.5).toFixed(2));
+      cancelOverlayRef.current.style.transform = `translateY(-50%) translateX(${-cancelPct * 14}px)`;
     }
     if (micBtnWrapRef.current) {
       const mx = dx < 0 ? Math.max(dx * 0.85, -90) : 0;
@@ -510,18 +533,12 @@ export default function ChatInputBar({
             <Plus size={17} strokeWidth={2.2} />
           </button>
 
-          {/* Input area: textarea or hold-to-record hints */}
+          {/* Input area: textarea or recording state */}
           {recMode === "holding" ? (
-            <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 8, padding: "9px 14px", background: "var(--bg-input)", border: "1px solid rgba(239,68,68,0.4)", borderRadius: 24, height: 42, overflow: "hidden" }}>
+            <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 10, padding: "9px 14px", background: "var(--bg-input)", border: "1px solid rgba(239,68,68,0.4)", borderRadius: 24, height: 42, overflow: "hidden" }}>
               <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#EF4444", flexShrink: 0, animation: "rec-pulse 1s ease-in-out infinite" }} />
-              <span ref={cancelHintRef} style={{ fontSize: 12, color: "var(--text-muted)", flex: 1, whiteSpace: "nowrap", overflow: "hidden", fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                ← Slide to cancel
-              </span>
-              <span style={{ fontSize: 13, fontWeight: 700, color: "#EF4444", fontFamily: "system-ui, -apple-system, sans-serif", flexShrink: 0 }}>
-                {fmtSecs(recSecs)}
-              </span>
-              <span ref={lockHintRef} style={{ fontSize: 12, color: "var(--text-muted)", flexShrink: 0, fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                ↑ Lock
+              <span style={{ fontSize: 13, fontWeight: 700, color: "#EF4444", fontFamily: "system-ui, -apple-system, sans-serif", flex: 1, whiteSpace: "nowrap" }}>
+                Recording… {fmtSecs(recSecs)}
               </span>
             </div>
           ) : (
@@ -566,11 +583,11 @@ export default function ChatInputBar({
             /* Mic button with concentric ripple rings */
             <div ref={micBtnWrapRef} style={{ position: "relative", flexShrink: 0, width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none" }}>
               {/* Ring 1 — innermost */}
-              <div ref={ring1Ref} style={{ position: "absolute", inset: -6, borderRadius: "50%", border: "1.5px solid rgba(239,68,68,0.55)", opacity: 0, transform: "scale(1)", pointerEvents: "none" }} />
+              <div ref={ring1Ref} style={{ position: "absolute", inset: -10, borderRadius: "50%", border: "2px solid rgba(239,68,68,0.65)", opacity: 0, transform: "scale(1)", pointerEvents: "none" }} />
               {/* Ring 2 */}
-              <div ref={ring2Ref} style={{ position: "absolute", inset: -14, borderRadius: "50%", border: "1.5px solid rgba(239,68,68,0.35)", opacity: 0, transform: "scale(1)", pointerEvents: "none" }} />
+              <div ref={ring2Ref} style={{ position: "absolute", inset: -22, borderRadius: "50%", border: "1.5px solid rgba(239,68,68,0.45)", opacity: 0, transform: "scale(1)", pointerEvents: "none" }} />
               {/* Ring 3 — outermost */}
-              <div ref={ring3Ref} style={{ position: "absolute", inset: -24, borderRadius: "50%", border: "1px solid rgba(239,68,68,0.18)", opacity: 0, transform: "scale(1)", pointerEvents: "none" }} />
+              <div ref={ring3Ref} style={{ position: "absolute", inset: -38, borderRadius: "50%", border: "1px solid rgba(239,68,68,0.25)", opacity: 0, transform: "scale(1)", pointerEvents: "none" }} />
 
               <button
                 onPointerDown={onMicPointerDown}
@@ -584,7 +601,8 @@ export default function ChatInputBar({
                   background: recMode === "holding" ? "rgba(239,68,68,0.15)" : "var(--bg-card-hover)",
                   display: "flex", alignItems: "center", justifyContent: "center",
                   color: recMode === "holding" ? "#EF4444" : "var(--text-muted)",
-                  transition: "background 0.15s, color 0.15s",
+                  transition: "background 0.15s, color 0.15s, transform 0.2s ease",
+                  transform: recMode === "holding" ? "scale(1.55)" : "scale(1)",
                   touchAction: "none",
                   userSelect: "none",
                   WebkitUserSelect: "none",
@@ -604,7 +622,60 @@ export default function ChatInputBar({
         textarea::placeholder { color: var(--text-placeholder, rgba(255,255,255,0.28)) !important; }
         @keyframes rec-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
         @keyframes cib-fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes cib-lock-arrow { 0%,100% { transform: translateY(0); opacity: 0.9; } 50% { transform: translateY(-5px); opacity: 0.35; } }
+        @keyframes cib-cancel-arrow { 0%,100% { transform: translateX(0); opacity: 0.9; } 50% { transform: translateX(-5px); opacity: 0.35; } }
       `}</style>
+
+      {/* Floating lock / cancel indicators — portalled to body to escape transform ancestors */}
+      {typeof window !== "undefined" && recMode === "holding" && micScreenPos.current && createPortal(
+        <>
+          {/* Lock indicator — above mic, visible above the finger */}
+          <div
+            ref={lockOverlayRef}
+            style={{
+              position: "fixed",
+              left: micScreenPos.current.cx,
+              top: micScreenPos.current.cy - 110,
+              transform: "translateX(-50%)",
+              display: "flex", flexDirection: "column", alignItems: "center", gap: 3,
+              pointerEvents: "none", zIndex: 99999,
+              opacity: 0.6,
+            }}
+          >
+            <div style={{ width: 38, height: 38, borderRadius: "50%", background: "rgba(212,168,32,0.18)", border: "1.5px solid rgba(212,168,32,0.55)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Lock size={18} color="#D4A820" strokeWidth={2.5} />
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+              {[0, 1, 2].map(i => (
+                <ChevronUp key={i} size={15} color="#D4A820" strokeWidth={3}
+                  style={{ marginTop: -3, opacity: 1 - i * 0.28, animation: `cib-lock-arrow 0.85s ${i * 0.18}s ease-in-out infinite` }} />
+              ))}
+            </div>
+          </div>
+          {/* Cancel indicator — left of mic, visible beside the finger */}
+          <div
+            ref={cancelOverlayRef}
+            style={{
+              position: "fixed",
+              left: micScreenPos.current.cx - 112,
+              top: micScreenPos.current.cy,
+              transform: "translateY(-50%)",
+              display: "flex", alignItems: "center", gap: 3,
+              pointerEvents: "none", zIndex: 99999,
+              opacity: 0.6,
+            }}
+          >
+            {[2, 1, 0].map(i => (
+              <ChevronLeft key={i} size={15} color="#EF4444" strokeWidth={3}
+                style={{ marginRight: -3, opacity: 1 - i * 0.28, animation: `cib-cancel-arrow 0.85s ${i * 0.18}s ease-in-out infinite` }} />
+            ))}
+            <div style={{ width: 34, height: 34, borderRadius: "50%", background: "rgba(239,68,68,0.18)", border: "1.5px solid rgba(239,68,68,0.55)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Trash2 size={15} color="#EF4444" strokeWidth={2} />
+            </div>
+          </div>
+        </>,
+        document.body
+      )}
     </div>
   );
 }

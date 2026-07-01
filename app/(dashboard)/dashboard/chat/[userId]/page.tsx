@@ -438,7 +438,13 @@ export default function DMChatPage() {
       const mine  = msg.sender_id === me.id && msg.receiver_id === activeUser.id;
       const theirs = msg.sender_id === activeUser.id && msg.receiver_id === me.id;
       if (!mine && !theirs) return;
-      setMessages(prev => prev.find(m => m.id === msg.id) ? prev : [...prev, msg]);
+      setMessages(prev => {
+        // Remove optimistic voice note placeholder when the real message arrives
+        const cleaned = (mine && msg.type === "voice")
+          ? prev.filter(m => !(m.id.startsWith("local_") && m.type === "voice" && m.sender_id === me.id))
+          : prev;
+        return cleaned.find(m => m.id === msg.id) ? cleaned : [...cleaned, msg];
+      });
     }).on("postgres_changes", {
       event: "UPDATE", schema: "public", table: "direct_messages",
     }, (payload) => {
@@ -603,21 +609,26 @@ export default function DMChatPage() {
       setSending(false);
       return;
     }
-    // Voice notes: show immediately while insert is in-flight
+    // Voice notes: show immediately; realtime INSERT will deliver the real message and dedup
     if (type === "voice") setMessages(prev => [...prev, newMsg]);
     try {
-      const { data } = await sb.from("direct_messages").insert({
-        sender_id: me.id, receiver_id: activeUser.id,
-        content, type, gift_amount: 0,
-        gift_label: giftLabel, gift_cely: giftCely,
-        reply_to_id: replyToId,
-        audio_url: audioUrl ?? null,
-      }).select().single();
       if (type === "voice") {
-        // Replace local placeholder with DB row (gets real id for dedup)
-        if (data) setMessages(prev => prev.map(m => m.id === localId ? (data as DM) : m));
-        else setMessages(prev => prev.filter(m => m.id !== localId));
+        const { error } = await sb.from("direct_messages").insert({
+          sender_id: me.id, receiver_id: activeUser.id,
+          content, type, gift_amount: 0,
+          gift_label: giftLabel, gift_cely: giftCely,
+          reply_to_id: replyToId,
+          audio_url: audioUrl ?? null,
+        });
+        if (error) setMessages(prev => prev.filter(m => m.id !== localId));
       } else {
+        const { data } = await sb.from("direct_messages").insert({
+          sender_id: me.id, receiver_id: activeUser.id,
+          content, type, gift_amount: 0,
+          gift_label: giftLabel, gift_cely: giftCely,
+          reply_to_id: replyToId,
+          audio_url: null,
+        }).select().single();
         if (data) setMessages(prev => [...prev, data as DM]);
       }
       fetch("/api/chat/notify", {
