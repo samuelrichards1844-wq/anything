@@ -39,7 +39,7 @@ interface TwoTonePageProps {
   /** Card surface content */
   children: ReactNode;
   /** Forwarded ref for the outer scroll container */
-  scrollRef?: RefObject<HTMLDivElement>;
+  scrollRef?: RefObject<HTMLDivElement | null>;
   /** Extra styles on the card surface */
   cardStyle?: CSSProperties;
   /** Override hero padding (default "22px 20px {heroPaddingBottom}px") */
