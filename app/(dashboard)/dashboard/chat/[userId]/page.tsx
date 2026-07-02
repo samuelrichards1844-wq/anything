@@ -116,15 +116,18 @@ function AudioBubble({ url, isMe }: { url: string; isMe: boolean }) {
   function seekFromPointer(clientX: number) {
     const el = seekBarRef.current;
     const audio = audioRef.current;
-    if (!el || !audio || !duration) return;
+    if (!el || !audio) return;
+    const dur = isFinite(audio.duration) ? audio.duration : duration;
+    if (!dur) return;
     const rect = el.getBoundingClientRect();
     const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    audio.currentTime = pct * duration;
+    audio.currentTime = pct * dur;
     setProgress(pct * 100);
   }
 
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const cur = audioRef.current?.currentTime || 0;
+  const displayDur = isFinite(duration) && duration > 0 ? duration : 0;
 
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 200, maxWidth: 260, padding: "10px 14px", background: isMe ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "rgba(255,255,255,0.08)", borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px" }}>
@@ -152,7 +155,7 @@ function AudioBubble({ url, isMe }: { url: string; isMe: boolean }) {
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ fontSize: 10, color: accent, opacity: 0.7 }}>
-            {duration > 0 ? `${fmt(cur)} / ${fmt(duration)}` : "Voice note"}
+            {displayDur > 0 ? `${fmt(cur)} / ${fmt(displayDur)}` : "Voice note"}
           </span>
           <button onClick={cycleSpeed} style={{ background: "none", border: `1px solid ${accent}55`, borderRadius: 4, padding: "1px 5px", fontSize: 10, color: accent, cursor: "pointer", fontWeight: 700 }}>
             {speed}×
@@ -162,8 +165,16 @@ function AudioBubble({ url, isMe }: { url: string; isMe: boolean }) {
       <audio
         ref={audioRef}
         src={url}
-        onTimeUpdate={e => setProgress((e.currentTarget.currentTime / (e.currentTarget.duration || 1)) * 100)}
-        onLoadedMetadata={e => setDuration(e.currentTarget.duration)}
+        preload="metadata"
+        onTimeUpdate={e => {
+          const d = e.currentTarget.duration;
+          const t = e.currentTarget.currentTime;
+          if (isFinite(d) && d > 0) { setDuration(d); setProgress((t / d) * 100); }
+        }}
+        onLoadedMetadata={e => {
+          const d = e.currentTarget.duration;
+          if (isFinite(d) && d > 0) setDuration(d);
+        }}
         onEnded={() => { setPlaying(false); setProgress(0); if (audioRef.current) audioRef.current.currentTime = 0; }}
       />
     </div>
@@ -666,18 +677,16 @@ export default function DMChatPage() {
     if (type === "voice") setMessages(prev => [...prev, newMsg]);
     try {
       if (type === "voice") {
-        const { data, error } = await sb.from("direct_messages").insert({
+        const { error } = await sb.from("direct_messages").insert({
           sender_id: me.id, receiver_id: activeUser.id,
           content, type, gift_amount: 0,
           gift_label: giftLabel, gift_cely: giftCely,
           reply_to_id: replyToId,
           audio_url: audioUrl ?? null,
-        }).select().single();
-        if (error) {
-          setMessages(prev => prev.filter(m => m.id !== localId));
-        } else if (data) {
-          setMessages(prev => prev.map(m => m.id === localId ? (data as DM) : m));
-        }
+        });
+        // On true insert failure, remove the optimistic message.
+        // On success, the realtime INSERT handler replaces local_ with the real row.
+        if (error) setMessages(prev => prev.filter(m => m.id !== localId));
       } else {
         const { data } = await sb.from("direct_messages").insert({
           sender_id: me.id, receiver_id: activeUser.id,
