@@ -430,20 +430,31 @@ export default function WalletPage() {
 
   // Called after Paystack confirms payment — UI only, no DB writes.
   // The server-side webhook (/api/payments/webhook) handles the actual credit.
-  function onTopupConfirmed() {
+  async function onTopupConfirmed(reference?: string) {
     setTopupLoading(false);
     setTopupSuccess(true);
     setTopupAmount("");
-    // Reload transactions after a short delay to pick up the webhook credit
-    setTimeout(async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: t } = await supabase.from("transactions").select("*")
-        .eq("user_id", user.id).order("created_at", { ascending: false }).limit(50);
-      if (t) setTxns(t as Transaction[]);
-      const { data: prof } = await supabase.from("profiles").select("wallet_balance").eq("id", user.id).single();
-      if (prof) setProfile(p => p ? { ...p, wallet_balance: prof.wallet_balance } : p);
-    }, 3000);
+
+    // Verify + record the transaction server-side (doesn't depend on webhook)
+    if (reference) {
+      await fetch("/api/payments/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference }),
+      });
+    }
+
+    // Re-fetch balance and transactions
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const [txRes, profRes] = await Promise.all([
+        supabase.from("transactions").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(50),
+        supabase.from("profiles").select("wallet_balance").eq("id", user.id).single(),
+      ]);
+      if (txRes.data)   setTxns(txRes.data as Transaction[]);
+      if (profRes.data) setProfile(p => p ? { ...p, wallet_balance: profRes.data!.wallet_balance } : p);
+    }
+
     setTimeout(() => setTopupSuccess(false), 6000);
   }
 
@@ -467,7 +478,7 @@ export default function WalletPage() {
           setTopupLoading(false);
           return;
         }
-        onTopupConfirmed();
+        onTopupConfirmed(data.reference);
       } catch {
         setTopupError("Network error. Please check your connection and try again.");
         setTopupLoading(false);
@@ -499,9 +510,9 @@ const handler = window.PaystackPop.setup({
     user_id: profile.id,
     custom_fields: [{ display_name: "User ID", variable_name: "user_id", value: profile.id }],
   },
-  callback: () => {
+  callback: (res: any) => {
     clearTimeout(safetyTimer); // ← cancel the safety timer on success
-    onTopupConfirmed();
+    onTopupConfirmed(res?.reference);
   },
   onClose: () => {
     clearTimeout(safetyTimer); // ← cancel it on close too
