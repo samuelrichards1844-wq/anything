@@ -120,6 +120,8 @@ export default function WalletPage() {
   const [filterType, setFilterType] = useState("all");
   const [userEmail, setUserEmail] = useState("");
   const [copied, setCopied] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [syncMsg, setSyncMsg] = useState("");
 
   // Projection
   type UpcomingBday = { id: string; full_name: string; date_of_birth: string; suggestedAmount: number; daysUntil: number; account_health: number | null; birthday_eligible: boolean; };
@@ -1403,8 +1405,8 @@ handler.openIframe();
       {/* ── TAB: HISTORY ── */}
       {activeTab === "history" && (
         <div>
-          {/* Filter */}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 20 }}>
+          {/* Filter + sync */}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 20, alignItems: "center" }}>
             {[
               { val: "all",           label: "All" },
               { val: "credit",        label: "Top-ups" },
@@ -1427,6 +1429,33 @@ handler.openIframe();
                 {f.label}
               </button>
             ))}
+            <button
+              onClick={async () => {
+                setSyncing(true); setSyncMsg("");
+                try {
+                  const res = await fetch("/api/payments/sync-history", { method: "POST" });
+                  const d = await res.json();
+                  setSyncMsg(d.synced > 0 ? `Synced ${d.synced}` : "Up to date");
+                  if (d.synced > 0) {
+                    const { data: { user } } = await supabase.auth.getUser();
+                    if (user) {
+                      const [txRes, profRes] = await Promise.all([
+                        supabase.from("transactions").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(50),
+                        supabase.from("profiles").select("wallet_balance").eq("id", user.id).single(),
+                      ]);
+                      if (txRes.data) setTxns(txRes.data as Transaction[]);
+                      if (profRes.data) setProfile(p => p ? { ...p, wallet_balance: profRes.data!.wallet_balance } : p);
+                    }
+                  }
+                } catch { setSyncMsg("Failed"); }
+                setSyncing(false);
+                setTimeout(() => setSyncMsg(""), 4000);
+              }}
+              disabled={syncing}
+              style={{ marginLeft: "auto", flexShrink: 0, padding: "7px 14px", borderRadius: 99, fontSize: 12, fontWeight: 600, cursor: syncing ? "default" : "pointer", background: "var(--bg-card)", color: syncing ? "var(--text-muted)" : "#D4A820", border: "1px solid rgba(212,168,32,0.25)", opacity: syncing ? 0.6 : 1, transition: "all 0.2s" }}
+            >
+              {syncing ? "Syncing…" : syncMsg || "Sync history"}
+            </button>
           </div>
 
           <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, overflow: "hidden" }}>
