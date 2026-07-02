@@ -112,7 +112,7 @@ function InlineActions() {
   const actions = [
     { label: "Tasks",          href: "/dashboard/tasks",                  icon: <CheckCircle  size={14} strokeWidth={2} /> },
     { label: "How It Works",   href: "/dashboard/guide",                  icon: <BookOpen     size={14} strokeWidth={2} /> },
-    { label: "Txn History",    href: "/dashboard/transactions",            icon: <ClipboardList size={14} strokeWidth={2} /> },
+    { label: "Activity History", href: "/dashboard/transactions",            icon: <ClipboardList size={14} strokeWidth={2} /> },
     { label: "Settings",       href: "/dashboard/settings",               icon: <Settings     size={14} strokeWidth={2} /> },
     { label: "Contribute",     href: "/dashboard/contribute",             icon: <Gift         size={14} strokeWidth={2} /> },
     { label: "Gift Ideas",     href: "/dashboard/gift-ideas",             icon: <Sparkles     size={14} strokeWidth={2} /> },

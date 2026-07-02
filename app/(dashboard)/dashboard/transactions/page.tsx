@@ -143,14 +143,11 @@ export default function TransactionHistoryPage() {
       heroPaddingBottom={32}
       hero={
         <div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 6 }}>
-            Transaction History
+          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 26, color: "var(--hero-text)", marginBottom: 4 }}>
+            Activity History
           </div>
-          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 26, color: "#fff", marginBottom: 4 }}>
-            All Activity
-          </div>
-          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.45)" }}>
-            {txns.length} transactions · {filtered.length} showing
+          <div style={{ fontSize: 13, color: "var(--hero-muted)" }}>
+            History of all activities
           </div>
         </div>
       }
