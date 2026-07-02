@@ -72,7 +72,7 @@ export default function BirthdayDetailModal({ member, totalCollected = 0, expect
         .in("status", ["paid", "covered"])
         .order("amount", { ascending: false })
         .limit(20);
-      if (data) setContributors(data as Contributor[]);
+      if (data) setContributors(data as unknown as Contributor[]);
       setLoading(false);
     }
     load();
