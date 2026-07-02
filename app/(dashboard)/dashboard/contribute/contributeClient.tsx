@@ -13,6 +13,7 @@ import { Spinner } from "@/components/loading/Spinner";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 import BirthdayProgressBar from "@/components/BirthdayProgressBar";
 import RoleBadge from "@/components/RoleBadge";
+import AIWishButton from "@/components/ai/AIWishButton";
 
 type Recipient = {
   id: string;
@@ -94,6 +95,7 @@ export default function ContributePage() {
   const [success,      setSuccess]      = useState(false);
   const [error,        setError]        = useState("");
   const [txResult,     setTxResult]     = useState<{ transaction_id?: string; total_charged?: number; surcharge?: number } | null>(null);
+  const [communityName,      setCommunityName]      = useState<string>("");
   const [minContrib,         setMinContrib]         = useState<number>(1000);
   const [pendingMembers,     setPendingMembers]     = useState<Recipient[]>([]);
   const [pendingLoading,     setPendingLoading]     = useState(false);
@@ -118,7 +120,7 @@ export default function ContributePage() {
       const startOfYear = `${new Date().getFullYear()}-01-01`;
       const [commRes, contribRes] = await Promise.all([
         data?.community_id
-          ? sb.from("sub_communities").select("min_contribution_amount").eq("id", data.community_id).single()
+          ? sb.from("sub_communities").select("name, min_contribution_amount").eq("id", data.community_id).single()
           : Promise.resolve({ data: null }),
         sb.from("scheduled_contributions")
           .select("recipient_id")
@@ -128,6 +130,7 @@ export default function ContributePage() {
       ]);
 
       if (commRes.data?.min_contribution_amount) setMinContrib(Number(commRes.data.min_contribution_amount));
+      if (commRes.data?.name) setCommunityName(commRes.data.name);
       const myContribs = contribRes.data;
       const counts: Record<string, number> = {};
       (myContribs || []).forEach((c: any) => {
@@ -602,6 +605,12 @@ export default function ContributePage() {
               {/* ── MESSAGE ── */}
               <div style={{ marginBottom: 20 }}>
                 <label style={LABEL}>Birthday message (optional)</label>
+                <AIWishButton
+                  recipientName={recipient.full_name.split(" ")[0]}
+                  senderName={me?.full_name?.split(" ")[0]}
+                  communityName={communityName || undefined}
+                  onWish={text => setMessage(text.slice(0, 200))}
+                />
                 <textarea
                   style={{ ...INPUT, minHeight: 80, resize: "vertical" } as React.CSSProperties}
                   placeholder={`Write a birthday message for ${recipient.full_name.split(" ")[0]}…`}

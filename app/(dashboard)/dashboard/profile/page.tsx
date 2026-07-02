@@ -12,6 +12,7 @@ import RoleBadge from "@/components/RoleBadge";
 import RoleHeroCard from "@/components/roles/RoleHeroCard";
 import { getRoleConfig } from "@/lib/roles/config";
 import HealthScoreWidget from "@/components/HealthScoreWidget";
+import HealthExplainer from "@/components/ai/HealthExplainer";
 import KYCVerificationForm from "@/components/kyc/KYCVerificationForm";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useScrollLock } from "@/lib/scroll/useScrollLock";
@@ -604,6 +605,8 @@ export default function ProfilePage() {
                 )}
               </div>
             )}
+            <HealthExplainer userId={profile.id} accountHealth={ahs} />
+
             <div style={{ marginTop: 12, padding: "8px 12px", background: "rgba(34,197,94,0.06)", border: "1px solid rgba(34,197,94,0.15)", borderRadius: 10 }}>
               {healthCeiling < 100 ? (
                 <>
