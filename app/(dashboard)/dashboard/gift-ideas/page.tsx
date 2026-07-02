@@ -132,6 +132,7 @@ export default function GiftIdeasPage() {
   return (
     <TwoTonePage
       heroPaddingBottom={32}
+      pageTitle="Gift Ideas"
       hero={
         <>
           <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: "clamp(20px,4vw,28px)", color: "var(--hero-text)", marginBottom: 6 }}>

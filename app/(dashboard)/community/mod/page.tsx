@@ -27,12 +27,15 @@ type Member = {
   account_health: number; engagement_score: number;
   is_verified: boolean; avatar_url?: string; created_at: string;
   contributions_made: number; contributions_missed: number; joined_at: string;
-  total_contributed: number;
+  total_contributed: number; birthday_eligible: boolean;
 };
 type BirthdayRow = {
   user_id: string; full_name: string; date_of_birth: string; days: number;
   avatar_url?: string;
   progress?: { collected_amount: number; contributor_count: number; is_active: boolean; payout_processed: boolean; birthday_date?: string };
+};
+type FlagRecord = {
+  id: string; reason: string; health_at_flag: number; created_at: string; flagged_by_name?: string;
 };
 type ReportData = {
   contribs: any[];
@@ -114,15 +117,22 @@ function Avatar({ name, url, size = 40, color = "#888" }: { name: string; url?: 
 }
 
 // ── Member row — click to expand full profile ──────────────────────
-function MemberRow({ member, currentUserId, onRemoved }: {
+function MemberRow({ member, currentUserId, onRemoved, flagInfo, onFlagged, onUnflagged }: {
   member: Member; currentUserId: string; onRemoved: (id: string) => void;
+  flagInfo?: FlagRecord | null;
+  onFlagged: (userId: string, flag: FlagRecord) => void;
+  onUnflagged: (userId: string) => void;
 }) {
-  const [expanded,      setExpanded]      = useState(false);
-  const [detail,        setDetail]        = useState<ContribDetail | null>(null);
-  const [loadingDetail, setLoadingDetail] = useState(false);
-  const [confirming,    setConfirming]    = useState(false);
-  const [removing,      setRemoving]      = useState(false);
-  const [err,           setErr]           = useState("");
+  const [expanded,       setExpanded]       = useState(false);
+  const [detail,         setDetail]         = useState<ContribDetail | null>(null);
+  const [loadingDetail,  setLoadingDetail]  = useState(false);
+  const [confirming,     setConfirming]     = useState(false);
+  const [removing,       setRemoving]       = useState(false);
+  const [err,            setErr]            = useState("");
+  const [flagging,       setFlagging]       = useState(false);
+  const [flagReason,     setFlagReason]     = useState("");
+  const [submittingFlag, setSubmittingFlag] = useState(false);
+  const [flagErr,        setFlagErr]        = useState("");
   const isSelf = member.user_id === currentUserId;
   const color  = ROLE_COLOR[member.role] || "#888";
   const healthColor = member.account_health >= 75 ? "#22C55E" : member.account_health >= 50 ? "#F97316" : "#EF4444";
@@ -181,6 +191,38 @@ function MemberRow({ member, currentUserId, onRemoved }: {
     }
   }
 
+  async function doFlag() {
+    if (!flagReason.trim()) return;
+    setSubmittingFlag(true); setFlagErr("");
+    const res = await fetch("/api/mod/flag", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ member_id: member.user_id, reason: flagReason }),
+    });
+    const d = await res.json();
+    if (res.ok) {
+      onFlagged(member.user_id, { id: d.flag.id, reason: flagReason, health_at_flag: member.account_health, created_at: d.flag.created_at });
+      setFlagging(false); setFlagReason("");
+    } else {
+      setFlagErr(d.error || "Failed to flag.");
+    }
+    setSubmittingFlag(false);
+  }
+
+  async function doUnflag() {
+    setSubmittingFlag(true); setFlagErr("");
+    const res = await fetch("/api/mod/flag", {
+      method: "DELETE", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ member_id: member.user_id }),
+    });
+    if (res.ok) {
+      onUnflagged(member.user_id);
+    } else {
+      const d = await res.json();
+      setFlagErr(d.error || "Failed to unflag.");
+    }
+    setSubmittingFlag(false);
+  }
+
   const joinedDate = member.joined_at
     ? new Date(member.joined_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })
     : "—";
@@ -210,6 +252,7 @@ function MemberRow({ member, currentUserId, onRemoved }: {
             </span>
             {member.is_verified && <span style={{ fontSize: 11, color: "#22C55E", flexShrink: 0 }}>✓</span>}
             {isSelf && <span style={{ fontSize: 10, color: "#D4A820", fontWeight: 700, flexShrink: 0 }}>You</span>}
+            {flagInfo && <span style={{ fontSize: 13, flexShrink: 0 }} title="Birthday eligibility suspended">🚩</span>}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 3 }}>
             <RoleBadge size="sm" role={member.role} />
@@ -343,6 +386,84 @@ function MemberRow({ member, currentUserId, onRemoved }: {
             </>
           )}
 
+          {/* Flag section */}
+          {!isSelf && (
+            <div>
+              {flagInfo ? (
+                <div style={{
+                  padding: "12px 14px", borderRadius: 12,
+                  background: "rgba(239,68,68,0.05)", border: "1px solid rgba(239,68,68,0.18)",
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                    <span style={{ fontSize: 14 }}>🚩</span>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: "#EF4444" }}>Birthday eligibility suspended</span>
+                  </div>
+                  <div style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.6, marginBottom: 8 }}>
+                    <div><strong>Reason:</strong> {flagInfo.reason}</div>
+                    <div><strong>Health at flag:</strong> {flagInfo.health_at_flag}/100</div>
+                    <div><strong>Flagged:</strong> {new Date(flagInfo.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}</div>
+                  </div>
+                  {flagErr && <div style={{ fontSize: 11, color: "#EF4444", marginBottom: 6 }}>{flagErr}</div>}
+                  <button onClick={doUnflag} disabled={submittingFlag} style={{
+                    padding: "7px 16px", borderRadius: 8, border: "none",
+                    background: "rgba(34,197,94,0.1)", color: "#22C55E",
+                    fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 12,
+                    cursor: submittingFlag ? "default" : "pointer", opacity: submittingFlag ? 0.6 : 1,
+                  }}>
+                    {submittingFlag ? "Restoring…" : "Restore eligibility"}
+                  </button>
+                </div>
+              ) : flagging ? (
+                <div style={{
+                  padding: "12px 14px", borderRadius: 12,
+                  background: "rgba(239,68,68,0.04)", border: "1px solid rgba(239,68,68,0.18)",
+                }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: "#EF4444", marginBottom: 8 }}>
+                    Suspend birthday eligibility
+                  </div>
+                  <textarea
+                    placeholder="Reason (required — visible to member)"
+                    value={flagReason}
+                    onChange={e => setFlagReason(e.target.value)}
+                    rows={2}
+                    style={{
+                      width: "100%", padding: "10px 12px", borderRadius: 10, resize: "none",
+                      background: "var(--bg-input)", border: "1px solid var(--border-default)",
+                      color: "var(--text-primary)", fontSize: 12, boxSizing: "border-box", outline: "none",
+                    }}
+                  />
+                  {flagErr && <div style={{ fontSize: 11, color: "#EF4444", margin: "4px 0" }}>{flagErr}</div>}
+                  <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                    <button onClick={doFlag} disabled={submittingFlag || !flagReason.trim()} style={{
+                      padding: "7px 16px", borderRadius: 8, border: "none",
+                      background: "linear-gradient(135deg,#EF4444,#DC2626)", color: "white",
+                      fontWeight: 700, fontSize: 12,
+                      cursor: (submittingFlag || !flagReason.trim()) ? "default" : "pointer",
+                      opacity: (submittingFlag || !flagReason.trim()) ? 0.6 : 1,
+                    }}>
+                      {submittingFlag ? "Flagging…" : "Confirm flag"}
+                    </button>
+                    <button onClick={() => { setFlagging(false); setFlagReason(""); setFlagErr(""); }} style={{
+                      padding: "7px 14px", borderRadius: 8, cursor: "pointer",
+                      background: "transparent", border: "1px solid var(--border-default)",
+                      color: "var(--text-muted)", fontWeight: 600, fontSize: 12,
+                    }}>Cancel</button>
+                  </div>
+                </div>
+              ) : (
+                <button onClick={() => setFlagging(true)} style={{
+                  display: "flex", alignItems: "center", gap: 7,
+                  padding: "9px 16px", borderRadius: 10, border: "1px solid rgba(239,68,68,0.2)",
+                  background: "rgba(239,68,68,0.05)", color: "#EF4444",
+                  fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 12,
+                  cursor: "pointer",
+                }}>
+                  🚩 Suspend birthday eligibility
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Remove section */}
           {!isSelf && (
             <div>
@@ -402,7 +523,10 @@ function MemberRow({ member, currentUserId, onRemoved }: {
 }
 
 // ── Birthday card ──────────────────────────────────────────────────
-function BirthdayCard({ row, onRemind }: { row: BirthdayRow; onRemind: (id: string, name: string) => void }) {
+function BirthdayCard({ row, onRemind, flagInfo }: {
+  row: BirthdayRow; onRemind: (id: string, name: string) => void; flagInfo?: FlagRecord | null;
+}) {
+  const [flagOpen, setFlagOpen] = useState(false);
   const [expanded,   setExpanded]   = useState(false);
   const [remindSent, setRemindSent] = useState(false);
   const p           = row.progress;
@@ -440,9 +564,16 @@ function BirthdayCard({ row, onRemind }: { row: BirthdayRow; onRemind: (id: stri
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{
             fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14,
-            color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+            color: "var(--text-primary)", display: "flex", alignItems: "center", gap: 6,
           }}>
-            {row.full_name}
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.full_name}</span>
+            {flagInfo && (
+              <button
+                onClick={e => { e.stopPropagation(); setFlagOpen(o => !o); }}
+                style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontSize: 13, flexShrink: 0 }}
+                title="Birthday eligibility suspended"
+              >🚩</button>
+            )}
           </div>
           <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2, display: "flex", alignItems: "center", gap: 6 }}>
             <span style={{ color: statusColor, fontWeight: 600 }}>● {statusLabel}</span>
@@ -452,6 +583,21 @@ function BirthdayCard({ row, onRemind }: { row: BirthdayRow; onRemind: (id: stri
         <ChevronDown size={15} color="var(--icon-muted)"
           style={{ transform: expanded ? "rotate(180deg)" : "none", transition: "transform 0.2s", flexShrink: 0 }} />
       </button>
+
+      {flagOpen && flagInfo && (
+        <div style={{
+          margin: "0 20px 10px", padding: "12px 14px", borderRadius: 12,
+          background: "rgba(239,68,68,0.05)", border: "1px solid rgba(239,68,68,0.18)",
+        }}>
+          <div style={{ fontWeight: 700, fontSize: 12, color: "#EF4444", marginBottom: 6 }}>🚩 Birthday eligibility suspended</div>
+          <div style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.6 }}>
+            <div><strong>Reason:</strong> {flagInfo.reason}</div>
+            <div><strong>Health at flag:</strong> {flagInfo.health_at_flag}/100</div>
+            {flagInfo.flagged_by_name && <div><strong>Flagged by:</strong> {flagInfo.flagged_by_name}</div>}
+            <div><strong>Date:</strong> {new Date(flagInfo.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}</div>
+          </div>
+        </div>
+      )}
 
       {expanded && (
         <div style={{ padding: "0 20px 14px", display: "flex", flexDirection: "column", gap: 10 }}>
@@ -515,6 +661,7 @@ export default function ModDashboardPage() {
   const [reportData,     setReportData]     = useState<ReportData | null>(null);
   const [reportLoading,  setReportLoading]  = useState(false);
   const [reportFilter,   setReportFilter]   = useState<"all" | "contributions" | "defaults" | "payouts">("all");
+  const [flags,          setFlags]          = useState<Record<string, FlagRecord>>({});
 
   useEffect(() => { load(); }, []);
 
@@ -538,10 +685,26 @@ export default function ModDashboardPage() {
     setMinMonths(comm.min_months_until_birthday ?? 3);
 
     // Members + their community_members stats
-    const { data: cm } = await sb
-      .from("community_members")
-      .select("user_id, contributions_made, contributions_missed, joined_at, profiles(id, full_name, role, account_health, engagement_score, is_verified, avatar_url, created_at, date_of_birth, total_contributed)")
-      .eq("community_id", prof.community_id);
+    const [{ data: cm }, { data: flagsData }] = await Promise.all([
+      sb.from("community_members")
+        .select("user_id, contributions_made, contributions_missed, joined_at, profiles(id, full_name, role, account_health, engagement_score, is_verified, avatar_url, created_at, date_of_birth, total_contributed, birthday_eligible)")
+        .eq("community_id", prof.community_id),
+      sb.from("mod_flags")
+        .select("id, user_id, reason, health_at_flag, created_at, flagged_by_profile:flagged_by(full_name)")
+        .eq("community_id", prof.community_id),
+    ]);
+
+    const flagMap: Record<string, FlagRecord> = {};
+    for (const f of flagsData ?? []) {
+      flagMap[(f as any).user_id] = {
+        id:            (f as any).id,
+        reason:        (f as any).reason,
+        health_at_flag: (f as any).health_at_flag,
+        created_at:    (f as any).created_at,
+        flagged_by_name: (f as any).flagged_by_profile?.full_name,
+      };
+    }
+    setFlags(flagMap);
 
     if (cm) {
       const memberList: Member[] = cm.map((row: any) => ({
@@ -557,6 +720,7 @@ export default function ModDashboardPage() {
         contributions_missed: row.contributions_missed ?? 0,
         joined_at:            row.joined_at ?? "",
         total_contributed:    Number(row.profiles?.total_contributed ?? 0),
+        birthday_eligible:    row.profiles?.birthday_eligible ?? true,
       }));
       setMembers(memberList);
 
@@ -614,6 +778,18 @@ export default function ModDashboardPage() {
   function handleRemoved(userId: string) {
     setMembers(prev => prev.filter(m => m.user_id !== userId));
     toast_("Member removed.");
+  }
+
+  function handleFlagged(userId: string, flag: FlagRecord) {
+    setFlags(prev => ({ ...prev, [userId]: flag }));
+    setMembers(prev => prev.map(m => m.user_id === userId ? { ...m, birthday_eligible: false } : m));
+    toast_("Birthday eligibility suspended.");
+  }
+
+  function handleUnflagged(userId: string) {
+    setFlags(prev => { const n = { ...prev }; delete n[userId]; return n; });
+    setMembers(prev => prev.map(m => m.user_id === userId ? { ...m, birthday_eligible: true } : m));
+    toast_("Birthday eligibility restored.");
   }
 
   async function loadReports() {
@@ -724,6 +900,7 @@ export default function ModDashboardPage() {
 
       <TwoTonePage
         heroPaddingBottom={32}
+        pageTitle="Mod Dashboard"
         hero={<>
           {/* Title */}
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
@@ -816,7 +993,7 @@ export default function ModDashboardPage() {
                   </div>
                 ) : (
                   <div style={{ background: "var(--bg-card)", borderRadius: 14, overflow: "hidden" }}>
-                    {upcoming.map(b => <BirthdayCard key={b.user_id} row={b} onRemind={handleRemind} />)}
+                    {upcoming.map(b => <BirthdayCard key={b.user_id} row={b} onRemind={handleRemind} flagInfo={flags[b.user_id] ?? null} />)}
                   </div>
                 )}
               </div>
@@ -937,7 +1114,12 @@ export default function ModDashboardPage() {
                     {memberSearch ? "No members match your search." : "No members yet."}
                   </div>
                 ) : filteredMembers.map(m => (
-                  <MemberRow key={m.user_id} member={m} currentUserId={currentUserId} onRemoved={handleRemoved} />
+                  <MemberRow
+                    key={m.user_id} member={m} currentUserId={currentUserId} onRemoved={handleRemoved}
+                    flagInfo={flags[m.user_id] ?? null}
+                    onFlagged={handleFlagged}
+                    onUnflagged={handleUnflagged}
+                  />
                 ))}
               </div>
 

@@ -376,7 +376,7 @@ export default function ContributePage() {
   }
 
   return (
-    <TwoTonePage heroPaddingBottom={32} hero={<>
+    <TwoTonePage heroPaddingBottom={32} pageTitle="Contribute" hero={<>
       <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: "clamp(20px,4vw,28px)", color: "var(--hero-text)", marginBottom: 6 }}>
         Contribute for a Birthday
       </div>

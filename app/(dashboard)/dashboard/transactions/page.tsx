@@ -142,6 +142,7 @@ export default function TransactionHistoryPage() {
   return (
     <TwoTonePage
       heroPaddingBottom={32}
+      pageTitle="Activity History"
       hero={
         <div>
           <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 26, color: "var(--hero-text)", marginBottom: 4 }}>
@@ -280,7 +281,7 @@ export default function TransactionHistoryPage() {
       {/* List */}
       <div style={{ padding: "0 16px 24px" }}>
         {filtered.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "60px 24px", background: "var(--bg-card)", borderRadius: 16, border: "1px solid var(--border-default)" }}>
+          <div style={{ textAlign: "center", padding: "60px 24px", background: "var(--bg-card)", borderRadius: 16 }}>
             <div style={{ fontSize: 40, marginBottom: 12 }}>📭</div>
             <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text-secondary)", marginBottom: 4 }}>No transactions found</div>
             {hasActiveFilters && (
@@ -288,7 +289,7 @@ export default function TransactionHistoryPage() {
             )}
           </div>
         ) : (
-          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, overflow: "hidden" }}>
+          <div style={{ background: "var(--bg-card)", borderRadius: 16, overflow: "hidden" }}>
             {filtered.map((t, i) => {
               const meta = TYPE_META[t.type] || { icon: <WalletIcon size={18} />, color: "#888", label: t.type };
               const isIn = t.direction === "credit" || (!t.direction && INCOMING.has(t.type));

@@ -28,6 +28,7 @@ type Profile = {
   is_verified: boolean;
   date_of_birth?: string;
   avatar_url?: string;
+  birthday_eligible?: boolean;
 };
 
 type GiftRecord = {
@@ -353,6 +354,16 @@ function BirthdayCard({
   const urgency = urgencyColor(days);
   const label   = urgencyLabel(days);
   const isToday = days === 0;
+  const isFlagged = member.birthday_eligible === false;
+  const [flagOpen, setFlagOpen] = useState(false);
+  const [flagDetail, setFlagDetail] = useState<{ reason: string; health_at_flag: number; created_at: string } | null | undefined>(undefined);
+  const sb = createClient();
+
+  async function loadFlagDetail() {
+    if (flagDetail !== undefined) return;
+    const { data } = await sb.from("mod_flags").select("reason, health_at_flag, created_at").eq("user_id", member.id).maybeSingle();
+    setFlagDetail(data ?? null);
+  }
 
   return (
     <div style={{
@@ -375,6 +386,13 @@ function BirthdayCard({
                 {member.full_name}
               </span>
               {member.is_verified && <span style={{ fontSize: 10, color: "#F0C93A" }}>✓</span>}
+              {isFlagged && (
+                <button
+                  onClick={async e => { e.stopPropagation(); setFlagOpen(o => !o); if (!flagOpen) await loadFlagDetail(); }}
+                  style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontSize: 13, lineHeight: 1 }}
+                  title="Birthday eligibility suspended"
+                >🚩</button>
+              )}
             </div>
             {/* Role badge */}
             <div style={{ marginTop: 4 }}>
@@ -392,6 +410,27 @@ function BirthdayCard({
             </div>
           </div>
         </div>
+
+        {/* Flag popover */}
+        {flagOpen && isFlagged && (
+          <div style={{
+            marginBottom: 10, padding: "10px 12px", borderRadius: 10,
+            background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.18)",
+          }}>
+            {flagDetail === undefined ? (
+              <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Loading…</div>
+            ) : flagDetail === null ? (
+              <div style={{ fontSize: 11, color: "#EF4444" }}>Birthday eligibility suspended by mod.</div>
+            ) : (
+              <div style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.6 }}>
+                <div style={{ fontWeight: 700, color: "#EF4444", marginBottom: 2 }}>Birthday eligibility suspended</div>
+                <div><strong>Reason:</strong> {flagDetail.reason}</div>
+                <div><strong>Health at review:</strong> {flagDetail.health_at_flag}/100</div>
+                <div><strong>Date:</strong> {new Date(flagDetail.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}</div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Stats row — non-compact only */}
         {!compact && (
@@ -546,14 +585,14 @@ export default function BirthdaysPage() {
           .limit(50),
         supabase.from("birthday_payouts").select("*").eq("recipient_id", user.id).order("birthday_date", { ascending: false }),
         supabase.from("profiles")
-          .select("id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score, avatar_url")
+          .select("id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score, avatar_url, birthday_eligible")
           .eq("community_id", communityId)
           .not("date_of_birth", "is", null)
           .neq("id", user.id)
           .order("full_name")
           .limit(200),
         supabase.from("saved_birthdays")
-          .select(`saved_user_id, profiles!saved_user_id(id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score, avatar_url)`)
+          .select(`saved_user_id, profiles!saved_user_id(id, full_name, username, role, tier, date_of_birth, is_verified, wallet_balance, account_health, engagement_score, avatar_url, birthday_eligible)`)
           .eq("user_id", user.id)
           .order("created_at", { ascending: false }),
         supabase.from("scheduled_contributions").select("*", { count: "exact", head: true }).eq("contributor_id", user.id).eq("status", "paid"),
@@ -859,6 +898,7 @@ export default function BirthdaysPage() {
 
   return (
     <TwoTonePage
+      pageTitle="Birthdays"
       hero={
         <>
           <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", margin: "0 0 4px" }}>

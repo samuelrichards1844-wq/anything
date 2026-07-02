@@ -14,6 +14,7 @@ import TwoTonePage from "@/components/layout/TwoTonePage";
 import PromoCarousel from "@/components/dashboard/PromoCarousel";
 import RoleHeroCard from "@/components/roles/RoleHeroCard";
 import BirthdaySlideshow from "@/components/birthday/BirthdaySlideshow";
+import EngagementSphere from "@/components/EngagementSphere";
 type Profile = {
   id: string;
   full_name: string;
@@ -129,7 +130,6 @@ export default function DashboardPage() {
   const [currentUserId,    setCurrentUserId]    = useState<string | null>(null);
   const [bdayExpanded,     setBdayExpanded]     = useState(false);
   const [healthOffset,     setHealthOffset]     = useState(2 * Math.PI * 38);
-  const [esFillPct,        setEsFillPct]        = useState(0);
 
   useEffect(() => {
     async function load() {
@@ -169,8 +169,6 @@ export default function DashboardPage() {
           const circ     = 2 * Math.PI * 38;
           const healthVal = Math.min((prof as Profile).account_health ?? 60, 100);
           setTimeout(() => setHealthOffset(circ * (1 - healthVal / 100)), 100);
-          const esPct = Math.min(Math.round(((prof as Profile).engagement_score ?? 0) / 10000 * 100), 100);
-          setTimeout(() => setEsFillPct(esPct), 100);
         }
         if (txnRes.data)       setTxns(txnRes.data as Transaction[]);
         if (upcomingRes.data)  setUpcomingContribs(upcomingRes.data);
@@ -304,6 +302,7 @@ export default function DashboardPage() {
 
   return (
     <TwoTonePage
+      pageTitle="Home"
       hero={
         isBirthday ? (
           <div className="bday-card" style={{ background: "linear-gradient(135deg,#D4A820,#F0C93A)", borderRadius: 20, padding: "24px", position: "relative", overflow: "hidden" }}>
@@ -693,33 +692,14 @@ export default function DashboardPage() {
                 {/* Engagement Score */}
                 <Link href="/dashboard/profile?tab=Reputation" style={{ textDecoration: "none" }}>
                   <div style={{ background: "linear-gradient(135deg, rgba(80,96,238,0.13) 0%, rgba(120,48,200,0.05) 100%)", border: "1px solid rgba(100,70,220,0.18)", borderRadius: 16, padding: "16px", cursor: "pointer", boxShadow: "0 0 28px rgba(100,70,220,0.13)", position: "relative", overflow: "hidden" }}>
-                  <div style={{ position: "absolute", top: -30, right: -30, width: 90, height: 90, borderRadius: "50%", background: "rgba(100,70,220,0.18)", filter: "blur(36px)", pointerEvents: "none" }} />
-                  <div style={{ position: "absolute", bottom: -20, left: -15, width: 70, height: 70, borderRadius: "50%", background: "rgba(80,96,238,0.1)", filter: "blur(28px)", pointerEvents: "none" }} />
+                    <div style={{ position: "absolute", top: -30, right: -30, width: 90, height: 90, borderRadius: "50%", background: "rgba(100,70,220,0.18)", filter: "blur(36px)", pointerEvents: "none" }} />
+                    <div style={{ position: "absolute", bottom: -20, left: -15, width: 70, height: 70, borderRadius: "50%", background: "rgba(80,96,238,0.1)", filter: "blur(28px)", pointerEvents: "none" }} />
                     <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
-                      <Zap size={13} color="#1A8FBF" strokeWidth={2} />
+                      <Zap size={13} color="#8B5CF6" strokeWidth={2} />
                       <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Engagement</span>
                     </div>
                     <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginBottom: 10 }}>
-                      {(() => {
-                        const es  = profile.engagement_score ?? 0;
-                        const fmt = es < 1000 ? String(es) : ((es / 1000) % 1 === 0 ? (es / 1000).toFixed(0) : (es / 1000).toFixed(1)) + "k";
-                        return (
-                          <div style={{ position: "relative", width: 80, height: 80 }}>
-                            <div style={{ width: 80, height: 80, borderRadius: "50%", border: "2px solid rgba(26,143,191,0.3)", overflow: "hidden", background: "rgba(26,143,191,0.06)", position: "relative" }}>
-                              <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: `${esFillPct}%`, background: "linear-gradient(180deg,rgba(26,143,191,0.45) 0%,rgba(26,143,191,0.75) 100%)", transition: "height 1.5s cubic-bezier(0.34,1.56,0.64,1)" }}>
-                                <div style={{ position: "absolute", top: -10, left: "-50%", width: "200%", height: 20, background: "rgba(26,143,191,0.55)", borderRadius: "50%", animation: "es-w1 1.5s ease-in-out infinite" }} />
-                                {[{ left: "20%", delay: "0s", dur: "2.2s" }, { left: "50%", delay: "0.7s", dur: "1.8s" }, { left: "72%", delay: "1.4s", dur: "2.5s" }].map((b, i) => (
-                                  <div key={i} style={{ position: "absolute", bottom: 4, left: b.left, width: 5, height: 5, borderRadius: "50%", background: "rgba(26,143,191,0.6)", animation: `es-bubble ${b.dur} ${b.delay} ease-in infinite` }} />
-                                ))}
-                              </div>
-                              <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-                                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 16, color: "#1A8FBF" }}>{fmt}</div>
-                                <div style={{ fontSize: 8, color: "var(--text-disabled)" }}>/ 10k</div>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })()}
+                      <EngagementSphere score={profile.engagement_score ?? 0} size={88} />
                     </div>
                     <div style={{ fontSize: 11, color: "var(--text-muted)", textAlign: "center" }}>
                       {(profile.engagement_score ?? 0) === 0 ? "Start contributing" : (profile.engagement_score ?? 0) >= 5000 ? "Highly active" : "Building momentum"}

@@ -240,6 +240,7 @@ export default function NotificationsPage() {
   return (
     <TwoTonePage
       scrollRef={pageScrollRef}
+      pageTitle="Notifications"
       hero={
         <>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>

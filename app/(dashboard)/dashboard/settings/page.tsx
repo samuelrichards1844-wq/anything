@@ -227,6 +227,7 @@ export default function SettingsPage() {
 
   return (
     <TwoTonePage
+      pageTitle="Settings"
       hero={
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           {profile ? (

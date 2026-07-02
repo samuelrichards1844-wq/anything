@@ -118,12 +118,13 @@ export async function POST(req: NextRequest) {
 
   // Log pending transaction immediately (before Paystack, so webhook can reconcile)
   await supabaseAdmin.from("transactions").insert({
-    user_id:     user.id,
-    type:        "withdrawal",
+    user_id:            user.id,
+    type:               "withdrawal",
     amount,
-    reference,
-    description: `Withdrawal to ${account_name} (${bank_name}) — ${account_number}. Ref: ${reference}`,
-    status:      "pending",
+    paystack_reference: reference,
+    description:        `Withdrawal to ${account_name} (${bank_name}) — ${account_number}. Ref: ${reference}`,
+    status:             "pending",
+    direction:          "debit",
   });
 
   // Attempt Paystack transfer (best-effort; transfer.success/failed webhook handles outcome)

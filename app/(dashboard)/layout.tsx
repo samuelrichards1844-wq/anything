@@ -292,6 +292,7 @@ const [sidebarOpen, setSidebarOpen] = useState(false);
 const [notifOpen, setNotifOpen] = useState(false);
 const [notifHasMore, setNotifHasMore] = useState(false);
 const [navVisible, setNavVisible] = useState(true);
+const [navTitle, setNavTitle] = useState("");
 
 useScrollLock(sidebarOpen);
 useScrollLock(notifOpen);
@@ -794,6 +795,22 @@ async function markOneRead(id: string) {
             <InlineActions />
           </div>
 
+          {/* Centered page title (appears when hero scrolls out of view) */}
+          <div style={{
+            position: "absolute", left: "50%", transform: "translateX(-50%)",
+            fontFamily: "system-ui, -apple-system, sans-serif",
+            fontWeight: 700, fontSize: 15,
+            color: "var(--text-primary)",
+            pointerEvents: "none",
+            opacity: navTitle ? 1 : 0,
+            transition: "opacity 0.2s ease",
+            whiteSpace: "nowrap",
+            maxWidth: "calc(100% - 200px)",
+            overflow: "hidden", textOverflow: "ellipsis",
+          }}>
+            {navTitle}
+          </div>
+
           {/* Right: notifications + avatar */}
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
 
@@ -1038,7 +1055,7 @@ async function markOneRead(id: string) {
         </div>
 
         {/* Page content */}
-        <NavVisibilityContext.Provider value={{ navVisible, setNavVisible }}>
+        <NavVisibilityContext.Provider value={{ navVisible, setNavVisible, navTitle, setNavTitle }}>
           <main className={`main-content${isFullBleed ? " main-content--full-bleed" : ""}`} style={{ flex: 1, padding: "28px 24px", maxWidth: 1100, width: "100%" }}>
             <div key={pathname} style={{ animation: "celeray-page-enter 0.22s ease-out forwards", ...(isFullBleed ? { height: "100%", minHeight: 0 } : { minHeight: "100%" }) }}>
               {children}

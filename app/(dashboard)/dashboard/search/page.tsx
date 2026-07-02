@@ -545,6 +545,7 @@ export default function SearchPage() {
 
   return (
     <TwoTonePage
+      pageTitle="Search"
       hero={
         <>
           <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", margin: "0 0 12px" }}>

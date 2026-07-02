@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
       const { data: existing } = await supabaseAdmin
         .from("transactions")
         .select("id")
-        .eq("reference", reference)
+        .eq("paystack_reference", reference)
         .maybeSingle();
       if (existing) return NextResponse.json({ received: true });
 
@@ -43,12 +43,13 @@ export async function POST(req: NextRequest) {
 
       // Log transaction
       await supabaseAdmin.from("transactions").insert({
-        user_id:     userId,
-        type:        "top_up",
-        amount:      amountNGN,
-        reference:   reference,
-        description: `Wallet funded via Paystack. Ref: ${reference}`,
-        status:      "completed",
+        user_id:           userId,
+        type:              "top_up",
+        amount:            amountNGN,
+        paystack_reference: reference,
+        description:       `Wallet funded via Paystack. Ref: ${reference}`,
+        status:            "completed",
+        direction:         "credit",
       });
 
       await sendNotification({
@@ -69,7 +70,7 @@ export async function POST(req: NextRequest) {
     const { data: txn } = await supabaseAdmin
       .from("transactions")
       .select("user_id")
-      .eq("reference", reference)
+      .eq("paystack_reference", reference)
       .maybeSingle();
 
     if (txn?.user_id) {
@@ -90,7 +91,7 @@ export async function POST(req: NextRequest) {
     const { data: txn } = await supabaseAdmin
       .from("transactions")
       .select("user_id")
-      .eq("reference", reference)
+      .eq("paystack_reference", reference)
       .maybeSingle();
 
     if (txn?.user_id) {

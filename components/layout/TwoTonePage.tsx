@@ -1,6 +1,7 @@
 "use client";
 
-import { CSSProperties, ReactNode, RefObject } from "react";
+import { CSSProperties, ReactNode, RefObject, useContext, useEffect, useRef } from "react";
+import { NavVisibilityContext } from "@/lib/context/NavVisibilityContext";
 
 export const HERO_CSS = `
   :root {
@@ -30,20 +31,15 @@ export const HERO_CSS = `
 `;
 
 interface TwoTonePageProps {
-  /** Content rendered in the dark hero block */
   hero: ReactNode;
-  /** Bottom padding on the hero (default 56) */
   heroPaddingBottom?: number;
-  /** Optional strip of buttons that straddle the hero/card seam */
   fab?: ReactNode;
-  /** Card surface content */
   children: ReactNode;
-  /** Forwarded ref for the outer scroll container */
   scrollRef?: RefObject<HTMLDivElement | null>;
-  /** Extra styles on the card surface */
   cardStyle?: CSSProperties;
-  /** Override hero padding (default "22px 20px {heroPaddingBottom}px") */
   heroPadding?: string;
+  /** When set, the title appears in the top nav bar after the hero scrolls out of view */
+  pageTitle?: string;
 }
 
 export default function TwoTonePage({
@@ -54,10 +50,33 @@ export default function TwoTonePage({
   scrollRef,
   cardStyle,
   heroPadding,
+  pageTitle,
 }: TwoTonePageProps) {
+  const { setNavTitle } = useContext(NavVisibilityContext);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
+
+  function assignRef(el: HTMLDivElement | null) {
+    (containerRef as { current: HTMLDivElement | null }).current = el;
+    if (scrollRef) (scrollRef as { current: HTMLDivElement | null }).current = el;
+  }
+
+  useEffect(() => {
+    if (!pageTitle || !heroRef.current || !containerRef.current) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => { setNavTitle(entry.isIntersecting ? "" : pageTitle); },
+      { root: containerRef.current, threshold: 0 }
+    );
+    observer.observe(heroRef.current);
+    return () => {
+      observer.disconnect();
+      setNavTitle("");
+    };
+  }, [pageTitle, setNavTitle]);
+
   return (
     <div
-      ref={scrollRef}
+      ref={assignRef}
       className="two-tone-scroll"
       style={{
         height: "calc(var(--visual-viewport-height, 100dvh) - 60px)",
@@ -72,6 +91,7 @@ export default function TwoTonePage({
 
       {/* ── Dark hero ── */}
       <div
+        ref={heroRef}
         style={{
           background: "var(--hero-bg)",
           padding: heroPadding ?? `22px 20px ${heroPaddingBottom}px`,

@@ -122,12 +122,14 @@ export default function WalletPage() {
   const [copied, setCopied] = useState(false);
 
   // Projection
-  type UpcomingBday = { id: string; full_name: string; date_of_birth: string; suggestedAmount: number; daysUntil: number; };
+  type UpcomingBday = { id: string; full_name: string; date_of_birth: string; suggestedAmount: number; daysUntil: number; account_health: number | null; birthday_eligible: boolean; };
   type MissedItem   = { id: string; recipient_name: string; amount: number; due_date: string; };
   const [upcomingBdays,  setUpcomingBdays]  = useState<UpcomingBday[]>([]);
   const [missedItems,    setMissedItems]    = useState<MissedItem[]>([]);
   const [communityMin,   setCommunityMin]   = useState(0);
   const [projExpanded,   setProjExpanded]   = useState(false);
+  const [openFlagId,     setOpenFlagId]     = useState<string | null>(null);
+  const [flagDetails,    setFlagDetails]    = useState<Record<string, { reason: string; health_at_flag: number; created_at: string } | null>>({});
 
   // Bank accounts
   type BankAccount = { id: string; bank_name: string; bank_code: string; account_number: string; account_name: string; is_default: boolean; created_at: string; };
@@ -260,7 +262,7 @@ export default function WalletPage() {
         const yearStart = `${now.getFullYear()}-01-01`;
         const [commRes, membersRes, missedRes] = await Promise.all([
           supabase.from("sub_communities").select("min_contribution_amount").eq("id", commId).single(),
-          supabase.from("profiles").select("id, full_name, date_of_birth").eq("community_id", commId).not("date_of_birth", "is", null).neq("id", user.id),
+          supabase.from("profiles").select("id, full_name, date_of_birth, account_health, birthday_eligible").eq("community_id", commId).not("date_of_birth", "is", null).neq("id", user.id),
           supabase.from("scheduled_contributions").select("id, recipient_id, amount, due_date").eq("contributor_id", user.id).eq("status", "defaulted").gte("due_date", yearStart),
         ]);
         const minAmt = Number((commRes.data as any)?.min_contribution_amount || 0);
@@ -272,7 +274,7 @@ export default function WalletPage() {
           const dob  = new Date(m.date_of_birth);
           const next = new Date(now.getFullYear(), dob.getMonth(), dob.getDate());
           const days = Math.max(0, Math.ceil((next.getTime() - now.getTime()) / 86400000));
-          return { id: m.id, full_name: m.full_name, date_of_birth: m.date_of_birth, suggestedAmount: minAmt, daysUntil: days };
+          return { id: m.id, full_name: m.full_name, date_of_birth: m.date_of_birth, suggestedAmount: minAmt, daysUntil: days, account_health: m.account_health ?? null, birthday_eligible: m.birthday_eligible ?? true };
         }).sort((a: any, b: any) => a.daysUntil - b.daysUntil));
 
         const missed = (missedRes.data || []) as any[];
@@ -629,6 +631,7 @@ handler.openIframe();
   return (
     <TwoTonePage
       heroPaddingBottom={56}
+      pageTitle="Wallet"
       hero={
       <>
         <>
@@ -811,17 +814,68 @@ handler.openIframe();
                   {upcomingBdays.length > 0 && (
                     <>
                       <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 4 }}>Upcoming this month</div>
-                      {upcomingBdays.map(b => (
-                        <div key={b.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", background: "var(--bg-secondary)", borderRadius: 10 }}>
-                          <div>
-                            <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{b.full_name}</div>
-                            <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{b.daysUntil === 0 ? "Today" : `In ${b.daysUntil} day${b.daysUntil !== 1 ? "s" : ""}`}</div>
+                      {upcomingBdays.map(b => {
+                        const ah = b.account_health;
+                        const ahColor = ah === null ? "#888" : ah >= 75 ? "#22C55E" : ah >= 50 ? "#F97316" : "#EF4444";
+                        const isFlagOpen = openFlagId === b.id;
+                        const detail = flagDetails[b.id];
+                        return (
+                          <div key={b.id}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", background: "var(--bg-secondary)", borderRadius: isFlagOpen ? "10px 10px 0 0" : 10 }}>
+                              <div>
+                                <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", display: "flex", alignItems: "center", gap: 6 }}>
+                                  {b.full_name}
+                                  {!b.birthday_eligible && (
+                                    <button
+                                      onClick={async () => {
+                                        const next = openFlagId === b.id ? null : b.id;
+                                        setOpenFlagId(next);
+                                        if (next && !flagDetails[b.id]) {
+                                          const { data } = await supabase.from("mod_flags").select("reason, health_at_flag, created_at").eq("user_id", b.id).maybeSingle();
+                                          setFlagDetails(prev => ({ ...prev, [b.id]: data ?? null }));
+                                        }
+                                      }}
+                                      style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontSize: 12, lineHeight: 1 }}
+                                      title="Birthday eligibility suspended"
+                                    >🚩</button>
+                                  )}
+                                </div>
+                                <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
+                                  <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{b.daysUntil === 0 ? "Today" : `In ${b.daysUntil} day${b.daysUntil !== 1 ? "s" : ""}`}</span>
+                                  {ah !== null && (
+                                    <span style={{ fontSize: 10, fontWeight: 700, color: ahColor, background: `${ahColor}18`, border: `1px solid ${ahColor}33`, borderRadius: 99, padding: "1px 6px" }}>
+                                      ♥ {ah}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14, color: "#1A8FBF" }}>
+                                {b.suggestedAmount > 0 ? `₦${fmt(b.suggestedAmount)}` : "No min set"}
+                              </div>
+                            </div>
+                            {isFlagOpen && (
+                              <div style={{
+                                padding: "10px 12px", borderRadius: "0 0 10px 10px",
+                                background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.18)",
+                                borderTop: "none",
+                              }}>
+                                {detail === undefined ? (
+                                  <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Loading…</div>
+                                ) : detail === null ? (
+                                  <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Birthday eligibility suspended by mod.</div>
+                                ) : (
+                                  <div style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.6 }}>
+                                    <div style={{ fontWeight: 700, color: "#EF4444", marginBottom: 2 }}>Birthday eligibility suspended</div>
+                                    <div><strong>Reason:</strong> {detail.reason}</div>
+                                    <div><strong>Health at review:</strong> {detail.health_at_flag}/100</div>
+                                    <div><strong>Date:</strong> {new Date(detail.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}</div>
+                                  </div>
+                                )}
+                              </div>
+                            )}
                           </div>
-                          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14, color: "#1A8FBF" }}>
-                            {b.suggestedAmount > 0 ? `₦${fmt(b.suggestedAmount)}` : "No min set"}
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </>
                   )}
 

@@ -781,7 +781,7 @@ function ChatContent() {
         </div>
 
         {/* Search bar */}
-        <div style={{ padding: "8px 16px 20px" }}>
+        <div style={{ padding: "8px 16px 36px" }}>
           <div style={{ position: "relative" }}>
             <Search
               size={15} strokeWidth={2}
