@@ -24,7 +24,7 @@ export default async function CommunityPage() {
     supabase.from("community_channels").select("*").eq("community_id", cid).order("position"),
     supabase
       .from("profiles")
-      .select("id,full_name,username,role,tier,is_verified,engagement_score,date_of_birth,avatar_url")
+      .select("id,full_name,username,role,tier,is_verified,engagement_score,account_health,date_of_birth,avatar_url")
       .eq("community_id", cid)
       .order("engagement_score", { ascending: false }),
     supabase
