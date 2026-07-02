@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
     userId:    member_id,
     title:     "Birthday eligibility suspended",
     message:   `The moderator of ${comm.name} has suspended your birthday eligibility. Contact your mod for details.`,
-    type:      "warning",
+    type:      "community",
     actionUrl: "/dashboard/profile",
   });
 
@@ -108,7 +108,7 @@ export async function DELETE(req: NextRequest) {
     userId:    member_id,
     title:     "Birthday eligibility restored",
     message:   `Your account has been cleared by the moderator of ${comm.name}. You are eligible to appear in upcoming birthdays again.`,
-    type:      "success",
+    type:      "community",
     actionUrl: "/dashboard/profile",
   });
 
