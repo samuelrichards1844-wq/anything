@@ -15,6 +15,7 @@ import {
   Cake, Megaphone, Coins, Hash, MessageSquare,
   Ticket, Gamepad2, Lock,
 } from "lucide-react";
+import BirthdayDetailModal, { type DetailMember } from "@/components/birthdays/BirthdayDetailModal";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -28,8 +29,8 @@ type Profile = {
 type Member = {
   id: string; full_name: string; username?: string;
   role: string; tier: string; is_verified: boolean;
-  engagement_score: number; date_of_birth?: string;
-  avatar_url?: string | null;
+  engagement_score: number; account_health: number;
+  date_of_birth?: string; avatar_url?: string | null;
 };
 
 type Channel = {
@@ -188,6 +189,7 @@ export default function CommunityPageClient({ userId, initialData }: { userId: s
   const [members,      setMembers]     = useState<Member[]>(initialData?.members ?? []);
   const [channels,     setChannels]    = useState<Channel[]>(initialData?.channels ?? []);
   const [bdayMembers,  setBdayMembers] = useState<Member[]>([]);
+  const [detailMember, setDetailMember] = useState<DetailMember | null>(null);
   const [activity,     setActivity]    = useState<ActivityItem[]>([]);
   const [drawerOpen,   setDrawerOpen]  = useState(false);
   const [activeTab,    setActiveTab]   = useState<"channels" | "members">("channels");
@@ -266,7 +268,7 @@ export default function CommunityPageClient({ userId, initialData }: { userId: s
           sb.from("sub_communities").select("name,member_count").eq("id", cid).single(),
           sb.from("community_channels").select("*").eq("community_id", cid).order("position"),
           sb.from("profiles")
-            .select("id,full_name,username,role,tier,is_verified,engagement_score,date_of_birth,avatar_url")
+            .select("id,full_name,username,role,tier,is_verified,engagement_score,account_health,date_of_birth,avatar_url")
             .eq("community_id", cid).order("engagement_score", { ascending: false }),
           sb.from("community_messages")
             .select("id,user_id,author_name,author_role,channel,content,cely_earned,created_at")
@@ -747,9 +749,12 @@ export default function CommunityPageClient({ userId, initialData }: { userId: s
                   <div
                     key={m.id}
                     className="bday-card"
-                    onClick={() => router.push(`/dashboard/contribute?recipient_id=${m.id}`)}
+                    onClick={() => inWindow
+                      ? setDetailMember({ id: m.id, full_name: m.full_name, role: m.role, account_health: m.account_health ?? 0, engagement_score: m.engagement_score, is_verified: m.is_verified, date_of_birth: m.date_of_birth, avatar_url: m.avatar_url })
+                      : router.push(`/dashboard/contribute?recipient_id=${m.id}`)
+                    }
                     style={{
-                      padding: "12px", borderRadius: 14,
+                      padding: "12px", borderRadius: 14, cursor: "pointer",
                       background: isFirst ? "rgba(212,168,32,0.06)" : "var(--bg-card)",
                       border: `1px solid ${isFirst ? "rgba(212,168,32,0.4)" : "var(--border-subtle)"}`,
                       animation: isFirst ? "bday-card-pulse 2.2s ease-in-out infinite" : undefined,
@@ -1248,6 +1253,16 @@ export default function CommunityPageClient({ userId, initialData }: { userId: s
             </div>
           </div>
         </div>
+      )}
+
+      {/* BIRTHDAY DETAIL POPUP */}
+      {detailMember && (
+        <BirthdayDetailModal
+          member={detailMember}
+          totalCollected={bdayProgress[detailMember.id]?.received ?? 0}
+          expectedAmount={bdayProgress[detailMember.id]?.expected}
+          onClose={() => setDetailMember(null)}
+        />
       )}
     </div>
   );

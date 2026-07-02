@@ -573,7 +573,7 @@ export default function DashboardPage() {
           const pct = projToggle === "month" ? monthPct : qPct;
           const val = projToggle === "month" ? monthlyTotal : quarterlyTotal;
           return (
-            <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px" }}>
+            <div className="stat-card dash-card" style={{ background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.15)", borderRadius: 16, padding: "18px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
                 <TrendingUp size={16} color="#8B5CF6" strokeWidth={1.8} />
                 <div style={{ display: "flex", gap: 3, background: "rgba(255,255,255,0.06)", borderRadius: 8, padding: 2 }}>
@@ -603,7 +603,7 @@ export default function DashboardPage() {
         })()}
 
         {/* Row 3: Contribution Pace */}
-        <div className="stat-card dash-card" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "18px", height: "100%", boxSizing: "border-box" }}>
+        <div className="stat-card dash-card" style={{ background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.15)", borderRadius: 16, padding: "18px", height: "100%", boxSizing: "border-box" }}>
           <BarChart2 size={16} color="#8B5CF6" strokeWidth={1.8} style={{ marginBottom: 10 }} />
           <div className="stat-val" style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 26, color: "var(--text-primary)", marginBottom: 2 }}>
             {paceMade}
@@ -623,7 +623,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ── SCROLLABLE TAB STRIP ── */}
-      <div className="tab-strip" style={{ display: "flex", gap: 6, overflowX: "auto", marginBottom: 16, paddingBottom: 2 }}>
+      <div className="tab-strip" style={{ display: "flex", gap: 6, marginBottom: 16, background: "var(--bg-card)", padding: 6, borderRadius: 14, overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
         {TABS.map(({ id, label, Icon }) => {
           const active = activeTab === id;
           return (
@@ -633,11 +633,11 @@ export default function DashboardPage() {
               data-active={active ? "true" : "false"}
               style={{
                 display: "flex", alignItems: "center", gap: 6,
-                padding: "9px 16px", borderRadius: 10, border: "none", cursor: "pointer",
+                padding: "10px 18px", borderRadius: 10, cursor: "pointer",
                 whiteSpace: "nowrap", flexShrink: 0,
-                background: active ? "rgba(212,168,32,0.12)" : "var(--bg-card-hover)",
+                background: active ? "rgba(212,168,32,0.12)" : "transparent",
                 color: active ? "#F0C93A" : "var(--text-muted)",
-                outline: active ? "1px solid rgba(212,168,32,0.25)" : "1px solid transparent",
+                border: active ? "1px solid rgba(212,168,32,0.25)" : "1px solid transparent",
                 fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 13, fontWeight: active ? 700 : 500,
                 transition: "all 0.18s",
               }}

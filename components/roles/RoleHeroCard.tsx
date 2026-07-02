@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { Heart, Zap } from "lucide-react";
 import RoleBadge from "@/components/RoleBadge";
@@ -22,6 +22,7 @@ function fmtES(n: number) {
 
 export default function RoleHeroCard({ role, account_health = 0, engagement_score = 0 }: Props) {
   const cfg  = getRoleConfig(role);
+  const Icon = cfg.Icon;
   const rank = ROLE_RANK[role?.toLowerCase() ?? "newcomer"] ?? 1;
 
   return (
@@ -29,29 +30,47 @@ export default function RoleHeroCard({ role, account_health = 0, engagement_scor
       position: "relative",
       borderRadius: 16,
       padding: "20px 20px 18px",
-      background: `linear-gradient(135deg, ${cfg.color}18 0%, ${cfg.colorSecond}08 100%)`,
-      border: `1px solid ${cfg.borderColor}`,
-      boxShadow: `0 0 24px ${cfg.glow}`,
+      background: "linear-gradient(135deg, rgba(212,168,32,0.18) 0%, rgba(240,201,58,0.06) 100%)",
+      border: "1px solid rgba(212,168,32,0.5)",
+      boxShadow: "0 0 24px rgba(212,168,32,0.35)",
       overflow: "hidden",
     }}>
+      <style>{`
+        @keyframes role-icon-shake {
+          0%, 35%, 100% { transform: rotate(0deg); }
+          5%  { transform: rotate(-16deg); }
+          10% { transform: rotate(16deg);  }
+          15% { transform: rotate(-12deg); }
+          20% { transform: rotate(12deg);  }
+          25% { transform: rotate(-7deg);  }
+          30% { transform: rotate(7deg);   }
+        }
+        .role-icon-shake { display: inline-flex; animation: role-icon-shake 3s ease-in-out infinite; transform-origin: bottom center; }
+      `}</style>
+
       {/* Decorative orbs */}
       <div style={{
         position: "absolute", top: -40, right: -40,
         width: 140, height: 140, borderRadius: "50%",
-        background: cfg.glow, filter: "blur(50px)", pointerEvents: "none",
+        background: "rgba(212,168,32,0.4)", filter: "blur(50px)", pointerEvents: "none",
       }} />
       <div style={{
         position: "absolute", bottom: -30, left: -20,
         width: 100, height: 100, borderRadius: "50%",
-        background: `${cfg.colorSecond}22`, filter: "blur(40px)", pointerEvents: "none",
+        background: "rgba(240,201,58,0.2)", filter: "blur(40px)", pointerEvents: "none",
       }} />
 
-      {/* Top row: badge + rank */}
+      {/* Top row: shaking icon + role badge + rank pill */}
       <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-        <RoleBadge role={role} size="lg" />
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <span className="role-icon-shake">
+            <Icon size={24} color="#D4A820" strokeWidth={2} />
+          </span>
+          <RoleBadge role={role} size="lg" />
+        </div>
         <span style={{
-          fontSize: 11, fontWeight: 700, color: cfg.color,
-          background: `${cfg.color}18`, border: `1px solid ${cfg.borderColor}`,
+          fontSize: 11, fontWeight: 700, color: "#D4A820",
+          background: "rgba(212,168,32,0.12)", border: "1px solid rgba(212,168,32,0.5)",
           borderRadius: 99, padding: "2px 10px", fontFamily: "system-ui, -apple-system, sans-serif",
         }}>
           Rank {rank} of 5
@@ -62,7 +81,7 @@ export default function RoleHeroCard({ role, account_health = 0, engagement_scor
       <p style={{
         position: "relative",
         fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6,
-        marginBottom: 16, margin: "0 0 16px",
+        margin: "0 0 16px",
       }}>
         {cfg.description}
       </p>
@@ -72,7 +91,7 @@ export default function RoleHeroCard({ role, account_health = 0, engagement_scor
         <div style={{
           display: "inline-flex", alignItems: "center", gap: 5,
           fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 99,
-          background: `${cfg.color}14`, border: `1px solid ${cfg.color}33`, color: cfg.color,
+          background: "rgba(212,168,32,0.14)", border: "1px solid rgba(212,168,32,0.33)", color: "#D4A820",
           fontFamily: "system-ui, -apple-system, sans-serif",
         }}>
           <Heart size={12} strokeWidth={2} />

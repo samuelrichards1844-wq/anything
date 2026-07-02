@@ -27,6 +27,7 @@ interface Props {
   isSaved?: boolean;
   onGift: (member: BirthdayMember) => void;
   onSave?: (member: BirthdayMember) => void;
+  onDetail?: (member: BirthdayMember) => void;
 }
 
 function calcDays(dob: string): number {
@@ -41,7 +42,7 @@ function fmtDate(dob: string): string {
   return new Date(dob).toLocaleDateString("en-NG", { day: "numeric", month: "long" });
 }
 
-export default function BirthdayListCard({ member, myHealth = 0, progress, isSaved, onGift, onSave }: Props) {
+export default function BirthdayListCard({ member, myHealth = 0, progress, isSaved, onGift, onSave, onDetail }: Props) {
   const days       = member.days ?? (member.date_of_birth ? calcDays(member.date_of_birth) : 999);
   const windowOpen = days <= 3 || (days <= 5 && myHealth >= 95);
   const isToday    = days === 0;
@@ -62,17 +63,23 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
   const collected      = progress?.received ?? 0;
   const contributorCount = progress?.contributor_count ?? 0;
 
+  const handleCardClick = windowOpen && onDetail ? () => onDetail(member) : undefined;
+
   return (
-    <div style={{
-      background:   "var(--bg-secondary)",
-      borderRadius: 16,
-      border:       "1px solid var(--border-default)",
-      display:      "flex",
-      flexDirection: "row",
-      overflow:     "hidden",
-      minHeight:    100,
-      position:     "relative",
-    }}>
+    <div
+      onClick={handleCardClick}
+      style={{
+        background:   "var(--bg-secondary)",
+        borderRadius: 16,
+        border:       "1px solid var(--border-default)",
+        display:      "flex",
+        flexDirection: "row",
+        overflow:     "hidden",
+        minHeight:    100,
+        position:     "relative",
+        cursor:       handleCardClick ? "pointer" : "default",
+      }}
+    >
 
       {/* ── AVATAR ── */}
       <div style={{ width: 100, flexShrink: 0, alignSelf: "stretch", position: "relative", overflow: "hidden", background: `${roleCfg.color}1a` }}>
@@ -120,7 +127,7 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
         {/* Bookmark */}
         {onSave && (
           <button
-            onClick={e => { e.stopPropagation(); onSave(member); }}
+            onClick={e => { e.stopPropagation(); onSave!(member); }}
             style={{
               position: "absolute", top: 6, right: 6,
               width: 24, height: 24, borderRadius: "50%",
@@ -217,7 +224,7 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
         paddingRight: 14, flexShrink: 0,
       }}>
         <button
-          onClick={() => onGift(member)}
+          onClick={e => { e.stopPropagation(); windowOpen && (onDetail ? onDetail(member) : onGift(member)); }}
           disabled={!windowOpen}
           style={{
             width: 40, height: 40, borderRadius: "50%",

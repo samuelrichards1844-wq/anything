@@ -11,7 +11,8 @@ import { useScrollLock } from "@/lib/scroll/useScrollLock";
 import { useCollapsingHeader } from "@/lib/scroll/useCollapsingHeader";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 import RoleBadge from "@/components/RoleBadge";
-import BirthdayListCard from "@/components/birthdays/BirthdayListCard";
+import BirthdayListCard, { type BirthdayMember } from "@/components/birthdays/BirthdayListCard";
+import BirthdayDetailModal, { type DetailMember } from "@/components/birthdays/BirthdayDetailModal";
 
 
 // ─── TYPES ───────────────────────────────────────────────────────
@@ -673,13 +674,14 @@ export default function BirthdaysPage() {
     load();
   }, []);
 
-  const [me,          setMe]          = useState<Profile | null>(null);
-  const [members,     setMembers]     = useState<Profile[]>([]);
-  const [noCommunity, setNoCommunity] = useState(false);
-  const [activeTab,   setActiveTab]   = useState<TabType>("upcoming");
-  const [giftTarget,  setGiftTarget]  = useState<Profile | null>(null);
+  const [me,           setMe]           = useState<Profile | null>(null);
+  const [members,      setMembers]      = useState<Profile[]>([]);
+  const [noCommunity,  setNoCommunity]  = useState(false);
+  const [activeTab,    setActiveTab]    = useState<TabType>("upcoming");
+  const [giftTarget,   setGiftTarget]   = useState<Profile | null>(null);
+  const [detailMember, setDetailMember] = useState<DetailMember | null>(null);
 
-  useScrollLock(!!giftTarget);
+  useScrollLock(!!giftTarget || !!detailMember);
   const { collapsibleStyle } = useCollapsingHeader(52);
   const [search,      setSearch]      = useState("");
 
@@ -882,12 +884,13 @@ export default function BirthdaysPage() {
     <button
       onClick={() => setActiveTab(id)}
       style={{
-        padding: "9px 18px", borderRadius: 10, border: "none", cursor: "pointer",
+        padding: "10px 18px", borderRadius: 10, cursor: "pointer",
         fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 13, fontWeight: 600, transition: "all 0.2s",
         background: activeTab === id ? "rgba(212,168,32,0.12)" : "transparent",
         color: activeTab === id ? "#F0C93A" : "var(--text-muted)",
-        outline: activeTab === id ? "1px solid rgba(212,168,32,0.2)" : "1px solid transparent",
+        border: activeTab === id ? "1px solid rgba(212,168,32,0.2)" : "1px solid transparent",
         display: "flex", alignItems: "center", gap: 7, whiteSpace: "nowrap" as const,
+        flexShrink: 0,
       }}
     >
       {icon}{text}
@@ -902,7 +905,7 @@ export default function BirthdaysPage() {
       hero={
         <>
           <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 24, color: "var(--hero-text)", margin: "0 0 4px" }}>
-            🎂 <span style={{ color: "#F0C93A" }}>Birthdays</span>
+            <span className="cake-anim">🎂</span>{" "}<span style={{ color: "#F0C93A" }}>Birthdays</span>
           </h1>
           <p style={{ fontSize: 13, color: "var(--hero-muted)", margin: 0 }}>
             Track, contribute, and celebrate your community.
@@ -917,6 +920,16 @@ export default function BirthdaysPage() {
           0%, 100% { box-shadow: 0 0 0 0 rgba(212,168,32,0.45); }
           50%       { box-shadow: 0 0 0 7px rgba(212,168,32,0);  }
         }
+        @keyframes cake-shake {
+          0%, 35%, 100% { transform: rotate(0deg); }
+          5%  { transform: rotate(-14deg); }
+          10% { transform: rotate(14deg);  }
+          15% { transform: rotate(-10deg); }
+          20% { transform: rotate(10deg);  }
+          25% { transform: rotate(-6deg);  }
+          30% { transform: rotate(6deg);   }
+        }
+        .cake-anim { display: inline-block; animation: cake-shake 3s ease-in-out infinite; transform-origin: bottom center; }
       `}</style>
       <div style={{ padding: "0 18px", color: "var(--text-primary)" }}>
 
@@ -942,7 +955,7 @@ export default function BirthdaysPage() {
         }}>
           <div style={{ position: "absolute", top: -60, right: -60, width: 200, height: 200, borderRadius: "50%", background: "rgba(212,168,32,0.06)", filter: "blur(40px)", pointerEvents: "none" }} />
           <div style={{ position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
-            <div style={{ fontSize: 52 }}>🎂</div>
+            <span className="cake-anim" style={{ fontSize: 52 }}>🎂</span>
             <div style={{ flex: 1, minWidth: 200 }}>
               <div style={{ fontSize: 12, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 4, fontWeight: 700 }}>
                 Your Birthday Countdown
@@ -1023,7 +1036,7 @@ export default function BirthdaysPage() {
 
       {/* Sticky TABS */}
       <div style={{ position: "sticky", top: 0, zIndex: 10, background: "var(--bg-primary)", paddingTop: 4, paddingBottom: 4, marginBottom: 20 }}>
-      <div className="tab-strip" style={{ display: "flex", gap: 2, background: "var(--bg-card)", padding: 4, borderRadius: 14, overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
+      <div className="tab-strip" style={{ display: "flex", gap: 6, background: "var(--bg-card)", padding: 6, borderRadius: 14, overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
         {TAB("upcoming",  <Cake size={14} />, "Upcoming")}
         {TAB("community", <Users size={14} />, "All Members")}
         {TAB("saved",     <Bookmark size={14} />, "Saved")}
@@ -1043,7 +1056,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(239,68,68,0.15)", color: "#EF4444", fontSize: 11, fontWeight: 700 }}>{today.length}</div>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {today.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} progress={bdayProgress[m.id]} />)}
+                {today.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} progress={bdayProgress[m.id]} onDetail={m => setDetailMember(m as DetailMember)} />)}
               </div>
             </div>
           )}
@@ -1056,7 +1069,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(249,115,22,0.15)", color: "#F97316", fontSize: 11, fontWeight: 700 }}>{thisWeek.length}</div>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {thisWeek.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} progress={bdayProgress[m.id]} />)}
+                {thisWeek.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} progress={bdayProgress[m.id]} onDetail={m => setDetailMember(m as DetailMember)} />)}
               </div>
             </div>
           )}
@@ -1414,6 +1427,16 @@ export default function BirthdaysPage() {
           myWallet={myWallet}
           onClose={() => setGiftTarget(null)}
           onGift={handleGift}
+        />
+      )}
+
+      {/* BIRTHDAY DETAIL POPUP */}
+      {detailMember && (
+        <BirthdayDetailModal
+          member={detailMember}
+          totalCollected={bdayProgress[detailMember.id]?.received ?? 0}
+          expectedAmount={bdayProgress[detailMember.id]?.expected}
+          onClose={() => setDetailMember(null)}
         />
       )}
       </div>
