@@ -33,6 +33,7 @@ const TYPE_META: Record<string, { icon: React.ReactNode; color: string; label: s
   credit:                         { icon: <ArrowDownCircle size={18} />,  color: "#22C55E", label: "Wallet Top-up" },
   top_up:                         { icon: <ArrowDownCircle size={18} />,  color: "#22C55E", label: "Wallet Top-up" },
   manual_top_up:                  { icon: <ArrowDownCircle size={18} />,  color: "#22C55E", label: "Wallet Top-up" },
+  deposit:                        { icon: <ArrowDownCircle size={18} />,  color: "#22C55E", label: "Wallet Top-up" },
   contribution:                   { icon: <Gift size={18} />,             color: "#D4A820", label: "Birthday Contribution" },
   birthday_contribution_received: { icon: <Cake size={18} />,             color: "#D4A820", label: "Birthday Fund Credit" },
   birthday_payout_unlocked:       { icon: <Unlock size={18} />,           color: "#22C55E", label: "Birthday Payout" },
@@ -98,7 +99,7 @@ export default function TransactionHistoryPage() {
   const filtered = useMemo(() => {
     return txns.filter(t => {
       if (typeFilter !== "all") {
-        if (typeFilter === "credit" && !["credit", "top_up", "manual_top_up"].includes(t.type)) return false;
+        if (typeFilter === "credit" && !["credit", "top_up", "manual_top_up", "deposit"].includes(t.type)) return false;
         if (typeFilter === "withdrawal" && !["debit", "withdrawal"].includes(t.type)) return false;
         if (typeFilter !== "credit" && typeFilter !== "withdrawal" && t.type !== typeFilter) return false;
       }

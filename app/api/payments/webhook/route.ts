@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
       // Log transaction
       await supabaseAdmin.from("transactions").insert({
         user_id:     userId,
-        type:        "deposit",
+        type:        "top_up",
         amount:      amountNGN,
         reference:   reference,
         description: `Wallet funded via Paystack. Ref: ${reference}`,

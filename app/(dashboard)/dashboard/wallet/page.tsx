@@ -597,7 +597,7 @@ handler.openIframe();
   const filteredTxns = filterType === "all"
     ? walletTxns
     : filterType === "credit"
-      ? walletTxns.filter(t => ["credit", "top_up", "manual_top_up"].includes(t.type))
+      ? walletTxns.filter(t => ["credit", "top_up", "manual_top_up", "deposit"].includes(t.type))
       : walletTxns.filter((t) => t.type === filterType);
 
   const totalIn  = txns.filter(t => ["credit","top_up","manual_top_up","gift_received"].includes(t.type)).reduce((s, t) => s + t.amount, 0);
@@ -1376,6 +1376,7 @@ handler.openIframe();
                   credit:                         { icon: <ArrowDownCircle size={18} />,  color: "#22C55E", label: "Wallet Top-up" },
                   top_up:                         { icon: <ArrowDownCircle size={18} />,  color: "#22C55E", label: "Wallet Top-up" },
                   manual_top_up:                  { icon: <ArrowDownCircle size={18} />,  color: "#22C55E", label: "Wallet Top-up" },
+                  deposit:                        { icon: <ArrowDownCircle size={18} />,  color: "#22C55E", label: "Wallet Top-up" },
                   contribution:                   { icon: <Gift size={18} />,             color: "#D4A820", label: "Birthday Contribution" },
                   birthday_contribution_received: { icon: <Cake size={18} />,             color: "#D4A820", label: "Birthday Fund Credit" },
                   birthday_payout_unlocked:       { icon: <Unlock size={18} />,           color: "#22C55E", label: "Birthday Payout" },
