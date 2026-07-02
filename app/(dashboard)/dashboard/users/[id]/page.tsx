@@ -1,383 +1,659 @@
-﻿"use client";
+"use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useRef } from "react";
+import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
-  ArrowDownCircle, ArrowUpCircle, Gift, Cake, Unlock, ArrowUpRight,
-  ArrowDownLeft, Heart, RefreshCw, Coins, Wallet as WalletIcon,
-  Lock, Copy, Check, Search, X, Filter, ChevronDown,
+  ArrowLeft, Cake, Calendar, Users, Star,
+  ShieldOff, Flag, Download, ChevronRight, CheckCircle,
+  MapPin, Copy, MessageCircle, Heart,
 } from "lucide-react";
+import Link from "next/link";
 import TwoTonePage from "@/components/layout/TwoTonePage";
-import { Spinner } from "@/components/loading/Spinner";
+import BirthdayProgressBar from "@/components/BirthdayProgressBar";
+import RoleBadge from "@/components/RoleBadge";
 
-type Transaction = {
+// ─── TYPES ────────────────────────────────────────────────────────
+type Profile = {
   id: string;
-  type: string;
-  amount: number;
-  cely_amount: number;
-  description: string;
-  status: string;
+  full_name: string;
+  username?: string;
+  role: string;
+  tier: string;
+  account_health: number;
+  engagement_score: number;
+  is_verified: boolean;
+  bio?: string;
+  date_of_birth?: string;
   created_at: string;
-  transaction_id?: string;
-  direction?: string;
-  balance_before?: number;
-  balance_after?: number;
-  is_locked?: boolean;
-  unlocks_at?: string;
-  sender_id?: string;
-  recipient_id?: string;
-  note?: string;
+  community_id?: string;
+  wallet_balance: number;
+  wallet_address?: string;
+  location?: string;
+  followers_count?: number;
+  following_count?: number;
 };
 
-const TYPE_META: Record<string, { icon: React.ReactNode; color: string; label: string }> = {
-  credit:                         { icon: <ArrowDownCircle size={18} />,  color: "#22C55E", label: "Wallet Top-up" },
-  top_up:                         { icon: <ArrowDownCircle size={18} />,  color: "#22C55E", label: "Wallet Top-up" },
-  manual_top_up:                  { icon: <ArrowDownCircle size={18} />,  color: "#22C55E", label: "Wallet Top-up" },
-  contribution:                   { icon: <Gift size={18} />,             color: "#D4A820", label: "Birthday Contribution" },
-  birthday_contribution_received: { icon: <Cake size={18} />,             color: "#D4A820", label: "Birthday Fund Credit" },
-  birthday_payout_unlocked:       { icon: <Unlock size={18} />,           color: "#22C55E", label: "Birthday Payout" },
-  transfer_sent:                  { icon: <ArrowUpRight size={18} />,     color: "#EF4444", label: "Transfer Sent" },
-  transfer_received:              { icon: <ArrowDownLeft size={18} />,    color: "#22C55E", label: "Transfer Received" },
-  gift_sent:                      { icon: <Heart size={18} />,            color: "#F97316", label: "Gift Sent" },
-  gift_received:                  { icon: <Heart size={18} />,            color: "#22C55E", label: "Gift Received" },
-  debit:                          { icon: <ArrowUpCircle size={18} />,    color: "#EF4444", label: "Withdrawal" },
-  withdrawal:                     { icon: <ArrowUpCircle size={18} />,    color: "#EF4444", label: "Withdrawal" },
-  withdrawal_refund:              { icon: <RefreshCw size={18} />,        color: "#F97316", label: "Withdrawal Refund" },
-  task_reward:                    { icon: <Coins size={18} />,            color: "#F0C93A", label: "Task Reward" },
+// ─── DEMO FALLBACKS (matches chat/page.tsx DEMO_USERS) ───────────
+const DEMO_PROFILES: Record<string, Partial<Profile>> = {
+  "demo-1": { id: "demo-1", full_name: "Kingsley Eze",   username: "kingsley_e",  role: "champion",    tier: "elite",    account_health: 94, engagement_score: 87, is_verified: true,  bio: "Crypto investor and community builder. Web3 since 2019.", date_of_birth: "1993-11-14", created_at: "2024-06-01T00:00:00Z", wallet_balance: 95000, followers_count: 312, following_count: 89 },
+  "demo-2": { id: "demo-2", full_name: "Emeka Nwosu",    username: "emeka_n",     role: "reliable",    tier: "premium",  account_health: 88, engagement_score: 72, is_verified: true,  bio: "Software engineer at a Lagos fintech. Dad.", date_of_birth: "1990-06-22", created_at: "2024-07-01T00:00:00Z", wallet_balance: 62000, followers_count: 204, following_count: 61 },
+  "demo-3": { id: "demo-3", full_name: "Adaeze Okonkwo", username: "adaeze_o",    role: "contributor", tier: "standard", account_health: 81, engagement_score: 55, is_verified: true,  bio: "HR professional. Abuja.", date_of_birth: "1996-03-08", created_at: "2024-08-01T00:00:00Z", wallet_balance: 28000, followers_count: 176, following_count: 143 },
+  "demo-4": { id: "demo-4", full_name: "Fatima Bello",   username: "fatima_b",    role: "newcomer",    tier: "starter",  account_health: 72, engagement_score: 22, is_verified: false, bio: "Student at UniAbuja.", date_of_birth: "2001-09-30", created_at: "2024-09-01T00:00:00Z", wallet_balance: 8000,  followers_count: 43,  following_count: 112 },
+  "demo-5": { id: "demo-5", full_name: "Tolu Adeyemi",   username: "tolu_a",      role: "newcomer",    tier: "standard", account_health: 78, engagement_score: 35, is_verified: true,  bio: "Full-stack dev. Lagos.", date_of_birth: "1995-07-04", created_at: "2024-10-01T00:00:00Z", wallet_balance: 19000, followers_count: 98,  following_count: 77 },
 };
 
-const TYPE_OPTIONS = [
-  { value: "all",                            label: "All" },
-  { value: "contribution",                   label: "Contributions" },
-  { value: "credit",                         label: "Top-ups" },
-  { value: "gift_sent",                      label: "Gifts Sent" },
-  { value: "gift_received",                  label: "Gifts Received" },
-  { value: "birthday_payout_unlocked",       label: "Birthday Payouts" },
-  { value: "birthday_contribution_received", label: "Birthday Credits" },
-  { value: "transfer_sent",                  label: "Transfers Out" },
-  { value: "transfer_received",              label: "Transfers In" },
-  { value: "withdrawal",                     label: "Withdrawals" },
-  { value: "withdrawal_refund",              label: "Refunds" },
-  { value: "task_reward",                    label: "Task Rewards" },
-];
+// ─── CONSTANTS ────────────────────────────────────────────────────
+const ROLE_COLORS: Record<string, string> = {
+  newcomer: "#888888", contributor: "#1A8FBF",
+  reliable: "#22C55E", champion: "#D4A820", odogwu: "#8B5CF6",
+};
+const ROLE_ICONS: Record<string, string> = {
+  newcomer: "🏷️", contributor: "⚡", reliable: "🛡️", champion: "🏆", odogwu: "👑",
+};
+const TIER_COLORS: Record<string, string> = {
+  starter: "#1A8FBF", standard: "#D4A820", premium: "#8B5CF6", elite: "#EF4444",
+};
+const ROLES = ["newcomer", "contributor", "reliable", "champion", "odogwu"];
 
-const INCOMING = new Set(["credit", "top_up", "manual_top_up", "gift_received", "birthday_payout_unlocked", "birthday_contribution_received", "transfer_received"]);
-
-function fmt(n: number) {
-  return n.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// ─── HELPERS ──────────────────────────────────────────────────────
+function isBirthdayToday(dob?: string): boolean {
+  if (!dob) return false;
+  const now = new Date();
+  const b = new Date(dob);
+  return b.getMonth() === now.getMonth() && b.getDate() === now.getDate();
 }
 
-export default function TransactionHistoryPage() {
+function monthsOld(created_at: string) {
+  return Math.floor((Date.now() - new Date(created_at).getTime()) / (1000 * 60 * 60 * 24 * 30));
+}
+
+function fmtBirthday(dob?: string) {
+  if (!dob) return null;
+  return new Date(dob).toLocaleDateString("en-NG", { day: "numeric", month: "long" });
+}
+
+function fmtMemberSince(created_at: string) {
+  return new Date(created_at).toLocaleDateString("en-NG", { month: "long", year: "numeric" });
+}
+
+function healthColor(score: number) {
+  if (score >= 95) return "#D4A820";
+  if (score >= 75) return "#22C55E";
+  if (score >= 50) return "#F97316";
+  return "#EF4444";
+}
+
+// ─── CIRCULAR RING ────────────────────────────────────────────────
+const CIRC = 2 * Math.PI * 38;
+
+function CircularRing({
+  value, max = 100, color, animated,
+}: {
+  value: number; max?: number; color: string; animated: boolean;
+}) {
+  const pct    = Math.min(value, max) / max;
+  const offset = animated ? CIRC * (1 - pct) : CIRC;
+  return (
+    <svg width={88} height={88} viewBox="0 0 88 88" style={{ transform: "rotate(-90deg)" }}>
+      <circle cx="44" cy="44" r="38" fill="none" strokeWidth={6} style={{ stroke: "var(--border-subtle)" }} />
+      <circle cx="44" cy="44" r="38" fill="none" stroke={color} strokeWidth={6} strokeLinecap="round"
+        strokeDasharray={CIRC} strokeDashoffset={offset}
+        style={{ transition: animated ? "stroke-dashoffset 1s ease" : "none" }} />
+    </svg>
+  );
+}
+
+// ─── SECTION LABEL ───────────────────────────────────────────────
+function SectionLabel({ children }: { children: string }) {
+  return (
+    <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 12 }}>
+      {children}
+    </div>
+  );
+}
+
+// ─── MAIN PAGE ───────────────────────────────────────────────────
+export default function UserProfilePage() {
+  const params  = useParams();
+  const router  = useRouter();
   const supabase = createClient();
-  const [txns, setTxns] = useState<Transaction[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [txnCopied, setTxnCopied] = useState<string | null>(null);
-  const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const [search, setSearch]       = useState("");
-  const [typeFilter, setTypeFilter] = useState("all");
-  const [dateFrom, setDateFrom]   = useState("");
-  const [dateTo, setDateTo]       = useState("");
+  const userId = Array.isArray(params.id) ? params.id[0] : params.id as string;
 
+  const [profile, setProfile]       = useState<Profile | null>(null);
+  const [community, setCommunity]   = useState<string | null>(null);
+  const [commCode, setCommCode]     = useState<string | null>(null);
+  const [copyToast, setCopyToast]   = useState("");
+  const [loading, setLoading]       = useState(true);
+  const [animated, setAnimated]     = useState(false);
+
+  // Follow state
+  const [myId,          setMyId]          = useState<string | null>(null);
+  const [following,     setFollowing]     = useState(false);
+  const [followLoading, setFollowLoading] = useState(false);
+
+  const [wishlistCount, setWishlistCount] = useState(0);
+
+  // Chat settings (local state)
+  const [notifOn, setNotifOn]     = useState(true);
+  const [chatColor, setChatColor] = useState("#D4A820");
+
+  // Regulation bottom sheets
+  const [showBlockSheet, setShowBlockSheet]   = useState(false);
+  const [showReportSheet, setShowReportSheet] = useState(false);
+  const [reportCategory, setReportCategory]  = useState<string | null>(null);
+  const [reportNote, setReportNote]           = useState("");
+  const [reportSent, setReportSent]           = useState(false);
+  const [blockDone, setBlockDone]             = useState(false);
+  const [exported, setExported]               = useState(false);
+
+  // Fetch profile + current user
   useEffect(() => {
-    async function load() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data } = await supabase
-        .from("transactions")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(300);
-      if (data) setTxns(data as Transaction[]);
+    if (!userId) return;
+    (async () => {
+      // Demo users never exist in Supabase — resolve from local data
+      if (userId.startsWith("demo")) {
+        const demo = DEMO_PROFILES[userId];
+        if (demo) setProfile(demo as Profile);
+        setLoading(false);
+        return;
+      }
+
+      const [{ data: { user: authUser } }, { data, error }] = await Promise.all([
+        supabase.auth.getUser(),
+        supabase
+          .from("profiles")
+          .select("id,full_name,username,role,tier,account_health,engagement_score,is_verified,bio,date_of_birth,created_at,community_id,wallet_balance,wallet_address,location,followers_count,following_count")
+          .eq("id", userId)
+          .single(),
+      ]);
+
+      if (error) console.error("[UserProfile] fetch error:", error);
+
+      if (authUser) {
+        setMyId(authUser.id);
+        if (authUser.id !== userId) {
+          const { data: followRow } = await supabase
+            .from("follows")
+            .select("id")
+            .eq("follower_id", authUser.id)
+            .eq("following_id", userId)
+            .maybeSingle();
+          setFollowing(!!followRow);
+        }
+      }
+
+      if (data) {
+        setProfile(data as Profile);
+        if (data.community_id) {
+          const { data: comm } = await supabase
+            .from("sub_communities")
+            .select("name,community_code")
+            .eq("id", data.community_id)
+            .single();
+          if (comm) {
+            setCommunity(comm.name);
+            setCommCode(comm.community_code || null);
+          }
+        }
+      }
+
+      // Fetch wishlist count for this user
+      const { count } = await supabase
+        .from("wishlist_items")
+        .select("*", { count: "exact", head: true })
+        .eq("user_id", userId);
+      setWishlistCount(count ?? 0);
+
       setLoading(false);
-    }
-    load();
+    })();
+  }, [userId]);
+
+  // Trigger animation after first paint
+  useEffect(() => {
+    const t = setTimeout(() => setAnimated(true), 80);
+    return () => clearTimeout(t);
   }, []);
 
-  const filtered = useMemo(() => {
-    return txns.filter(t => {
-      if (typeFilter !== "all") {
-        if (typeFilter === "credit" && !["credit", "top_up", "manual_top_up"].includes(t.type)) return false;
-        if (typeFilter === "withdrawal" && !["debit", "withdrawal"].includes(t.type)) return false;
-        if (typeFilter !== "credit" && typeFilter !== "withdrawal" && t.type !== typeFilter) return false;
-      }
-      if (dateFrom) {
-        const from = new Date(dateFrom);
-        from.setHours(0, 0, 0, 0);
-        if (new Date(t.created_at) < from) return false;
-      }
-      if (dateTo) {
-        const to = new Date(dateTo);
-        to.setHours(23, 59, 59, 999);
-        if (new Date(t.created_at) > to) return false;
-      }
-      if (search.trim()) {
-        const q = search.trim().toLowerCase();
-        const haystack = [t.description, t.note, t.transaction_id].filter(Boolean).join(" ").toLowerCase();
-        if (!haystack.includes(q)) return false;
-      }
-      return true;
+  function copyText(text: string, label: string) {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopyToast(label);
+      setTimeout(() => setCopyToast(""), 2000);
     });
-  }, [txns, typeFilter, dateFrom, dateTo, search]);
+  }
 
-  const hasActiveFilters = typeFilter !== "all" || dateFrom || dateTo || search.trim();
+  async function toggleFollow() {
+    if (!myId || myId === userId) return;
+    setFollowLoading(true);
+    const action = following ? "unfollow" : "follow";
+    const res = await fetch("/api/social/follow", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ following_id: userId, action }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setFollowing(f => !f);
+      setProfile(p => p ? { ...p, followers_count: data.followers_count } : p);
+    }
+    setFollowLoading(false);
+  }
 
-  function clearFilters() {
-    setTypeFilter("all");
-    setDateFrom("");
-    setDateTo("");
-    setSearch("");
+  async function submitBlock() {
+    if (!myId) return;
+    await supabase.from("flags").insert({ reporter_id: myId, target_id: userId, reason: "block", status: "active", notes: null });
+    setBlockDone(true);
+  }
+
+  async function submitReport() {
+    if (!myId || !reportCategory) return;
+    await supabase.from("flags").insert({ reporter_id: myId, target_id: userId, reason: reportCategory, status: "pending", notes: reportNote || null });
+    setReportSent(true);
+  }
+
+  function exportChat() {
+    const lines = ["[Celeray Chat Export]", `User: ${profile?.full_name}`, `Date: ${new Date().toLocaleDateString()}`, "─".repeat(40)];
+    const blob  = new Blob([lines.join("\n")], { type: "text/plain" });
+    const url   = URL.createObjectURL(blob);
+    const a     = document.createElement("a");
+    a.href      = url;
+    a.download  = `celeray-chat-${profile?.username || userId}-${new Date().toISOString().slice(0, 10)}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setExported(true);
+    setTimeout(() => setExported(false), 3000);
   }
 
   if (loading) {
     return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "calc(100dvh - 60px)" }}>
-        <Spinner />
+      <TwoTonePage hero={
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+          <div style={{ width: 72, height: 72, borderRadius: "50%" }} className="shimmer" />
+          <div style={{ width: 140, height: 20, borderRadius: 8 }} className="shimmer" />
+          <div style={{ width: 90, height: 14, borderRadius: 99 }} className="shimmer" />
+          <div style={{ display: "flex", gap: 10, marginTop: 4 }}>
+            <div style={{ width: 110, height: 38, borderRadius: 12 }} className="shimmer" />
+            <div style={{ width: 110, height: 38, borderRadius: 12 }} className="shimmer" />
+          </div>
+        </div>
+      }>
+        <div style={{ padding: "0 18px" }}>
+          {[...Array(5)].map((_, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "14px 0", borderBottom: "1px solid var(--border-subtle)" }}>
+              <div style={{ width: 90, height: 13, borderRadius: 6 }} className="shimmer" />
+              <div style={{ width: 130, height: 13, borderRadius: 6 }} className="shimmer" />
+            </div>
+          ))}
+        </div>
+      </TwoTonePage>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div style={{ textAlign: "center", padding: "80px 20px", color: "var(--text-label)" }}>
+        <div style={{ fontSize: 40, marginBottom: 12 }}>?</div>
+        <div style={{ fontSize: 16, fontWeight: 700, color: "var(--text-primary)", marginBottom: 6 }}>User not found</div>
+        <button onClick={() => router.back()} style={{ marginTop: 16, padding: "10px 24px", borderRadius: 10, border: "none", background: "var(--bg-card-hover)", color: "var(--text-secondary)", cursor: "pointer", fontSize: 13 }}>Go back</button>
       </div>
     );
   }
 
+  const roleColor = ROLE_COLORS[profile.role] || "#888";
+  const ahColor   = healthColor(profile.account_health || 0);
+
+  const THEME_COLORS = [
+    { color: "#D4A820", label: "Gold"    },
+    { color: "#1A8FBF", label: "Blue"    },
+    { color: "#22C55E", label: "Green"   },
+    { color: "#8B5CF6", label: "Purple"  },
+    { color: "rgba(255,255,255,0.08)", label: "Default" },
+  ];
+
+  const REPORT_CATS = ["Harassment", "Spam", "Fake account", "Inappropriate content", "Other"];
+
   return (
     <TwoTonePage
-      heroPaddingBottom={32}
       hero={
-        <div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 6 }}>
-            Transaction History
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0 }}>
+          {/* Back */}
+          <div style={{ width: "100%", display: "flex", marginBottom: 16 }}>
+            <button onClick={() => router.back()} style={{ background: "var(--hero-pill-bg)", border: "1px solid var(--hero-border)", borderRadius: 10, width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "var(--hero-text)" }}>
+              <ArrowLeft size={18} strokeWidth={2} />
+            </button>
           </div>
-          <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 26, color: "#fff", marginBottom: 4 }}>
-            All Activity
+          {/* Avatar */}
+          <div style={{ width: 76, height: 76, borderRadius: "50%", background: `linear-gradient(135deg,${roleColor},${roleColor}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 30, color: "white", boxShadow: `0 0 28px ${roleColor}44`, marginBottom: 10 }}>
+            {profile.full_name?.[0]?.toUpperCase() || "?"}
           </div>
-          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.45)" }}>
-            {txns.length} transactions · {filtered.length} showing
+          <div style={{ marginBottom: 8 }}>
+            <RoleBadge size="md" role={profile.role} />
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
+            <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "var(--hero-text)", textAlign: "center" }}>{profile.full_name}</span>
+            {profile.is_verified && <CheckCircle size={15} color="#F0C93A" strokeWidth={2.5} />}
+          </div>
+          {profile.username && (
+            <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 13, color: "var(--hero-muted)", marginBottom: 16 }}>
+              <div style={{ width: 7, height: 7, borderRadius: "50%", background: "#22C55E", flexShrink: 0 }} />
+              @{profile.username}
+            </div>
+          )}
+          <div style={{ display: "flex", gap: 10 }}>
+            <button onClick={() => router.push(`/dashboard/chat?user=${userId}`)} style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 20px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#D4A820,#F0C93A)", color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>
+              <MessageCircle size={16} strokeWidth={2.5} /> Message
+            </button>
+            {myId && myId !== userId && !userId.startsWith("demo") && (
+              <button onClick={toggleFollow} disabled={followLoading} style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 20px", borderRadius: 12, border: "1px solid var(--hero-border)", cursor: followLoading ? "default" : "pointer", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, transition: "all 0.2s", background: following ? "rgba(255,255,255,0.1)" : "var(--hero-pill-bg)", color: "var(--hero-text)" }}>
+                {followLoading ? "…" : following ? "Following" : "Follow"}
+              </button>
+            )}
           </div>
         </div>
       }
+      heroPaddingBottom={32}
     >
-      {/* Search */}
-      <div style={{ padding: "0 16px", marginBottom: 12 }}>
-        <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-          <Search size={15} style={{ position: "absolute", left: 12, color: "var(--text-muted)" }} />
-          <input
-            type="text"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Search transactions..."
-            style={{
-              width: "100%", paddingLeft: 36, paddingRight: search ? 36 : 12,
-              paddingTop: 10, paddingBottom: 10,
-              background: "var(--bg-input)", border: "1px solid var(--border-input)",
-              borderRadius: 12, fontSize: 14, color: "var(--text-primary)",
-              fontFamily: "system-ui, -apple-system, sans-serif", outline: "none",
-            }}
-          />
-          {search && (
-            <button
-              onClick={() => setSearch("")}
-              style={{ position: "absolute", right: 10, background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", display: "flex", padding: 2 }}
-            >
-              <X size={14} />
-            </button>
+      <div style={{ color: "var(--text-primary)" }}>
+
+      {/* ── COPY TOAST ── */}
+      {copyToast && (
+        <div style={{ position: "fixed", bottom: 90, left: "50%", transform: "translateX(-50%)", zIndex: 2000, padding: "10px 20px", background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 12, boxShadow: "0 8px 24px rgba(0,0,0,0.3)", fontSize: 13, fontWeight: 600, color: "var(--text-primary)", whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 8 }}>
+          <CheckCircle size={14} color="#22C55E" strokeWidth={2.5} /> {copyToast}
+        </div>
+      )}
+
+      {/* ── SECTION 1: DETAILS ── */}
+      <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 16, padding: 16, marginBottom: 12, marginLeft: 16, marginRight: 16 }}>
+        <SectionLabel>Details</SectionLabel>
+
+        <div>
+          {/* Birthday */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-subtle)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Cake size={14} color="#D4A820" strokeWidth={2} />
+              <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Birthday</span>
+            </div>
+            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{fmtBirthday(profile.date_of_birth) || "—"}</span>
+          </div>
+
+          {/* Member since */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-subtle)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Calendar size={14} color="var(--icon-muted)" strokeWidth={2} />
+              <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Member since</span>
+            </div>
+            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{fmtMemberSince(profile.created_at)}</span>
+          </div>
+
+          {/* Community */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-subtle)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Users size={14} color="#1A8FBF" strokeWidth={2} />
+              <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Community</span>
+            </div>
+            {community && commCode ? (
+              <button
+                onClick={() => copyText(commCode, "Community code copied!")}
+                title={`Copy code: ${commCode}`}
+                style={{ display: "flex", alignItems: "center", gap: 5, background: "none", border: "none", cursor: "pointer", padding: 0 }}
+              >
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#1A8FBF" }}>{community}</span>
+                <Copy size={11} color="#1A8FBF" strokeWidth={2} />
+              </button>
+            ) : (
+              <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)" }}>{community || "No community"}</span>
+            )}
+          </div>
+
+          {/* Location */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-subtle)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <MapPin size={14} color="#22C55E" strokeWidth={2} />
+              <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Location</span>
+            </div>
+            <span style={{ fontSize: 13, fontWeight: 600, color: profile.location ? "var(--text-primary)" : "var(--text-muted)" }}>
+              {profile.location || "—"}
+            </span>
+          </div>
+
+          {/* Wallet address */}
+          {profile.wallet_address && (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <Copy size={14} color="var(--icon-muted)" strokeWidth={2} />
+                <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Wallet</span>
+              </div>
+              <button
+                onClick={() => copyText(profile.wallet_address!, "Wallet address copied!")}
+                style={{ display: "flex", alignItems: "center", gap: 5, background: "none", border: "none", cursor: "pointer", padding: 0 }}
+              >
+                <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text-secondary)", fontFamily: "monospace", maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {profile.wallet_address}
+                </span>
+                <Copy size={11} color="var(--icon-muted)" strokeWidth={2} />
+              </button>
+            </div>
           )}
         </div>
       </div>
 
-      {/* Filter toggle row */}
-      <div style={{ padding: "0 16px", marginBottom: 14, display: "flex", alignItems: "center", gap: 8 }}>
-        <button
-          onClick={() => setFiltersOpen(f => !f)}
-          style={{
-            display: "flex", alignItems: "center", gap: 6,
-            padding: "7px 12px", borderRadius: 10,
-            background: filtersOpen ? "rgba(212,168,32,0.12)" : "var(--bg-input)",
-            border: filtersOpen ? "1px solid rgba(212,168,32,0.3)" : "1px solid var(--border-input)",
-            cursor: "pointer", fontSize: 13, fontWeight: 600,
-            color: filtersOpen ? "#F0C93A" : "var(--text-secondary)",
-          }}
-        >
-          <Filter size={13} />
-          Filters
-          <ChevronDown size={12} style={{ transform: filtersOpen ? "rotate(180deg)" : "none", transition: "transform 0.2s" }} />
-        </button>
-        {hasActiveFilters && (
-          <button
-            onClick={clearFilters}
+      {/* ── BIRTHDAY PAYOUT PROGRESS ── */}
+      {myId && myId !== userId && isBirthdayToday(profile.date_of_birth) && (
+        <div style={{ marginBottom: 12, marginLeft: 16, marginRight: 16 }}>
+          <BirthdayProgressBar
+            userId={userId}
+            userName={profile.full_name}
+            userHealth={profile.account_health || 0}
+            compact
+            viewerVerified
+          />
+        </div>
+      )}
+
+      {/* ── WISHLIST BANNER ── */}
+      {myId && myId !== userId && !userId.startsWith("demo") && wishlistCount > 0 && (
+        <div style={{
+          marginBottom: 12, marginLeft: 16, marginRight: 16,
+          display: "flex", alignItems: "center", gap: 12, padding: "14px 16px",
+          background: "rgba(236,72,153,0.07)", border: "1px solid rgba(236,72,153,0.25)",
+          borderRadius: 14,
+        }}>
+          <Heart size={18} fill="#EC4899" color="#EC4899" strokeWidth={0} style={{ flexShrink: 0 }} />
+          <div style={{ flex: 1, fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>
+            {profile.full_name.split(" ")[0]} has a birthday wishlist
+          </div>
+          <Link
+            href={`/dashboard/wishlist/${userId}`}
             style={{
-              display: "flex", alignItems: "center", gap: 5,
-              padding: "7px 12px", borderRadius: 10,
-              background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)",
-              cursor: "pointer", fontSize: 12, fontWeight: 600, color: "#EF4444",
+              fontSize: 13, fontWeight: 700, color: "#EC4899",
+              textDecoration: "none", whiteSpace: "nowrap",
+              padding: "6px 14px", borderRadius: 8,
+              background: "rgba(236,72,153,0.1)", border: "1px solid rgba(236,72,153,0.2)",
             }}
           >
-            <X size={11} /> Clear filters
-          </button>
-        )}
-      </div>
+            View wishlist →
+          </Link>
+        </div>
+      )}
 
-      {/* Filter panel */}
-      {filtersOpen && (
-        <div style={{ padding: "0 16px 16px", display: "flex", flexDirection: "column", gap: 14 }}>
-          <div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>
-              Type
+      {/* ── PROGRESS RINGS ── */}
+      <div style={{ display: "flex", gap: 12, marginBottom: 12, marginLeft: 16, marginRight: 16 }}>
+
+        {/* Role Display */}
+        <div style={{ flex: 1, background: `${roleColor}0D`, border: `1px solid ${roleColor}33`, borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+          <div style={{
+            width: 64, height: 64, borderRadius: "50%",
+            background: `linear-gradient(135deg,${roleColor}44,${roleColor}22)`,
+            border: `2px solid ${roleColor}55`,
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontSize: 28,
+          }}>
+            {ROLE_ICONS[profile.role] || "🏷️"}
+          </div>
+          <div style={{ textAlign: "center" }}>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 14, color: roleColor, textTransform: "capitalize" }}>
+              {profile.role}
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {TYPE_OPTIONS.map(opt => (
-                <button
-                  key={opt.value}
-                  onClick={() => setTypeFilter(opt.value)}
-                  style={{
-                    padding: "5px 12px", borderRadius: 99, fontSize: 12, fontWeight: 600, cursor: "pointer",
-                    background: typeFilter === opt.value ? "#D4A820" : "var(--bg-input)",
-                    border: typeFilter === opt.value ? "1px solid #D4A820" : "1px solid var(--border-input)",
-                    color: typeFilter === opt.value ? "#050D18" : "var(--text-secondary)",
-                    transition: "all 0.15s",
-                  }}
-                >
-                  {opt.label}
-                </button>
-              ))}
+            <div style={{ fontSize: 10, fontWeight: 600, color: "var(--text-muted)", marginTop: 2, textTransform: "uppercase", letterSpacing: "0.05em" }}>Current Role</div>
+          </div>
+        </div>
+
+        {/* Account Health */}
+        <div style={{ flex: 1, background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+          <div style={{ position: "relative", width: 88, height: 88, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <CircularRing value={profile.account_health || 0} color={ahColor} animated={animated} />
+            <div style={{ position: "absolute", textAlign: "center" }}>
+              <span style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 16, color: "var(--text-primary)" }}>
+                {profile.account_health || 0}
+              </span>
             </div>
           </div>
+          <div style={{ textAlign: "center" }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-secondary)" }}>Account Health</div>
+          </div>
+        </div>
+      </div>
 
+      {/* ── CHAT SETTINGS ── */}
+      <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 16, padding: 16, marginBottom: 12, marginLeft: 16, marginRight: 16 }}>
+        <SectionLabel>Chat Settings</SectionLabel>
+
+        {/* Notifications toggle */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 16, borderBottom: "1px solid var(--border-subtle)" }}>
           <div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>
-              Date Range
+            <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", marginBottom: 2 }}>Notifications for this chat</div>
+            <div style={{ fontSize: 11, color: "var(--text-label)" }}>Get notified when this person messages you</div>
+          </div>
+          <button
+            onClick={() => setNotifOn(v => !v)}
+            style={{ position: "relative", width: 40, height: 22, borderRadius: 99, border: "none", cursor: "pointer", padding: 0, flexShrink: 0, background: notifOn ? "linear-gradient(90deg,#D4A820,#F0C93A)" : "var(--border-strong)", transition: "background 0.25s" }}
+          >
+            <div style={{ position: "absolute", top: 2, left: notifOn ? 20 : 2, width: 18, height: 18, borderRadius: "50%", background: "white", transition: "left 0.25s", boxShadow: "0 1px 4px rgba(0,0,0,0.3)" }} />
+          </button>
+        </div>
+
+        {/* Chat theme */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 14 }}>
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", marginBottom: 2 }}>Chat theme</div>
+            <div style={{ fontSize: 11, color: "var(--text-label)" }}>Colour of your message bubbles</div>
+          </div>
+          <div style={{ display: "flex", gap: 6 }}>
+            {THEME_COLORS.map(({ color, label }) => (
+              <button
+                key={label}
+                onClick={() => setChatColor(color)}
+                title={label}
+                style={{ width: 22, height: 22, borderRadius: "50%", border: "none", cursor: "pointer", background: color, outline: chatColor === color ? "2px solid white" : "2px solid transparent", outlineOffset: 2, transition: "outline 0.15s", flexShrink: 0 }}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ── REGULATIONS ── */}
+      <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 16, padding: 16, marginLeft: 16, marginRight: 16 }}>
+        <SectionLabel>Regulations</SectionLabel>
+
+        {[
+          {
+            icon: <ShieldOff size={16} color="var(--icon-muted)" strokeWidth={1.75} />,
+            label: `Block ${profile.full_name?.split(" ")[0]}`,
+            sub: "They won't be able to message you",
+            onClick: () => setShowBlockSheet(true),
+          },
+          {
+            icon: <Flag size={16} color="var(--icon-muted)" strokeWidth={1.75} />,
+            label: `Report ${profile.full_name?.split(" ")[0]}`,
+            sub: "Report inappropriate behaviour to admins",
+            onClick: () => setShowReportSheet(true),
+          },
+          {
+            icon: <Download size={16} color="var(--icon-muted)" strokeWidth={1.75} />,
+            label: "Export this chat",
+            sub: exported ? "Chat exported successfully" : "Download a copy of your conversation",
+            onClick: exportChat,
+          },
+        ].map((row, i, arr) => (
+          <button
+            key={row.label}
+            onClick={row.onClick}
+            style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", padding: "14px 0", background: "none", border: "none", cursor: "pointer", borderBottom: i < arr.length - 1 ? "1px solid var(--border-subtle)" : "none", textAlign: "left" }}
+          >
+            <div style={{ flexShrink: 0 }}>{row.icon}</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 13, fontWeight: 500, color: "var(--text-primary)" }}>{row.label}</div>
+              <div style={{ fontSize: 11, color: exported && row.label === "Export this chat" ? "#22C55E" : "var(--text-muted)", marginTop: 1 }}>{row.sub}</div>
             </div>
-            <div style={{ display: "flex", gap: 8 }}>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 4 }}>From</div>
-                <input
-                  type="date"
-                  value={dateFrom}
-                  onChange={e => setDateFrom(e.target.value)}
-                  style={{
-                    width: "100%", padding: "8px 10px",
-                    background: "var(--bg-input)", border: "1px solid var(--border-input)",
-                    borderRadius: 10, fontSize: 13, color: "var(--text-primary)",
-                    fontFamily: "system-ui, -apple-system, sans-serif", outline: "none",
-                  }}
-                />
-              </div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 4 }}>To</div>
-                <input
-                  type="date"
-                  value={dateTo}
-                  onChange={e => setDateTo(e.target.value)}
-                  style={{
-                    width: "100%", padding: "8px 10px",
-                    background: "var(--bg-input)", border: "1px solid var(--border-input)",
-                    borderRadius: 10, fontSize: 13, color: "var(--text-primary)",
-                    fontFamily: "system-ui, -apple-system, sans-serif", outline: "none",
-                  }}
-                />
-              </div>
+            <ChevronRight size={16} color="var(--icon-faint)" strokeWidth={1.75} />
+          </button>
+        ))}
+      </div>
+
+      {/* ── BLOCK SHEET ── */}
+      {showBlockSheet && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => setShowBlockSheet(false)}>
+          <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(6px)" }} />
+          <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 480, background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: "20px 20px 0 0", padding: "24px 20px", paddingBottom: "calc(24px + env(safe-area-inset-bottom))", animation: "sheet-enter 0.25s ease-out forwards" }} onClick={e => e.stopPropagation()}>
+            <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 8 }}>Block {profile.full_name}?</div>
+            <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7, marginBottom: 20 }}>
+              They will not be able to send you messages or see your profile.
             </div>
+            <button onClick={async () => { await submitBlock(); setShowBlockSheet(false); router.back(); }} style={{ width: "100%", padding: "13px", borderRadius: 12, border: "none", background: "#EF4444", color: "white", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, cursor: "pointer", marginBottom: 10 }}>Block</button>
+            <button onClick={() => setShowBlockSheet(false)} style={{ width: "100%", padding: "13px", borderRadius: 12, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-secondary)", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>Cancel</button>
           </div>
         </div>
       )}
 
-      {/* List */}
-      <div style={{ padding: "0 16px 24px" }}>
-        {filtered.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "60px 24px", background: "var(--bg-card)", borderRadius: 16, border: "1px solid var(--border-default)" }}>
-            <div style={{ fontSize: 40, marginBottom: 12 }}>📭</div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text-secondary)", marginBottom: 4 }}>No transactions found</div>
-            {hasActiveFilters && (
-              <div style={{ fontSize: 13, color: "var(--text-muted)" }}>Try adjusting your filters</div>
+      {/* ── REPORT SHEET ── */}
+      {showReportSheet && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => { if (!reportSent) setShowReportSheet(false); }}>
+          <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(6px)" }} />
+          <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 480, background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: "20px 20px 0 0", padding: "24px 20px", paddingBottom: "calc(24px + env(safe-area-inset-bottom))", maxHeight: "80vh", overflowY: "auto", animation: "sheet-enter 0.25s ease-out forwards" }} onClick={e => e.stopPropagation()}>
+            {reportSent ? (
+              <div style={{ textAlign: "center", padding: "20px 0" }}>
+                <CheckCircle size={40} color="#22C55E" strokeWidth={1.5} style={{ marginBottom: 12 }} />
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 6 }}>Report submitted</div>
+                <div style={{ fontSize: 13, color: "var(--text-label)" }}>Thank you. Our team will review this.</div>
+                <button onClick={() => { setShowReportSheet(false); setReportSent(false); setReportCategory(null); setReportNote(""); }} style={{ marginTop: 20, padding: "10px 24px", borderRadius: 10, border: "none", background: "var(--bg-card-hover)", color: "var(--text-secondary)", cursor: "pointer", fontSize: 13 }}>Close</button>
+              </div>
+            ) : (
+              <>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 18, color: "var(--text-primary)", marginBottom: 16 }}>Report {profile.full_name?.split(" ")[0]}</div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 1, marginBottom: 16 }}>
+                  {REPORT_CATS.map(cat => (
+                    <button
+                      key={cat}
+                      onClick={() => setReportCategory(cat)}
+                      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "13px 12px", borderRadius: 10, border: `1px solid ${reportCategory === cat ? "rgba(212,168,32,0.3)" : "var(--border-subtle)"}`, background: reportCategory === cat ? "rgba(212,168,32,0.07)" : "var(--bg-secondary)", cursor: "pointer", textAlign: "left", marginBottom: 6 }}
+                    >
+                      <span style={{ fontSize: 13, color: reportCategory === cat ? "#F0C93A" : "var(--text-secondary)", fontWeight: reportCategory === cat ? 600 : 400 }}>{cat}</span>
+                      {reportCategory === cat && <CheckCircle size={14} color="#F0C93A" strokeWidth={2.5} />}
+                    </button>
+                  ))}
+                </div>
+                {reportCategory && (
+                  <textarea
+                    placeholder="Add details… (optional)"
+                    value={reportNote}
+                    onChange={e => setReportNote(e.target.value)}
+                    rows={3}
+                    style={{ width: "100%", boxSizing: "border-box", padding: "11px 13px", borderRadius: 10, border: "1px solid var(--border-subtle)", background: "var(--bg-input)", color: "var(--text-primary)", fontSize: 13, fontFamily: "system-ui, -apple-system, sans-serif", resize: "none", marginBottom: 14 }}
+                  />
+                )}
+                <button
+                  disabled={!reportCategory}
+                  onClick={() => submitReport()}
+                  style={{ width: "100%", padding: "13px", borderRadius: 12, border: "none", background: reportCategory ? "linear-gradient(135deg,#D4A820,#F0C93A)" : "var(--bg-card)", color: reportCategory ? "#050D18" : "var(--text-muted)", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, cursor: reportCategory ? "pointer" : "not-allowed" }}
+                >
+                  Submit Report
+                </button>
+              </>
             )}
           </div>
-        ) : (
-          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 16, overflow: "hidden" }}>
-            {filtered.map((t, i) => {
-              const meta = TYPE_META[t.type] || { icon: <WalletIcon size={18} />, color: "#888", label: t.type };
-              const isIn = t.direction === "credit" || (!t.direction && INCOMING.has(t.type));
-              const isCelyOnly = t.type === "task_reward";
-              const amtColor = t.is_locked ? "#D4A820" : isIn ? "#22C55E" : "#EF4444";
-              const txId = t.transaction_id;
-
-              return (
-                <div
-                  key={t.id}
-                  style={{
-                    display: "flex", alignItems: "flex-start", gap: 14,
-                    padding: "16px 20px",
-                    borderBottom: i < filtered.length - 1 ? "1px solid var(--border-subtle)" : "none",
-                    transition: "background 0.15s",
-                  }}
-                  onMouseOver={e => { e.currentTarget.style.background = "rgba(255,255,255,0.02)"; }}
-                  onMouseOut={e => { e.currentTarget.style.background = "transparent"; }}
-                >
-                  <div style={{
-                    width: 40, height: 40, borderRadius: "50%", flexShrink: 0, marginTop: 2,
-                    background: `${meta.color}18`,
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    color: meta.color, position: "relative",
-                  }}>
-                    {meta.icon}
-                    {t.is_locked && (
-                      <div style={{ position: "absolute", bottom: -2, right: -2, width: 14, height: 14, borderRadius: "50%", background: "#D4A820", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <Lock size={8} color="#050D18" />
-                      </div>
-                    )}
-                  </div>
-
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 1 }}>
-                      {meta.label}
-                    </div>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {t.description || meta.label}
-                    </div>
-                    <div style={{ fontSize: 12, color: "var(--text-label)" }}>
-                      {new Date(t.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
-                      {" · "}
-                      <span style={{ color: t.status === "completed" ? "#22C55E" : "#F97316", fontWeight: 600, textTransform: "capitalize" }}>
-                        {t.status}
-                      </span>
-                    </div>
-                    {t.is_locked && t.unlocks_at && (
-                      <div style={{ fontSize: 11, color: "#D4A820", display: "flex", alignItems: "center", gap: 4, marginTop: 3 }}>
-                        <Lock size={10} /> Locked until {new Date(t.unlocks_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
-                      </div>
-                    )}
-                    {txId && (
-                      <div
-                        style={{ fontFamily: "monospace", fontSize: 10, color: "var(--text-muted)", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4, marginTop: 2 }}
-                        onClick={() => { navigator.clipboard.writeText(txId); setTxnCopied(txId); setTimeout(() => setTxnCopied(null), 2000); }}
-                        title="Click to copy"
-                      >
-                        {txId}
-                        {txnCopied === txId ? <Check size={9} color="#22C55E" /> : <Copy size={9} />}
-                      </div>
-                    )}
-                  </div>
-
-                  <div style={{ textAlign: "right", flexShrink: 0 }}>
-                    {!isCelyOnly && (
-                      <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: amtColor, display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
-                        {t.is_locked && <Lock size={11} color="#D4A820" />}
-                        {isIn ? "+" : "-"}₦{fmt(t.amount)}
-                      </div>
-                    )}
-                    {!isCelyOnly && t.balance_after !== undefined && t.balance_after !== null && (
-                      <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>
-                        Balance: ₦{fmt(t.balance_after)}
-                      </div>
-                    )}
-                    {t.cely_amount > 0 && (
-                      <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: "#F0C93A", display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
-                        +{t.cely_amount.toLocaleString()} $CELY
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        </div>
+      )}
       </div>
     </TwoTonePage>
   );
