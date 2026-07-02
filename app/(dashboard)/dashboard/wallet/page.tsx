@@ -652,7 +652,7 @@ handler.openIframe();
             boxShadow: isDark
               ? "0 8px 32px rgba(0,0,0,0.7), inset 0 1px 0 rgba(212,168,32,0.07)"
               : "0 8px 32px rgba(15,30,48,0.25), inset 0 1px 0 rgba(212,168,32,0.05)",
-            borderRadius: 20, paddingTop: 20, paddingRight: 22, paddingBottom: 15, paddingLeft: 22, position: "relative", overflow: "hidden",
+            borderRadius: 20, paddingTop: 20, paddingRight: 22, paddingBottom: 5, paddingLeft: 22, position: "relative", overflow: "hidden",
           }}>
             {/* Card texture */}
             <div style={{
