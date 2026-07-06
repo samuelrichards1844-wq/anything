@@ -27,13 +27,10 @@ export default function RoleHeroCard({ role, account_health = 0, engagement_scor
 
   return (
     <div style={{
-      position: "relative",
       borderRadius: 16,
       padding: "20px 20px 18px",
-      background: "linear-gradient(135deg, rgba(212,168,32,0.18) 0%, rgba(240,201,58,0.06) 100%)",
-      border: "1px solid rgba(212,168,32,0.5)",
-      boxShadow: "0 0 24px rgba(212,168,32,0.35)",
-      overflow: "hidden",
+      background: "var(--bg-card)",
+      border: "1px solid var(--border-default)",
     }}>
       <style>{`
         @keyframes role-icon-shake {
@@ -48,29 +45,17 @@ export default function RoleHeroCard({ role, account_health = 0, engagement_scor
         .role-icon-shake { display: inline-flex; animation: role-icon-shake 3s ease-in-out infinite; transform-origin: bottom center; }
       `}</style>
 
-      {/* Decorative orbs */}
-      <div style={{
-        position: "absolute", top: -40, right: -40,
-        width: 140, height: 140, borderRadius: "50%",
-        background: "rgba(212,168,32,0.4)", filter: "blur(50px)", pointerEvents: "none",
-      }} />
-      <div style={{
-        position: "absolute", bottom: -30, left: -20,
-        width: 100, height: 100, borderRadius: "50%",
-        background: "rgba(240,201,58,0.2)", filter: "blur(40px)", pointerEvents: "none",
-      }} />
-
       {/* Top row: shaking icon + role badge + rank pill */}
-      <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <span className="role-icon-shake">
-            <Icon size={24} color="#D4A820" strokeWidth={2} />
+            <Icon size={24} color={cfg.color} strokeWidth={2} />
           </span>
-          <RoleBadge role={role} size="lg" />
+          <RoleBadge role={role} size="lg" showIcon={false} />
         </div>
         <span style={{
-          fontSize: 11, fontWeight: 700, color: "#D4A820",
-          background: "rgba(212,168,32,0.12)", border: "1px solid rgba(212,168,32,0.5)",
+          fontSize: 11, fontWeight: 700, color: "var(--text-muted)",
+          background: "var(--bg-card-hover)", border: "1px solid var(--border-default)",
           borderRadius: 99, padding: "2px 10px", fontFamily: "system-ui, -apple-system, sans-serif",
         }}>
           Rank {rank} of 5
@@ -79,7 +64,6 @@ export default function RoleHeroCard({ role, account_health = 0, engagement_scor
 
       {/* Description */}
       <p style={{
-        position: "relative",
         fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6,
         margin: "0 0 16px",
       }}>
@@ -87,11 +71,11 @@ export default function RoleHeroCard({ role, account_health = 0, engagement_scor
       </p>
 
       {/* Bottom pills */}
-      <div style={{ position: "relative", display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <div style={{
           display: "inline-flex", alignItems: "center", gap: 5,
           fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 99,
-          background: "rgba(212,168,32,0.14)", border: "1px solid rgba(212,168,32,0.33)", color: "#D4A820",
+          background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.25)", color: "#22C55E",
           fontFamily: "system-ui, -apple-system, sans-serif",
         }}>
           <Heart size={12} strokeWidth={2} />

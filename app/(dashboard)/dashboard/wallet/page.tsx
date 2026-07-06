@@ -63,11 +63,35 @@ const TX_LABELS: Record<string, string> = {
 };
 
 const CURRENCIES = [
-  { id: "ngn",  label: "NGN",  icon: "🇳🇬", name: "Nigerian Naira",          color: "#22C55E" },
-  { id: "usdt", label: "USDT", icon: "💵", name: "Tether (TRC-20 / BEP-20)", color: "#26A17B" },
-  { id: "usdc", label: "USDC", icon: "🔵", name: "USD Coin",                  color: "#2775CA" },
-  { id: "cngn", label: "cNGN", icon: "🟡", name: "Nigerian Naira Stablecoin", color: "#F0A500" },
-  { id: "cely", label: "$CELY",icon: "🪙", name: "Celeray Token",             color: "#D4A820" },
+  {
+    id: "ngn", label: "NGN", name: "Nigerian Naira", color: "#22C55E",
+    icon: (
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="14" cy="14" r="12" fill="#22C55E" fillOpacity="0.12" stroke="#22C55E" strokeOpacity="0.3" strokeWidth="1.2"/>
+        <path d="M9 19.5V8.5L19 19.5V8.5" stroke="#22C55E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M7 12.2h14M7 15.8h14" stroke="#22C55E" strokeWidth="1.5" strokeLinecap="round"/>
+      </svg>
+    ),
+  },
+  {
+    id: "usdt", label: "USDT", name: "Tether (TRC-20 / BEP-20)", color: "#26A17B",
+    icon: (
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="14" cy="14" r="12" fill="#26A17B" fillOpacity="0.12" stroke="#26A17B" strokeOpacity="0.3" strokeWidth="1.2"/>
+        <path d="M8.5 9.5h11M14 9.5v10" stroke="#26A17B" strokeWidth="2.5" strokeLinecap="round"/>
+        <path d="M11 15h6" stroke="#26A17B" strokeWidth="1.5" strokeLinecap="round"/>
+      </svg>
+    ),
+  },
+  {
+    id: "cely", label: "$CELY", name: "Celeray Token", color: "#D4A820",
+    icon: (
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="14" cy="14" r="12" fill="#D4A820" fillOpacity="0.12" stroke="#D4A820" strokeOpacity="0.3" strokeWidth="1.2"/>
+        <path d="M14 7L15.8 11.6L20.7 11.8L16.9 14.9L18.1 19.7L14 17L9.9 19.7L11.1 14.9L7.3 11.8L12.2 11.6Z" fill="#D4A820" fillOpacity="0.85"/>
+      </svg>
+    ),
+  },
 ];
 
 const TIER_MONTHLY: Record<string, number> = {
@@ -1065,7 +1089,7 @@ handler.openIframe();
               {/* Currency */}
               <div>
                 <label style={LABEL}>Currency</label>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 8 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
                   {CURRENCIES.map((c) => (
                     <button
                       key={c.id}
@@ -1077,7 +1101,7 @@ handler.openIframe();
                         cursor: "pointer", transition: "all 0.2s", textAlign: "center",
                       }}
                     >
-                      <div style={{ fontSize: 18, marginBottom: 3 }}>{c.icon}</div>
+                      <div style={{ display: "flex", justifyContent: "center", marginBottom: 4 }}>{c.icon}</div>
                       <div style={{ fontSize: 10, color: topupCurrency === c.id ? c.color : "var(--text-muted)", fontWeight: 700 }}>{c.label}</div>
                     </button>
                   ))}
@@ -1089,7 +1113,7 @@ handler.openIframe();
                 <label style={LABEL}>Amount</label>
                 <div style={{ position: "relative" }}>
                   <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)", fontSize: 15, pointerEvents: "none" }}>
-                    {topupCurrency === "ngn" || topupCurrency === "cngn" ? "₦" : topupCurrency === "cely" ? "$CELY" : "$"}
+                    {topupCurrency === "ngn" ? "₦" : topupCurrency === "cely" ? "$CELY" : "$"}
                   </span>
                   <input
                     style={{ ...INPUT, paddingLeft: topupCurrency === "cely" ? 64 : 28 }}
@@ -1127,7 +1151,7 @@ handler.openIframe();
                     { id: "bank",   icon: "🏦", label: "Bank Transfer",  desc: "Transfer from any Nigerian bank" },
                     { id: "card",   icon: "💳", label: "Debit Card",     desc: "Visa, Mastercard, Verve" },
                     { id: "ussd",   icon: "📱", label: "USSD",           desc: "*737#, *901# and more" },
-                    { id: "crypto", icon: "🔗", label: "Crypto Deposit", desc: "USDT, USDC, cNGN" },
+                    { id: "crypto", icon: "🔗", label: "Crypto Deposit", desc: "USDT" },
                   ].map((m) => (
                     <button
                       key={m.id}

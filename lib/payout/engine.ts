@@ -534,22 +534,7 @@ export async function runDailyBirthdayJob(): Promise<DailyJobResult> {
     errors,
   };
 
-  // 1. Process birthday payouts (manual contributions only — no auto-debit)
-  try {
-    const payouts = await processTodayPayouts();
-    result.payouts_processed = payouts.processed;
-    result.payouts_failed    = payouts.failed;
-    result.total_paid_out    = payouts.total_paid;
-  } catch (e) {
-    errors.push(`Payouts failed: ${e}`);
-  }
-
-  // 2. Catch up any overdue birthday payouts (missed cron runs)
-  try {
-    await supabase.rpc("process_overdue_birthday_payouts").single();
-  } catch (e) {
-    errors.push(`Overdue payouts failed: ${e}`);
-  }
+  // Payouts are admin-initiated only — no automatic release here.
 
   // 6. 30-day inactivity penalty (dedup: skip if DB engine already ran today)
   try {

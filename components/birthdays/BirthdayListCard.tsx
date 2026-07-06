@@ -63,7 +63,7 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
   const collected      = progress?.received ?? 0;
   const contributorCount = progress?.contributor_count ?? 0;
 
-  const handleCardClick = windowOpen && onDetail ? () => onDetail(member) : undefined;
+  const handleCardClick = onDetail ? () => onDetail(member) : undefined;
 
   return (
     <div

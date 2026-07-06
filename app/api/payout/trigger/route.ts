@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Parse the action
-  let body: { action?: string };
+  let body: { action?: string; user_id?: string };
   try {
     body = await req.json();
   } catch {
@@ -104,6 +104,20 @@ export async function POST(req: NextRequest) {
       case "role_upgrades":
         const rolesResult = await checkAllRoleUpgrades();
         return NextResponse.json({ action, success: true, ...rolesResult });
+
+      case "unlock_payouts": {
+        const { data, error } = await supabaseAdmin.rpc("process_birthday_unlocks");
+        if (error) throw new Error(error.message);
+        return NextResponse.json({ action, success: true, ...data });
+      }
+
+      case "release_one": {
+        const { user_id } = body as { action: string; user_id?: string };
+        if (!user_id) return NextResponse.json({ error: "user_id is required for release_one" }, { status: 400 });
+        const { data, error } = await supabaseAdmin.rpc("process_single_birthday_payout", { p_recipient_id: user_id });
+        if (error) throw new Error(error.message);
+        return NextResponse.json({ action, success: (data as any)?.success ?? false, ...data });
+      }
 
       default:
         return NextResponse.json(

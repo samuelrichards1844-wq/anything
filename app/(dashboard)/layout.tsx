@@ -176,9 +176,11 @@ function InlineActions() {
 function FloatingChatButton() {
   const router = useRouter();
   const pathname = usePathname();
+  const supabase = createClient();
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [isDown, setIsDown] = useState(false);
+  const [dmUnread, setDmUnread] = useState(0);
 
   const r = useRef({
     down: false, hasMoved: false,
@@ -228,7 +230,41 @@ function FloatingChatButton() {
     };
   }, [isDown]);
 
+  useEffect(() => {
+    let uid: string | null = null;
+
+    const init = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      uid = user.id;
+      const { count } = await supabase
+        .from("direct_messages")
+        .select("*", { count: "exact", head: true })
+        .eq("receiver_id", uid)
+        .eq("is_read", false);
+      setDmUnread(count ?? 0);
+    };
+
+    init();
+
+    const channel = supabase
+      .channel("dm-fab-unread")
+      .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages" }, () => {
+        if (!uid) return;
+        supabase
+          .from("direct_messages")
+          .select("*", { count: "exact", head: true })
+          .eq("receiver_id", uid)
+          .eq("is_read", false)
+          .then(({ count }) => setDmUnread(count ?? 0));
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, []);
+
   const isActive = pathname.startsWith("/dashboard/chat");
+  const dmBadgeLabel = dmUnread > 9 ? "9+" : String(dmUnread);
 
   return (
     <div style={{
@@ -242,6 +278,7 @@ function FloatingChatButton() {
         onMouseDown={(e) => { onDown(e.clientX, e.clientY, pos.x, pos.y); e.preventDefault(); }}
         onTouchStart={(e) => onDown(e.touches[0].clientX, e.touches[0].clientY, pos.x, pos.y)}
         style={{
+          position: "relative",
           width: 50, height: 50, borderRadius: "50%",
           background: isActive
             ? "linear-gradient(135deg,#D4A820,#F0C93A)"
@@ -259,6 +296,21 @@ function FloatingChatButton() {
         }}
       >
         <MessageCircle size={22} strokeWidth={1.8} />
+        {dmUnread > 0 && (
+          <div style={{
+            position: "absolute", top: -2, right: -2,
+            minWidth: 16, height: 16, borderRadius: 99,
+            background: "#EF4444", color: "#fff",
+            fontSize: 9, fontWeight: 800,
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontFamily: "system-ui, -apple-system, sans-serif",
+            padding: "0 4px",
+            border: "1.5px solid var(--bg-base)",
+            pointerEvents: "none",
+          }}>
+            {dmBadgeLabel}
+          </div>
+        )}
       </button>
     </div>
   );

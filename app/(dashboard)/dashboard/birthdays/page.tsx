@@ -1082,7 +1082,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "rgba(212,168,32,0.15)", color: "#D4A820", fontSize: 11, fontWeight: 700 }}>{thisMonth.length}</div>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {thisMonth.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} />)}
+                {thisMonth.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} onDetail={m => setDetailMember(m as DetailMember)} />)}
               </div>
             </div>
           )}
@@ -1095,7 +1095,7 @@ export default function BirthdaysPage() {
                 <div style={{ padding: "2px 10px", borderRadius: 99, background: "var(--bg-card-hover)", color: "var(--text-muted)", fontSize: 11, fontWeight: 700 }}>{upcoming.length}</div>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {upcoming.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} />)}
+                {upcoming.map(m => <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onDetail={m => setDetailMember(m as DetailMember)} />)}
               </div>
             </div>
           )}
@@ -1133,7 +1133,7 @@ export default function BirthdaysPage() {
                   const m = filtered[vItem.index];
                   return (
                     <div key={m.id} style={{ position: "absolute", top: 0, left: 0, width: "100%", transform: `translateY(${vItem.start}px)`, padding: "0 0 12px" }}>
-                      <BirthdayListCard member={m} myHealth={me?.account_health ?? 0} onGift={mm => router.push(`/dashboard/contribute?recipient_id=${mm.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} />
+                      <BirthdayListCard member={m} myHealth={me?.account_health ?? 0} onGift={mm => router.push(`/dashboard/contribute?recipient_id=${mm.id}`)} onSave={handleSaveBirthday} isSaved={savedIds.has(m.id)} onDetail={dm => setDetailMember(dm as DetailMember)} />
                     </div>
                   );
                 })}
@@ -1160,7 +1160,7 @@ export default function BirthdaysPage() {
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {savedMembers.map(m => (
-                <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved />
+                <BirthdayListCard key={m.id} member={m} myHealth={me?.account_health ?? 0} onGift={(m) => router.push(`/dashboard/contribute?recipient_id=${m.id}`)} onSave={handleSaveBirthday} isSaved onDetail={m => setDetailMember(m as DetailMember)} />
               ))}
             </div>
           )}

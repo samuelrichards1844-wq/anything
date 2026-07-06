@@ -3,8 +3,8 @@
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
-  Play, RefreshCw, Bell, CreditCard,
-  Gift, CheckCircle, AlertCircle, Zap, TrendingUp,
+  RefreshCw, Bell, CreditCard,
+  Gift, CheckCircle, AlertCircle, Zap, TrendingUp, Unlock,
 } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
 
@@ -20,20 +20,80 @@ type PayoutRecord = {
   profiles?: { full_name: string; tier: string; role: string };
 };
 
+type PendingPayout = {
+  id: string;
+  full_name: string;
+  role: string;
+  tier: string;
+  avatar_url: string | null;
+  balance_locked: number;
+  birthday_date: string;
+  days_overdue: number;
+};
+
 export default function AdminPayoutsPage() {
   const supabase = createClient();
-  const [payouts,  setPayouts]  = useState<PayoutRecord[]>([]);
-  const [running,  setRunning]  = useState<string | null>(null);
-  const [result,   setResult]   = useState<any | null>(null);
-  const [loading,  setLoading]  = useState(true);
-  const [stats,    setStats]    = useState({
+  const [payouts,         setPayouts]         = useState<PayoutRecord[]>([]);
+  const [pendingPayouts,  setPendingPayouts]   = useState<PendingPayout[]>([]);
+  const [running,         setRunning]          = useState<string | null>(null);
+  const [result,          setResult]           = useState<any | null>(null);
+  const [loading,         setLoading]          = useState(true);
+  const [pendingLoading,  setPendingLoading]   = useState(true);
+  const [stats,           setStats]            = useState({
     totalPaidOut: 0, totalPayouts: 0,
     pendingToday: 0, defaultRate: 0,
   });
 
   useEffect(() => {
     loadPayouts();
+    loadPendingPayouts();
   }, []);
+
+  async function loadPendingPayouts() {
+    setPendingLoading(true);
+    const today = new Date().toISOString().split("T")[0];
+    const { data: progress } = await supabase
+      .from("birthday_progress")
+      .select("user_id, birthday_date")
+      .eq("payout_processed", false)
+      .lte("birthday_date", today);
+
+    if (!progress || progress.length === 0) {
+      setPendingPayouts([]);
+      setPendingLoading(false);
+      return;
+    }
+
+    const userIds = progress.map(p => p.user_id);
+    const bdayMap: Record<string, string> = Object.fromEntries(progress.map(p => [p.user_id, p.birthday_date]));
+
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("id, full_name, role, tier, avatar_url, balance_locked")
+      .in("id", userIds)
+      .gt("balance_locked", 0);
+
+    if (!profiles) { setPendingLoading(false); return; }
+
+    const now = new Date();
+    const pending: PendingPayout[] = profiles.map(p => {
+      const bday = new Date(bdayMap[p.id]);
+      const daysOverdue = Math.floor((now.getTime() - bday.getTime()) / 86400000);
+      return {
+        id:            p.id,
+        full_name:     p.full_name,
+        role:          p.role,
+        tier:          p.tier,
+        avatar_url:    p.avatar_url,
+        balance_locked: Number(p.balance_locked),
+        birthday_date: bdayMap[p.id],
+        days_overdue:  Math.max(0, daysOverdue),
+      };
+    });
+
+    setPendingPayouts(pending);
+    setPendingLoading(false);
+  }
 
   async function loadPayouts() {
     setLoading(true);
@@ -58,18 +118,18 @@ export default function AdminPayoutsPage() {
     setLoading(false);
   }
 
-  async function runAction(action: string) {
+  async function runAction(action: string, extraBody?: Record<string, string>) {
     setRunning(action);
     setResult(null);
     try {
       const res = await fetch("/api/payout/trigger", {
         method:  "POST",
         headers: { "Content-Type": "application/json" },
-        body:    JSON.stringify({ action }),
+        body:    JSON.stringify({ action, ...extraBody }),
       });
       const data = await res.json();
       setResult({ action, ...data });
-      await loadPayouts();
+      await Promise.all([loadPayouts(), loadPendingPayouts()]);
     } catch (e) {
       setResult({ error: String(e) });
     } finally {
@@ -103,6 +163,96 @@ export default function AdminPayoutsPage() {
           Monitor and manually trigger the birthday contribution and payout system.
           Runs automatically at midnight WAT every day.
         </p>
+      </div>
+
+      {/* Pending Payouts */}
+      <div style={{ background: "rgba(212,168,32,0.05)", border: "1px solid rgba(212,168,32,0.2)", borderRadius: 16, overflow: "hidden", marginBottom: 24 }}>
+        <div style={{ padding: "18px 20px", borderBottom: "1px solid rgba(212,168,32,0.12)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: "#D4A820", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+              Pending Payouts {pendingPayouts.length > 0 && <span style={{ background: "rgba(212,168,32,0.2)", borderRadius: 99, padding: "1px 8px", marginLeft: 6 }}>{pendingPayouts.length}</span>}
+            </div>
+            <div style={{ fontSize: 12, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>
+              Birthday has passed — funds locked, awaiting admin release
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button
+              onClick={() => { loadPendingPayouts(); }}
+              style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: 8, border: "none", cursor: "pointer", background: "rgba(255,255,255,0.05)", color: "rgba(255,255,255,0.5)", fontSize: 12, fontWeight: 600 }}
+            >
+              {pendingLoading ? <Spinner size={12} color="rgba(255,255,255,0.5)" /> : <RefreshCw size={12} />}
+              Refresh
+            </button>
+            {pendingPayouts.length > 0 && (
+              <button
+                onClick={() => runAction("unlock_payouts")}
+                disabled={!!running}
+                style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 14px", borderRadius: 8, border: "1px solid rgba(212,168,32,0.4)", cursor: running ? "not-allowed" : "pointer", background: "rgba(212,168,32,0.12)", color: "#D4A820", fontSize: 12, fontWeight: 700 }}
+              >
+                {running === "unlock_payouts" ? <Spinner size={12} color="#D4A820" /> : <Unlock size={12} />}
+                Release All ({pendingPayouts.length})
+              </button>
+            )}
+          </div>
+        </div>
+
+        {pendingLoading ? (
+          <div style={{ padding: "32px", textAlign: "center", color: "rgba(255,255,255,0.3)", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+            <Spinner size={14} /> Loading…
+          </div>
+        ) : pendingPayouts.length === 0 ? (
+          <div style={{ padding: "32px", textAlign: "center", color: "rgba(255,255,255,0.3)", fontSize: 13 }}>
+            No pending payouts — all birthdays have been settled.
+          </div>
+        ) : (
+          <div>
+            {pendingPayouts.map((p, i) => (
+              <div
+                key={p.id}
+                style={{
+                  display: "grid", gridTemplateColumns: "1fr 130px 140px 110px 110px",
+                  gap: 8, padding: "14px 20px", alignItems: "center",
+                  borderBottom: i < pendingPayouts.length - 1 ? "1px solid rgba(212,168,32,0.08)" : "none",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <div style={{ width: 32, height: 32, borderRadius: "50%", background: "rgba(212,168,32,0.15)", border: "1px solid rgba(212,168,32,0.3)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800, color: "#D4A820", flexShrink: 0 }}>
+                    {p.full_name[0]?.toUpperCase()}
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: "white" }}>{p.full_name}</div>
+                    <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", textTransform: "capitalize" }}>{p.tier} · {p.role}</div>
+                  </div>
+                </div>
+                <div style={{ fontSize: 12, color: "rgba(255,255,255,0.5)" }}>
+                  {new Date(p.birthday_date).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}
+                </div>
+                <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: "#D4A820" }}>
+                  ₦{p.balance_locked.toLocaleString("en-NG")}
+                </div>
+                <div style={{ fontSize: 12, color: p.days_overdue > 2 ? "#EF4444" : "#F97316", fontWeight: 600 }}>
+                  {p.days_overdue === 0 ? "Today" : `${p.days_overdue}d overdue`}
+                </div>
+                <div>
+                  <button
+                    onClick={() => runAction("release_one", { user_id: p.id })}
+                    disabled={!!running}
+                    style={{
+                      padding: "6px 14px", borderRadius: 8, fontSize: 12, fontWeight: 700,
+                      border: "1px solid rgba(34,197,94,0.35)", background: "rgba(34,197,94,0.1)",
+                      color: "#22C55E", cursor: running ? "not-allowed" : "pointer",
+                      display: "flex", alignItems: "center", gap: 5,
+                    }}
+                  >
+                    {running === `release_one` ? <Spinner size={11} color="#22C55E" /> : <Unlock size={11} />}
+                    Pay Now
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Stats */}

@@ -312,7 +312,7 @@ function MemberRow({ member, currentUserId, onRemoved, flagInfo, onFlagged, onUn
                 <span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-label)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Engagement Score</span>
                 <span style={{ fontSize: 11, fontWeight: 800, color: "#8B5CF6" }}>{member.engagement_score}</span>
               </div>
-              <StatBar value={member.engagement_score} color="#8B5CF6" />
+              <StatBar value={member.engagement_score} max={10000} color="#8B5CF6" />
             </div>
           </div>
 
