@@ -7,9 +7,11 @@ import {
   Users, Settings, Calendar, BarChart2, Bell,
   ChevronDown, CheckCircle, Shield, UserX, AlertTriangle,
   Heart, Zap, TrendingUp, ArrowUpRight, ArrowDownRight, Minus,
+  Unlock, RefreshCw,
 } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 import RoleBadge from "@/components/RoleBadge";
+import { Spinner } from "@/components/loading/Spinner";
 
 const sb = createClient();
 
@@ -45,6 +47,10 @@ type ReportData = {
 type LedgerRow = {
   id: string; amount: number; description: string; created_at: string;
   user_id: string; profiles?: { full_name: string };
+};
+type PendingPayout = {
+  id: string; full_name: string; role: string; tier: string;
+  balance_locked: number; birthday_date: string; days_overdue: number;
 };
 
 const ROLE_COLOR: Record<string, string> = {
@@ -662,6 +668,9 @@ export default function ModDashboardPage() {
   const [reportLoading,  setReportLoading]  = useState(false);
   const [reportFilter,   setReportFilter]   = useState<"all" | "contributions" | "defaults" | "payouts">("all");
   const [flags,          setFlags]          = useState<Record<string, FlagRecord>>({});
+  const [pendingPayouts, setPendingPayouts] = useState<PendingPayout[]>([]);
+  const [pendingLoading, setPendingLoading] = useState(false);
+  const [payoutRunning,  setPayoutRunning]  = useState<string | null>(null);
 
   useEffect(() => { load(); }, []);
 
@@ -746,6 +755,7 @@ export default function ModDashboardPage() {
         for (const r of rows) r.progress = progMap[r.user_id];
       }
       setBirthdays(rows);
+      loadPendingPayouts(memberList.map(m => m.user_id));
 
       // Recent contribution ledger
       const ids = memberList.map(m => m.user_id);
@@ -790,6 +800,65 @@ export default function ModDashboardPage() {
     setFlags(prev => { const n = { ...prev }; delete n[userId]; return n; });
     setMembers(prev => prev.map(m => m.user_id === userId ? { ...m, birthday_eligible: true } : m));
     toast_("Birthday eligibility restored.");
+  }
+
+  async function loadPendingPayouts(memberIds: string[]) {
+    if (!memberIds.length) return;
+    setPendingLoading(true);
+    const today = new Date().toISOString().split("T")[0];
+    const { data: progress } = await sb
+      .from("birthday_progress")
+      .select("user_id, birthday_date")
+      .eq("payout_processed", false)
+      .lte("birthday_date", today)
+      .in("user_id", memberIds);
+
+    if (!progress || progress.length === 0) {
+      setPendingPayouts([]);
+      setPendingLoading(false);
+      return;
+    }
+
+    const userIds = progress.map(p => p.user_id);
+    const bdayMap: Record<string, string> = Object.fromEntries(progress.map(p => [p.user_id, p.birthday_date]));
+
+    const { data: profs } = await sb
+      .from("profiles")
+      .select("id, full_name, role, tier, balance_locked")
+      .in("id", userIds)
+      .gt("balance_locked", 0);
+
+    if (!profs) { setPendingLoading(false); return; }
+
+    const now = new Date();
+    setPendingPayouts(profs.map(p => ({
+      id:            p.id,
+      full_name:     p.full_name,
+      role:          p.role,
+      tier:          p.tier,
+      balance_locked: Number(p.balance_locked),
+      birthday_date: bdayMap[p.id],
+      days_overdue:  Math.max(0, Math.floor((now.getTime() - new Date(bdayMap[p.id]).getTime()) / 86400000)),
+    })));
+    setPendingLoading(false);
+  }
+
+  async function runPayoutAction(action: string, extraBody?: Record<string, string>) {
+    const key = extraBody?.user_id ? `release_one_${extraBody.user_id}` : action;
+    setPayoutRunning(key);
+    try {
+      const res = await fetch("/api/payout/trigger", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, ...extraBody }),
+      });
+      await res.json();
+      await loadPendingPayouts(members.map(m => m.user_id));
+      toast_("Payout released.");
+    } catch {
+      toast_("Payout failed — try again.");
+    } finally {
+      setPayoutRunning(null);
+    }
   }
 
   async function loadReports() {
@@ -981,6 +1050,82 @@ export default function ModDashboardPage() {
           {/* ══ BIRTHDAYS tab ══════════════════════════════════════ */}
           {activeTab === "birthdays" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+
+              {/* Pending Payouts */}
+              {(pendingLoading || pendingPayouts.length > 0) && (
+                <div style={{ background: "rgba(212,168,32,0.06)", border: "1px solid rgba(212,168,32,0.2)", borderRadius: 14, overflow: "hidden" }}>
+                  <div style={{ padding: "12px 16px", borderBottom: "1px solid rgba(212,168,32,0.12)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: "#D4A820", textTransform: "uppercase", letterSpacing: "0.07em" }}>
+                        Pending Payouts
+                        {pendingPayouts.length > 0 && (
+                          <span style={{ background: "rgba(212,168,32,0.2)", borderRadius: 99, padding: "1px 7px", marginLeft: 6, fontSize: 11 }}>
+                            {pendingPayouts.length}
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>
+                        Birthday passed — funds locked, awaiting release
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <button
+                        onClick={() => loadPendingPayouts(members.map(m => m.user_id))}
+                        style={{ display: "flex", alignItems: "center", gap: 5, padding: "5px 11px", borderRadius: 8, border: "1px solid var(--border-default)", background: "var(--bg-card-hover)", color: "var(--text-muted)", fontSize: 11, fontWeight: 600, cursor: "pointer" }}
+                      >
+                        {pendingLoading ? <Spinner size={11} color="var(--text-muted)" /> : <RefreshCw size={11} />}
+                        Refresh
+                      </button>
+                      {pendingPayouts.length > 0 && (
+                        <button
+                          onClick={() => runPayoutAction("unlock_payouts")}
+                          disabled={!!payoutRunning}
+                          style={{ display: "flex", alignItems: "center", gap: 5, padding: "5px 12px", borderRadius: 8, border: "1px solid rgba(212,168,32,0.35)", background: "rgba(212,168,32,0.1)", color: "#D4A820", fontSize: 11, fontWeight: 700, cursor: payoutRunning ? "not-allowed" : "pointer" }}
+                        >
+                          {payoutRunning === "unlock_payouts" ? <Spinner size={11} color="#D4A820" /> : <Unlock size={11} />}
+                          Release All ({pendingPayouts.length})
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {pendingLoading ? (
+                    <div style={{ padding: "24px", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, color: "var(--text-muted)", fontSize: 13 }}>
+                      <Spinner size={13} color="var(--text-muted)" /> Loading…
+                    </div>
+                  ) : (
+                    <div>
+                      {pendingPayouts.map((p, i) => (
+                        <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderBottom: i < pendingPayouts.length - 1 ? "1px solid rgba(212,168,32,0.08)" : "none" }}>
+                          <div style={{ width: 30, height: 30, borderRadius: "50%", background: "rgba(212,168,32,0.12)", border: "1px solid rgba(212,168,32,0.25)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800, color: "#D4A820", flexShrink: 0 }}>
+                            {p.full_name[0]?.toUpperCase()}
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.full_name}</div>
+                            <div style={{ fontSize: 11, color: "var(--text-muted)", textTransform: "capitalize" }}>
+                              {p.tier} · {p.role} · {new Date(p.birthday_date).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}
+                            </div>
+                          </div>
+                          <div style={{ fontWeight: 800, fontSize: 14, color: "#D4A820", flexShrink: 0 }}>
+                            ₦{p.balance_locked.toLocaleString("en-NG")}
+                          </div>
+                          <div style={{ fontSize: 11, fontWeight: 600, color: p.days_overdue > 2 ? "#EF4444" : "#F97316", flexShrink: 0, minWidth: 60, textAlign: "right" }}>
+                            {p.days_overdue === 0 ? "Today" : `${p.days_overdue}d overdue`}
+                          </div>
+                          <button
+                            onClick={() => runPayoutAction("release_one", { user_id: p.id })}
+                            disabled={!!payoutRunning}
+                            style={{ display: "flex", alignItems: "center", gap: 5, padding: "6px 12px", borderRadius: 8, border: "1px solid rgba(34,197,94,0.3)", background: "rgba(34,197,94,0.08)", color: "#22C55E", fontSize: 11, fontWeight: 700, cursor: payoutRunning ? "not-allowed" : "pointer", flexShrink: 0 }}
+                          >
+                            {payoutRunning === `release_one_${p.id}` ? <Spinner size={11} color="#22C55E" /> : <Unlock size={11} />}
+                            Pay Now
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Upcoming */}
               <div>
