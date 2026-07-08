@@ -664,7 +664,9 @@ export default function DashboardPage() {
 
                 {/* Account Health */}
                 <Link href="/dashboard/profile?tab=Reputation" style={{ textDecoration: "none" }}>
-                  <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "16px", cursor: "pointer" }}>
+                  <div style={{ background: "linear-gradient(135deg, rgba(34,197,94,0.1) 0%, rgba(16,185,129,0.04) 100%)", border: "1px solid rgba(34,197,94,0.18)", borderRadius: 16, padding: "16px", cursor: "pointer", boxShadow: "0 0 28px rgba(34,197,94,0.1)", position: "relative", overflow: "hidden" }}>
+                    <div style={{ position: "absolute", top: -30, right: -30, width: 90, height: 90, borderRadius: "50%", background: "rgba(34,197,94,0.18)", filter: "blur(36px)", pointerEvents: "none" }} />
+                    <div style={{ position: "absolute", bottom: -20, left: -15, width: 70, height: 70, borderRadius: "50%", background: "rgba(16,185,129,0.08)", filter: "blur(28px)", pointerEvents: "none" }} />
                     <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
                       <Heart size={13} color="#22C55E" strokeWidth={2} />
                       <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Health</span>

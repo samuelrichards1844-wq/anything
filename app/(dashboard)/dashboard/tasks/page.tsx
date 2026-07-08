@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { CheckCircle2, Target, Coins, BarChart2, Trophy, Lock, Flame } from "lucide-react";
+import { CheckCircle2, Target, Coins, BarChart2, Trophy, Lock, Flame, ShieldCheck, User, CreditCard, MessageCircle, Cake, Calendar, Award, Gift, Star, Sparkles, Gem, Crown, Users, BookOpen, Shield, Vote, type LucideIcon } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 
 type Profile = {
@@ -73,6 +73,15 @@ const ALL_TASKS: Task[] = [
   // Engagement
   { id: "t25", category: "Engagement",  icon: "🔥", title: "Stay active 7 days in a row",           description: "Be active on the app every day for 7 consecutive days. Any engagement — messages, contributions, or reactions — counts toward your streak.",   reward_cely: 600,  reward_es: 15, difficulty: "medium", role_required: "newcomer",    progress: 0, target: 7,  completed: false },
 ];
+
+const TASK_ICON_MAP: Record<string, LucideIcon> = {
+  "🔐": ShieldCheck, "👤": User,      "💳": CreditCard,    "💬": MessageCircle,
+  "🎂": Cake,        "📅": Calendar,  "🏅": Award,         "🔥": Flame,
+  "🎁": Gift,        "⭐": Star,      "✨": Sparkles,       "💎": Gem,
+  "👑": Crown,       "🎯": Target,    "🤝": Users,         "👥": Users,
+  "🧑‍🏫": BookOpen,  "🏆": Trophy,   "🛡️": Shield,        "💰": Coins,
+  "🌟": Star,        "🪙": Coins,    "🗳️": Vote,
+};
 
 const CATEGORIES = ["All", ...Array.from(new Set(ALL_TASKS.map(t => t.category)))];
 
@@ -282,9 +291,6 @@ export default function TasksPage() {
       {/* STATS */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, marginBottom: 24 }}>
         {[
-          { Icon: CheckCircle2, label: "Tasks completed",  val: totalCompleted,                                   color: "#22C55E" },
-          { Icon: Target,       label: "Tasks available",   val: totalAvailable,                                   color: "#1A8FBF" },
-          { Icon: Coins,        label: "$CELY from tasks",  val: totalCelyFromTasks.toLocaleString(),              color: "#F0C93A" },
           { Icon: BarChart2,    label: "Engagement Score",  val: (() => { const n = profile?.engagement_score || 0; return n < 1000 ? String(n) : ((n/1000)%1===0?(n/1000).toFixed(0):(n/1000).toFixed(1))+"k"; })(),  color: "#8B5CF6" },
           { Icon: Trophy,       label: "Tasks claimed",     val: totalClaimed,                                     color: "#D4A820" },
           { Icon: Flame,        label: "Active day streak", val: `${loginStreak}d`,                                color: loginStreak >= 7 ? "#F0C93A" : loginStreak >= 3 ? "#F97316" : "#EF4444" },
@@ -422,7 +428,9 @@ export default function TasksPage() {
 
               {/* Header */}
               <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
-                <div style={{ fontSize: 28, flexShrink: 0 }}>{task.icon}</div>
+                <div style={{ flexShrink: 0, width: 36, height: 36, borderRadius: 10, background: `${diffColor}18`, border: `1px solid ${diffColor}33`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {(() => { const I = TASK_ICON_MAP[task.icon] ?? Target; return <I size={18} color={diffColor} strokeWidth={1.8} />; })()}
+                </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 15, color: claimed ? "#86EFAC" : task.completed ? "#F0C93A" : "var(--text-primary)", marginBottom: 4, lineHeight: 1.3 }}>
                     {claimed && "✓ "}{task.title}

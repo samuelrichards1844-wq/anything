@@ -896,6 +896,40 @@ export default function ChannelChatPage() {
                 );
               }
 
+              // Birthday payout unlocked announcement
+              if (msg.type === "birthday_payout_unlocked") {
+                let pdata: { recipient_name?: string; amount?: string } = {};
+                try { pdata = JSON.parse(msg.content); } catch {}
+                const firstName = (pdata.recipient_name ?? "").split(" ")[0] || "Someone";
+                return (
+                  <div key={msg.id} id={msg.id} style={{ display: "flex", flexDirection: "row", alignItems: "flex-end", gap: 8, marginBottom: 14, marginTop: 8 }}>
+                    <div style={{ width: 34, flexShrink: 0, alignSelf: "flex-end" }}>
+                      <div style={{ width: 34, height: 34, borderRadius: "50%", background: "linear-gradient(135deg,#22C55E,#16A34A)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }}>
+                        🎉
+                      </div>
+                    </div>
+                    <div style={{ maxWidth: "74%", display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#22C55E", marginBottom: 4, paddingLeft: 2 }}>
+                        Birthday Payout 🔓
+                      </div>
+                      <div style={{ background: "linear-gradient(135deg,rgba(34,197,94,0.15),rgba(34,197,94,0.06))", border: "1.5px solid rgba(34,197,94,0.3)", borderRadius: "18px 18px 18px 4px", padding: "12px 16px 10px", position: "relative", overflow: "hidden" }}>
+                        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: "linear-gradient(90deg,#22C55E,#86EFAC,#22C55E)" }} />
+                        <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", lineHeight: 1.5 }}>
+                          <span style={{ color: "#86EFAC" }}>{firstName}&apos;s</span>{" birthday payout of "}
+                          <span style={{ color: "#86EFAC" }}>{pdata.amount ?? "their fund"}</span>{" has been unlocked! 🎂"}
+                        </div>
+                        <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 6 }}>
+                          💚 Funds are now available in their wallet.
+                        </div>
+                      </div>
+                      <div style={{ fontSize: 10, color: "var(--text-disabled)", marginTop: 4, paddingLeft: 2 }}>
+                        {timeLabel(msg.created_at)}
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
               const isMe      = msg.user_id === me?.id;
               const prev      = idx > 0 ? messages[idx - 1] : null;
               const next      = idx < messages.length - 1 ? messages[idx + 1] : null;

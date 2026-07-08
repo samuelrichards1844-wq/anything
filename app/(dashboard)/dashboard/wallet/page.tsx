@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getCachedProfile } from "@/lib/profile-cache";
 import {
@@ -10,6 +10,7 @@ import {
   Building2, Trash2, Star, Plus, Check, ShieldCheck,
   Lock, Unlock, ArrowUpCircle, ArrowDownCircle,
   ArrowUpRight, ArrowDownLeft, Heart, RefreshCw, Gift, Copy,
+  Smartphone, Bitcoin,
 } from "lucide-react";
 import { Spinner } from "@/components/loading/Spinner";
 import TwoTonePage from "@/components/layout/TwoTonePage";
@@ -112,6 +113,7 @@ export default function WalletPage() {
   const [txns, setTxns]         = useState<Transaction[]>([]);
   const [loading, setLoading]   = useState(true);
   const [activeTab, setActiveTab] = useState<"overview" | "topup" | "withdraw" | "history" | "bank-accounts" | "cards">("overview");
+  const tabContentRef = useRef<HTMLDivElement>(null);
 
   // Top-up form
   // Support ?tab= URL param for direct tab navigation (e.g. from FAB)
@@ -725,7 +727,7 @@ handler.openIframe();
                   { label: "Withdraw", color: "#F0C93A",               tab: "withdraw" as const },
                   { label: "History",  color: "#F0C93A", tab: "history" as const },
                 ] as const).map(a => (
-                  <button key={a.label} onClick={() => setActiveTab(a.tab)} style={{
+                  <button key={a.label} onClick={() => { setActiveTab(a.tab); setTimeout(() => tabContentRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} style={{
                     flex: 1, padding: "8px 4px", borderRadius: 9, border: "none",
                     background: `${a.color}18`, outline: `1px solid ${a.color}44`,
                     color: a.color, fontSize: 11, fontWeight: 700, cursor: "pointer",
@@ -961,6 +963,8 @@ handler.openIframe();
         ))}
       </div>
 
+      <div ref={tabContentRef} />
+
       {/* ── TAB: OVERVIEW ── */}
       {activeTab === "overview" && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
@@ -1036,9 +1040,9 @@ handler.openIframe();
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {([
                 { key: "low_balance"        as const, icon: <Bell       size={15} strokeWidth={2} />, title: "Low balance alert",         desc: "Notify when wallet drops below ₦5,000",              color: "#D4A820" },
-                { key: "monthly_projection" as const, icon: <Calendar   size={15} strokeWidth={2} />, title: "Monthly spend projection",   desc: "Projection sent on the 1st of every month",          color: "#1A8FBF" },
-                { key: "birthday_due"       as const, icon: <Cake       size={15} strokeWidth={2} />, title: "Birthday contribution due",  desc: "Alert 48h and 24h before contribution deadline",     color: "#22C55E" },
-                { key: "auto_debit"         as const, icon: <CreditCard size={15} strokeWidth={2} />, title: "Auto-debit notification",    desc: "Notify when a scheduled contribution is processed",  color: "#8B5CF6" },
+                { key: "monthly_projection" as const, icon: <Calendar   size={15} strokeWidth={2} />, title: "Monthly spend projection",   desc: "Projection sent on the 1st of every month",          color: "#D4A820" },
+                { key: "birthday_due"       as const, icon: <Cake       size={15} strokeWidth={2} />, title: "Birthday contribution due",  desc: "Alert 48h and 24h before contribution deadline",     color: "#D4A820" },
+                { key: "auto_debit"         as const, icon: <CreditCard size={15} strokeWidth={2} />, title: "Auto-debit notification",    desc: "Notify when a scheduled contribution is processed",  color: "#D4A820" },
               ] as const).map((a) => {
                 const active    = alertPrefs[a.key];
                 const isSaving  = savingPref === a.key;
@@ -1152,12 +1156,12 @@ handler.openIframe();
               <div>
                 <label style={LABEL}>Payment method</label>
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  {[
-                    { id: "bank",   icon: "🏦", label: "Bank Transfer",  desc: "Transfer from any Nigerian bank" },
-                    { id: "card",   icon: "💳", label: "Debit Card",     desc: "Visa, Mastercard, Verve" },
-                    { id: "ussd",   icon: "📱", label: "USSD",           desc: "*737#, *901# and more" },
-                    { id: "crypto", icon: "🔗", label: "Crypto Deposit", desc: "USDT" },
-                  ].map((m) => (
+                  {([
+                    { id: "bank",   icon: <Building2 size={20} strokeWidth={1.8} />,  label: "Bank Transfer",  desc: "Transfer from any Nigerian bank" },
+                    { id: "card",   icon: <CreditCard size={20} strokeWidth={1.8} />, label: "Debit Card",     desc: "Visa, Mastercard, Verve" },
+                    { id: "ussd",   icon: <Smartphone size={20} strokeWidth={1.8} />, label: "USSD",           desc: "*737#, *901# and more" },
+                    { id: "crypto", icon: <Bitcoin size={20} strokeWidth={1.8} />,    label: "Crypto Deposit", desc: "USDT" },
+                  ] as const).map((m) => (
                     <button
                       key={m.id}
                       type="button"
@@ -1176,7 +1180,7 @@ handler.openIframe();
                         cursor: "pointer", transition: "all 0.2s", textAlign: "left",
                       }}
                     >
-                      <span style={{ fontSize: 20, flexShrink: 0 }}>{m.icon}</span>
+                      <span style={{ flexShrink: 0, color: topupMethod === m.id ? "#D4A820" : "var(--text-muted)", display: "flex" }}>{m.icon}</span>
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{m.label}</div>
                         <div style={{ fontSize: 11, color: "var(--text-label)" }}>{m.desc}</div>

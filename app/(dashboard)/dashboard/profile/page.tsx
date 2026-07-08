@@ -187,6 +187,7 @@ export default function ProfilePage() {
   const [editDob, setEditDob]           = useState("");
   const [editBio, setEditBio]           = useState("");
   const [editLocation, setEditLocation] = useState("");
+  const [locating, setLocating]         = useState(false);
   const [editTier, setEditTier]         = useState("");
 
   // Delivery address state
@@ -1050,16 +1051,52 @@ export default function ProfilePage() {
 
               <div>
                 <label style={LABEL}>Location</label>
-                <div style={{ position: "relative" }}>
-                  <MapPin size={14} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)", flexShrink: 0 }} />
-                  <input
-                    style={{ ...INPUT, paddingLeft: 36 }}
-                    type="text"
-                    placeholder="City, Country — e.g. Lagos, Nigeria"
-                    value={editLocation}
-                    onChange={e => setEditLocation(e.target.value.slice(0, 60))}
-                    maxLength={60}
-                  />
+                <div style={{ display: "flex", gap: 8 }}>
+                  <div style={{ position: "relative", flex: 1 }}>
+                    <MapPin size={14} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)", flexShrink: 0 }} />
+                    <input
+                      style={{ ...INPUT, paddingLeft: 36 }}
+                      type="text"
+                      placeholder="City, Country — e.g. Lagos, Nigeria"
+                      value={editLocation}
+                      onChange={e => setEditLocation(e.target.value.slice(0, 60))}
+                      maxLength={60}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={locating}
+                    onClick={async () => {
+                      if (!navigator.geolocation) return;
+                      setLocating(true);
+                      navigator.geolocation.getCurrentPosition(
+                        async pos => {
+                          try {
+                            const res = await fetch(
+                              `https://nominatim.openstreetmap.org/reverse?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&format=json&accept-language=en`
+                            );
+                            const d = await res.json();
+                            const city    = d.address?.city || d.address?.town || d.address?.village || d.address?.county || "";
+                            const country = d.address?.country || "";
+                            if (city && country) setEditLocation(`${city}, ${country}`);
+                            else if (country)    setEditLocation(country);
+                          } catch {}
+                          setLocating(false);
+                        },
+                        () => setLocating(false),
+                        { timeout: 8000 }
+                      );
+                    }}
+                    style={{
+                      flexShrink: 0, padding: "0 14px", borderRadius: 10, border: "1px solid var(--border-default)",
+                      background: "var(--bg-card)", color: locating ? "var(--text-disabled)" : "#D4A820",
+                      cursor: locating ? "default" : "pointer", fontSize: 12, fontWeight: 700,
+                      display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap",
+                    }}
+                  >
+                    <MapPin size={13} strokeWidth={2} />
+                    {locating ? "…" : "Use location"}
+                  </button>
                 </div>
               </div>
 

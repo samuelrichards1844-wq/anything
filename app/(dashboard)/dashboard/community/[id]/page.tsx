@@ -264,13 +264,13 @@ export default function CommunityDetailsPage() {
               onClick={() => router.push("/community/mod")}
               style={{
                 width: 36, height: 36, borderRadius: "50%",
-                background: "rgba(139,92,246,0.15)",
-                border: "1px solid rgba(139,92,246,0.35)",
+                background: "rgba(212,168,32,0.15)",
+                border: "1px solid rgba(212,168,32,0.35)",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 cursor: "pointer",
               }}
             >
-              <Settings size={16} color="#A78BFA" strokeWidth={2} />
+              <Settings size={16} color="#D4A820" strokeWidth={2} />
             </button>
           )}
         </div>
@@ -316,7 +316,7 @@ export default function CommunityDetailsPage() {
       fab={<>
         <button
           onClick={() => { setDonate({ open: true, currency: "naira" }); setDonateAmount(""); }}
-          style={{ flex: 1, padding: "12px 16px", borderRadius: 12, border: "1px solid var(--border-default)", cursor: "pointer", background: "var(--bg-card)", color: "var(--text-primary)", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
+          style={{ flex: 1, padding: "12px 16px", borderRadius: 12, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#22C55E,#16A34A)", color: "#ffffff", fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
         >
           ₦ Donate Naira
         </button>
@@ -579,8 +579,8 @@ export default function CommunityDetailsPage() {
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
                       <RoleBadge role={member.role} size="sm" />
                       {activeTab === "naira" && (
-                        <span style={{ fontSize: 12, fontWeight: 700, color: "#22C55E" }}>
-                          ₦{(member.wallet_balance || 0).toLocaleString()}
+                        <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-disabled)" }}>
+                          —
                         </span>
                       )}
                     </div>

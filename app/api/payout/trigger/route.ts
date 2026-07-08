@@ -116,7 +116,43 @@ export async function POST(req: NextRequest) {
         if (!user_id) return NextResponse.json({ error: "user_id is required for release_one" }, { status: 400 });
         const { data, error } = await supabaseAdmin.rpc("process_single_birthday_payout", { p_recipient_id: user_id });
         if (error) throw new Error(error.message);
-        return NextResponse.json({ action, success: (data as any)?.success ?? false, ...data });
+        const result = data as any;
+        if (result?.success) {
+          // Fire-and-forget: post payout announcement to birthday channel
+          supabaseAdmin
+            .from("profiles")
+            .select("full_name, role, tier, community_id")
+            .eq("id", user_id)
+            .single()
+            .then(({ data: prof }) => {
+              if (!prof?.community_id) return;
+              supabaseAdmin
+                .from("community_channels")
+                .select("id, name")
+                .eq("community_id", prof.community_id)
+                .eq("type", "birthday")
+                .maybeSingle()
+                .then(({ data: ch }) => {
+                  if (!ch) return;
+                  const amount = result.amount_paid
+                    ? `₦${Number(result.amount_paid).toLocaleString("en-NG")}`
+                    : "their birthday fund";
+                  supabaseAdmin.from("community_messages").insert({
+                    community_id: prof.community_id,
+                    channel:      ch.name,
+                    channel_id:   ch.id,
+                    user_id,
+                    author_name:  prof.full_name,
+                    author_role:  prof.role ?? "newcomer",
+                    author_tier:  prof.tier ?? "starter",
+                    content:      JSON.stringify({ recipient_name: prof.full_name, amount }),
+                    cely_earned:  0,
+                    type:         "birthday_payout_unlocked",
+                  }).then(() => {}, () => {});
+                }, () => {});
+            }, () => {});
+        }
+        return NextResponse.json({ action, success: result?.success ?? false, ...result });
       }
 
       default:
