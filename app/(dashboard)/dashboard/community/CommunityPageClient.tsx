@@ -233,7 +233,9 @@ export default function CommunityPageClient({ userId, initialData }: { userId: s
               userName: sender?.full_name || "Unknown",
               userRole: sender?.role || "newcomer",
               amount: t.amount,
-              recipientName: recipientProfile?.full_name || t.description?.match(/for ([^(]+)/)?.[1]?.trim() || "someone",
+              recipientName: t.type === "contribution"
+                ? (recipientProfile?.full_name || t.description?.match(/for ([^(]+)/)?.[1]?.trim() || "someone")
+                : undefined,
               createdAt: t.created_at,
             };
           });
@@ -317,7 +319,9 @@ export default function CommunityPageClient({ userId, initialData }: { userId: s
               userName: sender?.full_name || "Unknown",
               userRole: sender?.role || "newcomer",
               amount: t.amount,
-              recipientName: recipientProfile?.full_name || t.description?.match(/for ([^(]+)/)?.[1]?.trim() || "someone",
+              recipientName: t.type === "contribution"
+                ? (recipientProfile?.full_name || t.description?.match(/for ([^(]+)/)?.[1]?.trim() || "someone")
+                : undefined,
               createdAt: t.created_at,
             };
           });

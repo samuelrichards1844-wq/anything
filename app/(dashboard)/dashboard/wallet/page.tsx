@@ -295,11 +295,16 @@ export default function WalletPage() {
         setCommunityMin(minAmt);
 
         const allMembers = (membersRes.data || []) as any[];
-        const thisMonth  = allMembers.filter(m => new Date(m.date_of_birth).getMonth() === now.getMonth());
+        const today      = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const thisMonth  = allMembers.filter(m => {
+          const dob  = new Date(m.date_of_birth);
+          const bday = new Date(now.getFullYear(), dob.getMonth(), dob.getDate());
+          return dob.getMonth() === now.getMonth() && bday >= today;
+        });
         setUpcomingBdays(thisMonth.map(m => {
           const dob  = new Date(m.date_of_birth);
           const next = new Date(now.getFullYear(), dob.getMonth(), dob.getDate());
-          const days = Math.max(0, Math.ceil((next.getTime() - now.getTime()) / 86400000));
+          const days = Math.ceil((next.getTime() - today.getTime()) / 86400000);
           return { id: m.id, full_name: m.full_name, date_of_birth: m.date_of_birth, suggestedAmount: minAmt, daysUntil: days, account_health: m.account_health ?? null, birthday_eligible: m.birthday_eligible ?? true };
         }).sort((a: any, b: any) => a.daysUntil - b.daysUntil));
 
