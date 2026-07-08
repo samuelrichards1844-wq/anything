@@ -181,6 +181,7 @@ function FloatingChatButton() {
   const [isDragging, setIsDragging] = useState(false);
   const [isDown, setIsDown] = useState(false);
   const [dmUnread, setDmUnread] = useState(0);
+  const uidRef = useRef<string | null>(null);
 
   const r = useRef({
     down: false, hasMoved: false,
@@ -231,39 +232,41 @@ function FloatingChatButton() {
   }, [isDown]);
 
   useEffect(() => {
-    let uid: string | null = null;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let active = true;
 
-    const init = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      uid = user.id;
-      const { count } = await supabase
+    const fetchCount = () => {
+      if (!uidRef.current) return;
+      supabase
         .from("direct_messages")
         .select("*", { count: "exact", head: true })
-        .eq("receiver_id", uid)
-        .eq("is_read", false);
-      setDmUnread(count ?? 0);
+        .eq("receiver_id", uidRef.current)
+        .eq("is_read", false)
+        .then(({ count }) => { if (active) setDmUnread(count ?? 0); });
     };
 
-    init();
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || !active) return;
+      uidRef.current = user.id;
+      fetchCount();
+      channel = supabase
+        .channel("dm-fab-unread")
+        .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages" }, fetchCount)
+        .subscribe();
+    })();
 
-    const channel = supabase
-      .channel("dm-fab-unread")
-      .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages" }, () => {
-        if (!uid) return;
-        supabase
-          .from("direct_messages")
-          .select("*", { count: "exact", head: true })
-          .eq("receiver_id", uid)
-          .eq("is_read", false)
-          .then(({ count }) => setDmUnread(count ?? 0));
-      })
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      active = false;
+      if (channel) supabase.removeChannel(channel);
+    };
   }, []);
 
   const isActive = pathname.startsWith("/dashboard/chat");
+
+  useEffect(() => {
+    if (isActive) setDmUnread(0);
+  }, [isActive]);
   const dmBadgeLabel = dmUnread > 9 ? "9+" : String(dmUnread);
 
   return (

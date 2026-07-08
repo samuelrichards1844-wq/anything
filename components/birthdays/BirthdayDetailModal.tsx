@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getRoleConfig } from "@/lib/roles/config";
 import RoleBadge from "@/components/RoleBadge";
-import { Heart, Zap, Users, X } from "lucide-react";
+import { Gift, Heart, MessageCircle, Zap, Users, X } from "lucide-react";
 
 type Contributor = {
   amount: number;
@@ -27,6 +27,8 @@ interface Props {
   totalCollected?: number;
   expectedAmount?: number;
   onClose: () => void;
+  onContribute?: () => void;
+  onMessage?: () => void;
 }
 
 const AVATAR_PALETTE = [
@@ -54,7 +56,7 @@ function fmtES(n: number): string {
   return (k % 1 === 0 ? k.toFixed(0) : k.toFixed(1)) + "k";
 }
 
-export default function BirthdayDetailModal({ member, totalCollected = 0, expectedAmount, onClose }: Props) {
+export default function BirthdayDetailModal({ member, totalCollected = 0, expectedAmount, onClose, onContribute, onMessage }: Props) {
   const sb = createClient();
   const [contributors, setContributors] = useState<Contributor[]>([]);
   const [loading, setLoading] = useState(true);
@@ -195,6 +197,40 @@ export default function BirthdayDetailModal({ member, totalCollected = 0, expect
             </>
           )}
         </div>
+
+        {/* Action buttons */}
+        {(onContribute || onMessage) && (
+          <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
+            {onContribute && (
+              <button
+                onClick={onContribute}
+                style={{
+                  flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 7,
+                  padding: "12px 16px", borderRadius: 12, border: "none", cursor: "pointer",
+                  background: "linear-gradient(135deg,#D4A820,#F0C93A)",
+                  color: "#050D18", fontFamily: "system-ui, -apple-system, sans-serif",
+                  fontWeight: 800, fontSize: 14,
+                }}
+              >
+                <Gift size={16} strokeWidth={2} /> Contribute
+              </button>
+            )}
+            {onMessage && (
+              <button
+                onClick={onMessage}
+                style={{
+                  flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 7,
+                  padding: "12px 16px", borderRadius: 12, cursor: "pointer",
+                  background: "var(--bg-card)", border: "1px solid var(--border-default)",
+                  color: "var(--text-primary)", fontFamily: "system-ui, -apple-system, sans-serif",
+                  fontWeight: 700, fontSize: 14,
+                }}
+              >
+                <MessageCircle size={16} strokeWidth={2} /> Message
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Contributors list */}
         <div>

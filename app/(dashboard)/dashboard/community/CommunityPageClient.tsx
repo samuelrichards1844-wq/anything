@@ -749,10 +749,7 @@ export default function CommunityPageClient({ userId, initialData }: { userId: s
                   <div
                     key={m.id}
                     className="bday-card"
-                    onClick={() => inWindow
-                      ? setDetailMember({ id: m.id, full_name: m.full_name, role: m.role, account_health: m.account_health ?? 0, engagement_score: m.engagement_score, is_verified: m.is_verified, date_of_birth: m.date_of_birth, avatar_url: m.avatar_url })
-                      : router.push(`/dashboard/contribute?recipient_id=${m.id}`)
-                    }
+                    onClick={() => setDetailMember({ id: m.id, full_name: m.full_name, role: m.role, account_health: m.account_health ?? 0, engagement_score: m.engagement_score, is_verified: m.is_verified, date_of_birth: m.date_of_birth, avatar_url: m.avatar_url })}
                     style={{
                       padding: "12px", borderRadius: 14, cursor: "pointer",
                       background: isFirst ? "rgba(212,168,32,0.06)" : "var(--bg-card)",
@@ -1262,6 +1259,8 @@ export default function CommunityPageClient({ userId, initialData }: { userId: s
           totalCollected={bdayProgress[detailMember.id]?.received ?? 0}
           expectedAmount={bdayProgress[detailMember.id]?.expected}
           onClose={() => setDetailMember(null)}
+          onContribute={() => { setDetailMember(null); router.push(`/dashboard/contribute?recipient_id=${detailMember.id}`); }}
+          onMessage={() => { setDetailMember(null); router.push(`/dashboard/chat/${detailMember.id}`); }}
         />
       )}
     </div>
