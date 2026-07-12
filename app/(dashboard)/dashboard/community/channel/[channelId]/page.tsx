@@ -237,7 +237,8 @@ export default function ChannelChatPage() {
   const swipeGesture = useRef<{ msgId: string; startX: number; startY: number; direction: "h"|"v"|null; crossed: boolean }>({ msgId: "", startX: 0, startY: 0, direction: null, crossed: false });
   const [reactions, setReactions] = useState<ReactionsMap>({});
 
-  const msgEndRef    = useRef<HTMLDivElement>(null);
+  const msgEndRef      = useRef<HTMLDivElement>(null);
+  const msgContainerRef = useRef<HTMLDivElement>(null);
   const presRef      = useRef<ReturnType<typeof sb.channel> | null>(null);
   const typingRef    = useRef<ReturnType<typeof sb.channel> | null>(null);
   const typingTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -481,7 +482,10 @@ export default function ChannelChatPage() {
   // ── Auto-scroll ───────────────────────────────────────────────────────
 
   useEffect(() => {
-    if (!loading) msgEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (!loading) {
+      const c = msgContainerRef.current;
+      if (c) c.scrollTop = c.scrollHeight;
+    }
   }, [messages, loading]);
 
   // ── Actions ───────────────────────────────────────────────────────────
@@ -811,7 +815,7 @@ export default function ChannelChatPage() {
       </div>
 
       {/* ── Messages ── */}
-      <div style={{
+      <div ref={msgContainerRef} style={{
         flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain",
         background: "var(--bg-secondary)", borderRadius: "24px 24px 0 0",
         padding: "20px 16px 8px",
