@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { getCachedProfile, invalidateProfileCache } from "@/lib/profile-cache";
 import { Camera, Link, Users, LayoutGrid, Pencil, ShieldCheck, Lock, Bell, X, LogOut, Cake, Gift, Coins, Trophy, CheckCircle2, MessageCircle, Newspaper, AlertTriangle, Calendar, MapPin } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
+import PhotoEnhancer from "@/components/profile/PhotoEnhancer";
 import { Spinner } from "@/components/loading/Spinner";
 import BirthdayProgressBar from "@/components/BirthdayProgressBar";
 import RoleBadge from "@/components/RoleBadge";
@@ -201,6 +202,7 @@ export default function ProfilePage() {
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarError, setAvatarError]         = useState("");
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [pendingFile, setPendingFile]         = useState<File | null>(null);
 
   // Security
   const [currentPass, setCurrentPass] = useState("");
@@ -434,6 +436,14 @@ export default function ProfilePage() {
   };
 
       return (
+    <>
+    {pendingFile && (
+      <PhotoEnhancer
+        file={pendingFile}
+        onAccept={f => { setPendingFile(null); uploadAvatar(f); }}
+        onCancel={() => setPendingFile(null)}
+      />
+    )}
     <TwoTonePage heroPaddingBottom={32} pageTitle={profile?.full_name?.split(" ")[0] ?? "Profile"} hero={<>
         {/* Background glow */}
         <div style={{ position: "absolute", top: -80, right: -80, width: 300, height: 300, borderRadius: "50%",
@@ -957,7 +967,7 @@ export default function ProfilePage() {
                       type="file"
                       accept="image/jpeg,image/png,image/webp,image/gif"
                       style={{ display: "none" }}
-                      onChange={e => { const f = e.target.files?.[0]; if (f) uploadAvatar(f); e.target.value = ""; }}
+                      onChange={e => { const f = e.target.files?.[0]; if (f) setPendingFile(f); e.target.value = ""; }}
                     />
                     <button
                       onClick={() => avatarInputRef.current?.click()}
@@ -1450,5 +1460,6 @@ export default function ProfilePage() {
 
     </div>
   </TwoTonePage>
+  </>
   );
 }
