@@ -13,7 +13,7 @@ import {
   QrCode, Copy, Share2, ChevronDown, GripHorizontal,
   Search, ChevronRight, HeartHandshake, Zap, X, Gift,
   Cake, Megaphone, Coins, Hash, MessageSquare,
-  Ticket, Gamepad2, Lock,
+  Ticket, Gamepad2,
 } from "lucide-react";
 import BirthdayDetailModal, { type DetailMember } from "@/components/birthdays/BirthdayDetailModal";
 
@@ -35,7 +35,7 @@ type Member = {
 
 type Channel = {
   id: string; community_id: string; name: string;
-  type: "text" | "birthday" | "announcement";
+  type: "text" | "birthday" | "announcement" | "games";
   description?: string; position: number;
 };
 
@@ -111,6 +111,7 @@ function formatPool(n: number): string {
 function getChannelIcon(ch: Channel): React.ReactElement {
   if (ch.type === "birthday")                           return <Cake       size={18} color="#D4A820" strokeWidth={1.8} />;
   if (ch.type === "announcement")                       return <Megaphone  size={18} color="#8B5CF6" strokeWidth={1.8} />;
+  if (ch.type === "games")                              return <Gamepad2   size={18} color="#8B5CF6" strokeWidth={1.8} />;
   if (ch.name.toLowerCase().includes("gift"))           return <Gift       size={18} color="#EC4899" strokeWidth={1.8} />;
   if (ch.name.toLowerCase().includes("contribut"))      return <Coins      size={18} color="#22C55E" strokeWidth={1.8} />;
   if (ch.name.toLowerCase().includes("general"))        return <MessageSquare size={18} color="#1A8FBF" strokeWidth={1.8} />;
@@ -120,6 +121,7 @@ function getChannelIcon(ch: Channel): React.ReactElement {
 function getChannelIconBg(ch: Channel): string {
   if (ch.type === "birthday")                           return "rgba(212,168,32,0.12)";
   if (ch.type === "announcement")                       return "rgba(139,92,246,0.12)";
+  if (ch.type === "games")                              return "rgba(139,92,246,0.10)";
   if (ch.name.toLowerCase().includes("gift"))           return "rgba(236,72,153,0.10)";
   if (ch.name.toLowerCase().includes("contribut"))      return "rgba(34,197,94,0.10)";
   if (ch.name.toLowerCase().includes("general"))        return "rgba(26,143,191,0.10)";
@@ -1014,7 +1016,11 @@ export default function CommunityPageClient({ userId, initialData }: { userId: s
                         } catch {}
                       })();
                     }
-                    router.push(`/dashboard/community/channel/${ch.id}`);
+                    if (ch.type === "games") {
+                      router.push(`/dashboard/community/games?communityId=${commId}`);
+                    } else {
+                      router.push(`/dashboard/community/channel/${ch.id}`);
+                    }
                   }}
                   style={{
                     display: "flex", alignItems: "center", gap: 12,
@@ -1070,13 +1076,15 @@ export default function CommunityPageClient({ userId, initialData }: { userId: s
                 <ChevronRight size={14} color="var(--text-muted)" strokeWidth={2} />
               </button>
 
-              {/* ── Static: Games Room (coming soon) ── */}
-              <div
+              {/* ── Static: Games Room ── */}
+              <button
+                className="comm-ch-row"
+                onClick={() => router.push(`/dashboard/community/games?communityId=${commId}`)}
                 style={{
                   display: "flex", alignItems: "center", gap: 12,
-                  padding: "12px 14px", borderRadius: 14,
-                  background: "var(--bg-card)", width: "100%",
-                  outline: "1px solid var(--border-subtle)", opacity: 0.55,
+                  padding: "12px 14px", borderRadius: 14, border: "none",
+                  background: "var(--bg-card)", cursor: "pointer", width: "100%", textAlign: "left",
+                  outline: "1px solid var(--border-subtle)", transition: "background 0.12s",
                 }}
               >
                 <div style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(139,92,246,0.10)" }}>
@@ -1086,11 +1094,8 @@ export default function CommunityPageClient({ userId, initialData }: { userId: s
                   <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)", marginBottom: 1 }}>games-room</div>
                   <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Play games with your community</div>
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
-                  <Lock size={11} color="var(--text-muted)" strokeWidth={2} />
-                  <span style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Soon</span>
-                </div>
-              </div>
+                <ChevronRight size={14} color="var(--text-muted)" strokeWidth={2} />
+              </button>
 
             </div>
           )}

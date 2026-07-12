@@ -18,7 +18,8 @@ export type EngagementReason =
   | "referral_joined"
   | "referral_first_contribution"
   | "task_claim"
-  | "chat_batch";
+  | "chat_batch"
+  | "game_played";
 
 const BASE_POINTS: Record<EngagementReason, number> = {
   channel_message:              0.04,
@@ -34,6 +35,7 @@ const BASE_POINTS: Record<EngagementReason, number> = {
   referral_first_contribution: 10.00,
   task_claim:                   0,
   chat_batch:                   4.00,
+  game_played:                  1.00,
 };
 
 // One-time reasons — awarded only once per user ever
