@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   Gamepad2, Plus, ChevronRight, ArrowLeft, Trophy,
   Clock, Users, CheckCircle2, XCircle, Loader2,
+  Shuffle, Grid3X3, Layers, HelpCircle,
 } from "lucide-react";
 
 interface Challenge {
@@ -44,6 +45,26 @@ const STATUS_COLOR: Record<string, string> = {
   expired:     "var(--text-muted)",
 };
 
+interface GameType {
+  id:          string;
+  label:       string;
+  description: string;
+  Icon:        React.ComponentType<{ size?: number; strokeWidth?: number; color?: string }>;
+  needsCategory: boolean;
+}
+
+const GAME_TYPES: GameType[] = [
+  { id: "trivia_duel",  label: "Trivia Duel",   description: "Answer 10 questions. First to finish wins.",        Icon: HelpCircle,  needsCategory: true },
+  { id: "anagrams",     label: "Anagrams",       description: "Build words from 7 letters. 60 seconds.",           Icon: Shuffle,     needsCategory: false },
+  { id: "word_grid",    label: "Word Grid",      description: "Trace words on a 4×4 Boggle grid. 80 seconds.",     Icon: Grid3X3,     needsCategory: false },
+  { id: "word_builder", label: "Word Builder",   description: "Snap letter tiles into words. 90 seconds.",         Icon: Layers,      needsCategory: false },
+];
+
+const CATEGORIES = [
+  "Naija Music", "Nollywood", "Football",
+  "General Knowledge", "Proverbs & Culture",
+];
+
 function timeLeft(expiresAt: string): string {
   const ms = new Date(expiresAt).getTime() - Date.now();
   if (ms <= 0) return "Expired";
@@ -56,6 +77,13 @@ function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
+function GameIcon({ typeId, size = 18 }: { typeId: string; size?: number }) {
+  const gt = GAME_TYPES.find(g => g.id === typeId);
+  if (!gt) return <Gamepad2 size={size} color="#8B5CF6" strokeWidth={1.8} />;
+  const { Icon } = gt;
+  return <Icon size={size} color="#8B5CF6" strokeWidth={1.8} />;
+}
+
 export default function GamesRoomPage() {
   const router       = useRouter();
   const searchParams = useSearchParams();
@@ -63,21 +91,20 @@ export default function GamesRoomPage() {
 
   const sb = createClient();
 
-  const [me,          setMe]         = useState<Profile | null>(null);
-  const [open,        setOpen]       = useState<Challenge[]>([]);
-  const [recent,      setRecent]     = useState<Challenge[]>([]);
-  const [loading,     setLoading]    = useState(true);
-  const [creating,    setCreating]   = useState(false);
-  const [joiningId,   setJoiningId]  = useState<string | null>(null);
-  const [showCreate,  setShowCreate] = useState(false);
-  const [newTitle,    setNewTitle]   = useState("");
-  const [newCategory, setNewCategory] = useState("General Knowledge");
-  const [ticker,      setTicker]     = useState(0);
+  const [me,           setMe]          = useState<Profile | null>(null);
+  const [open,         setOpen]        = useState<Challenge[]>([]);
+  const [recent,       setRecent]      = useState<Challenge[]>([]);
+  const [loading,      setLoading]     = useState(true);
+  const [creating,     setCreating]    = useState(false);
+  const [joiningId,    setJoiningId]   = useState<string | null>(null);
+  const [showCreate,   setShowCreate]  = useState(false);
+  const [newTitle,     setNewTitle]    = useState("");
+  const [newGameType,  setNewGameType] = useState("trivia_duel");
+  const [newCategory,  setNewCategory] = useState("General Knowledge");
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [ticker,       setTicker]      = useState(0);
 
-  const CATEGORIES = [
-    "Naija Music", "Nollywood", "Football",
-    "General Knowledge", "Proverbs & Culture",
-  ];
+  const selectedGame = GAME_TYPES.find(g => g.id === newGameType) ?? GAME_TYPES[0];
 
   const fetchChallenges = useCallback(async () => {
     if (!communityId) return;
@@ -95,7 +122,6 @@ export default function GamesRoomPage() {
 
     if (!data) return;
 
-    // Gather all player user IDs for profile fetch
     const allUserIds = [...new Set(
       data.flatMap((c: { game_challenge_players: Array<{ user_id: string }> }) =>
         c.game_challenge_players.map((p: { user_id: string }) => p.user_id)
@@ -140,13 +166,11 @@ export default function GamesRoomPage() {
     })();
   }, [fetchChallenges, router, sb]);
 
-  // Live timer tick for expiry countdown
   useEffect(() => {
     const t = setInterval(() => setTicker(n => n + 1), 1000);
     return () => clearInterval(t);
   }, []);
 
-  // Realtime subscription
   useEffect(() => {
     if (!communityId) return;
     const channel = sb
@@ -166,14 +190,15 @@ export default function GamesRoomPage() {
     if (!communityId || !newTitle.trim()) return;
     setCreating(true);
     try {
+      const config = selectedGame.needsCategory ? { category: newCategory } : {};
       const res = await fetch("/api/games/create", {
         method:  "POST",
         headers: { "Content-Type": "application/json" },
         body:    JSON.stringify({
-          gameTypeId:  "trivia_duel",
+          gameTypeId:  newGameType,
           communityId,
           title:       newTitle.trim(),
-          config:      { category: newCategory },
+          config,
         }),
       });
       const json = await res.json();
@@ -274,12 +299,15 @@ export default function GamesRoomPage() {
                   >
                     <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
                       <div style={{ width: 38, height: 38, borderRadius: 10, background: "rgba(139,92,246,0.10)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                        <Gamepad2 size={18} color="#8B5CF6" strokeWidth={1.8} />
+                        <GameIcon typeId={c.game_type_id} />
                       </div>
 
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)", marginBottom: 2 }}>{c.title}</div>
                         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                          <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                            {GAME_TYPES.find(g => g.id === c.game_type_id)?.label ?? c.game_type_id}
+                          </span>
                           <span style={{ fontSize: 11, color: STATUS_COLOR[c.status] ?? "var(--text-muted)", fontWeight: 700 }}>
                             {STATUS_LABEL[c.status]}
                           </span>
@@ -344,7 +372,7 @@ export default function GamesRoomPage() {
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.title}</div>
                       <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                        {activePlayers(c)} players · {formatTime(c.created_at)}
+                        {GAME_TYPES.find(g => g.id === c.game_type_id)?.label ?? c.game_type_id} · {activePlayers(c)} players · {formatTime(c.created_at)}
                       </div>
                     </div>
                     <span style={{ fontSize: 11, color: STATUS_COLOR[c.status] ?? "var(--text-muted)", fontWeight: 600, flexShrink: 0 }}>
@@ -358,7 +386,7 @@ export default function GamesRoomPage() {
         )}
       </div>
 
-      {/* ── Create Game Modal ── */}
+      {/* ── Create Game Sheet ── */}
       {showCreate && (
         <div
           style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "flex-end", justifyContent: "center" }}
@@ -370,14 +398,48 @@ export default function GamesRoomPage() {
               position: "relative", zIndex: 1, width: "100%", maxWidth: 520,
               background: "var(--bg-secondary)", borderRadius: "20px 20px 0 0",
               padding: "24px 20px 32px", borderTop: "1px solid var(--border-subtle)",
+              maxHeight: "80dvh", overflowY: "auto",
             }}
             onClick={e => e.stopPropagation()}
           >
-            <div style={{ fontSize: 16, fontWeight: 800, color: "var(--text-primary)", marginBottom: 20, display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ fontSize: 16, fontWeight: 800, color: "var(--text-primary)", marginBottom: 18, display: "flex", alignItems: "center", gap: 8 }}>
               <Gamepad2 size={18} color="#8B5CF6" strokeWidth={1.8} />
-              New Trivia Duel
+              New Game
             </div>
 
+            {/* Game type picker */}
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>
+                Game Type
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+                {GAME_TYPES.map(gt => {
+                  const selected = newGameType === gt.id;
+                  return (
+                    <button
+                      key={gt.id}
+                      onClick={() => setNewGameType(gt.id)}
+                      style={{
+                        display: "flex", alignItems: "center", gap: 12,
+                        padding: "11px 13px", borderRadius: 12, border: "none", cursor: "pointer", textAlign: "left",
+                        background: selected ? "rgba(139,92,246,0.12)" : "var(--bg-card)",
+                        outline: selected ? "2px solid #8B5CF6" : "1px solid var(--border-subtle)",
+                      }}
+                    >
+                      <div style={{ width: 34, height: 34, borderRadius: 9, background: selected ? "rgba(139,92,246,0.15)" : "var(--bg-secondary)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                        <gt.Icon size={16} color={selected ? "#8B5CF6" : "var(--text-muted)"} strokeWidth={1.8} />
+                      </div>
+                      <div>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: selected ? "var(--text-primary)" : "var(--text-secondary)" }}>{gt.label}</div>
+                        <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{gt.description}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Title */}
             <div style={{ marginBottom: 14 }}>
               <label style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: 6 }}>
                 Title
@@ -386,39 +448,42 @@ export default function GamesRoomPage() {
                 type="text"
                 value={newTitle}
                 onChange={e => setNewTitle(e.target.value)}
-                placeholder="e.g. Naija Music Showdown"
+                placeholder={`e.g. ${selectedGame.label} Showdown`}
                 maxLength={60}
                 style={{
                   width: "100%", boxSizing: "border-box",
                   padding: "11px 13px", borderRadius: 11,
-                  background: "var(--bg-card)", border: "1px solid var(--border-default)",
+                  background: "var(--bg-card)", border: "1px solid var(--border-default, var(--border-subtle))",
                   fontSize: 14, color: "var(--text-primary)", outline: "none",
                 }}
               />
             </div>
 
-            <div style={{ marginBottom: 22 }}>
-              <label style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: 6 }}>
-                Category
-              </label>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {CATEGORIES.map(cat => (
-                  <button
-                    key={cat}
-                    onClick={() => setNewCategory(cat)}
-                    style={{
-                      padding: "7px 13px", borderRadius: 8, border: "none", cursor: "pointer",
-                      fontSize: 12, fontWeight: 600,
-                      background:  newCategory === cat ? "#8B5CF6"             : "var(--bg-card)",
-                      color:       newCategory === cat ? "#fff"                : "var(--text-secondary)",
-                      outline:     newCategory === cat ? "none"                : "1px solid var(--border-subtle)",
-                    }}
-                  >
-                    {cat}
-                  </button>
-                ))}
+            {/* Category (trivia only) */}
+            {selectedGame.needsCategory && (
+              <div style={{ marginBottom: 22 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>
+                  Category
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {CATEGORIES.map(cat => (
+                    <button
+                      key={cat}
+                      onClick={() => setNewCategory(cat)}
+                      style={{
+                        padding: "7px 13px", borderRadius: 8, border: "none", cursor: "pointer",
+                        fontSize: 12, fontWeight: 600,
+                        background:  newCategory === cat ? "#8B5CF6"              : "var(--bg-card)",
+                        color:       newCategory === cat ? "#fff"                 : "var(--text-secondary)",
+                        outline:     newCategory === cat ? "none"                 : "1px solid var(--border-subtle)",
+                      }}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             <button
               onClick={handleCreate}
@@ -429,6 +494,7 @@ export default function GamesRoomPage() {
                 color: newTitle.trim() ? "#fff" : "var(--text-muted)",
                 fontSize: 14, fontWeight: 800, cursor: newTitle.trim() ? "pointer" : "default",
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+                marginTop: selectedGame.needsCategory ? 0 : 8,
               }}
             >
               {creating

@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createClient } from "@supabase/supabase-js";
+import { getGame } from "@/lib/games/registry";
+import "@/lib/games/definitions/trivia-duel";
+import "@/lib/games/definitions/anagrams";
+import "@/lib/games/definitions/word-grid";
+import "@/lib/games/definitions/word-builder";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -21,7 +26,7 @@ export async function GET(
     .from("game_challenges")
     .select(`
       id, game_type_id, status, game_state, state_version, config,
-      mode, players_needed, expires_at, started_at, ended_at, created_at, title,
+      mode, players_needed, expires_at, started_at, ended_at, created_at, title, creator_id,
       game_challenge_players (user_id, status, joined_at, final_score, final_rank)
     `)
     .eq("id", challengeId)
@@ -53,9 +58,10 @@ export async function GET(
     })
   );
 
-  // Strip correct answers from game_state for non-completed games
   let sanitizedState = challenge.game_state;
-  if (challenge.status !== "completed" && sanitizedState?.questions) {
+
+  // Trivia: strip correct answers during play
+  if (challenge.game_type_id === "trivia_duel" && challenge.status !== "completed" && sanitizedState?.questions) {
     sanitizedState = {
       ...sanitizedState,
       questions: sanitizedState.questions.map((q: { id: string; question: string; options: string[]; category: string }) => ({
@@ -66,6 +72,12 @@ export async function GET(
         // correctIndex intentionally omitted
       })),
     };
+  }
+
+  // Word games: strip opponent word lists during play
+  const def = getGame(challenge.game_type_id);
+  if (def?.sanitizeStateForClient && challenge.status === "in_progress" && sanitizedState) {
+    sanitizedState = def.sanitizeStateForClient(sanitizedState, user.id);
   }
 
   return NextResponse.json({

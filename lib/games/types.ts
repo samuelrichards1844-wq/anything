@@ -44,7 +44,7 @@ export interface GameDefinition<TState = Record<string, unknown>> {
   initialState(
     players:  GamePlayer[],
     config:   Record<string, unknown>,
-    questions?: unknown[]
+    setup?:   unknown[]
   ): TState;
 
   processAction(
@@ -56,4 +56,15 @@ export interface GameDefinition<TState = Record<string, unknown>> {
   isComplete(state: TState): boolean;
 
   computeResults(state: TState, players: GamePlayer[]): PlayerResult[];
+
+  // Optional: async validation run by kernel BEFORE processAction.
+  // Used by word games for dictionary lookups. Trivia is unaffected (no asyncValidate).
+  asyncValidate?(
+    state:   TState,
+    action:  GameAction,
+    players: GamePlayer[]
+  ): Promise<{ ok: true } | { ok: false; reason: string }>;
+
+  // Optional: strip opponent data before sending state to a specific viewer.
+  sanitizeStateForClient?(state: TState, viewerUserId: string): TState;
 }

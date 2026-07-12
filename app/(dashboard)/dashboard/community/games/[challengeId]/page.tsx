@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import GameShell, { ChallengeData } from "@/components/games/GameShell";
 import TriviaDuel from "@/components/games/trivia/TriviaDuel";
+import AnagramsGame from "@/components/games/word/AnagramsGame";
+import WordGridGame from "@/components/games/word/WordGridGame";
+import WordBuilderGame from "@/components/games/word/WordBuilderGame";
 import { Loader2, Play } from "lucide-react";
 
 interface Props {
@@ -76,11 +79,18 @@ export default function GamePlayPage({ params }: Props) {
               </div>
             )}
 
-            <TriviaDuel
-              challenge={challenge}
-              myId={myId}
-              onAction={onAction}
-            />
+            {challenge.game_type_id === "trivia_duel" && (
+              <TriviaDuel challenge={challenge} myId={myId} onAction={onAction} />
+            )}
+            {challenge.game_type_id === "anagrams" && (
+              <AnagramsGame challenge={challenge} myId={myId} onAction={onAction} />
+            )}
+            {challenge.game_type_id === "word_grid" && (
+              <WordGridGame challenge={challenge} myId={myId} onAction={onAction} />
+            )}
+            {challenge.game_type_id === "word_builder" && (
+              <WordBuilderGame challenge={challenge} myId={myId} onAction={onAction} />
+            )}
           </>
         );
       }}

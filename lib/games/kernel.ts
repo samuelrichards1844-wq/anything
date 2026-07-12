@@ -2,8 +2,11 @@ import { createClient } from "@supabase/supabase-js";
 import { GameAction, GamePlayer, ActionResult, ActionError } from "./types";
 import { getGame } from "./registry";
 
-// Import game definitions so they self-register at boot
+// Self-register all game definitions at boot
 import "./definitions/trivia-duel";
+import "./definitions/anagrams";
+import "./definitions/word-grid";
+import "./definitions/word-builder";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -59,7 +62,19 @@ export async function processAction(
         status:    p.status as GamePlayer["status"],
       }));
 
-    // 2. Process action through game definition
+    // 2. Optional async validation (word games: dictionary + structural checks)
+    if (def.asyncValidate) {
+      const validation = await def.asyncValidate(
+        challenge.game_state ?? {},
+        action,
+        players
+      );
+      if (!validation.ok) {
+        return { ok: false, error: validation.reason };
+      }
+    }
+
+    // 3. Process action through game definition (synchronous)
     const outcome = def.processAction(
       challenge.game_state ?? {},
       action,
@@ -70,7 +85,7 @@ export async function processAction(
       return { ok: false, error: outcome.error };
     }
 
-    // 3. CAS write via DB function
+    // 4. CAS write via DB function
     const endedAt =
       outcome.status === "completed" || outcome.status === "cancelled"
         ? new Date().toISOString()
@@ -96,7 +111,7 @@ export async function processAction(
       continue;
     }
 
-    // 4. Persist events
+    // 5. Persist events
     if (outcome.events.length > 0) {
       await supabaseAdmin.from("game_events").insert(
         outcome.events.map(ev => ({
@@ -108,7 +123,7 @@ export async function processAction(
       );
     }
 
-    // 5. Update player final scores if game completed
+    // 6. Update player final scores if game completed
     if (outcome.status === "completed" && outcome.results?.length) {
       for (const r of outcome.results) {
         await supabaseAdmin

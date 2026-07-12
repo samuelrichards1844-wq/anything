@@ -3,7 +3,11 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createClient } from "@supabase/supabase-js";
 import { getGame } from "@/lib/games/registry";
 import "@/lib/games/definitions/trivia-duel";
+import "@/lib/games/definitions/anagrams";
+import "@/lib/games/definitions/word-grid";
+import "@/lib/games/definitions/word-builder";
 import { QUESTIONS_PER_GAME } from "@/lib/games/definitions/trivia-duel";
+import { randomWordOfLength, generateBoggleBoard, generateTileSet } from "@/lib/games/word-utils";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -46,31 +50,6 @@ export async function POST(
     return NextResponse.json({ error: "Unknown game type" }, { status: 400 });
   }
 
-  // Fetch questions for the chosen category
-  const category = (challenge.config as { category?: string })?.category ?? "General Knowledge";
-  const { data: questions, error: qErr } = await supabaseAdmin
-    .from("trivia_questions")
-    .select("id, question, options, correct_index, category")
-    .eq("category", category)
-    .eq("is_active", true)
-    .order("random()")
-    .limit(QUESTIONS_PER_GAME);
-
-  if (qErr || !questions || questions.length < QUESTIONS_PER_GAME) {
-    return NextResponse.json({
-      error: `Not enough questions for category "${category}" (found ${questions?.length ?? 0}, need ${QUESTIONS_PER_GAME})`
-    }, { status: 422 });
-  }
-
-  const formattedQuestions = questions.map(q => ({
-    id:           q.id,
-    question:     q.question,
-    options:      q.options as string[],
-    correctIndex: q.correct_index,
-    category:     q.category,
-  }));
-
-  // Build player list
   const players = challenge.game_challenge_players
     .filter((p: { status: string }) => p.status !== "left")
     .map((p: { user_id: string; joined_at: string; status: string }) => ({
@@ -81,9 +60,54 @@ export async function POST(
       status:    p.status as "joined" | "ready",
     }));
 
-  const initialState = def.initialState(players, challenge.config ?? {}, formattedQuestions);
+  // Build setup data — each game type has different needs
+  let setup: unknown[] = [];
+  let eventPayload: Record<string, unknown> = {};
 
-  // CAS: write initial state + move to in_progress
+  if (challenge.game_type_id === "trivia_duel") {
+    const category = (challenge.config as { category?: string })?.category ?? "General Knowledge";
+    const { data: questions, error: qErr } = await supabaseAdmin
+      .from("trivia_questions")
+      .select("id, question, options, correct_index, category")
+      .eq("category", category)
+      .eq("is_active", true)
+      .order("random()")
+      .limit(QUESTIONS_PER_GAME);
+
+    if (qErr || !questions || questions.length < QUESTIONS_PER_GAME) {
+      return NextResponse.json({
+        error: `Not enough questions for category "${category}" (found ${questions?.length ?? 0}, need ${QUESTIONS_PER_GAME})`
+      }, { status: 422 });
+    }
+
+    setup = questions.map(q => ({
+      id:           q.id,
+      question:     q.question,
+      options:      q.options as string[],
+      correctIndex: q.correct_index,
+      category:     q.category,
+    }));
+    eventPayload = { category, questionCount: QUESTIONS_PER_GAME };
+
+  } else if (challenge.game_type_id === "anagrams") {
+    const baseWord = await randomWordOfLength(7);
+    const letters  = baseWord.toUpperCase().split("").sort(() => Math.random() - 0.5);
+    setup       = [{ kind: "anagram", letters }];
+    eventPayload = { letters };
+
+  } else if (challenge.game_type_id === "word_grid") {
+    const board  = generateBoggleBoard(challengeId);
+    setup        = [{ kind: "word_grid", board }];
+    eventPayload = { boardSeed: challengeId };
+
+  } else if (challenge.game_type_id === "word_builder") {
+    const { tiles } = generateTileSet(challengeId);
+    setup           = [{ kind: "word_builder", tiles }];
+    eventPayload    = { tileCount: tiles.length };
+  }
+
+  const initialState = def.initialState(players, challenge.config ?? {}, setup);
+
   const { data: casOk, error: casErr } = await supabaseAdmin.rpc("cas_game_state", {
     p_challenge_id:  challengeId,
     p_expected_ver:  challenge.state_version,
@@ -105,7 +129,7 @@ export async function POST(
     challenge_id: challengeId,
     user_id:      user.id,
     event_type:   "game_started",
-    payload:      { category, questionCount: QUESTIONS_PER_GAME },
+    payload:      eventPayload,
   });
 
   return NextResponse.json({ ok: true });

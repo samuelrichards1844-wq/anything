@@ -28,7 +28,7 @@ export async function POST(
 
   const { data: challenge } = await supabaseAdmin
     .from("game_challenges")
-    .select("id, status, game_state, state_version, game_challenge_players(user_id, status)")
+    .select("id, game_type_id, status, game_state, state_version, game_challenge_players(user_id, status)")
     .eq("id", challengeId)
     .single();
 
@@ -37,10 +37,48 @@ export async function POST(
   }
 
   const state = challenge.game_state ?? {};
+  const gameType = challenge.game_type_id as string;
+
+  // ── Word games: check deadline ────────────────────────────────
+  if (["anagrams", "word_grid", "word_builder"].includes(gameType)) {
+    if (state.phase !== "playing" || !state.deadline) {
+      return NextResponse.json({ ok: true, skipped: true });
+    }
+    if (new Date().toISOString() < (state.deadline as string)) {
+      return NextResponse.json({ ok: true, timeRemaining: new Date(state.deadline as string).getTime() - Date.now() });
+    }
+
+    // Deadline passed — pick any active player to trigger completion via tick
+    const activePlayers: Array<{ user_id: string; status: string }> =
+      (challenge.game_challenge_players ?? []).filter(
+        (p: { status: string }) => p.status !== "left"
+      );
+    if (activePlayers.length === 0) return NextResponse.json({ ok: true, skipped: true });
+
+    const result = await processAction(challengeId, {
+      type:      "tick",
+      userId:    activePlayers[0].user_id,
+      payload:   {},
+      timestamp: new Date().toISOString(),
+    });
+
+    if (result.ok && result.newStatus === "completed" && result.results) {
+      const winner = (result.results as Array<{ userId: string; rank: number }>).find(r => r.rank === 1);
+      for (const r of result.results as Array<{ userId: string; rank: number }>) {
+        const pts = r.userId === winner?.userId ? 1.0 : 0.5;
+        await awardEngagement(r.userId, "game_played", pts).catch(() => {});
+      }
+      return NextResponse.json({ ok: true, completed: true });
+    }
+
+    return NextResponse.json({ ok: true, advanced: true });
+  }
+
+  // ── Trivia: check per-question timeout ───────────────────────
   if (!state.questionStartMs) return NextResponse.json({ ok: true, skipped: true });
 
   const SECONDS_PER_QUESTION = 15;
-  const elapsedMs = Date.now() - state.questionStartMs;
+  const elapsedMs = Date.now() - (state.questionStartMs as number);
   if (elapsedMs < SECONDS_PER_QUESTION * 1000) {
     return NextResponse.json({ ok: true, timeRemaining: SECONDS_PER_QUESTION * 1000 - elapsedMs });
   }
@@ -53,19 +91,18 @@ export async function POST(
     );
 
   const unanswered = activePlayers.filter(
-    p => state.playerAnswers?.[p.user_id]?.[qIdx] === undefined
+    p => (state.playerAnswers as Record<string, Record<number, unknown>>)?.[p.user_id]?.[qIdx as number] === undefined
   );
 
   if (unanswered.length === 0) {
     return NextResponse.json({ ok: true, skipped: true });
   }
 
-  // Submit dummy answers for each unanswered player
   for (const p of unanswered) {
     const result = await processAction(challengeId, {
       type:      "answer",
       userId:    p.user_id,
-      payload:   { answerIndex: -1 }, // invalid — scores 0
+      payload:   { answerIndex: -1 },
       timestamp: new Date().toISOString(),
     });
 
