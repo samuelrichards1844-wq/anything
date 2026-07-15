@@ -15,15 +15,18 @@ const anagrams: GameDefinition<AnagramsState> = {
   minPlayers: 2,
   maxPlayers: 4,
 
-  initialState(players, _config, setup) {
+  initialState(players, config, setup) {
     // setup[0] is { kind: 'anagram', letters: string[] } from the start route
     const material = (setup?.[0] as { kind: "anagram"; letters: string[] } | undefined) ?? {
       kind:    "anagram",
       letters: ["A","N","G","R","A","M","S"],
     };
+    const durationMs = config.durationSeconds
+      ? (config.durationSeconds as number) * 1000
+      : DURATION_MS.anagrams;
     return buildInitialState(
       players,
-      DURATION_MS.anagrams,
+      durationMs,
       material as Record<string, unknown>
     ) as AnagramsState;
   },

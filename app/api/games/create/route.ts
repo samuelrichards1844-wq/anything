@@ -6,9 +6,6 @@ import "@/lib/games/definitions/trivia-duel";
 import "@/lib/games/definitions/anagrams";
 import "@/lib/games/definitions/word-grid";
 import "@/lib/games/definitions/word-builder";
-import "@/lib/games/definitions/anagrams";
-import "@/lib/games/definitions/word-grid";
-import "@/lib/games/definitions/word-builder";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -62,7 +59,10 @@ export async function POST(req: NextRequest) {
       title,
       config,
       mode,
-      players_needed: def.minPlayers,
+      players_needed: Math.max(
+        def.minPlayers,
+        Math.min(def.maxPlayers, (config.playerCount as number) ?? def.minPlayers)
+      ),
       status:         "open",
       game_state:     {},
       expires_at:     expiresAt,

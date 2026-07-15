@@ -15,14 +15,17 @@ const wordBuilder: GameDefinition<WordBuilderState> = {
   minPlayers: 2,
   maxPlayers: 4,
 
-  initialState(players, _config, setup) {
+  initialState(players, config, setup) {
     const material = (setup?.[0] as { kind: "word_builder"; tiles: string[] } | undefined) ?? {
       kind:  "word_builder",
       tiles: generateTileSet("default-seed").tiles,
     };
+    const durationMs = config.durationSeconds
+      ? (config.durationSeconds as number) * 1000
+      : DURATION_MS.word_builder;
     return buildInitialState(
       players,
-      DURATION_MS.word_builder,
+      durationMs,
       material as Record<string, unknown>
     ) as WordBuilderState;
   },

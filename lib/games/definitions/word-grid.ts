@@ -15,14 +15,17 @@ const wordGrid: GameDefinition<WordGridState> = {
   minPlayers: 2,
   maxPlayers: 4,
 
-  initialState(players, _config, setup) {
+  initialState(players, config, setup) {
     const material = (setup?.[0] as { kind: "word_grid"; board: string[] } | undefined) ?? {
       kind:  "word_grid",
       board: generateBoggleBoard("default-seed"),
     };
+    const durationMs = config.durationSeconds
+      ? (config.durationSeconds as number) * 1000
+      : DURATION_MS.word_grid;
     return buildInitialState(
       players,
-      DURATION_MS.word_grid,
+      durationMs,
       material as Record<string, unknown>
     ) as WordGridState;
   },
