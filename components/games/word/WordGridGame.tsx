@@ -131,7 +131,7 @@ export default function WordGridGame({ challenge, myId, onAction }: Props) {
   }
 
   return (
-    <WordGameFrame challenge={challenge} myId={myId} feedback={feedback}>
+    <WordGameFrame challenge={challenge} myId={myId} feedback={feedback} onAction={onAction}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "14px 16px", gap: 12 }}>
 
         <div style={{ minHeight: 28, fontSize: 18, fontWeight: 800, color: GOLD, letterSpacing: "0.08em", fontFamily: "var(--font-syne), sans-serif" }}>

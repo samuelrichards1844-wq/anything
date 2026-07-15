@@ -90,7 +90,7 @@ export default function WordBuilderGame({ challenge, myId, onAction }: Props) {
   const builtWord  = staged.map(i => tiles[i]).join("");
 
   return (
-    <WordGameFrame challenge={challenge} myId={myId} feedback={feedback}>
+    <WordGameFrame challenge={challenge} myId={myId} feedback={feedback} onAction={onAction}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "18px 16px", gap: 18 }}>
 
         {/* ── Staging row ── */}

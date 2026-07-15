@@ -21,7 +21,8 @@ export interface WordGameState {
   durationMs?:   number;                        // stored for round transitions
   allMaterials?: Record<string, unknown>[];     // pre-generated for all rounds
   roundWinner?:  string;                        // userId of last round's winner
-  roundEndTime?: string;                        // ISO - when to auto-advance from round_summary
+  roundEndTime?: string;                        // ISO - fallback auto-advance time
+  readyVotes?:   Record<string, boolean>;       // userId → true when player clicks "Ready"
 }
 
 export const DURATION_MS = {
@@ -30,7 +31,8 @@ export const DURATION_MS = {
   word_builder: 90_000,
 } as const;
 
-const ROUND_SUMMARY_MS = 5_000;
+// Fallback: auto-advance to next round if not all players vote within 90s
+const ROUND_FALLBACK_MS = 90_000;
 
 // ── Initial state builder ─────────────────────────────────────
 export function buildInitialState(
@@ -64,6 +66,49 @@ export function buildInitialState(
     totalRounds:  Math.max(1, totalRounds),
     durationMs,
     allMaterials,
+    readyVotes:   {},
+  };
+}
+
+// ── Internal helper: advance to the next round ────────────────
+function doAdvanceRound(
+  state:        WordGameState,
+  currentRound: number,
+  totalRounds:  number,
+  durationMs:   number,
+  allMaterials: Record<string, unknown>[],
+  roundWins:    Record<string, number>
+): ActionResult<WordGameState> {
+  const nextRound    = currentRound + 1;
+  const nextMaterial = allMaterials[nextRound] ?? allMaterials[allMaterials.length - 1];
+  const nextDeadline = new Date(Date.now() + durationMs + 10_000).toISOString();
+  const resetRoundScores: Record<string, number>       = {};
+  const resetFound:       Record<string, FoundEntry[]> = {};
+  for (const uid of Object.keys(state.scores)) {
+    resetRoundScores[uid] = 0;
+    resetFound[uid]       = [];
+  }
+  const nextState: WordGameState = {
+    ...state,
+    phase:        "playing",
+    currentRound: nextRound,
+    deadline:     nextDeadline,
+    material:     nextMaterial,
+    roundScores:  resetRoundScores,
+    found:        resetFound,
+    roundWinner:  undefined,
+    roundEndTime: undefined,
+    readyVotes:   {},
+    totalRounds,
+    durationMs,
+    allMaterials,
+    roundWins,
+  };
+  return {
+    ok:       true,
+    newState: nextState,
+    status:   "in_progress",
+    events:   [{ eventType: "round_started", payload: { round: nextRound + 1, totalRounds } }],
   };
 }
 
@@ -87,49 +132,46 @@ export function wordGameProcessAction(
   const roundWins     = state.roundWins     ?? {};
   const durationMs    = state.durationMs    ?? 60_000;
   const allMaterials  = state.allMaterials  ?? [state.material];
+  const readyVotes    = state.readyVotes    ?? {};
 
-  // ── Round summary phase: only tick can advance ──────────────
+  // ── Round summary phase ───────────────────────────────────────
   if (state.phase === "round_summary") {
-    if (type !== "tick") {
-      return { ok: false, error: "Round summary in progress", code: "INVALID_ACTION" };
+
+    // "Ready for next round" vote
+    if (type === "ready_next_round") {
+      const newReadyVotes = { ...readyVotes, [userId]: true };
+      // Active players: exclude anyone who has left
+      const activePlayers = players.filter(p => p.status !== "left").map(p => p.userId);
+      const allReady      = activePlayers.length > 0 && activePlayers.every(uid => newReadyVotes[uid]);
+
+      if (allReady) {
+        return doAdvanceRound(
+          { ...state, readyVotes: newReadyVotes },
+          currentRound, totalRounds, durationMs, allMaterials, roundWins
+        );
+      }
+
+      return {
+        ok:       true,
+        newState: { ...state, readyVotes: newReadyVotes, currentRound, totalRounds, durationMs, allMaterials, roundWins },
+        status:   "in_progress",
+        events:   [{ eventType: "player_ready", payload: { userId, readyCount: Object.values(newReadyVotes).filter(Boolean).length } }],
+      };
     }
-    if (!state.roundEndTime || now < state.roundEndTime) {
-      return { ok: true, newState: state, status: "in_progress", events: [] };
+
+    // Tick: only used as a fallback auto-advance if timeout exceeded
+    if (type === "tick") {
+      if (!state.roundEndTime || now < state.roundEndTime) {
+        return { ok: true, newState: state, status: "in_progress", events: [] };
+      }
+      return doAdvanceRound(state, currentRound, totalRounds, durationMs, allMaterials, roundWins);
     }
-    // Advance to next round
-    const nextRound    = currentRound + 1;
-    const nextMaterial = allMaterials[nextRound] ?? allMaterials[allMaterials.length - 1];
-    const nextDeadline = new Date(Date.now() + durationMs + 10_000).toISOString();
-    const resetRoundScores: Record<string, number>       = {};
-    const resetFound:       Record<string, FoundEntry[]> = {};
-    for (const uid of Object.keys(state.scores)) {
-      resetRoundScores[uid] = 0;
-      resetFound[uid]       = [];
-    }
-    const nextState: WordGameState = {
-      ...state,
-      phase:        "playing",
-      currentRound: nextRound,
-      deadline:     nextDeadline,
-      material:     nextMaterial,
-      roundScores:  resetRoundScores,
-      found:        resetFound,
-      roundWinner:  undefined,
-      roundEndTime: undefined,
-      totalRounds,
-      durationMs,
-      allMaterials,
-      roundWins,
-    };
-    return {
-      ok:       true,
-      newState: nextState,
-      status:   "in_progress",
-      events:   [{ eventType: "round_started", payload: { round: nextRound + 1, totalRounds } }],
-    };
+
+    // Any other action (submit_word etc.) is rejected during round summary
+    return { ok: false, error: "Round summary in progress", code: "INVALID_ACTION" };
   }
 
-  // ── Deadline passed in playing phase → end of round ────────
+  // ── Deadline passed in playing phase → end of round ──────────
   if (state.phase === "playing" && now >= state.deadline) {
     const sortedByRound = Object.entries(roundScores).sort(([, a], [, b]) => (b ?? 0) - (a ?? 0));
     const roundWinnerId = sortedByRound[0]?.[0] as string | undefined;
@@ -157,21 +199,22 @@ export function wordGameProcessAction(
       };
     }
 
-    // More rounds remain — go to summary
-    const roundEndTime = new Date(Date.now() + ROUND_SUMMARY_MS).toISOString();
+    // More rounds remain — go to round_summary; players vote to continue
+    const roundEndTime = new Date(Date.now() + ROUND_FALLBACK_MS).toISOString();
     const summaryState: WordGameState = {
       ...state,
       phase:        "round_summary",
       roundWins:    newRoundWins,
       roundWinner:  roundWinnerId,
       roundEndTime,
+      readyVotes:   {},
       currentRound, totalRounds, durationMs, allMaterials, roundScores,
     };
     return {
-      ok:     true,
+      ok:       true,
       newState: summaryState,
-      status: "in_progress",
-      events: [{
+      status:   "in_progress",
+      events:   [{
         eventType: "round_complete",
         payload:   { round: currentRound + 1, totalRounds, winnerId: roundWinnerId, roundWins: newRoundWins },
       }],
@@ -195,18 +238,15 @@ export function wordGameProcessAction(
     return { ok: false, error: "Word too short", code: "INVALID_ACTION" };
   }
 
-  // Rate limit: 400ms between submissions
   const lastMs = state.lastSubmitAt?.[userId] ?? 0;
   if (nowMs - lastMs < 400) {
     return { ok: false, error: "too fast", code: "INVALID_ACTION" };
   }
 
-  // Duplicate check (current round only)
   if (state.found[userId]?.some(f => f.word === word)) {
     return { ok: false, error: "already found", code: "INVALID_ACTION" };
   }
 
-  // Game-specific structural validation
   const structural = validateStructure(word, payload, state);
   if (!structural.ok) {
     return { ok: false, error: structural.error, code: "INVALID_ACTION" };
@@ -217,22 +257,10 @@ export function wordGameProcessAction(
 
   const newState: WordGameState = {
     ...state,
-    scores: {
-      ...state.scores,
-      [userId]: (state.scores[userId] ?? 0) + pts,
-    },
-    roundScores: {
-      ...roundScores,
-      [userId]: (roundScores[userId] ?? 0) + pts,
-    },
-    found: {
-      ...state.found,
-      [userId]: [...(state.found[userId] ?? []), { word, points: pts }],
-    },
-    lastSubmitAt: {
-      ...state.lastSubmitAt,
-      [userId]: nowMs,
-    },
+    scores:      { ...state.scores,      [userId]: (state.scores[userId]      ?? 0) + pts },
+    roundScores: { ...roundScores,        [userId]: (roundScores[userId]        ?? 0) + pts },
+    found:       { ...state.found,        [userId]: [...(state.found[userId]   ?? []), { word, points: pts }] },
+    lastSubmitAt:{ ...state.lastSubmitAt, [userId]: nowMs },
     currentRound, totalRounds, durationMs, allMaterials, roundWins,
   };
 
@@ -268,12 +296,11 @@ export function wordGameComputeResults(
   }));
 }
 
-// ── Sanitize: strip opponent word lists during a round ────────
+// ── Sanitize: strip opponent word lists during active play ─────
 export function sanitizeWordGameState(
   state:        WordGameState,
   viewerUserId: string
 ): WordGameState {
-  // Only hide words during active play — round_summary and done expose all
   if (state.phase !== "playing") return state;
 
   const sanitizedFound: Record<string, FoundEntry[]> = {};
