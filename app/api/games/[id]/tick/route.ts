@@ -3,6 +3,9 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createClient } from "@supabase/supabase-js";
 import { processAction } from "@/lib/games/kernel";
 import { awardEngagement } from "@/lib/engagement/award";
+import "@/lib/games/definitions/chess";
+import "@/lib/games/definitions/whot";
+import "@/lib/games/definitions/ludo";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -38,6 +41,32 @@ export async function POST(
 
   const state = challenge.game_state ?? {};
   const gameType = challenge.game_type_id as string;
+
+  // ── Turn-based games (chess, whot, ludo): send tick to first active player ──
+  if (["chess", "whot", "ludo"].includes(gameType)) {
+    const activePlayers: Array<{ user_id: string; status: string }> =
+      (challenge.game_challenge_players ?? []).filter(
+        (p: { status: string }) => p.status !== "left"
+      );
+    if (activePlayers.length === 0) return NextResponse.json({ ok: true, skipped: true });
+
+    const result = await processAction(challengeId, {
+      type:      "tick",
+      userId:    activePlayers[0].user_id,
+      payload:   {},
+      timestamp: new Date().toISOString(),
+    });
+
+    if (result.ok && result.newStatus === "completed" && result.results) {
+      const winner = (result.results as Array<{ userId: string; rank: number }>).find(r => r.rank === 1);
+      for (const r of result.results as Array<{ userId: string; rank: number }>) {
+        const pts = r.userId === winner?.userId ? 1.0 : 0.5;
+        await awardEngagement(r.userId, "game_played", pts).catch(() => {});
+      }
+      return NextResponse.json({ ok: true, completed: true });
+    }
+    return NextResponse.json({ ok: true, ticked: true });
+  }
 
   // ── Word games: check deadline ────────────────────────────────
   if (["anagrams", "word_grid", "word_builder"].includes(gameType)) {

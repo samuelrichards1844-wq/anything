@@ -7,6 +7,9 @@ import "./definitions/trivia-duel";
 import "./definitions/anagrams";
 import "./definitions/word-grid";
 import "./definitions/word-builder";
+import "./definitions/chess";
+import "./definitions/whot";
+import "./definitions/ludo";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,

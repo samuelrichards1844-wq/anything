@@ -6,6 +6,9 @@ import "@/lib/games/definitions/trivia-duel";
 import "@/lib/games/definitions/anagrams";
 import "@/lib/games/definitions/word-grid";
 import "@/lib/games/definitions/word-builder";
+import "@/lib/games/definitions/chess";
+import "@/lib/games/definitions/whot";
+import "@/lib/games/definitions/ludo";
 import { QUESTIONS_PER_GAME } from "@/lib/games/definitions/trivia-duel";
 import { randomWordOfLength, generateBoggleBoard, generateTileSet } from "@/lib/games/word-utils";
 
@@ -118,6 +121,15 @@ export async function POST(
     }
     setup        = [{ kind: "word_builder_rounds", allMaterials, totalRounds }];
     eventPayload = { totalRounds, tileCount: allMaterials[0].tiles.length };
+  } else if (challenge.game_type_id === "chess") {
+    setup        = [];
+    eventPayload = { kind: "chess" };
+  } else if (challenge.game_type_id === "whot") {
+    setup        = [challengeId]; // seed for deck shuffle
+    eventPayload = { kind: "whot" };
+  } else if (challenge.game_type_id === "ludo") {
+    setup        = [];
+    eventPayload = { kind: "ludo" };
   }
 
   const initialState = def.initialState(players, config, setup);

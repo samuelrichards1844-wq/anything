@@ -8,6 +8,9 @@ import TriviaDuel from "@/components/games/trivia/TriviaDuel";
 import AnagramsGame from "@/components/games/word/AnagramsGame";
 import WordGridGame from "@/components/games/word/WordGridGame";
 import WordBuilderGame from "@/components/games/word/WordBuilderGame";
+import ChessGame from "@/components/games/chess/ChessGame";
+import WhotGame from "@/components/games/whot/WhotGame";
+import LudoGame from "@/components/games/ludo/LudoGame";
 import { Loader2, Play } from "lucide-react";
 
 interface Props {
@@ -90,6 +93,15 @@ export default function GamePlayPage({ params }: Props) {
             )}
             {challenge.game_type_id === "word_builder" && (
               <WordBuilderGame challenge={challenge} myId={myId} onAction={onAction} />
+            )}
+            {challenge.game_type_id === "chess" && (
+              <ChessGame challenge={challenge} myId={myId} onAction={onAction} />
+            )}
+            {challenge.game_type_id === "whot" && (
+              <WhotGame challenge={challenge} myId={myId} onAction={onAction} />
+            )}
+            {challenge.game_type_id === "ludo" && (
+              <LudoGame challenge={challenge} myId={myId} onAction={onAction} />
             )}
           </>
         );

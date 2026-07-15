@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   Gamepad2, Plus, ChevronRight, ArrowLeft, Trophy,
   Clock, Users, CheckCircle2, XCircle, Loader2,
-  Shuffle, Grid3X3, Layers, HelpCircle,
+  Shuffle, Grid3X3, Layers, HelpCircle, Crown, Spade, Dices,
 } from "lucide-react";
 
 interface Challenge {
@@ -58,6 +58,9 @@ const GAME_TYPES: GameType[] = [
   { id: "anagrams",     label: "Anagrams",       description: "Build words from 7 letters. 60 seconds.",           Icon: Shuffle,     needsCategory: false },
   { id: "word_grid",    label: "Word Grid",      description: "Trace words on a 4×4 Boggle grid. 80 seconds.",     Icon: Grid3X3,     needsCategory: false },
   { id: "word_builder", label: "Word Builder",   description: "Snap letter tiles into words. 90 seconds.",         Icon: Layers,      needsCategory: false },
+  { id: "chess",        label: "Chess",          description: "Classic chess. 5-minute clocks. 2 players.",        Icon: Crown,       needsCategory: false },
+  { id: "whot",         label: "WHOT",           description: "Classic Naija card game. First to empty hand wins.",Icon: Spade,       needsCategory: false },
+  { id: "ludo",         label: "Ludo",           description: "Race all four tokens home. Sixes set you free.",    Icon: Dices,       needsCategory: false },
 ];
 
 const CATEGORIES = [
@@ -461,7 +464,7 @@ export default function GamesRoomPage() {
                       onClick={() => {
                         setNewGameType(gt.id);
                         setNewDuration(DEFAULT_DURATION[gt.id] ?? 60);
-                        setNewPlayerCount(2);
+                        setNewPlayerCount(gt.id === "chess" ? 2 : 2);
                         setNewRounds(1);
                       }}
                       style={{
