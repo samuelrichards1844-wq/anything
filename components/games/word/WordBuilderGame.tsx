@@ -20,21 +20,28 @@ function calcPoints(word: string): number {
 interface Props {
   challenge: ChallengeData;
   myId:      string;
-  onAction:  (type: string, payload?: Record<string, unknown>) => Promise<void>;
+  onAction:  (type: string, payload?: Record<string, unknown>) => Promise<Record<string, unknown>>;
 }
 
 const DIGRAPHS = new Set(["TH","ER","IN","AN","RE","ND","ST","ES","EN","ED","OR","TI","AR","TE"]);
 const GOLD = "#D4A820";
 
 export default function WordBuilderGame({ challenge, myId, onAction }: Props) {
-  const state    = challenge.game_state as Record<string, unknown>;
-  const material = state.material as { kind: "word_builder"; tiles: string[] } | undefined;
-  const tiles    = material?.tiles ?? [];
+  const state        = challenge.game_state as Record<string, unknown>;
+  const material     = state.material as { kind: "word_builder"; tiles: string[] } | undefined;
+  const tiles        = material?.tiles ?? [];
+  const currentRound = (state.currentRound as number | undefined) ?? 0;
 
   const [staged,     setStaged]     = useState<number[]>([]);
   const [feedback,   setFeedback]   = useState<Feedback>(null);
   const [submitting, setSubmitting] = useState(false);
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  // Reset between rounds
+  useEffect(() => {
+    setStaged([]);
+    setFeedback(null);
+  }, [currentRound]);
 
   function showFeedback(fb: Feedback) {
     clearTimeout(feedbackTimer.current);
@@ -57,21 +64,17 @@ export default function WordBuilderGame({ challenge, myId, onAction }: Props) {
     if (word.replace("QU","QQ").length < 3) { showFeedback({ kind: "invalid", reason: "Word too short" }); return; }
 
     setSubmitting(true);
-    const res = await fetch(`/api/games/${challenge.id}/action`, {
-      method:  "POST",
-      headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify({ type: "submit_word", payload: { word } }),
-    });
-    const data = await res.json();
-    setSubmitting(false);
     setStaged([]);
 
-    if (res.ok && data.ok !== false) {
+    const result = await onAction("submit_word", { word });
+    setSubmitting(false);
+
+    if (result._ok) {
       showFeedback({ kind: "valid", points: calcPoints(word), word });
     } else {
-      showFeedback({ kind: "invalid", reason: data.error ?? "not a word" });
+      showFeedback({ kind: "invalid", reason: result.error as string ?? "not a word" });
     }
-  }, [staged, submitting, tiles, challenge.id, onAction]);
+  }, [staged, submitting, tiles, onAction]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -83,8 +86,8 @@ export default function WordBuilderGame({ challenge, myId, onAction }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [submit]);
 
-  const isDone   = state.phase === "done";
-  const builtWord = staged.map(i => tiles[i]).join("");
+  const isDisabled = state.phase === "done" || state.phase === "round_summary";
+  const builtWord  = staged.map(i => tiles[i]).join("");
 
   return (
     <WordGameFrame challenge={challenge} myId={myId} feedback={feedback}>
@@ -98,13 +101,13 @@ export default function WordBuilderGame({ challenge, myId, onAction }: Props) {
           {staged.length === 0
             ? <span style={{ fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" }}>Snap tiles to build a word</span>
             : staged.map((ti, pos) => {
-                const tile = tiles[ti];
+                const tile  = tiles[ti];
                 const isDig = DIGRAPHS.has(tile);
                 return (
                   <button
                     key={pos}
                     onClick={() => unstage(pos)}
-                    disabled={isDone}
+                    disabled={isDisabled}
                     style={{
                       padding: "0 10px", height: 48, borderRadius: 10,
                       background: "rgba(212,168,32,0.12)",
@@ -131,7 +134,7 @@ export default function WordBuilderGame({ challenge, myId, onAction }: Props) {
               <button
                 key={i}
                 onClick={() => stageTile(i)}
-                disabled={used || isDone}
+                disabled={used || isDisabled}
                 style={{
                   padding: "0 12px", height: 52, borderRadius: 12,
                   background: used ? "var(--bg-card)" : "var(--bg-secondary)",
@@ -148,10 +151,7 @@ export default function WordBuilderGame({ challenge, myId, onAction }: Props) {
               >
                 {tile}
                 {isDig && !used && (
-                  <span style={{
-                    position: "absolute", top: 2, right: 3,
-                    fontSize: 7, fontWeight: 800, color: GOLD, lineHeight: 1,
-                  }}>2</span>
+                  <span style={{ position: "absolute", top: 2, right: 3, fontSize: 7, fontWeight: 800, color: GOLD, lineHeight: 1 }}>2</span>
                 )}
               </button>
             );
@@ -162,7 +162,7 @@ export default function WordBuilderGame({ challenge, myId, onAction }: Props) {
         <div style={{ display: "flex", gap: 10 }}>
           <button
             onClick={() => setStaged([])}
-            disabled={isDone}
+            disabled={isDisabled}
             style={{
               padding: "10px 18px", borderRadius: 10,
               border: "1px solid var(--border-subtle)",
@@ -174,7 +174,7 @@ export default function WordBuilderGame({ challenge, myId, onAction }: Props) {
           </button>
           <button
             onClick={() => setStaged(prev => prev.slice(0, -1))}
-            disabled={staged.length === 0 || isDone}
+            disabled={staged.length === 0 || isDisabled}
             style={{
               padding: "10px 18px", borderRadius: 10,
               border: "1px solid var(--border-subtle)",
@@ -188,7 +188,7 @@ export default function WordBuilderGame({ challenge, myId, onAction }: Props) {
           </button>
           <button
             onClick={submit}
-            disabled={staged.length < 1 || submitting || isDone}
+            disabled={staged.length < 1 || submitting || isDisabled}
             style={{
               padding: "10px 22px", borderRadius: 10, border: "none",
               background: staged.length >= 1 ? GOLD : "var(--bg-card)",

@@ -31,7 +31,7 @@ interface TriviaState {
 interface Props {
   challenge: ChallengeData;
   myId:      string;
-  onAction:  (type: string, payload?: Record<string, unknown>) => Promise<void>;
+  onAction:  (type: string, payload?: Record<string, unknown>) => Promise<unknown>;
 }
 
 const OPTION_LETTERS = ["A", "B", "C", "D"];

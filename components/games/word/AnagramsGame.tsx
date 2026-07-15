@@ -20,21 +20,26 @@ function calcPoints(word: string): number {
 interface Props {
   challenge: ChallengeData;
   myId:      string;
-  onAction:  (type: string, payload?: Record<string, unknown>) => Promise<void>;
+  onAction:  (type: string, payload?: Record<string, unknown>) => Promise<Record<string, unknown>>;
 }
 
 export default function AnagramsGame({ challenge, myId, onAction }: Props) {
-  const state   = challenge.game_state as Record<string, unknown>;
+  const state    = challenge.game_state as Record<string, unknown>;
   const material = state.material as { kind: "anagram"; letters: string[] } | undefined;
   const letters  = material?.letters ?? [];
+  const currentRound = (state.currentRound as number | undefined) ?? 0;
 
-  // staged = indices into letters[]
-  const [staged,   setStaged]   = useState<number[]>([]);
-  const [feedback, setFeedback] = useState<Feedback>(null);
+  const [staged,     setStaged]     = useState<number[]>([]);
+  const [feedback,   setFeedback]   = useState<Feedback>(null);
   const [submitting, setSubmitting] = useState(false);
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  // Clear feedback after 1.8s
+  // Reset selection between rounds
+  useEffect(() => {
+    setStaged([]);
+    setFeedback(null);
+  }, [currentRound]);
+
   function showFeedback(fb: Feedback) {
     clearTimeout(feedbackTimer.current);
     setFeedback(fb);
@@ -50,10 +55,6 @@ export default function AnagramsGame({ challenge, myId, onAction }: Props) {
     setStaged(prev => prev.filter((_, i) => i !== pos));
   }
 
-  function shuffle() {
-    setStaged([]);
-  }
-
   function backspace() {
     setStaged(prev => prev.slice(0, -1));
   }
@@ -62,24 +63,18 @@ export default function AnagramsGame({ challenge, myId, onAction }: Props) {
     if (staged.length < 3 || submitting) return;
     const word = staged.map(i => letters[i]).join("").toUpperCase();
     setSubmitting(true);
-
-    const res = await fetch(`/api/games/${challenge.id}/action`, {
-      method:  "POST",
-      headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify({ type: "submit_word", payload: { word } }),
-    });
-    const data = await res.json();
-    setSubmitting(false);
     setStaged([]);
 
-    if (res.ok && data.ok !== false) {
+    const result = await onAction("submit_word", { word });
+    setSubmitting(false);
+
+    if (result._ok) {
       showFeedback({ kind: "valid", points: calcPoints(word), word });
     } else {
-      showFeedback({ kind: "invalid", reason: data.error ?? "not a word" });
+      showFeedback({ kind: "invalid", reason: result.error as string ?? "not a word" });
     }
-  }, [staged, submitting, letters, challenge.id, onAction]);
+  }, [staged, submitting, letters, onAction]);
 
-  // Keyboard
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === "Enter")     submit();
@@ -90,8 +85,8 @@ export default function AnagramsGame({ challenge, myId, onAction }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [submit]);
 
-  const isDone = state.phase === "done";
-  const word   = staged.map(i => letters[i]).join("");
+  const isDisabled = state.phase === "done" || state.phase === "round_summary";
+  const word       = staged.map(i => letters[i]).join("");
 
   return (
     <WordGameFrame challenge={challenge} myId={myId} feedback={feedback}>
@@ -108,7 +103,7 @@ export default function AnagramsGame({ challenge, myId, onAction }: Props) {
                 <button
                   key={pos}
                   onClick={() => unstage(pos)}
-                  disabled={isDone}
+                  disabled={isDisabled}
                   style={{
                     width: 44, height: 44, borderRadius: 10,
                     background: "rgba(212,168,32,0.12)",
@@ -132,7 +127,7 @@ export default function AnagramsGame({ challenge, myId, onAction }: Props) {
               <button
                 key={i}
                 onClick={() => stageLetter(i)}
-                disabled={used || isDone}
+                disabled={used || isDisabled}
                 style={{
                   width: 50, height: 50, borderRadius: 12,
                   background: used ? "var(--bg-card)" : "var(--bg-secondary)",
@@ -154,21 +149,20 @@ export default function AnagramsGame({ challenge, myId, onAction }: Props) {
         {/* ── Controls ── */}
         <div style={{ display: "flex", gap: 10 }}>
           <button
-            onClick={shuffle}
-            disabled={isDone}
+            onClick={() => setStaged([])}
+            disabled={isDisabled}
             style={{
               padding: "10px 18px", borderRadius: 10,
               border: "1px solid var(--border-subtle)",
               background: "var(--bg-secondary)",
-              color: "var(--text-muted)", fontSize: 13, fontWeight: 700,
-              cursor: "pointer",
+              color: "var(--text-muted)", fontSize: 13, fontWeight: 700, cursor: "pointer",
             }}
           >
             Clear
           </button>
           <button
             onClick={backspace}
-            disabled={staged.length === 0 || isDone}
+            disabled={staged.length === 0 || isDisabled}
             style={{
               padding: "10px 18px", borderRadius: 10,
               border: "1px solid var(--border-subtle)",
@@ -182,7 +176,7 @@ export default function AnagramsGame({ challenge, myId, onAction }: Props) {
           </button>
           <button
             onClick={submit}
-            disabled={staged.length < 3 || submitting || isDone}
+            disabled={staged.length < 3 || submitting || isDisabled}
             style={{
               padding: "10px 22px", borderRadius: 10, border: "none",
               background: staged.length >= 3 ? "#D4A820" : "var(--bg-card)",

@@ -20,11 +20,11 @@ function calcPoints(word: string): number {
 interface Props {
   challenge: ChallengeData;
   myId:      string;
-  onAction:  (type: string, payload?: Record<string, unknown>) => Promise<void>;
+  onAction:  (type: string, payload?: Record<string, unknown>) => Promise<Record<string, unknown>>;
 }
 
 const GOLD = "#D4A820";
-const GRID  = 4; // 4×4
+const GRID  = 4;
 
 function adjacent(a: number, b: number): boolean {
   const ar = Math.floor(a / GRID), ac = a % GRID;
@@ -33,17 +33,25 @@ function adjacent(a: number, b: number): boolean {
 }
 
 export default function WordGridGame({ challenge, myId, onAction }: Props) {
-  const state    = challenge.game_state as Record<string, unknown>;
-  const material = state.material as { kind: "word_grid"; board: string[] } | undefined;
-  const board    = material?.board ?? Array(16).fill("?");
+  const state        = challenge.game_state as Record<string, unknown>;
+  const material     = state.material as { kind: "word_grid"; board: string[] } | undefined;
+  const board        = material?.board ?? Array(16).fill("?");
+  const currentRound = (state.currentRound as number | undefined) ?? 0;
 
   const [path,       setPath]       = useState<number[]>([]);
   const [tracing,    setTracing]    = useState(false);
   const [feedback,   setFeedback]   = useState<Feedback>(null);
   const [submitting, setSubmitting] = useState(false);
-  const cellRefs   = useRef<(HTMLDivElement | null)[]>(Array(16).fill(null));
-  const gridRef    = useRef<HTMLDivElement>(null);
+  const cellRefs      = useRef<(HTMLDivElement | null)[]>(Array(16).fill(null));
+  const gridRef       = useRef<HTMLDivElement>(null);
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  // Reset between rounds
+  useEffect(() => {
+    setPath([]);
+    setTracing(false);
+    setFeedback(null);
+  }, [currentRound]);
 
   function showFeedback(fb: Feedback) {
     clearTimeout(feedbackTimer.current);
@@ -54,22 +62,17 @@ export default function WordGridGame({ challenge, myId, onAction }: Props) {
   const submitPath = useCallback(async (p: number[]) => {
     if (p.length < 3 || submitting) return;
     const word = p.map(i => board[i]).join("").toUpperCase();
-
     setSubmitting(true);
-    const res = await fetch(`/api/games/${challenge.id}/action`, {
-      method:  "POST",
-      headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify({ type: "submit_word", payload: { word, path: p } }),
-    });
-    const data = await res.json();
+
+    const result = await onAction("submit_word", { word, path: p });
     setSubmitting(false);
 
-    if (res.ok && data.ok !== false) {
+    if (result._ok) {
       showFeedback({ kind: "valid", points: calcPoints(word), word });
     } else {
-      showFeedback({ kind: "invalid", reason: data.error ?? "not a word" });
+      showFeedback({ kind: "invalid", reason: result.error as string ?? "not a word" });
     }
-  }, [board, challenge.id, onAction, submitting]);
+  }, [board, onAction, submitting]);
 
   function cellIndexFromPoint(x: number, y: number): number | null {
     for (let i = 0; i < 16; i++) {
@@ -109,19 +112,15 @@ export default function WordGridGame({ challenge, myId, onAction }: Props) {
     await submitPath(p);
   }
 
-  const isDone = state.phase === "done";
-  const word   = path.map(i => board[i]).join("");
+  const isDisabled = state.phase === "done" || state.phase === "round_summary";
+  const word       = path.map(i => board[i]).join("");
 
-  // SVG line coordinates
   function cellCenter(idx: number) {
     const el = cellRefs.current[idx];
     if (!el || !gridRef.current) return null;
     const gr = gridRef.current.getBoundingClientRect();
     const er = el.getBoundingClientRect();
-    return {
-      x: er.left + er.width / 2 - gr.left,
-      y: er.top  + er.height / 2 - gr.top,
-    };
+    return { x: er.left + er.width / 2 - gr.left, y: er.top + er.height / 2 - gr.top };
   }
 
   const svgLines: { x1: number; y1: number; x2: number; y2: number }[] = [];
@@ -135,47 +134,27 @@ export default function WordGridGame({ challenge, myId, onAction }: Props) {
     <WordGameFrame challenge={challenge} myId={myId} feedback={feedback}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "14px 16px", gap: 12 }}>
 
-        {/* ── Traced word display ── */}
         <div style={{ minHeight: 28, fontSize: 18, fontWeight: 800, color: GOLD, letterSpacing: "0.08em", fontFamily: "var(--font-syne), sans-serif" }}>
-          {word || (isDone ? "Game over" : "Drag to trace a word")}
+          {word || (isDisabled ? "Game over" : "Drag to trace a word")}
         </div>
 
-        {/* ── Grid ── */}
         <div
           ref={gridRef}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
+          onPointerDown={isDisabled ? undefined : onPointerDown}
+          onPointerMove={isDisabled ? undefined : onPointerMove}
+          onPointerUp={isDisabled ? undefined : onPointerUp}
           style={{
-            position: "relative",
-            display: "grid",
-            gridTemplateColumns: "repeat(4, 1fr)",
-            gap: 8,
-            userSelect: "none",
-            touchAction: "none",
-            padding: 8,
-            borderRadius: 16,
-            background: "var(--bg-secondary)",
-            border: "1px solid var(--border-subtle)",
+            position: "relative", display: "grid", gridTemplateColumns: "repeat(4, 1fr)",
+            gap: 8, userSelect: "none", touchAction: "none",
+            padding: 8, borderRadius: 16,
+            background: "var(--bg-secondary)", border: "1px solid var(--border-subtle)",
             width: "min(360px, 90vw)",
           }}
         >
-          {/* SVG overlay */}
-          <svg
-            style={{
-              position: "absolute", inset: 0,
-              width: "100%", height: "100%",
-              pointerEvents: "none",
-              zIndex: 2,
-            }}
-          >
+          <svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 2 }}>
             {svgLines.map((l, i) => (
-              <line
-                key={i}
-                x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2}
-                stroke={GOLD} strokeWidth={6} strokeLinecap="round"
-                strokeOpacity={0.75}
-              />
+              <line key={i} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2}
+                stroke={GOLD} strokeWidth={6} strokeLinecap="round" strokeOpacity={0.75} />
             ))}
           </svg>
 
@@ -187,26 +166,19 @@ export default function WordGridGame({ challenge, myId, onAction }: Props) {
                 key={i}
                 ref={el => { cellRefs.current[i] = el; }}
                 style={{
-                  position: "relative", zIndex: 1,
-                  aspectRatio: "1",
+                  position: "relative", zIndex: 1, aspectRatio: "1",
                   display: "flex", alignItems: "center", justifyContent: "center",
                   borderRadius: 10,
-                  background: isHead
-                    ? GOLD
-                    : inPath
-                      ? "rgba(212,168,32,0.18)"
-                      : "var(--bg-card)",
+                  background: isHead ? GOLD : inPath ? "rgba(212,168,32,0.18)" : "var(--bg-card)",
                   border: `2px solid ${inPath ? GOLD : "var(--border-subtle)"}`,
                   transition: "background 0.1s, border-color 0.1s",
-                  cursor: isDone ? "default" : "pointer",
+                  cursor: isDisabled ? "default" : "pointer",
                 }}
               >
                 <span style={{
-                  fontSize: 20, fontWeight: 900,
+                  fontSize: 20, fontWeight: 900, pointerEvents: "none", lineHeight: 1,
                   color: isHead ? "#000" : inPath ? GOLD : "var(--text-primary)",
                   fontFamily: "var(--font-syne), sans-serif",
-                  pointerEvents: "none",
-                  lineHeight: 1,
                 }}>
                   {letter}
                 </span>

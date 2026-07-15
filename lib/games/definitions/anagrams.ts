@@ -10,37 +10,45 @@ interface AnagramsState extends WordGameState {
   material: { kind: "anagram"; letters: string[] };
 }
 
+type AnagramRoundsSetup = { kind: "anagram_rounds"; allMaterials: { kind: "anagram"; letters: string[] }[]; totalRounds: number };
+type AnagramSetup      = { kind: "anagram"; letters: string[] };
+
 const anagrams: GameDefinition<AnagramsState> = {
   id:         "anagrams",
   minPlayers: 2,
-  maxPlayers: 4,
+  maxPlayers: 99,
 
   initialState(players, config, setup) {
-    // setup[0] is { kind: 'anagram', letters: string[] } from the start route
-    const material = (setup?.[0] as { kind: "anagram"; letters: string[] } | undefined) ?? {
-      kind:    "anagram",
-      letters: ["A","N","G","R","A","M","S"],
-    };
+    const s = setup?.[0] as AnagramRoundsSetup | AnagramSetup | undefined;
+
+    let allMaterials: Record<string, unknown>[];
+    let totalRounds:  number;
+
+    if (s?.kind === "anagram_rounds") {
+      allMaterials = s.allMaterials as Record<string, unknown>[];
+      totalRounds  = s.totalRounds;
+    } else {
+      const single = (s as AnagramSetup | undefined) ?? { kind: "anagram", letters: ["A","N","G","R","A","M","S"] };
+      allMaterials = [single as Record<string, unknown>];
+      totalRounds  = 1;
+    }
+
     const durationMs = config.durationSeconds
       ? (config.durationSeconds as number) * 1000
       : DURATION_MS.anagrams;
-    return buildInitialState(
-      players,
-      durationMs,
-      material as Record<string, unknown>
-    ) as AnagramsState;
+
+    return buildInitialState(players, durationMs, allMaterials, totalRounds) as AnagramsState;
   },
 
   async asyncValidate(state, action) {
     if (action.type !== "submit_word") return { ok: true };
-    const word = String(action.payload.word ?? "").trim();
-    if (word.length < 3) return { ok: false, reason: "Word too short" };
+    if (state.phase === "round_summary") return { ok: false, reason: "Round summary in progress" };
 
+    const word    = String(action.payload.word ?? "").trim();
     const letters = (state.material as { letters?: string[] }).letters ?? [];
 
-    if (!usesOnlyAvailableLetters(word, letters)) {
-      return { ok: false, reason: "not on the board" };
-    }
+    if (word.length < 3)                           return { ok: false, reason: "Word too short" };
+    if (!usesOnlyAvailableLetters(word, letters))  return { ok: false, reason: "not on the board" };
 
     const valid = await isValidWord(word);
     if (!valid) return { ok: false, reason: "not a word" };
@@ -55,9 +63,7 @@ const anagrams: GameDefinition<AnagramsState> = {
       players,
       (word, _payload, st) => {
         const letters = (st.material as { letters?: string[] }).letters ?? [];
-        if (!usesOnlyAvailableLetters(word, letters)) {
-          return { ok: false, error: "not on the board" };
-        }
+        if (!usesOnlyAvailableLetters(word, letters)) return { ok: false, error: "not on the board" };
         return { ok: true };
       }
     ) as ActionResult<AnagramsState> | ActionError;

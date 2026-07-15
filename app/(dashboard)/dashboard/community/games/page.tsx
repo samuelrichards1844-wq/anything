@@ -98,11 +98,13 @@ export default function GamesRoomPage() {
   const [creating,     setCreating]    = useState(false);
   const [joiningId,    setJoiningId]   = useState<string | null>(null);
   const [showCreate,   setShowCreate]  = useState(false);
+  const [memberCount,  setMemberCount] = useState<number>(99);
   const [newTitle,        setNewTitle]       = useState("");
   const [newGameType,     setNewGameType]    = useState("trivia_duel");
   const [newCategory,     setNewCategory]    = useState("General Knowledge");
   const [newDuration,     setNewDuration]    = useState(60);
-  const [newPlayerCount,  setNewPlayerCount] = useState(2);
+  const [newPlayerCount,  setNewPlayerCount] = useState<number | "">(2);
+  const [newRounds,       setNewRounds]      = useState<number | "">(1);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [ticker,          setTicker]         = useState(0);
 
@@ -177,9 +179,17 @@ export default function GamesRoomPage() {
       const { data: prof } = await sb.from("profiles").select("id, full_name, avatar_url").eq("id", user.id).single();
       setMe(prof);
       await fetchChallenges();
+      // Fetch community member count for max players cap
+      if (communityId) {
+        const { count } = await sb
+          .from("community_members")
+          .select("*", { count: "exact", head: true })
+          .eq("community_id", communityId);
+        if (count) setMemberCount(count);
+      }
       setLoading(false);
     })();
-  }, [fetchChallenges, router, sb]);
+  }, [fetchChallenges, router, sb, communityId]);
 
   useEffect(() => {
     const t = setInterval(() => setTicker(n => n + 1), 1000);
@@ -206,16 +216,20 @@ export default function GamesRoomPage() {
     setNewGameType("trivia_duel");
     setNewDuration(60);
     setNewPlayerCount(2);
+    setNewRounds(1);
     setNewCategory("General Knowledge");
   }
 
   async function handleCreate() {
     if (!communityId || !newTitle.trim()) return;
     setCreating(true);
+    const playerCount = typeof newPlayerCount === "number" ? newPlayerCount : 2;
+    const rounds      = typeof newRounds      === "number" ? newRounds      : 1;
     try {
-      const config: Record<string, unknown> = { playerCount: newPlayerCount };
-      if (selectedGame.needsCategory) config.category = newCategory;
-      if (!selectedGame.needsCategory)  config.durationSeconds = newDuration;
+      const config: Record<string, unknown> = { playerCount };
+      if (selectedGame.needsCategory)  config.category        = newCategory;
+      if (!selectedGame.needsCategory) config.durationSeconds = newDuration;
+      if (!selectedGame.needsCategory) config.rounds          = Math.max(1, Math.min(10, rounds));
 
       const res = await fetch("/api/games/create", {
         method:  "POST",
@@ -448,6 +462,7 @@ export default function GamesRoomPage() {
                         setNewGameType(gt.id);
                         setNewDuration(DEFAULT_DURATION[gt.id] ?? 60);
                         setNewPlayerCount(2);
+                        setNewRounds(1);
                       }}
                       style={{
                         display: "flex", alignItems: "center", gap: 12,
@@ -545,27 +560,63 @@ export default function GamesRoomPage() {
             )}
 
             {/* Number of players */}
-            <div style={{ marginBottom: 22 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>
-                Players
+            <div style={{ marginBottom: 16, display: "flex", gap: 12 }}>
+              <div style={{ flex: 1 }}>
+                <label style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: 6 }}>
+                  Players <span style={{ fontWeight: 400, textTransform: "none" }}>(max {memberCount})</span>
+                </label>
+                <input
+                  type="number"
+                  min={2}
+                  max={memberCount}
+                  value={newPlayerCount}
+                  onChange={e => {
+                    const v = e.target.value === "" ? "" : Math.max(2, Math.min(memberCount, parseInt(e.target.value) || 2));
+                    setNewPlayerCount(v);
+                  }}
+                  onBlur={e => {
+                    const v = parseInt(e.target.value) || 2;
+                    setNewPlayerCount(Math.max(2, Math.min(memberCount, v)));
+                  }}
+                  style={{
+                    width: "100%", boxSizing: "border-box",
+                    padding: "11px 13px", borderRadius: 11,
+                    background: "var(--bg-card)", border: "1px solid var(--border-default, var(--border-subtle))",
+                    fontSize: 16, fontWeight: 700, color: "var(--text-primary)", outline: "none",
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                />
               </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                {[2, 3, 4].map(n => (
-                  <button
-                    key={n}
-                    onClick={() => setNewPlayerCount(n)}
-                    style={{
-                      width: 52, height: 40, borderRadius: 10, border: "none", cursor: "pointer",
-                      fontSize: 14, fontWeight: 700,
-                      background:  newPlayerCount === n ? "#8B5CF6"   : "var(--bg-card)",
-                      color:       newPlayerCount === n ? "#fff"       : "var(--text-secondary)",
-                      outline:     newPlayerCount === n ? "none"       : "1px solid var(--border-subtle)",
+
+              {/* Number of rounds (word games only) */}
+              {!selectedGame.needsCategory && (
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: 6 }}>
+                    Rounds <span style={{ fontWeight: 400, textTransform: "none" }}>(1–10)</span>
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={newRounds}
+                    onChange={e => {
+                      const v = e.target.value === "" ? "" : Math.max(1, Math.min(10, parseInt(e.target.value) || 1));
+                      setNewRounds(v);
                     }}
-                  >
-                    {n}
-                  </button>
-                ))}
-              </div>
+                    onBlur={e => {
+                      const v = parseInt(e.target.value) || 1;
+                      setNewRounds(Math.max(1, Math.min(10, v)));
+                    }}
+                    style={{
+                      width: "100%", boxSizing: "border-box",
+                      padding: "11px 13px", borderRadius: 11,
+                      background: "var(--bg-card)", border: "1px solid var(--border-default, var(--border-subtle))",
+                      fontSize: 16, fontWeight: 700, color: "var(--text-primary)", outline: "none",
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                  />
+                </div>
+              )}
             </div>
 
             <button

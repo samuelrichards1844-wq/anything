@@ -35,7 +35,7 @@ interface Props {
   children: (
     challenge:  ChallengeData,
     myId:       string,
-    onAction:   (type: string, payload?: Record<string, unknown>) => Promise<void>
+    onAction:   (type: string, payload?: Record<string, unknown>) => Promise<Record<string, unknown>>
   ) => React.ReactNode;
 }
 
@@ -100,17 +100,16 @@ export default function GameShell({ challengeId, userId, children }: Props) {
     return () => clearInterval(t);
   }, [challengeId, challenge?.status]);
 
-  async function onAction(type: string, payload: Record<string, unknown> = {}) {
-    const res = await fetch(`/api/games/${challengeId}/action`, {
+  async function onAction(type: string, payload: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+    const res  = await fetch(`/api/games/${challengeId}/action`, {
       method:  "POST",
       headers: { "Content-Type": "application/json" },
       body:    JSON.stringify({ type, payload }),
     });
-    const data = await res.json();
-    if (!res.ok) {
-      console.error("[GameShell] action error", data.error);
-    }
+    const data = await res.json() as Record<string, unknown>;
+    if (!res.ok) console.error("[GameShell] action error", data.error);
     await fetchState();
+    return { ...data, _ok: res.ok };
   }
 
   async function handleLeave() {

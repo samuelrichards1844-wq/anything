@@ -60,12 +60,14 @@ export async function POST(
       status:    p.status as "joined" | "ready",
     }));
 
-  // Build setup data — each game type has different needs
+  const config      = (challenge.config ?? {}) as Record<string, unknown>;
+  const totalRounds = Math.max(1, Math.min(10, Number(config.rounds ?? 1)));
+
   let setup: unknown[] = [];
   let eventPayload: Record<string, unknown> = {};
 
   if (challenge.game_type_id === "trivia_duel") {
-    const category = (challenge.config as { category?: string })?.category ?? "General Knowledge";
+    const category = (config.category as string) ?? "General Knowledge";
     const { data: questions, error: qErr } = await supabaseAdmin
       .from("trivia_questions")
       .select("id, question, options, correct_index, category")
@@ -90,23 +92,35 @@ export async function POST(
     eventPayload = { category, questionCount: QUESTIONS_PER_GAME };
 
   } else if (challenge.game_type_id === "anagrams") {
-    const baseWord = await randomWordOfLength(7);
-    const letters  = baseWord.toUpperCase().split("").sort(() => Math.random() - 0.5);
-    setup       = [{ kind: "anagram", letters }];
-    eventPayload = { letters };
+    const allMaterials = [];
+    for (let i = 0; i < totalRounds; i++) {
+      const baseWord = await randomWordOfLength(7);
+      const letters  = baseWord.toUpperCase().split("").sort(() => Math.random() - 0.5);
+      allMaterials.push({ kind: "anagram", letters });
+    }
+    setup        = [{ kind: "anagram_rounds", allMaterials, totalRounds }];
+    eventPayload = { totalRounds, firstLetters: allMaterials[0].letters };
 
   } else if (challenge.game_type_id === "word_grid") {
-    const board  = generateBoggleBoard(challengeId);
-    setup        = [{ kind: "word_grid", board }];
-    eventPayload = { boardSeed: challengeId };
+    const allMaterials = [];
+    for (let i = 0; i < totalRounds; i++) {
+      const board = generateBoggleBoard(`${challengeId}-r${i}`);
+      allMaterials.push({ kind: "word_grid", board });
+    }
+    setup        = [{ kind: "word_grid_rounds", allMaterials, totalRounds }];
+    eventPayload = { totalRounds, boardSeed: challengeId };
 
   } else if (challenge.game_type_id === "word_builder") {
-    const { tiles } = generateTileSet(challengeId);
-    setup           = [{ kind: "word_builder", tiles }];
-    eventPayload    = { tileCount: tiles.length };
+    const allMaterials = [];
+    for (let i = 0; i < totalRounds; i++) {
+      const { tiles } = generateTileSet(`${challengeId}-r${i}`);
+      allMaterials.push({ kind: "word_builder", tiles });
+    }
+    setup        = [{ kind: "word_builder_rounds", allMaterials, totalRounds }];
+    eventPayload = { totalRounds, tileCount: allMaterials[0].tiles.length };
   }
 
-  const initialState = def.initialState(players, challenge.config ?? {}, setup);
+  const initialState = def.initialState(players, config, setup);
 
   const { data: casOk, error: casErr } = await supabaseAdmin.rpc("cas_game_state", {
     p_challenge_id:  challengeId,
@@ -117,13 +131,8 @@ export async function POST(
     p_ended_at:      null,
   });
 
-  if (casErr) {
-    return NextResponse.json({ error: casErr.message }, { status: 500 });
-  }
-
-  if (!casOk) {
-    return NextResponse.json({ error: "Concurrent write — retry" }, { status: 409 });
-  }
+  if (casErr) return NextResponse.json({ error: casErr.message }, { status: 500 });
+  if (!casOk)  return NextResponse.json({ error: "Concurrent write — retry" }, { status: 409 });
 
   await supabaseAdmin.from("game_events").insert({
     challenge_id: challengeId,
