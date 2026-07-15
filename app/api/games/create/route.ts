@@ -6,6 +6,9 @@ import "@/lib/games/definitions/trivia-duel";
 import "@/lib/games/definitions/anagrams";
 import "@/lib/games/definitions/word-grid";
 import "@/lib/games/definitions/word-builder";
+import "@/lib/games/definitions/anagrams";
+import "@/lib/games/definitions/word-grid";
+import "@/lib/games/definitions/word-builder";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
