@@ -30,6 +30,7 @@ type UserResult = {
   community_id?: string;
   community_label?: string;
   community_pill?: "same" | "other" | "none";
+  avatar_url?: string | null;
 };
 
 const ROLE_COLORS: Record<string, string> = {
@@ -60,10 +61,11 @@ function UserCard({
   onFollowChange: (userId: string, following: boolean) => void;
 }) {
   const supabase = createClient();
-  
+
   const [following,  setFollowing]  = useState(false);
   const [fLoading,   setFLoading]   = useState(false);
   const [checked,    setChecked]    = useState(false);
+  const [imgError,   setImgError]   = useState(false);
 
   const roleColor = ROLE_COLORS[user.role] || "#888";
   const tierColor = TIER_COLORS[user.tier] || "#D4A820";
@@ -136,12 +138,16 @@ function UserCard({
         {/* Avatar */}
         <div style={{
           width: 52, height: 52, borderRadius: "50%", flexShrink: 0,
-          background: `linear-gradient(135deg,${roleColor},${roleColor}66)`,
+          background: user.avatar_url && !imgError ? "transparent" : `linear-gradient(135deg,${roleColor},${roleColor}66)`,
           display: "flex", alignItems: "center", justifyContent: "center",
           fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "white",
-          border: `2px solid ${roleColor}44`, position: "relative",
+          border: `2px solid ${roleColor}44`, position: "relative", overflow: "hidden",
         }}>
-          {user.full_name?.[0]?.toUpperCase()}
+          {user.avatar_url && !imgError ? (
+            <img src={user.avatar_url} alt={user.full_name} onError={() => setImgError(true)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          ) : (
+            user.full_name?.[0]?.toUpperCase()
+          )}
           {user.is_verified && (
             <div style={{ position: "absolute", bottom: -1, right: -1, width: 18, height: 18, borderRadius: "50%", background: "#D4A820", border: "2px solid var(--page-bg)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, color: "#050D18", fontWeight: 800 }}>✓</div>
           )}
@@ -464,7 +470,7 @@ export default function SearchPage() {
       // Load suggested users (most active, not yourself)
       const { data } = await supabase
         .from("profiles")
-        .select("id, full_name, username, role, tier, cely_balance, account_health, engagement_score, is_verified, bio, date_of_birth, followers_count, following_count")
+        .select("id, full_name, username, role, tier, avatar_url, cely_balance, account_health, engagement_score, is_verified, bio, date_of_birth, followers_count, following_count")
         .neq("id", user?.id || "")
         .order("engagement_score", { ascending: false })
         .limit(12);
@@ -510,7 +516,7 @@ export default function SearchPage() {
         // Fallback: search profiles directly
         const { data } = await supabase
           .from("profiles")
-          .select("id, full_name, username, role, tier, cely_balance, account_health, engagement_score, is_verified, bio, date_of_birth, followers_count, following_count")
+          .select("id, full_name, username, role, tier, avatar_url, cely_balance, account_health, engagement_score, is_verified, bio, date_of_birth, followers_count, following_count")
           .neq("id", currentUser?.id || "")
           .or(`username.ilike.%${q}%,full_name.ilike.%${q}%`)
           .limit(30);

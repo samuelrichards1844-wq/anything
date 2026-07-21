@@ -623,7 +623,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ── SCROLLABLE TAB STRIP ── */}
-      <div className="tab-strip" style={{ display: "flex", gap: 6, marginBottom: 16, background: "var(--bg-card)", padding: 6, borderRadius: 14, overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
+      <div className="tab-strip" style={{ display: "flex", gap: 6, marginBottom: 16, padding: "2px 0", overflowX: "auto", scrollbarWidth: "none" } as React.CSSProperties}>
         {TABS.map(({ id, label, Icon }) => {
           const active = activeTab === id;
           return (
@@ -821,7 +821,7 @@ export default function DashboardPage() {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <Bell size={14} color="#D4A820" strokeWidth={2} />
-                  <span style={{ fontSize: 13, fontWeight: 700, color: "#F0C93A" }}>Due this week ({upcomingContribs.length})</span>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: "#F0C93A" }}>Contributions due soon ({upcomingContribs.length})</span>
                 </div>
                 <Link href="/dashboard/birthdays" style={{ fontSize: 12, color: "#D4A820", textDecoration: "none", fontWeight: 600 }}>View all</Link>
               </div>
@@ -836,7 +836,10 @@ export default function DashboardPage() {
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{recipient?.full_name || "Community member"}</div>
-                        <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{daysToGo === 0 ? "Due today" : daysToGo === 1 ? "Due tomorrow" : `In ${daysToGo} days`}</div>
+                        <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+                        {daysToGo === 0 ? "Contribution due today" : daysToGo === 1 ? "Contribution due tomorrow" : `Contribution due in ${daysToGo} days`}
+                        {recipient?.date_of_birth && (() => { const bd = daysUntilBirthday(recipient.date_of_birth); return bd > 0 ? <span style={{ color: "var(--text-disabled)" }}> · Birthday in {bd}d</span> : null; })()}
+                      </div>
                       </div>
                       <div style={{ textAlign: "right", flexShrink: 0, marginRight: 8 }}>
                         <div style={{ fontSize: 13, fontWeight: 700, color: "#22C55E" }}>₦{Number(c.amount).toLocaleString("en-NG")}</div>

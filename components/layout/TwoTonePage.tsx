@@ -79,12 +79,12 @@ export default function TwoTonePage({
       ref={assignRef}
       className="two-tone-scroll"
       style={{
-        height: "calc(var(--visual-viewport-height, 100dvh) - 60px)",
+        height: "calc(var(--visual-viewport-height, 100dvh) - 60px - var(--viewport-offset-top, 0px))",
+        marginTop: "var(--viewport-offset-top, 0px)",
         overflowY: "auto",
         overflowX: "hidden",
         overscrollBehavior: "contain",
         background: "var(--hero-bg, #050D18)",
-        transform: "translateY(var(--viewport-offset-top, 0px))",
       }}
     >
       <style>{HERO_CSS}</style>

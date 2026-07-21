@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { Calendar, Clock, Zap, Bookmark, Gift, Users } from "lucide-react";
+import { useState } from "react";
 import RoleBadge from "@/components/RoleBadge";
 import { getRoleConfig } from "@/lib/roles/config";
 
@@ -43,6 +44,7 @@ function fmtDate(dob: string): string {
 }
 
 export default function BirthdayListCard({ member, myHealth = 0, progress, isSaved, onGift, onSave, onDetail }: Props) {
+  const [imgError, setImgError] = useState(false);
   const days       = member.days ?? (member.date_of_birth ? calcDays(member.date_of_birth) : 999);
   const windowOpen = days <= 3 || (days <= 5 && myHealth >= 95);
   const isToday    = days === 0;
@@ -83,26 +85,13 @@ export default function BirthdayListCard({ member, myHealth = 0, progress, isSav
 
       {/* ── AVATAR ── */}
       <div style={{ width: 100, flexShrink: 0, alignSelf: "stretch", position: "relative", overflow: "hidden", background: `${roleCfg.color}1a` }}>
-        {member.avatar_url ? (
-          <>
-            <img
-              src={member.avatar_url}
-              alt={member.full_name}
-              onError={e => {
-                e.currentTarget.style.display = "none";
-                const fb = e.currentTarget.nextElementSibling as HTMLElement | null;
-                if (fb) fb.removeAttribute("hidden");
-              }}
-              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-            />
-            <div hidden style={{
-              position: "absolute", inset: 0,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 36, color: roleCfg.color,
-            }}>
-              {initial}
-            </div>
-          </>
+        {member.avatar_url && !imgError ? (
+          <img
+            src={member.avatar_url}
+            alt={member.full_name}
+            onError={() => setImgError(true)}
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          />
         ) : (
           <div style={{
             width: "100%", height: "100%", minHeight: 100,

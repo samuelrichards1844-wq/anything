@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getCachedProfile, invalidateProfileCache } from "@/lib/profile-cache";
 import { useTheme } from "@/lib/theme";
-import { Moon, Sun, Bell, Shield, User, ChevronRight, LogOut, Zap } from "lucide-react";
+import { Moon, Sun, Bell, Shield, User, ChevronRight, LogOut, Zap, Gift, Cake, CheckCircle, Mail } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 
 const ROLE_COLORS: Record<string, string> = {
@@ -329,7 +329,7 @@ export default function SettingsPage() {
           }
         />
         <Row
-          icon={<span style={{ fontSize: 16 }}>🎁</span>}
+          icon={<Gift size={18} />}
           label="Gift Alerts"
           sub="When someone sends you a gift"
           right={
@@ -340,7 +340,7 @@ export default function SettingsPage() {
           }
         />
         <Row
-          icon={<span style={{ fontSize: 16 }}>🎂</span>}
+          icon={<Cake size={18} />}
           label="Birthday Reminders"
           sub="Upcoming birthdays in your network"
           right={
@@ -366,7 +366,7 @@ export default function SettingsPage() {
       {/* Automation toast */}
       {autoToast && (
         <div style={{ marginBottom: 16, padding: "10px 16px", background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.25)", borderRadius: 10, fontSize: 13, color: "#86EFAC", display: "flex", alignItems: "center", gap: 8 }}>
-          ✅ {autoToast}
+          <CheckCircle size={14} color="#86EFAC" /> {autoToast}
         </div>
       )}
 
@@ -382,7 +382,7 @@ export default function SettingsPage() {
         <div style={{ borderBottom: `1px solid ${divider}` }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 16px" }}>
             <div style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, background: iconBg, display: "flex", alignItems: "center", justifyContent: "center", color: iconColor }}>
-              <span style={{ fontSize: 16 }}>🎂</span>
+              <Cake size={18} />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 14, fontWeight: 600, color: text, lineHeight: 1.3 }}>Automate birthday contributions</div>
@@ -453,7 +453,7 @@ export default function SettingsPage() {
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", paddingBottom: automation.wishes ? 6 : 14 }}>
             <div style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, background: iconBg, display: "flex", alignItems: "center", justifyContent: "center", color: iconColor }}>
-              <span style={{ fontSize: 16 }}>💌</span>
+              <Mail size={18} />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 14, fontWeight: 600, color: text, lineHeight: 1.3 }}>Automate birthday wishes</div>

@@ -547,10 +547,10 @@ export default function CommunityPageClient({ userId, initialData }: { userId: s
 
   return (
     <div style={{
-      height: "calc(var(--visual-viewport-height, 100dvh) - 60px)",
+      height: "calc(var(--visual-viewport-height, 100dvh) - 60px - var(--viewport-offset-top, 0px))",
+      marginTop: "var(--viewport-offset-top, 0px)",
       overflowY: "auto", overflowX: "hidden",
       background: "var(--comm-hero-bg)",
-      transform: "translateY(var(--viewport-offset-top, 0px))",
     }}>
 
       {/* Phase 9 global styles */}
