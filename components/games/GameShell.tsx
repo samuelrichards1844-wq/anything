@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Loader2, Users, Clock, ArrowLeft, XCircle } from "lucide-react";
+import SoundToggle from "./SoundToggle";
 
 export interface ChallengePlayer {
   user_id:    string;
@@ -171,6 +172,8 @@ export default function GameShell({ challengeId, userId, children }: Props) {
             </span>
           </div>
         </div>
+
+        <SoundToggle />
 
         {!isOver && (
           <button

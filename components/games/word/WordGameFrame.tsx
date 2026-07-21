@@ -5,6 +5,13 @@ import type { ChallengeData } from "@/components/games/GameShell";
 
 interface FoundEntry { word: string; points: number; }
 
+interface RoundRecord {
+  round:       number;
+  found:       Record<string, FoundEntry[]>;
+  roundScores: Record<string, number>;
+  winnerId?:   string;
+}
+
 interface Props {
   challenge: ChallengeData;
   myId:      string;
@@ -28,10 +35,10 @@ export default function WordGameFrame({ challenge, myId, feedback, onAction, chi
   const deadline       = state.deadline        as string | undefined;
   const scores         = (state.scores         as Record<string, number>)  ?? {};
   const found          = (state.found          as Record<string, FoundEntry[]>) ?? {};
-  const roundScores    = (state.roundScores    as Record<string, number>)  ?? scores;
   const roundWins      = (state.roundWins      as Record<string, number>)  ?? {};
   const readyVotes     = (state.readyVotes     as Record<string, boolean>) ?? {};
   const opponentCounts = (state.opponentCounts as Record<string, number>)  ?? {};
+  const roundHistory   = (state.roundHistory   as RoundRecord[] | undefined) ?? [];
   const currentRound   = (state.currentRound   as number | undefined) ?? 0;
   const totalRounds    = (state.totalRounds    as number | undefined) ?? 1;
   const roundWinner    = state.roundWinner     as string | undefined;
@@ -40,21 +47,45 @@ export default function WordGameFrame({ challenge, myId, feedback, onAction, chi
   const isDone         = phase === "done";
   const isRoundSummary = phase === "round_summary";
 
+  const creatorPlayer  = challenge.players.find(p => p.user_id === challenge.creator_id);
+  const creatorName    = creatorPlayer
+    ? (creatorPlayer.user_id === myId ? "You" : (creatorPlayer.name || "Player"))
+    : null;
+  const formattedStart = challenge.started_at
+    ? new Date(challenge.started_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+    : null;
+
+  const activePlayers = challenge.players.filter(p => p.status !== "left");
+
+  const overallWinner = isDone
+    ? [...activePlayers].sort((a, b) => {
+        const wa = roundWins[a.user_id] ?? 0;
+        const wb = roundWins[b.user_id] ?? 0;
+        if (wb !== wa) return wb - wa;
+        return (scores[b.user_id] ?? 0) - (scores[a.user_id] ?? 0);
+      })[0]
+    : undefined;
+  const overallWinnerName = overallWinner
+    ? (overallWinner.user_id === myId ? "You" : (overallWinner.name || "Player"))
+    : null;
+
   const myFound    = found[myId] ?? [];
   const myReady    = readyVotes[myId] ?? false;
   const readyCount = Object.values(readyVotes).filter(Boolean).length;
 
-  const activePlayers = challenge.players.filter(p => p.status !== "left");
-
-  const [timeLeft,    setTimeLeft]    = useState(0);
-  const [flashWord,   setFlashWord]   = useState<string | null>(null);
-  const [prevScores,  setPrevScores]  = useState<Record<string, number>>({});
-  const [bumped,      setBumped]      = useState<Set<string>>(new Set());
+  const [timeLeft,     setTimeLeft]     = useState(0);
+  const [flashWord,    setFlashWord]    = useState<string | null>(null);
+  const [prevScores,   setPrevScores]   = useState<Record<string, number>>({});
+  const [bumped,       setBumped]       = useState<Set<string>>(new Set());
   const [readyLoading, setReadyLoading] = useState(false);
+  const [showSummary,  setShowSummary]  = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Reset ready button state when phase changes
   useEffect(() => { setReadyLoading(false); }, [phase]);
+
+  // Auto-open summary when game ends
+  useEffect(() => { if (isDone) setShowSummary(true); }, [isDone]);
 
   // Main countdown
   useEffect(() => {
@@ -122,6 +153,161 @@ export default function WordGameFrame({ challenge, myId, feedback, onAction, chi
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0, position: "relative" }}>
+
+      {/* ══ Game summary overlay ══════════════════════════════════ */}
+      {showSummary && isDone && (
+        <div style={{
+          position: "absolute", inset: 0, zIndex: 300,
+          background: "rgba(5,5,14,0.95)", backdropFilter: "blur(16px)",
+          display: "flex", flexDirection: "column", overflowY: "auto",
+          animation: "wg-fadein 0.35s ease",
+        }}>
+          {/* Close */}
+          <div style={{ display: "flex", justifyContent: "flex-end", padding: "12px 16px 0", flexShrink: 0 }}>
+            <button
+              onClick={() => setShowSummary(false)}
+              style={{
+                width: 32, height: 32, borderRadius: "50%", border: "1px solid rgba(255,255,255,0.15)",
+                background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.6)",
+                fontSize: 16, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+              }}
+            >
+              ✕
+            </button>
+          </div>
+
+          {/* Winner hero */}
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "0 20px 20px", flexShrink: 0 }}>
+            <div style={{ fontSize: 56, lineHeight: 1, marginBottom: 8, animation: "wg-bounce 0.8s ease-in-out infinite alternate" }}>
+              🏆
+            </div>
+            {overallWinnerName && (
+              <>
+                <div style={{ fontSize: 24, fontWeight: 900, color: "#fff", textAlign: "center", animation: "wg-slidein 0.4s ease 0.1s both" }}>
+                  {overallWinnerName} {overallWinner?.user_id === myId ? "win" : "wins"} the game!
+                </div>
+                {isMultiRound && (
+                  <div style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", marginTop: 4, animation: "wg-slidein 0.4s ease 0.2s both" }}>
+                    {roundWins[overallWinner!.user_id] ?? 0} round{(roundWins[overallWinner!.user_id] ?? 0) !== 1 ? "s" : ""} won
+                    {" · "}
+                    {scores[overallWinner!.user_id] ?? 0} pts total
+                  </div>
+                )}
+              </>
+            )}
+            {/* Creator + start time */}
+            {(creatorName || formattedStart) && (
+              <div style={{
+                display: "flex", alignItems: "center", gap: 8, marginTop: 12,
+                padding: "6px 14px", borderRadius: 20,
+                background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)",
+                fontSize: 11, color: "rgba(255,255,255,0.4)",
+                animation: "wg-slidein 0.4s ease 0.3s both",
+              }}>
+                {creatorName && <span>Created by <strong style={{ color: "rgba(255,255,255,0.7)" }}>{creatorName}</strong></span>}
+                {creatorName && formattedStart && <span style={{ opacity: 0.4 }}>·</span>}
+                {formattedStart && <span>Started {formattedStart}</span>}
+              </div>
+            )}
+          </div>
+
+          {/* Round cards */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "0 14px 24px" }}>
+            {roundHistory.map((rec, ri) => {
+              const roundNum  = rec.round + 1;
+              const roundWinPlayer = rec.winnerId
+                ? challenge.players.find(p => p.user_id === rec.winnerId)
+                : undefined;
+              const roundWinName = roundWinPlayer
+                ? (roundWinPlayer.user_id === myId ? "You" : (roundWinPlayer.name || "Player"))
+                : null;
+
+              return (
+                <div
+                  key={rec.round}
+                  style={{
+                    borderRadius: 14, overflow: "hidden",
+                    border: "1px solid rgba(255,255,255,0.09)",
+                    background: "rgba(255,255,255,0.04)",
+                    animation: `wg-slidein 0.4s ease ${0.1 + ri * 0.08}s both`,
+                  }}
+                >
+                  {/* Round header */}
+                  <div style={{
+                    display: "flex", justifyContent: "space-between", alignItems: "center",
+                    padding: "9px 14px",
+                    background: "rgba(255,255,255,0.05)",
+                    borderBottom: "1px solid rgba(255,255,255,0.07)",
+                  }}>
+                    <span style={{ fontSize: 12, fontWeight: 800, color: "rgba(255,255,255,0.8)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                      Round {roundNum}
+                    </span>
+                    {roundWinName && (
+                      <span style={{ fontSize: 11, fontWeight: 700, color: GOLD }}>
+                        🏅 {roundWinName}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Per-player rows */}
+                  {activePlayers.map((p, pi) => {
+                    const pFound  = rec.found[p.user_id] ?? [];
+                    const pScore  = rec.roundScores[p.user_id] ?? 0;
+                    const isMe    = p.user_id === myId;
+                    const isWinner = p.user_id === rec.winnerId;
+
+                    return (
+                      <div
+                        key={p.user_id}
+                        style={{
+                          padding: "9px 14px",
+                          borderTop: pi > 0 ? "1px solid rgba(255,255,255,0.06)" : "none",
+                          background: isWinner ? "rgba(212,168,32,0.07)" : "transparent",
+                        }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: pFound.length > 0 ? 7 : 0 }}>
+                          <span style={{ fontSize: 12, fontWeight: isMe ? 800 : 600, color: isWinner ? GOLD : isMe ? "#fff" : "rgba(255,255,255,0.6)" }}>
+                            {isMe ? "You" : (p.name || "Player")}
+                          </span>
+                          <span style={{ fontSize: 13, fontWeight: 800, color: isWinner ? GOLD : "rgba(255,255,255,0.7)", fontVariantNumeric: "tabular-nums" }}>
+                            {pScore} pts
+                          </span>
+                        </div>
+                        {pFound.length > 0 ? (
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                            {pFound.map((f, fi) => (
+                              <div
+                                key={`${f.word}-${fi}`}
+                                style={{
+                                  display: "inline-flex", alignItems: "center", gap: 3,
+                                  padding: "3px 8px", borderRadius: 12,
+                                  background: "rgba(255,255,255,0.06)",
+                                  border: "1px solid rgba(255,255,255,0.08)",
+                                }}
+                              >
+                                <span style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.8)" }}>{f.word}</span>
+                                <span style={{ fontSize: 9, fontWeight: 700, color: GOLD }}>+{f.points}</span>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div style={{ fontSize: 11, color: "rgba(255,255,255,0.25)", fontStyle: "italic" }}>No words found</div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+
+            {roundHistory.length === 0 && (
+              <div style={{ textAlign: "center", fontSize: 13, color: "rgba(255,255,255,0.35)", padding: "20px 0" }}>
+                No round history available.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* ══ Round summary overlay ══════════════════════════════════ */}
       {isRoundSummary && (
@@ -253,8 +439,22 @@ export default function WordGameFrame({ challenge, myId, feedback, onAction, chi
         )}
 
         {isDone ? (
-          <div style={{ fontSize: 18, fontWeight: 800, color: "var(--text-muted)", letterSpacing: "0.04em" }}>
-            Game Over!
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ fontSize: 18, fontWeight: 800, color: "var(--text-muted)", letterSpacing: "0.04em" }}>
+              Game Over!
+            </div>
+            <button
+              onClick={() => setShowSummary(true)}
+              style={{
+                display: "flex", alignItems: "center", gap: 5,
+                padding: "5px 11px", borderRadius: 20, border: `1px solid ${GOLD}44`,
+                background: `${GOLD}18`, color: GOLD,
+                fontSize: 12, fontWeight: 700, cursor: "pointer",
+                letterSpacing: "0.03em",
+              }}
+            >
+              📊 Summary
+            </button>
           </div>
         ) : (
           <>
@@ -451,6 +651,10 @@ export default function WordGameFrame({ challenge, myId, feedback, onAction, chi
         @keyframes wg-fadein {
           from { opacity: 0; transform: scale(0.92); }
           to   { opacity: 1; transform: scale(1); }
+        }
+        @keyframes wg-slidein {
+          from { opacity: 0; transform: translateY(14px); }
+          to   { opacity: 1; transform: translateY(0); }
         }
         @keyframes wg-bounce {
           from { transform: translateY(0) rotate(-8deg); }

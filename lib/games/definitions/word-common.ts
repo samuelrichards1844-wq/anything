@@ -6,6 +6,13 @@ export interface FoundEntry {
   points: number;
 }
 
+export interface RoundRecord {
+  round:       number;                        // 0-indexed round number
+  found:       Record<string, FoundEntry[]>; // snapshot of all players' words that round
+  roundScores: Record<string, number>;       // points scored per player that round
+  winnerId?:   string;                       // userId who won this round
+}
+
 export interface WordGameState {
   phase:         "playing" | "round_summary" | "done";
   deadline:      string;
@@ -23,6 +30,7 @@ export interface WordGameState {
   roundWinner?:  string;                        // userId of last round's winner
   roundEndTime?: string;                        // ISO - fallback auto-advance time
   readyVotes?:   Record<string, boolean>;       // userId → true when player clicks "Ready"
+  roundHistory?: RoundRecord[];                 // snapshot of each completed round
 }
 
 export const DURATION_MS = {
@@ -79,6 +87,15 @@ function doAdvanceRound(
   allMaterials: Record<string, unknown>[],
   roundWins:    Record<string, number>
 ): ActionResult<WordGameState> {
+  // Snapshot this round before resetting
+  const history = state.roundHistory ?? [];
+  const record: RoundRecord = {
+    round:       currentRound,
+    found:       { ...state.found },
+    roundScores: { ...(state.roundScores ?? {}) },
+    winnerId:    state.roundWinner,
+  };
+
   const nextRound    = currentRound + 1;
   const nextMaterial = allMaterials[nextRound] ?? allMaterials[allMaterials.length - 1];
   const nextDeadline = new Date(Date.now() + durationMs + 10_000).toISOString();
@@ -103,6 +120,7 @@ function doAdvanceRound(
     durationMs,
     allMaterials,
     roundWins,
+    roundHistory: [...history, record],
   };
   return {
     ok:       true,
@@ -182,12 +200,19 @@ export function wordGameProcessAction(
     const isLastRound = currentRound + 1 >= totalRounds;
 
     if (isLastRound) {
+      const finalRoundRecord: RoundRecord = {
+        round:       currentRound,
+        found:       { ...state.found },
+        roundScores: { ...roundScores },
+        winnerId:    roundWinnerId,
+      };
       const finalState: WordGameState = {
         ...state,
         phase:        "done",
         roundWins:    newRoundWins,
         roundWinner:  roundWinnerId,
         currentRound, totalRounds, durationMs, allMaterials, roundScores,
+        roundHistory: [...(state.roundHistory ?? []), finalRoundRecord],
       };
       const results = wordGameComputeResults(finalState, players);
       return {
