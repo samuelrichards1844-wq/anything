@@ -696,7 +696,7 @@ export default function ChatInputBar({
           onPointerDown={e => e.stopPropagation()}
           style={{ position: "fixed", bottom: "calc(72px + env(safe-area-inset-bottom, 0px))", left: 0, right: 0, padding: "0 12px 12px", zIndex: 99998, animation: "cib-tray-up 0.18s ease" }}
         >
-          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 20, overflow: "hidden", boxShadow: "0 -4px 28px rgba(0,0,0,0.4)" }}>
+          <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-default)", borderRadius: 20, overflow: "hidden", boxShadow: "0 -4px 32px rgba(0,0,0,0.55)", backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)" }}>
             {attachView === "home" && (
               <div style={{ padding: 16 }}>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>

@@ -201,6 +201,8 @@ export default function CommunityPageClient({ userId, initialData }: { userId: s
   const [onlineIds,    setOnlineIds]   = useState<Set<string>>(new Set());
   const [bdayProgress, setBdayProgress] = useState<Record<string, BdayProgress>>({});
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
+  const [newGameAlert, setNewGameAlert] = useState(false);
+  const [ongoingGame,  setOngoingGame]  = useState(false);
 
   // ── Phase 8: single Promise.all data fetch ────────────────────────────
 
@@ -473,6 +475,43 @@ export default function CommunityPageClient({ userId, initialData }: { userId: s
     return () => { ch.unsubscribe(); };
   }, [me?.id, channels]);
 
+  // ── Realtime: game notifications + ongoing game glow ─────────────────
+  useEffect(() => {
+    if (!commId) return;
+
+    async function checkOngoing() {
+      const { data } = await sb
+        .from("game_challenges")
+        .select("id")
+        .eq("community_id", commId)
+        .eq("status", "in_progress")
+        .limit(1);
+      setOngoingGame((data?.length ?? 0) > 0);
+    }
+    checkOngoing();
+
+    const ch = sb
+      .channel(`games-room-rt-${commId}`)
+      .on("postgres_changes", {
+        event: "INSERT", schema: "public", table: "game_challenges",
+        filter: `community_id=eq.${commId}`,
+      }, (payload) => {
+        const g = payload.new as any;
+        if (g.creator_id !== me?.id) setNewGameAlert(true);
+        if (g.status === "in_progress") setOngoingGame(true);
+      })
+      .on("postgres_changes", {
+        event: "UPDATE", schema: "public", table: "game_challenges",
+        filter: `community_id=eq.${commId}`,
+      }, (payload) => {
+        const g = payload.new as any;
+        if (g.status === "in_progress") setOngoingGame(true);
+        else if (["completed", "cancelled", "expired"].includes(g.status)) checkOngoing();
+      })
+      .subscribe();
+    return () => { ch.unsubscribe(); };
+  }, [commId, me?.id]);
+
   // ── Derived ───────────────────────────────────────────────────────────
 
   const poolAmount = period === "month" ? poolMonth : period === "year" ? poolYear : poolAll;
@@ -537,6 +576,10 @@ export default function CommunityPageClient({ userId, initialData }: { userId: s
           --comm-hero-glass-text: var(--text-primary);
           --comm-hero-glass-label: var(--text-muted);
           --comm-hero-glass-border: rgba(0,0,0,0.1);
+        }
+        @keyframes game-icon-pulse {
+          0%, 100% { opacity: 1; }
+          50%       { opacity: 0.65; }
         }
         @keyframes pulse-ring {
           0%   { box-shadow: 0 0 0 0px  rgba(212,168,32,0.5); }
@@ -1079,22 +1122,43 @@ export default function CommunityPageClient({ userId, initialData }: { userId: s
               {/* ── Static: Games Room ── */}
               <button
                 className="comm-ch-row"
-                onClick={() => router.push(`/dashboard/community/games?communityId=${commId}`)}
+                onClick={() => { setNewGameAlert(false); router.push(`/dashboard/community/games?communityId=${commId}`); }}
                 style={{
                   display: "flex", alignItems: "center", gap: 12,
                   padding: "12px 14px", borderRadius: 14, border: "none",
-                  background: "var(--bg-card)", cursor: "pointer", width: "100%", textAlign: "left",
-                  outline: "1px solid var(--border-subtle)", transition: "background 0.12s",
+                  background: ongoingGame ? "rgba(139,92,246,0.08)" : "var(--bg-card)",
+                  cursor: "pointer", width: "100%", textAlign: "left",
+                  outline: ongoingGame ? "1px solid rgba(139,92,246,0.45)" : "1px solid var(--border-subtle)",
+                  boxShadow: ongoingGame ? "0 0 18px rgba(139,92,246,0.22)" : "none",
+                  transition: "background 0.12s, box-shadow 0.3s",
                 }}
               >
-                <div style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(139,92,246,0.10)" }}>
+                <div style={{
+                  width: 36, height: 36, borderRadius: 10, flexShrink: 0,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  background: ongoingGame ? "rgba(139,92,246,0.22)" : "rgba(139,92,246,0.10)",
+                  animation: ongoingGame ? "game-icon-pulse 2s ease-in-out infinite" : "none",
+                }}>
                   <Gamepad2 size={18} color="#8B5CF6" strokeWidth={1.8} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)", marginBottom: 1 }}>games-room</div>
-                  <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Play games with your community</div>
+                  <div style={{ fontSize: 11, color: ongoingGame ? "#8B5CF6" : "var(--text-muted)" }}>
+                    {ongoingGame ? "Game in progress" : "Play games with your community"}
+                  </div>
                 </div>
-                <ChevronRight size={14} color="var(--text-muted)" strokeWidth={2} />
+                {newGameAlert ? (
+                  <span style={{
+                    padding: "2px 8px", borderRadius: 99, fontSize: 10, fontWeight: 800,
+                    background: "rgba(139,92,246,0.22)", color: "#8B5CF6",
+                    border: "1px solid rgba(139,92,246,0.4)",
+                    animation: "game-icon-pulse 2s ease-in-out infinite",
+                  }}>
+                    NEW
+                  </span>
+                ) : (
+                  <ChevronRight size={14} color="var(--text-muted)" strokeWidth={2} />
+                )}
               </button>
 
             </div>

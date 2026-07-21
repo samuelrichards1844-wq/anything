@@ -231,6 +231,9 @@ export default function SettingsPage() {
       hero={
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           {profile ? (
+            profile.avatar_url ? (
+              <img src={profile.avatar_url} alt="" style={{ width: 54, height: 54, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
+            ) : (
             <div style={{
               width: 54, height: 54, borderRadius: "50%", flexShrink: 0,
               background: `linear-gradient(135deg,${ROLE_COLORS[profile.role||"newcomer"]},${ROLE_COLORS[profile.role||"newcomer"]}88)`,
@@ -239,6 +242,7 @@ export default function SettingsPage() {
             }}>
               {(profile.full_name || "U")[0]}
             </div>
+            )
           ) : (
             <div style={{ width: 54, height: 54, borderRadius: "50%", background: "rgba(255,255,255,0.06)", flexShrink: 0 }} />
           )}
@@ -269,6 +273,9 @@ export default function SettingsPage() {
             transition: "opacity 0.15s",
           }}
         >
+          {profile.avatar_url ? (
+            <img src={profile.avatar_url} alt="" style={{ width: 50, height: 50, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
+          ) : (
           <div style={{
             width: 50, height: 50, borderRadius: "50%", flexShrink: 0,
             background: `linear-gradient(135deg,${ROLE_COLORS[role]},${ROLE_COLORS[role]}88)`,
@@ -277,6 +284,7 @@ export default function SettingsPage() {
           }}>
             {(profile.full_name || "U")[0]}
           </div>
+          )}
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontWeight: 700, fontSize: 15, color: text, marginBottom: 2 }}>
               {profile.full_name}
