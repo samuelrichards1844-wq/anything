@@ -2,7 +2,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Plus, Mic, Send, Trash2, Pause, Play, Lock, ChevronUp, ChevronLeft, Image as ImageIcon, Camera, FileText, BarChart2, Calendar, ArrowLeft, X as XIcon } from "lucide-react";
 import { createPortal } from "react-dom";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/demo/client";
 
 interface ChatInputBarProps {
   value: string;

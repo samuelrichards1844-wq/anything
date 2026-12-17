@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/demo/client";
 import { getRoleConfig } from "@/lib/roles/config";
 import RoleBadge from "@/components/RoleBadge";
 import { Gift, Heart, MessageCircle, Zap, Users, X } from "lucide-react";

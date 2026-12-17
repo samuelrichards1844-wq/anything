@@ -1,8 +1,8 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/demo/client";
 import { getCachedProfile } from "@/lib/profile-cache";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import RoleBadge from "@/components/RoleBadge";

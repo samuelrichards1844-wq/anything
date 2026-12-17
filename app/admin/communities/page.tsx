@@ -1,7 +1,7 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/demo/client";
 import {
   Plus, Users, Copy, CheckCircle,
   Eye, EyeOff, X,

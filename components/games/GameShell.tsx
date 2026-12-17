@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/demo/client";
 import { Loader2, Users, Clock, ArrowLeft, XCircle } from "lucide-react";
 import SoundToggle from "./SoundToggle";
 

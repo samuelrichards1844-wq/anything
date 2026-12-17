@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/demo/client";
 import {
   ArrowLeft, Cake, Calendar, Users, Star,
   ShieldOff, Flag, Download, ChevronRight, CheckCircle,

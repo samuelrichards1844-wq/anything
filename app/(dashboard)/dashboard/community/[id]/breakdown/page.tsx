@@ -2,7 +2,7 @@
 
 import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/demo/client";
 import { ChevronLeft, Users, Coins, TrendingUp } from "lucide-react";
 
 const ROLE_COLORS: Record<string, string> = {

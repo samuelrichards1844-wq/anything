@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { createClient } from "@supabase/supabase-js";
+import { createServerDemoClient } from "@/lib/demo/server";
+import { createClient } from "@/lib/demo/client";
 import { getGame } from "@/lib/games/registry";
 import "@/lib/games/definitions/trivia-duel";
 import "@/lib/games/definitions/anagrams";
@@ -10,13 +10,10 @@ import "@/lib/games/definitions/chess";
 import "@/lib/games/definitions/whot";
 import "@/lib/games/definitions/ludo";
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+const supabaseAdmin = createClient();
 
 export async function POST(req: NextRequest) {
-  const supabase = await createServerSupabaseClient();
+  const supabase = await createServerDemoClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

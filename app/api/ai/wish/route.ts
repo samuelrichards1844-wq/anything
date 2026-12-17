@@ -2,10 +2,10 @@ import { NextResponse } from "next/server";
 import { streamText } from "ai";
 import { anthropic, HAIKU } from "@/lib/ai/client";
 import { checkAiRateLimit } from "@/lib/ai/rate-limit";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createServerDemoClient } from "@/lib/demo/server";
 
 export async function POST(req: Request) {
-  const sb = await createServerSupabaseClient();
+  const sb = await createServerDemoClient();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

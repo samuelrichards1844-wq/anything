@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useLayoutEffect, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/demo/client";
 import ChatInputBar from "@/components/chat/ChatInputBar";
 import PollMessage from "@/components/chat/PollMessage";
 import RoleBadge from "@/components/RoleBadge";

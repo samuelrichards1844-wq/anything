@@ -1,11 +1,11 @@
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createServerDemoClient } from "@/lib/demo/server";
 
 export async function checkAiRateLimit(
   userId: string,
   feature: string,
   maxPerHour: number,
 ): Promise<{ allowed: boolean; remaining: number }> {
-  const sb    = await createServerSupabaseClient();
+  const sb    = await createServerDemoClient();
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
 
   const { count } = await sb

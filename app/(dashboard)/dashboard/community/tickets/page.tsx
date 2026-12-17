@@ -1,8 +1,8 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/demo/client";
 import { Ticket, ChevronLeft, CheckCircle, Clock, Copy } from "lucide-react";
 
 const STATUS_COLOR: Record<string, string> = {

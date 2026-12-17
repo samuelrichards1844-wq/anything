@@ -1,8 +1,8 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/demo/client";
 import {
   AlertTriangle, Bell, Cake, CheckCircle, ChevronLeft,
   Clock, Gift, Heart, Info, MessageCircle, Star, Users, Wallet,

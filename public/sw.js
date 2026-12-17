@@ -1,8 +1,6 @@
-const CACHE_NAME = "celeray-v2";
+const CACHE_NAME = "celeray-v3";
 const STATIC_ASSETS = [
   "/",
-  "/splash",
-  "/dashboard",
   "/login",
   "/signup",
   "/offline.html",
@@ -31,12 +29,9 @@ self.addEventListener("activate", (event) => {
 });
 
 function shouldCache(url) {
-  // Never cache API calls, Supabase endpoints, or dynamic data
+  // Never cache API calls or backend responses (auth, account data)
   if (url.includes("/api/")) return false;
-  if (url.includes("supabase.co")) return false;
-  if (url.includes("/rest/v1/")) return false;
-  if (url.includes("/auth/v1/")) return false;
-  if (url.includes("/realtime/v1/")) return false;
+  if (url.includes("/backend/")) return false;
   return true;
 }
 

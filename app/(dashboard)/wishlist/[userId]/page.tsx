@@ -1,8 +1,8 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/demo/client";
 import {
   Cake, Wallet, Coins, TrendingUp, Gift,
   ArrowRight, Bell, CheckCircle, Users,

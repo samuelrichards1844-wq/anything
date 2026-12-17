@@ -1,52 +1,27 @@
-import { createServerClient } from '@supabase/ssr'
-import { NextResponse, type NextRequest } from 'next/server'
+import { NextResponse, type NextRequest } from "next/server";
 
-export async function proxy(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({ request })
+// Must match SESSION_COOKIE in backend/src/lib/config.ts.
+const SESSION_COOKIE = "celeray_session";
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll: () => request.cookies.getAll(),
-        setAll: (cookiesToSet: { name: string; value: string; options?: object }[]) => {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          )
-          supabaseResponse = NextResponse.next({ request })
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options as any)
-          )
-        },
-      },
-    }
-  )
+/**
+ * Cheap gate on the session cookie. The backend still checks every request; pages that need
+ * the user call /backend/me and send people back to sign-in or to their next sign-up step.
+ */
+export function proxy(request: NextRequest) {
+  const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
+  const { pathname } = request.nextUrl;
 
-  const { data: { user } } = await supabase.auth.getUser()
-
-  const { pathname } = request.nextUrl
-
-  const isAuthRoute = pathname.startsWith('/login')
-    || pathname.startsWith('/signup')
-    || pathname === '/'
-
-  const isDashboardRoute = pathname.startsWith('/dashboard')
-    || pathname.startsWith('/admin')
-
-  if (!user && isDashboardRoute) {
-    return NextResponse.redirect(new URL('/login', request.url))
+  const isProtected = pathname.startsWith("/dashboard") || pathname.startsWith("/admin") || pathname.startsWith("/community") || pathname.startsWith("/wishlist");
+  if (!hasSession && isProtected) {
+    const url = new URL("/login", request.url);
+    url.searchParams.set("next", pathname);
+    return NextResponse.redirect(url);
   }
-
-  if (user && isAuthRoute) {
-    return NextResponse.redirect(new URL('/dashboard', request.url))
-  }
-
-  return supabaseResponse
+  return NextResponse.next();
 }
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|icons|manifest.json|sw.js|offline.html).*)',
+    "/((?!_next/static|_next/image|backend|api|favicon.ico|icons|manifest.json|sw.js|offline.html).*)",
   ],
-}
+};

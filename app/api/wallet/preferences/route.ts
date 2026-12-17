@@ -1,17 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { createClient } from "@supabase/supabase-js";
+import { createServerDemoClient } from "@/lib/demo/server";
+import { createClient } from "@/lib/demo/client";
 
-const admin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+const admin = createClient();
 
 const VALID_KEYS = ["low_balance", "monthly_projection", "birthday_due", "auto_debit"] as const;
 type PrefKey = typeof VALID_KEYS[number];
 
 export async function PATCH(req: NextRequest) {
-  const sb = await createServerSupabaseClient();
+  const sb = await createServerDemoClient();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

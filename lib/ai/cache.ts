@@ -1,7 +1,7 @@
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createServerDemoClient } from "@/lib/demo/server";
 
 export async function getAiCache(key: string): Promise<string | null> {
-  const sb = await createServerSupabaseClient();
+  const sb = await createServerDemoClient();
   const { data } = await sb
     .from("ai_cache")
     .select("response")
@@ -16,7 +16,7 @@ export async function setAiCache(
   response: string,
   ttlSeconds = 3600,
 ): Promise<void> {
-  const sb         = await createServerSupabaseClient();
+  const sb         = await createServerDemoClient();
   const expires_at = new Date(Date.now() + ttlSeconds * 1000).toISOString();
   await sb.from("ai_cache").upsert(
     { cache_key: key, response, expires_at },

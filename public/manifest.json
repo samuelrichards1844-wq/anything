@@ -2,7 +2,7 @@
   "name": "Celeray",
   "short_name": "Celeray",
   "description": "Celebrate Everyone. Earn on Yours.",
-  "start_url": "/splash",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#050D18",
   "theme_color": "#D4A820",

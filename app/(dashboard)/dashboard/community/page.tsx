@@ -1,9 +1,9 @@
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createServerDemoClient } from "@/lib/demo/server";
 import { redirect } from "next/navigation";
 import CommunityPageClient from "./CommunityPageClient";
 
 export default async function CommunityPage() {
-  const supabase = await createServerSupabaseClient();
+  const supabase = await createServerDemoClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/");
 
