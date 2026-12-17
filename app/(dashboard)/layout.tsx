@@ -1,9 +1,10 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/demo/client";
+import { api, ApiError, nextRouteFor, type Me } from "@/lib/api";
 import { AlertTriangle, ArrowRight, Bell, BookOpen, Cake, CheckCircle, ClipboardList, Clock, Gift, Heart, Info, Menu, MessageCircle, Search, Settings, Sparkles, Star, User, Users, Wallet, X, Zap } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import RoleBadge from "@/components/RoleBadge";
@@ -487,17 +488,21 @@ async function markOneRead(id: string) {
 
   useEffect(() => {
     async function load() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      // Logout on app close: sessionStorage is cleared when the tab/window closes.
-      // If the flag is missing and a session still exists, the app was reopened — sign out.
-      const isOpen = (() => { try { return sessionStorage.getItem("celeray_open"); } catch { return "1"; } })();
-      if (!isOpen) {
-        await supabase.auth.signOut();
-        router.push("/");
+      // Real session check against the backend; the rest of this layout still reads demo data.
+      let me: Me;
+      try {
+        me = await api<Me>("/me");
+      } catch (err) {
+        if ((err as ApiError).status === 401) router.replace("/login");
         return;
       }
+      if (me.user.onboarding_step !== "done") {
+        router.replace(nextRouteFor(me));
+        return;
+      }
+
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
 
       const { data: prof } = await supabase
         .from("profiles")
