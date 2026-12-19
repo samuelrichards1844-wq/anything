@@ -60,10 +60,10 @@ me.post("/community", async (req, res) => {
   if (!inviteCode && !communityId) throw new ApiError(400, "missing_community", "Enter an invite code.");
 
   await transaction(async (db) => {
-    const { rows } = await db.query<{ id: string; join_mode: string; is_suggested: boolean }>(
+    const { rows } = await db.query<{ id: string; join_mode: string }>(
       inviteCode
-        ? `SELECT id, join_mode, is_suggested FROM communities WHERE invite_code = $1 FOR UPDATE`
-        : `SELECT id, join_mode, is_suggested FROM communities WHERE id::text = $1 FOR UPDATE`,
+        ? `SELECT id, join_mode FROM sub_communities WHERE upper(community_code) = $1 AND is_active FOR UPDATE`
+        : `SELECT id, join_mode FROM sub_communities WHERE id::text = $1 AND is_active FOR UPDATE`,
       [inviteCode || communityId],
     );
     const community = rows[0];
@@ -73,18 +73,23 @@ me.post("/community", async (req, res) => {
     if (!inviteCode && community.join_mode === "invite") {
       throw new ApiError(403, "invite_only", "This community is invite only. Ask an admin for the code.");
     }
-    // A valid invite code admits you straight away; otherwise approval communities need a request.
-    const status = inviteCode || community.join_mode === "open" ? "active" : "pending";
-    const inserted = await db.query(
-      `INSERT INTO community_memberships (user_id, community_id, status) VALUES ($1, $2, $3)
-       ON CONFLICT (user_id) DO NOTHING`,
-      [req.userId, community.id, status],
-    );
-    if (!inserted.rowCount) {
+    const { rows: current } = await db.query(`SELECT 1 FROM community_members WHERE user_id = $1`, [req.userId]);
+    const { rows: pending } = await db.query(
+      `SELECT 1 FROM community_join_requests WHERE user_id = $1 AND status = 'pending'`, [req.userId]);
+    if (current.length || pending.length) {
       throw new ApiError(409, "already_in_community", "You already belong to a community. Leave it first to join another.");
     }
-    if (status === "active") {
-      await db.query(`UPDATE communities SET member_count = member_count + 1 WHERE id = $1`, [community.id]);
+    // A valid invite code admits you straight away; approval communities get a join request for the mods.
+    if (inviteCode || community.join_mode === "open") {
+      const { rows: joined } = await db.query<{ r: { success: boolean; error?: string } }>(
+        `SELECT add_member_to_community($1, $2) AS r`, [req.userId, community.id]);
+      if (!joined[0].r.success) throw new ApiError(409, "join_failed", joined[0].r.error ?? "Could not join this community.");
+    } else {
+      await db.query(
+        `INSERT INTO community_join_requests (community_id, user_id, status) VALUES ($1, $2, 'pending')
+         ON CONFLICT (community_id, user_id) DO UPDATE SET status = 'pending', updated_at = now()`,
+        [community.id, req.userId],
+      );
     }
     await db.query(
       `UPDATE users SET onboarding_step = 'market_role', updated_at = now() WHERE id = $1 AND onboarding_step = 'community'`,

@@ -8,8 +8,8 @@ communities.use(requireSession);
 communities.get("/suggested", async (_req, res) => {
   const { rows } = await query(
     `SELECT id, name, type, join_mode, member_count
-       FROM communities
-      WHERE is_suggested
+       FROM sub_communities
+      WHERE is_suggested AND is_active
       ORDER BY member_count DESC
       LIMIT 10`,
   );

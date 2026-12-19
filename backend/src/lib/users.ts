@@ -20,6 +20,7 @@ type UserRow = {
   community_member_count: number | null;
   membership_status: string | null;
   membership_role: string | null;
+  is_admin: boolean;
 };
 
 export async function loadMe(userId: string) {
@@ -27,10 +28,17 @@ export async function loadMe(userId: string) {
     `SELECT u.id, u.phone, u.full_name, u.username, to_char(u.date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
             u.birthday_visibility, u.kyc_level, u.market_role, u.onboarding_step, u.created_at,
             c.id AS community_id, c.name AS community_name, c.type AS community_type,
-            c.member_count AS community_member_count, m.status AS membership_status, m.role AS membership_role
+            c.member_count AS community_member_count, m.status AS membership_status, m.role AS membership_role,
+            p.is_admin
        FROM users u
-       LEFT JOIN community_memberships m ON m.user_id = u.id
-       LEFT JOIN communities c ON c.id = m.community_id
+       JOIN profiles p ON p.id = u.id
+       LEFT JOIN LATERAL (
+         SELECT community_id, 'active' AS status, role FROM community_members WHERE user_id = u.id
+         UNION ALL
+         SELECT community_id, 'pending', 'member' FROM community_join_requests WHERE user_id = u.id AND status = 'pending'
+         LIMIT 1
+       ) m ON true
+       LEFT JOIN sub_communities c ON c.id = m.community_id
       WHERE u.id = $1`,
     [userId],
   );
@@ -48,6 +56,7 @@ export async function loadMe(userId: string) {
       market_role: r.market_role,
       onboarding_step: r.onboarding_step,
       created_at: r.created_at,
+      is_admin: r.is_admin,
     },
     community: r.community_id
       ? {

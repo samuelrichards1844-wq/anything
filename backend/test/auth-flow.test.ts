@@ -36,9 +36,7 @@ beforeAll(async () => {
 afterAll(async () => {
   const p = normalizeNigerianPhone(phone);
   await query(`DELETE FROM otp_challenges WHERE phone = $1`, [p]);
-  await query(`UPDATE communities c SET member_count = member_count - 1
-                 FROM community_memberships m JOIN users u ON u.id = m.user_id
-                WHERE m.community_id = c.id AND u.phone = $1 AND m.status = 'active'`, [p]);
+  await query(`SELECT leave_community(id) FROM users WHERE phone = $1`, [p]);
   await query(`DELETE FROM users WHERE phone = $1`, [p]);
   server.close();
   await closePool();

@@ -4,6 +4,8 @@ import { config } from "./lib/config";
 import { ApiError } from "./lib/errors";
 import { auth } from "./routes/auth";
 import { communities } from "./routes/communities";
+import { db } from "./routes/db";
+import { storage } from "./routes/storage";
 import { me } from "./routes/me";
 
 export const app = express();
@@ -11,7 +13,7 @@ export const app = express();
 app.disable("x-powered-by");
 // Behind Vercel / Render proxies: trust X-Forwarded-For for req.ip.
 app.set("trust proxy", true);
-app.use(express.json({ limit: "32kb" }));
+app.use(express.json({ limit: "512kb" }));
 app.use(cookieParser());
 
 // CORS only for allow-listed origins (the frontend normally proxies /backend/* so requests are same-origin).
@@ -21,7 +23,7 @@ app.use((req, res, next) => {
     res.set({
       "Access-Control-Allow-Origin": origin,
       "Access-Control-Allow-Credentials": "true",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type, X-Service-Key",
       "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
       Vary: "Origin",
     });
@@ -40,6 +42,8 @@ app.get("/health", (_req, res) => {
 app.use("/auth", auth);
 app.use("/me", me);
 app.use("/communities", communities);
+app.use("/db", db);
+app.use("/storage", storage);
 
 app.use((_req, _res, next) => next(new ApiError(404, "not_found", "Not found")));
 

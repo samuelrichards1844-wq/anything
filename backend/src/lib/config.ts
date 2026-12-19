@@ -21,6 +21,11 @@ export const config = {
   cookieDomain: process.env.COOKIE_DOMAIN || undefined,
   isProduction: process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production",
   port: Number(process.env.PORT ?? 4000),
+  /** Shared secret for server-to-server calls (Next API routes, cron). Unset = no service access. */
+  get serviceKey() {
+    const key = process.env.SERVICE_KEY;
+    return key && key.length >= 32 ? key : undefined;
+  },
 };
 
 export const SESSION_COOKIE = "celeray_session";
