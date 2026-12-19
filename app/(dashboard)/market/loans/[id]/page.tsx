@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import s from "@/components/money/money.module.css";
 import { createClient } from "@/lib/db/client";
-import { LOAN_STATUS, money, naira, newKey, shortDate, type MyLoan } from "@/lib/money";
+import { LOAN_STATUS, money, naira, newKey, shortDate, tierName, type MyLoan } from "@/lib/money";
 
 type Instalment = { n: number; due_date: string; amount: number; paid: number; paid_at: string | null };
 type Event = { id: number; kind: string; message: string; created_at: string };
@@ -65,7 +65,7 @@ export default function LoanPage() {
         <h1 className={s.title}>Loan #{loan.number}</h1>
         <span className={`${s.badge} ${st.tone === "warn" ? s.badgeWarn : st.tone === "bad" ? s.badgeBad : st.tone === "muted" ? s.badgeMuted : ""}`}>{st.label}</span>
       </div>
-      <p className={s.sub}>{naira(loan.principal)} {borrower ? "from" : "to"} @{loan.other_handle} ({loan.other_role}, health {loan.other_health}) · {loan.days} days · {loan.rate}% flat</p>
+      <p className={s.sub}>{naira(loan.principal)} {borrower ? "from" : "to"} @{loan.other_handle} ({tierName(loan.other_role)}, health {loan.other_health}) · {loan.days} days · {loan.rate}% flat</p>
 
       {msg.err && <div className={s.error}>{msg.err}</div>}
       {msg.ok && <div className={s.ok}>{msg.ok}</div>}
@@ -93,7 +93,7 @@ export default function LoanPage() {
         <div className={s.card}>
           <span className={s.label}>Loan request · {minutesLeft(loan.respond_by)} min to respond</span>
           <div className={s.list}>
-            <div className={s.listItem}><span>Verification level</span><b>{loan.borrower_kyc_level}</b></div>
+            <div className={s.listItem}><span>Tier</span><b>{tierName(loan.other_role)}</b></div>
             <div className={s.listItem}><span>Loans repaid</span><b>{loan.borrower_loans_repaid}</b></div>
             <div className={s.listItem}><span>Ajo payments made</span><b>{loan.borrower_ajo_payments}</b></div>
             <div className={s.listItem}><span>Purpose</span><b>{loan.purpose ?? "Not given"}</b></div>

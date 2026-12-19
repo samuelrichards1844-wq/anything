@@ -12,11 +12,11 @@ const sfx = String(Date.now()).slice(-6);
 const U: Record<string, { id: string; token: string }> = {};
 let communityId = "";
 
-async function makeUser(key: string, n: number, extra: { kyc: number; role?: string; tier?: string }) {
+async function makeUser(key: string, n: number, extra: { role?: string; tier?: string }) {
   const { rows } = await query<{ id: string }>(
-    `INSERT INTO users (phone, full_name, username, date_of_birth, onboarding_step, kyc_level, market_role)
-     VALUES ($1, $2, $3, '1990-01-15', 'done', $4, $5) RETURNING id`,
-    [`+234814${sfx}${n}`, `${key} Person`, `${key}${sfx}`, extra.kyc, extra.role ?? null]);
+    `INSERT INTO users (phone, full_name, username, date_of_birth, onboarding_step, market_role)
+     VALUES ($1, $2, $3, '1990-01-15', 'done', $4) RETURNING id`,
+    [`+234814${sfx}${n}`, `${key} Person`, `${key}${sfx}`, extra.role ?? null]);
   if (extra.tier) await query(`UPDATE profiles SET role = $2 WHERE id = $1`, [rows[0].id, extra.tier]);
   const token = `money-${key}-${sfx}-padding-padding-padding`;
   await query(`INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1, $2, now() + interval '1 day')`, [rows[0].id, hmac(`session:${token}`)]);
@@ -39,10 +39,10 @@ beforeAll(async () => {
   await new Promise<void>((r) => { server = app.listen(0, () => r()); });
   const a = server.address();
   base = `http://127.0.0.1:${typeof a === "object" && a ? a.port : 0}`;
-  await makeUser("lender", 1, { kyc: 3, role: "lender" });
-  await makeUser("borrower", 2, { kyc: 1, role: "borrower" });
-  await makeUser("mod", 3, { kyc: 1, tier: "reliable" });
-  for (let i = 4; i <= 8; i++) await makeUser(`m${i}`, i, { kyc: 1, tier: "reliable" });
+  await makeUser("lender", 1, { role: "lender" });
+  await makeUser("borrower", 2, { role: "borrower" });
+  await makeUser("mod", 3, { tier: "reliable" });
+  for (let i = 4; i <= 8; i++) await makeUser(`m${i}`, i, { tier: "reliable" });
   const { rows } = await query<{ id: string }>(
     `INSERT INTO sub_communities (name, community_code, join_mode) VALUES ($1, $2, 'open') RETURNING id`, [`Money St ${sfx}`, `MNY${sfx}`]);
   communityId = rows[0].id;
@@ -100,7 +100,7 @@ describe("loan market", () => {
 
   test("request, approve, sign, pay out, repay", async () => {
     const big = await rpc("borrower", "loan_request", { p_offer_id: offerId, p_amount: 90000, p_days: 60 });
-    expect(big.data.error).toContain("limit"); // level 1 limit ₦50,000
+    expect(big.data.error).toContain("Newcomer"); // Newcomer tier limit ₦50,000
     const req = await rpc("borrower", "loan_request", { p_offer_id: offerId, p_amount: 40000, p_days: 60, p_purpose: "Business stock" });
     expect(req.data.status).toBe("requested");
     loanId = req.data.loan_id;
@@ -127,6 +127,21 @@ describe("loan market", () => {
     expect(loan.data).toEqual({ status: "repaid", repaid: total });
     // Lender got principal + interest minus their half of the platform fee.
     expect(Number((await balance("lender")).a)).toBeCloseTo(300000 + total - 360, 2);
+  });
+
+  test("the tier sets the limit, and progress shows what's left", async () => {
+    const prog = await rpc("borrower", "get_tier_progress", {});
+    expect(prog.data.tier).toBe("newcomer");
+    expect(prog.data.next_tier).toBe("contributor");
+    expect(prog.data.limit).toBe(50000);
+    expect(prog.data.checks.length).toBeGreaterThanOrEqual(4);
+    await query(`UPDATE profiles SET role = 'reliable' WHERE id = $1`, [U.borrower.id]);
+    const r = await rpc("borrower", "loan_request", { p_offer_id: offerId, p_amount: 90000, p_days: 60 });
+    expect(r.data.status).toBe("requested"); // Reliable: up to ₦300,000
+    expect((await rpc("borrower", "loan_cancel", { p_loan_id: r.data.loan_id })).data.success).toBe(true);
+    // Health below 50 moves a member down one tier on the nightly review.
+    await query(`UPDATE profiles SET account_health = 40 WHERE id = $1`, [U.borrower.id]);
+    expect((await rpc("service", "check_role_upgrade", { p_user_id: U.borrower.id })).data).toBe("contributor");
   });
 
   test("ending an ad unlocks the unused money", async () => {

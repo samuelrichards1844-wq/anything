@@ -5,7 +5,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import s from "@/components/money/money.module.css";
 import { createClient } from "@/lib/db/client";
-import { initials, money, naira, shortDate, type Offer } from "@/lib/money";
+import { initials, money, naira, shortDate, type Offer, tierName } from "@/lib/money";
 
 const PURPOSES = ["Business stock", "School fees", "Rent", "Medical", "Other"];
 type Quote = { success: boolean; error?: string; interest: number; borrower_fee: number; total: number; instalments: number; every_days: number; schedule: { n: number; due_date: string; amount: number }[]; late_fee_pct_day: number; late_fee_cap_pct: number };
@@ -74,7 +74,7 @@ function OfferInner() {
           <div className={s.listItem}><span>Rates (flat)</span><b>{offer.terms.map((t) => `${t.rate}% · ${t.days} days`).join(" · ")}</b></div>
           <div className={s.listItem}><span>Repayment</span><b>Every {offer.repayment_every} days</b></div>
           <div className={s.listItem}><span>Money available</span><b>{naira(offer.available_amount)}</b></div>
-          <div className={s.listItem}><span>Who can request</span><b>{offer.min_role !== "newcomer" ? `${offer.min_role} tier+, ` : ""}level {offer.min_kyc_level}+{offer.min_health ? `, health ${offer.min_health}+` : ""}</b></div>
+          <div className={s.listItem}><span>Who can request</span><b>{tierName(offer.min_role)} tier or above{offer.min_health ? `, health ${offer.min_health}+` : ""}, no overdue loans</b></div>
         </div>
       </div>
 

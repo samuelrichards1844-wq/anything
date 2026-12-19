@@ -6,7 +6,7 @@ import s from "./money.module.css";
 import { createClient } from "@/lib/db/client";
 import { money, naira, newKey } from "@/lib/money";
 
-type Pots = { available: number; locked: number; ajo: number; owe: number; owed: number; kyc: number };
+type Pots = { available: number; locked: number; ajo: number; owe: number; owed: number };
 
 /** 2.0 wallet overview: balance pots (Available · Locked in ads · Ajo · You owe · Owed to you) and Send. */
 export default function WalletPots() {
@@ -21,7 +21,7 @@ export default function WalletPots() {
     const { data: { user } } = await db.auth.getUser();
     if (!user) return;
     const [p, l] = await Promise.all([
-      db.from("profiles").select("wallet_balance, balance_locked, ajo_savings, kyc_level").eq("id", user.id).single(),
+      db.from("profiles").select("wallet_balance, balance_locked, ajo_savings").eq("id", user.id).single(),
       db.from("my_loans").select("my_side, total_due, late_fees, repaid, status").in("status", ["active", "overdue"]),
     ]);
     const loans = (l.data ?? []) as { my_side: string; total_due: number; late_fees: number; repaid: number }[];
@@ -30,7 +30,6 @@ export default function WalletPots() {
       available: Number(p.data?.wallet_balance ?? 0), locked: Number(p.data?.balance_locked ?? 0), ajo: Number(p.data?.ajo_savings ?? 0),
       owe: loans.filter((x) => x.my_side === "borrower").reduce((a, x) => a + left(x), 0),
       owed: loans.filter((x) => x.my_side === "lender").reduce((a, x) => a + left(x), 0),
-      kyc: Number(p.data?.kyc_level ?? 0),
     });
   }, []);
   useEffect(() => { load(); setHide(localStorage.getItem("celeray_hide_balance") === "1"); }, [load]);
@@ -79,11 +78,10 @@ export default function WalletPots() {
           </>
         ) : (
           <div className={s.btnRow}>
-            <button className={`${s.btn} ${s.btnGhost}`} onClick={() => setSend({ to: "", amount: "", note: "" })} disabled={pots.kyc < 1} title={pots.kyc < 1 ? "Verify your identity to send money" : undefined}>Send</button>
+            <button className={`${s.btn} ${s.btnGhost}`} onClick={() => setSend({ to: "", amount: "", note: "" })}>Send</button>
             <Link href="/market" className={`${s.btn} ${s.btnGhost}`} style={{ textAlign: "center", textDecoration: "none" }}>Borrow</Link>
           </div>
         )}
-        {pots.kyc < 1 && <p className={s.note}>Sending money, ajo and loans need verification level 1 (identity check).</p>}
       </div>
     </div>
   );

@@ -48,3 +48,11 @@ export const LOAN_STATUS: Record<string, { label: string; tone: "ok" | "warn" | 
   expired: { label: "Expired", tone: "muted" },
   cancelled: { label: "Cancelled", tone: "muted" },
 };
+
+export const TIERS = ["newcomer", "contributor", "reliable", "champion", "odogwu"] as const;
+export const tierName = (t: string | null | undefined) => (t ? (t === "legend" ? "Legend" : t[0].toUpperCase() + t.slice(1)) : "Newcomer");
+
+export type TierProgress = {
+  tier: string; next_tier: string | null; health: number; limit: number; next_limit?: number;
+  checks: { label: string; met: boolean; have: number }[];
+};

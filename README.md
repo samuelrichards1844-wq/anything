@@ -73,8 +73,14 @@ bun run dev
 ```
 
 Try the money screens locally: `cd backend && bun run seed:dev` adds a demo lender (@adafunds) with
-a live loan ad and sets every local account to verification level 1 with ₦200,000 (local database
-only; verification flows for levels 1–3 come next).
+a live loan ad and gives every local account ₦200,000 (local database only).
+
+Access to money features follows the activity tiers, not ID checks: Newcomer (borrow up to ₦50k),
+Contributor (₦150k), Reliable (₦300k), Champion (₦450k), Odogwu (₦1M). Members move up by keeping
+account health high and staying active (on-time birthday contributions, ajo, dues and loan
+repayments, and taking part in their community); health below 50 moves a member down a tier. The
+nightly job (`tier_daily_run`, `backend/migrations/013`) reviews everyone; limits and rules live in
+`platform_settings` and `tier_rules()`.
 
 Backend tests (need the local database): `cd backend && bun test`. Typecheck: `bun run typecheck`.
 

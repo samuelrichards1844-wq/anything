@@ -4,18 +4,18 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import s from "@/components/money/money.module.css";
 import { createClient } from "@/lib/db/client";
-import { money, naira, newKey, type MyLoan, type Offer } from "@/lib/money";
+import { money, naira, newKey, tierName, type MyLoan, type Offer } from "@/lib/money";
 
 const LENGTHS = [7, 14, 30, 60, 90];
 type Demand = { amount_band: string; days: number; requests: number };
 
-/** Market · Lend: my ads, approval queue, demand board and the new-ad form (level 3 lenders). */
+/** Market · Lend: my ads, approval queue, demand board and the new-ad form (lender accounts). */
 export default function LendPage() {
   const [ads, setAds] = useState<Offer[]>([]);
   const [queue, setQueue] = useState<MyLoan[]>([]);
   const [lent, setLent] = useState<MyLoan[]>([]);
   const [demand, setDemand] = useState<Demand[]>([]);
-  const [me, setMe] = useState<{ wallet_balance: number; balance_locked: number; kyc_level: number; market_role: string | null } | null>(null);
+  const [me, setMe] = useState<{ wallet_balance: number; balance_locked: number; role: string; market_role: string | null } | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ min: "10000", max: "100000", total: "200000", every: 15, mode: "approval", minHealth: "60", rates: { 30: "5" } as Record<number, string> });
   const [busy, setBusy] = useState(false);
@@ -28,7 +28,7 @@ export default function LendPage() {
       db.from("market_offers").select("*").eq("is_mine", true).order("created_at", { ascending: false }),
       db.from("my_loans").select("*").eq("my_side", "lender").order("created_at", { ascending: false }),
       db.from("market_demand").select("*"),
-      user ? db.from("profiles").select("wallet_balance, balance_locked, kyc_level, market_role").eq("id", user.id).single() : Promise.resolve({ data: null }),
+      user ? db.from("profiles").select("wallet_balance, balance_locked, role, market_role").eq("id", user.id).single() : Promise.resolve({ data: null }),
     ]);
     setAds((a.data ?? []) as Offer[]);
     const loans = (l.data ?? []) as MyLoan[];
@@ -63,7 +63,6 @@ export default function LendPage() {
       {msg.ok && <div className={s.ok}>{msg.ok}</div>}
 
       {me && !isLender && <div className={s.card}><p className={s.note}>Your account is set up as a borrower. One account holds one role; switching to lending goes through support.</p></div>}
-      {me && isLender && me.kyc_level < 3 && <div className={s.card}><p className={s.note}>Posting loan ads needs verification level 3 (ID, address and source of funds). You're at level {me.kyc_level}.</p></div>}
 
       <div className={s.pots}>
         <div className={s.pot}><span className={s.label}>Locked in ads</span><div className={s.mid}>{naira(me?.balance_locked)}</div></div>
@@ -75,7 +74,7 @@ export default function LendPage() {
       {queue.map((l) => (
         <Link key={l.id} href={`/market/loans/${l.id}`} className={s.card}>
           <div className={s.row}><b>@{l.other_handle} · {naira(l.principal)} for {l.days} days</b><span className={`${s.badge} ${s.badgeWarn}`}>Respond</span></div>
-          <p className={s.small}>Level {l.borrower_kyc_level} · {l.borrower_loans_repaid} loans repaid · health {l.other_health}{l.purpose ? ` · ${l.purpose}` : ""}</p>
+          <p className={s.small}>{tierName(l.other_role)} · {l.borrower_loans_repaid} loans repaid · health {l.other_health}{l.purpose ? ` · ${l.purpose}` : ""}</p>
         </Link>
       ))}
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import s from "@/components/money/money.module.css";
 import { createClient } from "@/lib/db/client";
-import { initials, naira, type Offer } from "@/lib/money";
+import { initials, naira, type Offer, tierName } from "@/lib/money";
 
 const LENGTHS = [7, 14, 30, 60, 90];
 type Sort = "total" | "rate" | "completion";
@@ -16,9 +16,12 @@ export default function MarketPage() {
   const [days, setDays] = useState<number | null>(null);
   const [sort, setSort] = useState<Sort>("total");
   const [instantOnly, setInstantOnly] = useState(false);
+  const [tier, setTier] = useState<{ tier: string; limit: number } | null>(null);
 
   useEffect(() => {
-    createClient().from("market_offers").select("*").eq("status", "active").then(({ data }) => setOffers((data ?? []) as Offer[]));
+    const db = createClient();
+    db.from("market_offers").select("*").eq("status", "active").then(({ data }) => setOffers((data ?? []) as Offer[]));
+    db.rpc("get_tier_progress", {}).then(({ data }) => setTier(data as { tier: string; limit: number } | null));
   }, []);
 
   const amt = Number(amount.replace(/[^\d]/g, "")) || 0;
@@ -46,13 +49,14 @@ export default function MarketPage() {
           <Link href="/market/lend" className={s.link}>Lend</Link>
         </div>
       </div>
-      <p className={s.sub}>Borrow from verified lenders. You both stay anonymous: only usernames and stats are shown.</p>
+      <p className={s.sub}>Borrow from lenders in the market. You both stay anonymous: only usernames and stats are shown.</p>
 
       <div className={s.card}>
         <div className={s.field}>
           <span className={s.label}>I want to borrow</span>
           <input className={s.input} inputMode="numeric" value={amt ? amt.toLocaleString("en-NG") : ""} placeholder="₦50,000"
             onChange={(e) => setAmount(e.target.value)} aria-label="Amount to borrow" />
+          {tier && <span className={s.small}>Your limit as {tierName(tier.tier)}: {naira(tier.limit)}. It grows as your tier goes up.</span>}
         </div>
         <span className={s.label}>For</span>
         <div className={s.chips}>
