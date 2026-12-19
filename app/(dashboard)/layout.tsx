@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/db/client";
 import { api, ApiError, nextRouteFor, type Me } from "@/lib/api";
-import { AlertTriangle, ArrowRight, Bell, BookOpen, Cake, CheckCircle, ClipboardList, Clock, Gift, Heart, Info, Menu, MessageCircle, Search, Settings, Sparkles, Star, User, Users, Wallet, X, Zap } from "lucide-react";
+import { AlertTriangle, ArrowRight, Bell, BookOpen, Cake, Coins, Landmark, PiggyBank, CheckCircle, ClipboardList, Clock, Gift, Heart, Info, Menu, MessageCircle, Search, Settings, Sparkles, Star, User, Users, Wallet, X, Zap } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import RoleBadge from "@/components/RoleBadge";
 import { getRoleConfig } from "@/lib/roles/config";
@@ -26,6 +26,9 @@ const NAV_ITEMS = [
     icon: <Zap size={18} />,
     label: "Dashboard",
   },
+  { href: "/market", icon: <Landmark size={18} />, label: "Market" },
+  { href: "/dashboard/community/ajo", icon: <PiggyBank size={18} />, label: "Ajo" },
+  { href: "/dashboard/community/contributions", icon: <Coins size={18} />, label: "Contributions" },
   {
     href: "/dashboard/wallet",
     icon: <Gift size={18} />,
@@ -68,12 +71,12 @@ const NAV_ITEMS = [
   },
 ];
 
+// Celeray 2.0 tabs: Home · Market · Community · Wallet (Profile opens from the avatar).
 const BOTTOM_NAV = [
   { href: "/dashboard",             icon: <Zap      size={22} />, label: "Home"      },
-  { href: "/dashboard/wallet",      icon: <Wallet   size={22} />, label: "Wallet"    },
+  { href: "/market",                icon: <Landmark size={22} />, label: "Market"    },
   { href: "/dashboard/community",   icon: <Users    size={22} />, label: "Community" },
-  { href: "/dashboard/birthdays",   icon: <Cake     size={22} />, label: "Birthdays" },
-  { href: "/dashboard/profile",     icon: <User     size={22} />, label: "Profile"   },
+  { href: "/dashboard/wallet",      icon: <Wallet   size={22} />, label: "Wallet"    },
 ];
 
 

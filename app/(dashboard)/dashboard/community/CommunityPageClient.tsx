@@ -1098,6 +1098,43 @@ export default function CommunityPageClient({ userId, initialData }: { userId: s
                 </button>
               );})}
 
+              {/* ── 2.0: Ajo and Contributions ── */}
+              <button
+                className="comm-ch-row"
+                onClick={() => router.push("/dashboard/community/ajo")}
+                style={{
+                  display: "flex", alignItems: "center", gap: 12,
+                  padding: "12px 14px", borderRadius: 14, border: "none",
+                  background: "var(--bg-card)", cursor: "pointer", width: "100%", textAlign: "left",
+                  outline: "1px solid var(--border-subtle)", transition: "background 0.12s",
+                }}
+              >
+                <div style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(57,119,79,0.12)", fontSize: 18 }}>🪙</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)", marginBottom: 1 }}>ajo</div>
+                  <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Rotating savings groups in your community</div>
+                </div>
+                <ChevronRight size={14} color="var(--text-muted)" strokeWidth={2} />
+              </button>
+
+              <button
+                className="comm-ch-row"
+                onClick={() => router.push("/dashboard/community/contributions")}
+                style={{
+                  display: "flex", alignItems: "center", gap: 12,
+                  padding: "12px 14px", borderRadius: 14, border: "none",
+                  background: "var(--bg-card)", cursor: "pointer", width: "100%", textAlign: "left",
+                  outline: "1px solid var(--border-subtle)", transition: "background 0.12s",
+                }}
+              >
+                <div style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(57,119,79,0.12)", fontSize: 18 }}>🏦</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)", marginBottom: 1 }}>contributions</div>
+                  <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Community wallet, dues and levies</div>
+                </div>
+                <ChevronRight size={14} color="var(--text-muted)" strokeWidth={2} />
+              </button>
+
               {/* ── Static: Tickets ── */}
               <button
                 className="comm-ch-row"

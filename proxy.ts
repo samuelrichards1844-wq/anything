@@ -11,7 +11,7 @@ export function proxy(request: NextRequest) {
   const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
   const { pathname } = request.nextUrl;
 
-  const isProtected = pathname.startsWith("/dashboard") || pathname.startsWith("/admin") || pathname.startsWith("/community") || pathname.startsWith("/wishlist");
+  const isProtected = pathname.startsWith("/dashboard") || pathname.startsWith("/admin") || pathname.startsWith("/community") || pathname.startsWith("/wishlist") || pathname.startsWith("/market");
   if (!hasSession && isProtected) {
     const url = new URL("/login", request.url);
     url.searchParams.set("next", pathname);

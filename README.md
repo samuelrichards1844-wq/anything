@@ -26,6 +26,15 @@ backend/                  Express + Postgres API (Vercel now, Render later)
 - Schema: `backend/migrations/`. 002 rebuilds the Celeray 1 tables, 003/004 are the Celeray 1
   reward and game migrations unchanged, 005 rebuilds the Celeray 1 database functions
   (wallet, joining communities, birthday contributions and payouts, gifts).
+- 2.0 money modules (`backend/migrations/010`–`012`): a double-entry, append-only ledger with
+  idempotency keys behind every balance change; wallet pots (Available, Locked in ads, Ajo savings,
+  You owe, Owed to you); ajo groups; community collections with receipts and voted withdrawals;
+  the P2P loan market (locked-fund ads under a rate cap, anonymous offers, request → approve →
+  sign, schedules, repayments with platform and default-pool fees, daily overdue run). All money
+  changes run in Postgres functions; the app can only read these tables. Fees and caps live in
+  `platform_settings` (placeholders until the open questions in the plan are answered).
+  Screens: `/market`, `/market/lend`, `/market/loans`, `/dashboard/community/ajo`,
+  `/dashboard/community/contributions`, and the pots on `/dashboard/wallet`.
 - Uploaded files (avatars, chat media, voice notes) are stored by the backend (`/storage`).
 - Live updates: triggers log changed rows (009) and the browser polls `/db/changes` every 3 s;
   rows are re-read as the user, so access rules still apply. Presence and typing are not live yet.
@@ -62,6 +71,10 @@ bun run dev
 cp .env.example .env.local   # BACKEND_URL=http://localhost:4000, SERVICE_KEY = the backend's value
 bun run dev
 ```
+
+Try the money screens locally: `cd backend && bun run seed:dev` adds a demo lender (@adafunds) with
+a live loan ad and sets every local account to verification level 1 with ₦200,000 (local database
+only; verification flows for levels 1–3 come next).
 
 Backend tests (need the local database): `cd backend && bun test`. Typecheck: `bun run typecheck`.
 

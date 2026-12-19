@@ -9,7 +9,8 @@
     "migrate": "bun scripts/migrate.ts",
     "db:local": "bun scripts/local-db.ts",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.scripts.json",
-    "test": "bun test"
+    "test": "bun test",
+    "seed:dev": "bun scripts/dev-seed.ts"
   },
   "engines": {
     "node": ">=20"

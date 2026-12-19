@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import WalletPots from "@/components/money/WalletPots";
 import { createClient } from "@/lib/db/client";
 import { getCachedProfile } from "@/lib/profile-cache";
 import {
@@ -786,6 +787,7 @@ handler.openIframe();
         </>
       }
     >
+      <WalletPots />
 <style>{`
         .tab-strip::-webkit-scrollbar { display: none; }
         [data-theme="light"] .wallet-card { background: var(--bg-card) !important; border-color: var(--border-default) !important; }

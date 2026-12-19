@@ -1,0 +1,46 @@
+/* Celeray 2.0 money screens (Market, Ajo, Contributions, wallet pots). Tokens from the 2.0 screens. */
+.page { --green: #39774f; --green-soft: #e7f0ea; --ink: #1d2520; --muted: #6b746e; --line: #e4e6e2; --bg: #f5f5f3; --card: #fff; --red: #b3403a; --amber: #a86a12;
+  max-width: 640px; margin: 0 auto; padding: 16px 16px 120px; color: var(--ink); font-family: inherit; }
+.title { font-size: 24px; font-weight: 700; margin: 4px 0 2px; letter-spacing: -0.01em; }
+.sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+.tabs { display: flex; gap: 6px; background: var(--line); border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+.tab { flex: 1; border: 0; background: transparent; padding: 9px 8px; border-radius: 9px; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; }
+.tabOn { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; display: block; color: inherit; text-decoration: none; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.stack { display: flex; flex-direction: column; gap: 4px; }
+.label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.big { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+.mid { font-size: 18px; font-weight: 700; }
+.small { font-size: 13px; color: var(--muted); }
+.handle { font-weight: 700; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--green-soft); color: var(--green); display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 14px; font-size: 14px; cursor: pointer; color: var(--ink); }
+.chipOn { border-color: var(--green); background: var(--green-soft); color: var(--green); font-weight: 600; }
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.input { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 16px; background: var(--card); color: var(--ink); width: 100%; box-sizing: border-box; }
+.input:focus { outline: 2px solid var(--green); border-color: transparent; }
+.btn { border: 0; background: var(--green); color: #fff; border-radius: 12px; padding: 14px 18px; font-size: 15px; font-weight: 700; cursor: pointer; width: 100%; }
+.btn:disabled { opacity: .5; cursor: default; }
+.btnGhost { border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.btnDanger { background: var(--red); }
+.btnRow { display: flex; gap: 10px; }
+.btnSmall { width: auto; padding: 8px 14px; font-size: 13px; border-radius: 10px; }
+.badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--green-soft); color: var(--green); }
+.badgeWarn { background: #fbf0e1; color: var(--amber); }
+.badgeBad { background: #f8e4e2; color: var(--red); }
+.badgeMuted { background: var(--line); color: var(--muted); }
+.error { background: #f8e4e2; color: var(--red); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 12px; }
+.ok { background: var(--green-soft); color: var(--green); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 12px; }
+.bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 8px 0; }
+.barFill { height: 100%; background: var(--green); }
+.list { display: flex; flex-direction: column; }
+.listItem { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.listItem:last-child { border-bottom: 0; }
+.empty { text-align: center; color: var(--muted); padding: 32px 16px; font-size: 14px; }
+.pots { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.pot { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.note { font-size: 13px; color: var(--muted); line-height: 1.45; margin: 8px 0 14px; }
+.link { color: var(--green); font-weight: 600; text-decoration: none; font-size: 14px; }
+.sectionTitle { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 20px 0 8px; }
