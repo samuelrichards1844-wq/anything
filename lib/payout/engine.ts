@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/demo/client";
+import { createClient } from "@/lib/db/client";
 import { sendNotification } from "@/lib/notifications/send";
 
 const supabase = createClient();

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerDemoClient } from "@/lib/demo/server";
-import { createClient } from "@/lib/demo/client";
+import { createServerDbClient } from "@/lib/db/server";
+import { createClient } from "@/lib/db/client";
 import { processAction } from "@/lib/games/kernel";
 import { awardEngagement } from "@/lib/engagement/award";
 import "@/lib/games/definitions/chess";
@@ -19,7 +19,7 @@ export async function POST(
   const authHeader = req.headers.get("x-tick-secret");
   if (TICK_SECRET && authHeader !== TICK_SECRET) {
     // Fall back to user auth (lets the host player trigger a tick)
-    const supabase = await createServerDemoClient();
+    const supabase = await createServerDbClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

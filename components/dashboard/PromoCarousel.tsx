@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as LucideIcons from "lucide-react";
 import { ExternalLink, Gift } from "lucide-react";
-import { createClient } from "@/lib/demo/client";
+import { createClient } from "@/lib/db/client";
 
 type Product = {
   id: string;

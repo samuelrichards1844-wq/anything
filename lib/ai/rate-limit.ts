@@ -1,11 +1,11 @@
-import { createServerDemoClient } from "@/lib/demo/server";
+import { createServerDbClient } from "@/lib/db/server";
 
 export async function checkAiRateLimit(
   userId: string,
   feature: string,
   maxPerHour: number,
 ): Promise<{ allowed: boolean; remaining: number }> {
-  const sb    = await createServerDemoClient();
+  const sb    = await createServerDbClient();
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
 
   const { count } = await sb

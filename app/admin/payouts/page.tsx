@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { createClient } from "@/lib/demo/client";
+import { createClient } from "@/lib/db/client";
 import {
   RefreshCw, Bell, CreditCard,
   Gift, CheckCircle, AlertCircle, Zap, TrendingUp, Unlock,

@@ -3,5 +3,14 @@
   "framework": "nextjs",
   "installCommand": "bun install --frozen-lockfile",
   "buildCommand": "bun run build",
-  "regions": ["fra1"]
+  "regions": ["fra1"],
+  "crons": [
+    { "path": "/api/cron/daily", "schedule": "0 23 * * *" },
+    { "path": "/api/cron/birthday-notify", "schedule": "0 23 * * *" },
+    { "path": "/api/cron/penalties", "schedule": "0 0 * * *" },
+    { "path": "/api/cron/notifications", "schedule": "0 7 * * *" },
+    { "path": "/api/cron/notifications", "schedule": "0 13 * * *" },
+    { "path": "/api/cron/notifications", "schedule": "0 19 * * *" },
+    { "path": "/api/cron/notifications", "schedule": "0 22 * * *" }
+  ]
 }

@@ -1,7 +1,7 @@
-import { createServerDemoClient } from "@/lib/demo/server";
+import { createServerDbClient } from "@/lib/db/server";
 
 export async function getAiCache(key: string): Promise<string | null> {
-  const sb = await createServerDemoClient();
+  const sb = await createServerDbClient();
   const { data } = await sb
     .from("ai_cache")
     .select("response")
@@ -16,7 +16,7 @@ export async function setAiCache(
   response: string,
   ttlSeconds = 3600,
 ): Promise<void> {
-  const sb         = await createServerDemoClient();
+  const sb         = await createServerDbClient();
   const expires_at = new Date(Date.now() + ttlSeconds * 1000).toISOString();
   await sb.from("ai_cache").upsert(
     { cache_key: key, response, expires_at },

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/demo/client";
+import { createClient } from "@/lib/db/client";
 import { CheckCircle2, Target, Coins, BarChart2, Trophy, Lock, Flame, ShieldCheck, User, CreditCard, MessageCircle, Cake, Calendar, Award, Gift, Star, Sparkles, Gem, Crown, Users, BookOpen, Shield, Vote, type LucideIcon } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 

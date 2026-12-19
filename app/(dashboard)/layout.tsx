@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { createClient } from "@/lib/demo/client";
+import { createClient } from "@/lib/db/client";
 import { api, ApiError, nextRouteFor, type Me } from "@/lib/api";
 import { AlertTriangle, ArrowRight, Bell, BookOpen, Cake, CheckCircle, ClipboardList, Clock, Gift, Heart, Info, Menu, MessageCircle, Search, Settings, Sparkles, Star, User, Users, Wallet, X, Zap } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";

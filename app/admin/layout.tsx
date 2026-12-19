@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { createClient } from "@/lib/demo/client";
+import { createClient } from "@/lib/db/client";
 
 const NAV = [
   { href: "/admin",                icon: "⊞",  label: "Overview"      },

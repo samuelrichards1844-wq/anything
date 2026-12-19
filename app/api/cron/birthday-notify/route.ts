@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/demo/client";
+import { createClient } from "@/lib/db/client";
 import { sendNotification } from "@/lib/notifications/send";
 
 const admin = createClient();

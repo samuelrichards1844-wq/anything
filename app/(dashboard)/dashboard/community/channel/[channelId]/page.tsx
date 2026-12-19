@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { createClient } from "@/lib/demo/client";
+import { createClient } from "@/lib/db/client";
 import { Skeleton } from "@/components/loading/Skeleton";
 import ChatInputBar from "@/components/chat/ChatInputBar";
 import PollMessage from "@/components/chat/PollMessage";

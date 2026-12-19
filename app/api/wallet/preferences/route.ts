@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerDemoClient } from "@/lib/demo/server";
-import { createClient } from "@/lib/demo/client";
+import { createServerDbClient } from "@/lib/db/server";
+import { createClient } from "@/lib/db/client";
 
 const admin = createClient();
 
@@ -8,7 +8,7 @@ const VALID_KEYS = ["low_balance", "monthly_projection", "birthday_due", "auto_d
 type PrefKey = typeof VALID_KEYS[number];
 
 export async function PATCH(req: NextRequest) {
-  const sb = await createServerDemoClient();
+  const sb = await createServerDbClient();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/demo/client";
+import { createClient } from "@/lib/db/client";
 import { Spinner } from "@/components/loading/Spinner";
 
 type Flag = {

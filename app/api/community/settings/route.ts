@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerDemoClient } from "@/lib/demo/server";
-import { createClient } from "@/lib/demo/client";
+import { createServerDbClient } from "@/lib/db/server";
+import { createClient } from "@/lib/db/client";
 
 const supabaseAdmin = createClient();
 
 export async function PATCH(req: NextRequest) {
-  const sb   = await createServerDemoClient();
+  const sb   = await createServerDbClient();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

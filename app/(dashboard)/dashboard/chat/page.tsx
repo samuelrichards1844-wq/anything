@@ -4,7 +4,7 @@ import {
   useEffect, useState, useRef, Suspense, useMemo, memo,
 } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { createClient } from "@/lib/demo/client";
+import { createClient } from "@/lib/db/client";
 import { Spinner } from "@/components/loading/Spinner";
 import {
   Search, MailOpen, Archive, BellOff, Lock, Pin, Star,

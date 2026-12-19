@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/demo/client";
+import { createClient } from "@/lib/db/client";
 import { getCachedProfile, invalidateProfileCache } from "@/lib/profile-cache";
 import { Camera, Link, Users, LayoutGrid, Pencil, ShieldCheck, Lock, Bell, X, LogOut, Cake, Gift, Coins, Trophy, CheckCircle2, MessageCircle, Newspaper, AlertTriangle, Calendar, MapPin } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";

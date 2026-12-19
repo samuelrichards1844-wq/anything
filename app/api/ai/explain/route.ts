@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { generateText } from "ai";
-import { createClient } from "@/lib/demo/client";
+import { createClient } from "@/lib/db/client";
 import { anthropic, SONNET } from "@/lib/ai/client";
 import { checkAiRateLimit } from "@/lib/ai/rate-limit";
 import { getAiCache, setAiCache } from "@/lib/ai/cache";
-import { createServerDemoClient } from "@/lib/demo/server";
+import { createServerDbClient } from "@/lib/db/server";
 
 const HEALTH_REASON_LABELS: Record<string, string> = {
   contribution_3plus_days_early:  "Contribution 3+ days early (+pts)",
@@ -22,7 +22,7 @@ const HEALTH_REASON_LABELS: Record<string, string> = {
 };
 
 export async function POST(_req: Request) {
-  const sb = await createServerDemoClient();
+  const sb = await createServerDbClient();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

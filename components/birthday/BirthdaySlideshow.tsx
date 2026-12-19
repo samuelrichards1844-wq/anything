@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/demo/client";
+import { createClient } from "@/lib/db/client";
 
 interface Props {
   userId:        string;

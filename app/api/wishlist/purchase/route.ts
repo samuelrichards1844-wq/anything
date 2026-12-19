@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient as createServiceClient } from "@/lib/demo/client";
-import { createServerDemoClient } from "@/lib/demo/server";
+import { createClient as createServiceClient } from "@/lib/db/client";
+import { createServerDbClient } from "@/lib/db/server";
 import { sendNotification } from "@/lib/notifications/send";
 
 const admin = createServiceClient();
 
 export async function POST(req: NextRequest) {
-  const supabase = await createServerDemoClient();
+  const supabase = await createServerDbClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });

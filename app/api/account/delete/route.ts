@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/demo/client";
-import { createServerDemoClient } from "@/lib/demo/server";
+import { createClient } from "@/lib/db/client";
+import { createServerDbClient } from "@/lib/db/server";
 
 const supabaseAdmin = createClient();
 
 export async function DELETE(req: NextRequest) {
-  const supabase = await createServerDemoClient();
+  const supabase = await createServerDbClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 

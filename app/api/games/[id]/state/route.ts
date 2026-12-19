@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerDemoClient } from "@/lib/demo/server";
-import { createClient } from "@/lib/demo/client";
+import { createServerDbClient } from "@/lib/db/server";
+import { createClient } from "@/lib/db/client";
 import { getGame } from "@/lib/games/registry";
 import "@/lib/games/definitions/trivia-duel";
 import "@/lib/games/definitions/anagrams";
@@ -16,7 +16,7 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const supabase = await createServerDemoClient();
+  const supabase = await createServerDbClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

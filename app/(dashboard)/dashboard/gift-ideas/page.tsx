@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/demo/client";
+import { createClient } from "@/lib/db/client";
 import { ExternalLink, Gift, Heart, Users } from "lucide-react";
 import Link from "next/link";
 import TwoTonePage from "@/components/layout/TwoTonePage";

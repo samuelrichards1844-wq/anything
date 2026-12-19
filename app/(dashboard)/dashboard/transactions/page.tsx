@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
-import { createClient } from "@/lib/demo/client";
+import { createClient } from "@/lib/db/client";
 import {
   ArrowDownCircle, ArrowUpCircle, Gift, Cake, Unlock, ArrowUpRight,
   ArrowDownLeft, Heart, RefreshCw, Coins, Wallet as WalletIcon,

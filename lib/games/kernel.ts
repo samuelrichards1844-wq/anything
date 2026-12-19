@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/demo/client";
+import { createClient } from "@/lib/db/client";
 import { GameAction, GamePlayer, ActionResult, ActionError } from "./types";
 import { getGame } from "./registry";
 
