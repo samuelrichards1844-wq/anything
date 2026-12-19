@@ -39,7 +39,8 @@ db.post("/rpc/:fn", async (req, res) => {
 });
 
 const WATCHED = new Set(["community_messages", "direct_messages", "message_reactions", "poll_votes", "notifications",
-  "profiles", "transactions", "birthday_progress", "game_challenges", "game_events", "game_challenge_players"]);
+  "profiles", "transactions", "birthday_progress", "game_challenges", "game_events", "game_challenge_players",
+  "ajo_contributions", "collection_payments", "loan_events"]);
 const PRIVATE_FEED = new Set(["direct_messages", "notifications", "transactions"]);
 let pollsSincePrune = 0;
 
