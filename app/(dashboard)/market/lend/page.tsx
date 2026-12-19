@@ -62,7 +62,20 @@ export default function LendPage() {
       {msg.err && <div className={s.error}>{msg.err}</div>}
       {msg.ok && <div className={s.ok}>{msg.ok}</div>}
 
-      {me && !isLender && <div className={s.card}><p className={s.note}>Your account is set up as a borrower. One account holds one role; switching to lending goes through support.</p></div>}
+      {me && !isLender && (me.market_role ? (
+        <div className={s.card}><p className={s.note}>Your account is set up as a borrower. One account holds one role; switching to lending goes through support.</p></div>
+      ) : (
+        <div className={s.card}>
+          <p className={s.note}>You haven&apos;t picked a Market role yet. Become a lender to post loan ads with your own terms. One account holds one role; changing it later goes through support.</p>
+          <button className={s.btn} disabled={busy} onClick={async () => {
+            setBusy(true);
+            const r = await fetch("/backend/me/market-role", { method: "PUT", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ role: "lender" }) });
+            setBusy(false);
+            if (!r.ok) setMsg({ err: ((await r.json().catch(() => ({}))) as { error?: { message?: string } }).error?.message ?? "Could not set your role" });
+            else { setMsg({ ok: "You're set up as a lender." }); load(); }
+          }}>Become a lender</button>
+        </div>
+      ))}
 
       <div className={s.pots}>
         <div className={s.pot}><span className={s.label}>Locked in ads</span><div className={s.mid}>{naira(me?.balance_locked)}</div></div>

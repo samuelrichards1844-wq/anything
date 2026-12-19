@@ -24,6 +24,11 @@ export function Welcome() {
             <Logo size={64} />
             <p className={s.wordmark}>celeray</p>
             <p className={s.tagline}>Your communities, your contributions and your money, together.</p>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 6, marginTop: 16 }}>
+              {["Community rooms", "Birthdays & gifts", "Games & rewards", "Ajo & dues", "Wallet", "Market"].map((f) => (
+                <span key={f} className={s.chip}>{f}</span>
+              ))}
+            </div>
           </div>
           <div className={s.stack}>
             <Link href="/signup" className={`${s.primary} ${s.welcomePrimary}`} style={{ textDecoration: "none" }}>

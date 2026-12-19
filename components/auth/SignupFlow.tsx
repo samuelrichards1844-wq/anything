@@ -6,14 +6,34 @@ import { api, nextRouteFor, type Me } from "@/lib/api";
 import { AboutStep } from "./AboutStep";
 import { CodeStep } from "./CodeStep";
 import { CommunityStep } from "./CommunityStep";
-import { CommunitiesIllustration, MarketIllustration } from "./IntroIllustrations";
+import { CelebrateIllustration, CommunitiesIllustration, MarketIllustration } from "./IntroIllustrations";
 import { PhoneStep, type CodeSent } from "./PhoneStep";
 import { RoleStep } from "./RoleStep";
 import { Header, s, Screen } from "./ui";
 
-type Step = "intro1" | "intro2" | "phone" | "code" | "about" | "community" | "role";
-const STEPS: Step[] = ["intro1", "intro2", "phone", "code", "about", "community", "role"];
+type Step = "intro1" | "intro2" | "intro3" | "phone" | "code" | "about" | "community" | "role";
+const STEPS: Step[] = ["intro1", "intro2", "intro3", "phone", "code", "about", "community", "role"];
 const NEEDS_SESSION: Step[] = ["about", "community", "role"];
+
+type IntroStep = "intro1" | "intro2" | "intro3";
+const INTRO_ORDER: IntroStep[] = ["intro1", "intro2", "intro3"];
+const INTRO: Record<IntroStep, { art: React.ReactNode; title: string; text: string }> = {
+  intro1: {
+    art: <CommunitiesIllustration />,
+    title: "Your communities, in one place",
+    text: "Join your street, church, school or workplace. Talk in rooms, send voice notes, share announcements and raise tickets, all with people you actually know.",
+  },
+  intro2: {
+    art: <CelebrateIllustration />,
+    title: "Celebrate everyone, together",
+    text: "Never miss a birthday. Chip in to birthday pools, gift from wishlists, play games with your neighbours and earn CELY rewards for showing up.",
+  },
+  intro3: {
+    art: <MarketIllustration />,
+    title: "Money that works with your people",
+    text: "Run ajo and community dues with receipts everyone can see. When you need a hand, borrow from lenders whose health and history you can check.",
+  },
+};
 
 export function SignupFlow() {
   const router = useRouter();
@@ -66,34 +86,34 @@ export function SignupFlow() {
 
   return (
     <Screen>
-      {step === "intro1" || step === "intro2" ? (
-        <>
-          <Header right={<button type="button" className={s.textButton} onClick={() => go("phone")}>Skip</button>} />
-          {step === "intro1" ? <CommunitiesIllustration /> : <MarketIllustration />}
-          <h1 className={s.title}>{step === "intro1" ? "Your communities, in one place" : "Borrow and lend with people you can check"}</h1>
-          <p className={s.lead}>
-            {step === "intro1"
-              ? "Celebrate birthdays, run ajo and dues, and talk in rooms with the people on your street, in your church or from your school."
-              : "See account health, history and ratings before you agree. Chat, settle the terms together, and track every repayment."}
-          </p>
-          <div className={s.spacer} />
-          <div className={s.introFooter}>
-            <div className={s.dots} aria-label={`Slide ${step === "intro1" ? 1 : 2} of 2`}>
-              <span className={`${s.dot} ${step === "intro1" ? s.dotActive : ""}`} />
-              <span className={`${s.dot} ${step === "intro2" ? s.dotActive : ""}`} />
+      {INTRO[step as IntroStep] ? (() => {
+        const i = INTRO_ORDER.indexOf(step as IntroStep);
+        const slide = INTRO[step as IntroStep];
+        const last = i === INTRO_ORDER.length - 1;
+        return (
+          <>
+            <Header right={<button type="button" className={s.textButton} onClick={() => go("phone")}>Skip</button>} />
+            {slide.art}
+            <h1 className={s.title}>{slide.title}</h1>
+            <p className={s.lead}>{slide.text}</p>
+            <div className={s.spacer} />
+            <div className={s.introFooter}>
+              <div className={s.dots} aria-label={`Slide ${i + 1} of ${INTRO_ORDER.length}`}>
+                {INTRO_ORDER.map((k) => <span key={k} className={`${s.dot} ${step === k ? s.dotActive : ""}`} />)}
+              </div>
+              <button type="button" className={s.primary} onClick={() => go(last ? "phone" : INTRO_ORDER[i + 1])}>
+                {last ? "Get started" : "Next"}
+              </button>
             </div>
-            <button type="button" className={s.primary} onClick={() => go(step === "intro1" ? "intro2" : "phone")}>
-              {step === "intro1" ? "Next" : "Get started"}
-            </button>
-          </div>
-        </>
-      ) : null}
+          </>
+        );
+      })() : null}
 
       {step === "phone" ? (
         <PhoneStep
           purpose="signup"
           initialPhone={sent?.phone}
-          onBack={() => (window.history.length > 1 ? go("intro2") : router.push("/"))}
+          onBack={() => (window.history.length > 1 ? go("intro3") : router.push("/"))}
           onSent={(r) => {
             setSent(r);
             go("code");

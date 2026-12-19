@@ -37,8 +37,10 @@ export function RoleStep({ me, onDone }: { me: Me | null; onDone: (me: Me) => vo
   return (
     <>
       <Header onBack={() => save(null)} close />
-      <h1 className={s.title}>How will you use Market?</h1>
-      <p className={s.lead} style={{ marginBottom: 22 }}>Pick one. Your account can only hold one role.</p>
+      <h1 className={s.title}>Will you use Market too?</h1>
+      <p className={s.lead} style={{ marginBottom: 22 }}>
+        Your community, birthdays, ajo and dues are ready either way. Market is optional: borrow from or lend to other members. Your account can hold one role.
+      </p>
 
       <div className={s.stack} role="radiogroup" aria-label="Market role">
         {ROLES.map((r) => (
@@ -66,13 +68,16 @@ export function RoleStep({ me, onDone }: { me: Me | null; onDone: (me: Me) => vo
 
       <div className={s.warn} style={{ marginTop: 12 }}>
         <AlertCircle size={19} aria-hidden="true" style={{ flex: "0 0 auto", marginTop: 1 }} />
-        Changing your role later can only be done through support.
+        You can pick a role later from the Market tab. Once chosen, changing it goes through support.
       </div>
 
       <div className={s.spacer} />
       <ErrorNote message={error} />
       <button className={s.primary} type="button" disabled={busy} onClick={() => save(role)}>
         {busy ? "Saving…" : `Continue as ${ROLES.find((r) => r.id === role)!.label}`}
+      </button>
+      <button className={s.textButton} type="button" disabled={busy} onClick={() => save(null)} style={{ marginTop: 14, alignSelf: "center" }}>
+        Not now, take me to my community
       </button>
     </>
   );

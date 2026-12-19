@@ -34,6 +34,34 @@ export function CommunitiesIllustration() {
   );
 }
 
+/** Celebrations: a birthday pool, a wishlist gift, games and reward points. */
+export function CelebrateIllustration() {
+  return (
+    <div className={`${s.illustration} ${s.illustrationLight}`} style={{ background: "#f6ead8" }} aria-hidden="true">
+      <div style={{ ...card, left: 18, right: 18, top: 20, padding: 14 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+          <div style={{ fontWeight: 700, fontSize: 15 }}>🎂 Ngozi&apos;s birthday pool</div>
+          <span style={{ fontSize: 11.5, fontWeight: 700, color: "#8a5a1e", background: "#fbf0e1", padding: "4px 8px", borderRadius: 8 }}>In 3 days</span>
+        </div>
+        <div style={{ height: 8, borderRadius: 99, background: "#efe6d8", overflow: "hidden" }}>
+          <div style={{ width: "72%", height: "100%", background: "#d4a820" }} />
+        </div>
+        <div style={{ fontSize: 12.5, color: "#6b716d", marginTop: 6 }}>36 of 50 neighbours chipped in · ₦72,000</div>
+      </div>
+      <div style={{ ...card, left: 26, top: 150, width: 150, padding: "12px 14px", transform: "rotate(-3deg)" }}>
+        <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.06em", color: "#6b716d" }}>WISHLIST GIFT</div>
+        <div style={{ fontWeight: 700, fontSize: 14.5, margin: "2px 0" }}>🎧 Headphones</div>
+        <div style={{ fontSize: 12, color: "#39774f", fontWeight: 600 }}>Sent by 4 friends</div>
+      </div>
+      <div style={{ ...card, right: 24, top: 160, width: 130, padding: "12px 14px", background: "#1d2520", color: "#fff", transform: "rotate(3deg)" }}>
+        <div style={{ fontSize: 12, opacity: 0.8 }}>Games room</div>
+        <div style={{ fontWeight: 700, fontSize: 15, margin: "2px 0" }}>♟️ Trivia night</div>
+        <div style={{ fontSize: 12, color: "#f0c93a", fontWeight: 600 }}>+50 CELY</div>
+      </div>
+    </div>
+  );
+}
+
 /** Page 7: a lender card, an account-health ring and a terms chat. */
 export function MarketIllustration() {
   const pct = 0.78;
