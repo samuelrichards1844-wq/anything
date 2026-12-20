@@ -10,7 +10,8 @@
     "db:local": "bun scripts/local-db.ts",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.scripts.json",
     "test": "bun test",
-    "seed:dev": "bun scripts/dev-seed.ts"
+    "seed:dev": "bun scripts/dev-seed.ts",
+    "vercel-build": "if [ \"$VERCEL_ENV\" = \"production\" ]; then bun run migrate; else echo \"[build] $VERCEL_ENV deploy: migrations run on production deploys only\"; fi"
   },
   "engines": {
     "node": ">=20"

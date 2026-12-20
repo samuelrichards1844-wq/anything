@@ -441,6 +441,17 @@
 .welcomePrimary:hover { background: #f1f5f2; }
 .welcomeSecondary { background: transparent; border: 1px solid rgba(255, 255, 255, 0.45); color: #fff; font-size: 16px; }
 .welcomeSecondary:hover { background: rgba(255, 255, 255, 0.08); }
+.welcomeFeatures { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 22px; max-width: 360px; }
+.welcomeFeature {
+  padding: 7px 12px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
 
 /* ── Intro slides ── */
 .illustration {
