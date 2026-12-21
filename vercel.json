@@ -12,6 +12,10 @@
       "path": "/api/cron/penalties",
       "schedule": "0 0 * * *"
     },
+    {
+      "path": "/api/cron/money",
+      "schedule": "0 6 * * *"
+    },
 {
       "path": "/api/cron/notifications",
       "schedule": "0 7 * * *"

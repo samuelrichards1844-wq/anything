@@ -9,6 +9,7 @@ import { Avatar } from "@/components/ui";
 import { dayMonthLong, daysUntilBirthday, handle, naira, turningAge } from "@/lib/format";
 import { asTier, tierName } from "@/lib/money/tiers";
 import PromoCarousel, { type Promo } from "./PromoCarousel";
+import { currentEvent, eventState } from "@/lib/events";
 
 export default async function HomePage() {
   const { supabase, me, community } = await getMe();
@@ -40,7 +41,9 @@ export default async function HomePage() {
   const level = me.is_verified ? 1 : 0;
   const myBirthdayIn = daysUntilBirthday(me.date_of_birth);
 
+  const season = currentEvent();
   const promos: Promo[] = [
+    ...(season ? [{ kind: "cream" as const, eyebrow: `Seasonal event · ${eventState(season).daysLeft} days left`, title: season.name, href: `/events/${season.slug}` }] : []),
     {
       kind: "green", eyebrow: "Invite & earn", title: "Bring your street onto Celeray and earn points for every member who joins",
       href: "/profile/invite",

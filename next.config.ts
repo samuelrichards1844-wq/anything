@@ -56,7 +56,7 @@ const nextConfig: NextConfig = {
       ["/dashboard/community/games", "/community/games"],
       ["/dashboard/community/games/:id", "/community/games/:id"],
       ["/dashboard/community/tickets", "/community/tickets"],
-      ["/dashboard/community/:id/breakdown", "/community/contributions"],
+      ["/dashboard/community/:id/breakdown", "/community/celebrations/contributions"],
       ["/dashboard/community/:id", "/community"],
       ["/dashboard/birthdays", "/community/celebrations"],
       ["/dashboard/birthdays/:path*", "/community/celebrations"],
@@ -77,7 +77,7 @@ const nextConfig: NextConfig = {
         destination: "/community/celebrations/:rid",
         permanent: false,
       })),
-      { source: "/dashboard/contribute", destination: "/community/contributions", permanent: false },
+      { source: "/dashboard/contribute", destination: "/community/celebrations/contributions", permanent: false },
       ...moved.map(([source, destination]) => ({ source, destination, permanent: false })),
     ];
   },

@@ -403,3 +403,6 @@ textarea.c-input { height: auto; min-height: 84px; padding: 12px 14px; resize: v
 @media (min-width: 720px) {
   .c-app { font-size: 15px; }
 }
+
+/* Form labels used by the money screens */
+:where(.c-app) label.c-label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px; color: var(--c-text); }

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.5",
+    "@anthropic-ai/sdk": "^1.24.0",
     "@imgly/background-removal": "^1.7.0",
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.49.4",

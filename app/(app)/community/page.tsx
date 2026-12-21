@@ -6,6 +6,7 @@ import {
 import { getMe } from "@/lib/data/me";
 import { Avatar, Empty } from "@/components/ui";
 import { daysUntilBirthday, handle, naira, shortTime, turningAge } from "@/lib/format";
+import { isMissing } from "@/lib/money/db";
 
 type Channel = { id: string; name: string; type: string; position: number; description?: string | null };
 type Room = {
@@ -53,14 +54,25 @@ export default async function CommunityPage() {
 
   // Latest message, read marker and unread count per room.
   const chanIds = channels.map(c => c.id);
-  const [readsRes, poolRes] = await Promise.all([
+  const [readsRes, poolRes, collRes, ajoRes, wdRes] = await Promise.all([
     chanIds.length
       ? supabase.from("community_channel_reads").select("channel_id,last_read_at").eq("user_id", me.id).in("channel_id", chanIds)
       : Promise.resolve({ data: [] as { channel_id: string; last_read_at: string }[] }),
     memberIds.length
       ? supabase.from("transactions").select("amount").eq("type", "contribution").in("user_id", memberIds).gte("created_at", monthStart)
       : Promise.resolve({ data: [] as { amount: number }[] }),
+    supabase.from("community_collections").select("id,title,amount,beneficiary_id,created_at")
+      .eq("community_id", cid).eq("status", "open").is("beneficiary_id", null).order("created_at", { ascending: false }).limit(1),
+    supabase.from("ajo_groups").select("id,name,status,current_cycle,slots,created_at")
+      .eq("community_id", cid).in("status", ["running", "forming"]).order("created_at", { ascending: false }).limit(1),
+    supabase.from("community_withdrawals").select("id", { count: "exact", head: true }).eq("community_id", cid).eq("status", "open"),
   ]);
+  // Migration 004 adds the community wallet; until then the card shows the birthday pool.
+  const walletReady = !isMissing(collRes.error);
+  const communityWallet = community.wallet_balance;
+  const openCollection = (collRes.data || [])[0] as { id: string; title: string; amount: number | null; created_at: string } | undefined;
+  const ajoGroup = (ajoRes.data || [])[0] as { id: string; name: string; status: string; current_cycle: number; slots: number; created_at: string } | undefined;
+  const openWithdrawals = wdRes.count || 0;
   const readMap = Object.fromEntries((readsRes.data || []).map(r => [r.channel_id, r.last_read_at]));
 
   const perChannel = await Promise.all(channels.map(async ch => {
@@ -93,16 +105,22 @@ export default async function CommunityPage() {
     const who = last?.author_name ? `@${(last.author_name as string).split(" ")[0].toLowerCase()}: ` : "";
     let preview = last ? `${who}${last.type === "voice" ? "Voice note" : (last.content || "")}` : (ch.description || "No messages yet");
     if (ch.type === "birthday" && star) preview = `${handle(star)} turns ${turningAge(star.date_of_birth) ?? ""} today`.replace("  ", " ");
+    // The birthday room is Celebrations in 2.0, whatever its old name was.
+    const name = ch.type === "birthday" ? "Celebrations" : ch.type === "games" ? "Games" : ch.name;
     return {
-      key: ch.id, href, name: ch.name, Icon: ROOM_ICON[ch.type] || MessageSquare,
+      key: ch.id, href, name, Icon: ROOM_ICON[ch.type] || MessageSquare,
       preview, time: last ? shortTime(last.created_at) : undefined, unread,
     };
   });
 
   // Rooms every community has in 2.0, whether or not a channel row exists yet.
   const fixed: Room[] = [
-    { key: "contributions", href: "/community/contributions", name: "Contributions", Icon: CreditCard, preview: "Birthday contributions and the pool" },
-    { key: "ajo", href: "/community/ajo", name: "Ajo", Icon: RefreshCw, preview: "Save together in groups" },
+    { key: "contributions", href: "/community/contributions", name: "Contributions", Icon: CreditCard,
+      preview: openWithdrawals ? "A withdrawal is waiting for votes" : openCollection ? `Open: ${openCollection.title}` : "Dues, levies and projects",
+      time: openCollection ? shortTime(openCollection.created_at) : undefined },
+    { key: "ajo", href: "/community/ajo", name: "Ajo", Icon: RefreshCw,
+      preview: ajoGroup ? (ajoGroup.status === "running" ? `${ajoGroup.name}: round ${ajoGroup.current_cycle} of ${ajoGroup.slots}` : `${ajoGroup.name} is filling up`) : "Save together in groups",
+      time: ajoGroup ? shortTime(ajoGroup.created_at) : undefined },
     { key: "tickets", href: "/community/tickets", name: "Tickets", Icon: Ticket, preview: "Raise an issue with your admins" },
   ];
   if (!channels.some(c => c.type === "birthday")) {
@@ -117,14 +135,15 @@ export default async function CommunityPage() {
     const n = r.name.toLowerCase();
     if (n.includes("general")) return 0;
     if (r.Icon === Megaphone) return 1;
-    if (r.Icon === Cake) return 2;
+    if (r.Icon === Cake || r.key === "celebrations") return 2;
     if (r.key === "contributions") return 3;
     if (r.key === "ajo") return 4;
     if (r.Icon === Gamepad2) return 5;
     if (r.key === "tickets") return 6;
     return 2.5;
   };
-  const allRooms = [...rooms, ...fixed].sort((a, b) => order(a) - order(b));
+  const fixedNames = new Set(fixed.map(f => f.name.toLowerCase()));
+  const allRooms = [...rooms.filter(r => !fixedNames.has(r.name.toLowerCase())), ...fixed].sort((a, b) => order(a) - order(b));
 
   return (
     <main className="c-screen">
@@ -148,11 +167,14 @@ export default async function CommunityPage() {
 
       <section className="c-card green" style={{ textAlign: "center", padding: "22px 18px" }}>
         <div className="c-row" style={{ justifyContent: "center", gap: 8, color: "var(--c-on-dark-2)", fontSize: 13 }}>
-          <Eye size={18} /> Birthday pool this month · visible to all members
+          <Eye size={18} /> {walletReady ? "Community balance" : "Birthday pool this month"} · visible to all members
         </div>
-        <div className="c-money" style={{ fontSize: 34, margin: "12px 0 10px" }}>{naira(poolThisMonth)}</div>
+        <div className="c-money" style={{ fontSize: 34, margin: "12px 0 10px" }}>{naira(walletReady ? communityWallet : poolThisMonth)}</div>
         <div className="c-small" style={{ fontSize: 13 }}>
-          {birthdaysToday.length > 0 ? `${birthdaysToday.length} birthday${birthdaysToday.length > 1 ? "s" : ""} today` : "Contributions from every member"}
+          {walletReady && openWithdrawals > 0
+            ? `${openWithdrawals} withdrawal awaiting votes`
+            : birthdaysToday.length > 0 ? `${birthdaysToday.length} birthday${birthdaysToday.length > 1 ? "s" : ""} today`
+            : walletReady ? "Dues, levies and projects, in the open" : "Contributions from every member"}
         </div>
         <Link href="/community/contributions" className="c-btn light" style={{ marginTop: 16 }}>Open Contributions</Link>
       </section>

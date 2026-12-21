@@ -26,12 +26,24 @@ const LABEL: Record<string, string> = {
   withdrawal: "Withdrawal",
   withdrawal_refund: "Withdrawal refunded",
   task_reward: "Points reward",
+  ajo_contribution: "Ajo contribution",
+  ajo_payout: "Ajo payout",
+  community_due: "Community collection",
+  community_withdrawal: "Community withdrawal",
+  loan_received: "Loan received",
+  loan_funded: "Loan sent",
+  loan_repayment: "Loan repayment",
+  loan_repayment_received: "Loan repayment received",
+  loan_ad_lock: "Money set aside for a loan ad",
+  loan_ad_unlock: "Loan ad money released",
 };
 
 const INCOMING = new Set([
   "credit", "top_up", "manual_top_up", "deposit", "gift_received",
   "birthday_payout_unlocked", "birthday_contribution_received",
   "transfer_received", "withdrawal_refund",
+  "ajo_payout", "community_withdrawal", "loan_received",
+  "loan_repayment_received", "loan_ad_unlock",
 ]);
 
 /** Point rewards are not money: they stay out of naira activity. */

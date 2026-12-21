@@ -24,6 +24,8 @@ export type Community = {
   code?: string | null;
   type?: string | null;
   mod_id?: string | null;
+  /** Community wallet (migration 004); 0 before it runs. */
+  wallet_balance: number;
   /** The signed-in member runs this community (sub_communities.mod_id). */
   isAdmin: boolean;
 };
@@ -73,6 +75,7 @@ export const getMe = cache(async () => {
         code: c.community_code ?? c.code ?? null,
         type: c.type ?? c.category ?? null,
         mod_id: c.mod_id ?? null,
+        wallet_balance: Number(c.wallet_balance ?? 0),
         isAdmin: !!me && c.mod_id === me.id,
       };
     }

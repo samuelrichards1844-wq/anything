@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
   ArrowDownToLine, Bookmark, Cake, CreditCard, Gamepad2, HelpCircle, History, MessageCircle, Plus,
-  QrCode, RefreshCw, Send, Settings, Sparkles, Ticket, TrendingUp, UserPlus,
+  QrCode, RefreshCw, Send, Settings, Sparkles, Ticket, TrendingUp, UserPlus, PartyPopper, Sparkle,
 } from "lucide-react";
 import { SubHeader } from "@/components/ui";
 
@@ -19,6 +19,8 @@ const GROUPS: { label: string; items: { href: string; label: string; Icon: typeo
     { href: "/community/contributions", label: "Contributions", Icon: CreditCard },
     { href: "/community/games", label: "Games", Icon: Gamepad2 },
     { href: "/community/tickets", label: "Tickets", Icon: Ticket },
+    { href: "/events/owambe", label: "Events", Icon: PartyPopper },
+    { href: "/assistant", label: "Assistant", Icon: Sparkle },
     { href: "/chats", label: "Chats", Icon: MessageCircle },
     { href: "/profile/saved-birthdays", label: "Saved", Icon: Bookmark },
   ] },
