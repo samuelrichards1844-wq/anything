@@ -43,9 +43,6 @@ const nextConfig: NextConfig = {
     const legacy: [string, string][] = [
       ["/profile/invite", "/dashboard/profile"],
       ["/profile/saved-birthdays", "/dashboard/birthdays"],
-      ["/notifications", "/dashboard/notifications"],
-      ["/search", "/dashboard/search"],
-      ["/u/:id", "/dashboard/users/:id"],
       ["/scan", "/dashboard/profile"],
       ["/more", "/dashboard"],
       ["/community/announcements", "/dashboard/community"],
@@ -56,7 +53,7 @@ const nextConfig: NextConfig = {
       ["/community/tickets", "/dashboard/community/tickets"],
       ["/community/contributions", "/dashboard/contribute"],
       ["/community/settings", "/community/mod"],
-      ["/community/join", "/dashboard/community"],
+      ["/community/join", "/search?tab=communities"],
       ["/wallet/add", "/dashboard/wallet"],
       ["/wallet/withdraw", "/dashboard/wallet"],
       ["/wallet/send", "/dashboard/wallet"],

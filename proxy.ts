@@ -33,7 +33,7 @@ export async function proxy(request: NextRequest) {
 
   const APP_PREFIXES = [
     '/dashboard', '/admin', '/home', '/market', '/community', '/wallet',
-    '/profile', '/settings', '/notifications', '/chats', '/search', '/scan', '/more',
+    '/profile', '/settings', '/notifications', '/chats', '/search', '/scan', '/more', '/u',
   ]
   const isAppRoute = APP_PREFIXES.some(p => pathname === p || pathname.startsWith(p + '/'))
 
