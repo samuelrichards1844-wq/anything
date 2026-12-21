@@ -89,7 +89,6 @@ export default async function CommunityPage() {
     const href =
       ch.type === "birthday" ? "/community/celebrations" :
       ch.type === "games" ? "/community/games" :
-      ch.type === "announcement" ? `/community/announcements?room=${ch.id}` :
       `/community/room/${ch.id}`;
     const who = last?.author_name ? `@${(last.author_name as string).split(" ")[0].toLowerCase()}: ` : "";
     let preview = last ? `${who}${last.type === "voice" ? "Voice note" : (last.content || "")}` : (ch.description || "No messages yet");
