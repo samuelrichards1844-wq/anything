@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import BottomNav from "@/components/ui/BottomNav";
+import SessionGuard from "@/components/auth/SessionGuard";
 
 export const metadata = {
   title: "Celeray",
@@ -13,6 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="c-app">
+      <SessionGuard />
       {children}
       <BottomNav />
     </div>

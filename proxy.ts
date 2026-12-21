@@ -29,6 +29,7 @@ export async function proxy(request: NextRequest) {
 
   const isAuthRoute = pathname.startsWith('/login')
     || pathname.startsWith('/signup')
+    || pathname.startsWith('/splash')
     || pathname === '/'
 
   const APP_PREFIXES = [

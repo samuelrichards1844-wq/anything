@@ -20,5 +20,5 @@ export default function RootPage() {
     route();
   }, []);
 
-  return <div style={{ minHeight: "100dvh", background: "#050D18" }} />;
+  return <div style={{ minHeight: "100dvh", background: "#0B7A4B" }} />;
 }
