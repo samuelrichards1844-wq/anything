@@ -101,7 +101,7 @@ export default async function CommunityPage() {
 
   // Rooms every community has in 2.0, whether or not a channel row exists yet.
   const fixed: Room[] = [
-    { key: "contributions", href: "/community/contributions", name: "Contributions", Icon: CreditCard, preview: "Dues, levies and the community wallet" },
+    { key: "contributions", href: "/community/contributions", name: "Contributions", Icon: CreditCard, preview: "Birthday contributions and the pool" },
     { key: "ajo", href: "/community/ajo", name: "Ajo", Icon: RefreshCw, preview: "Save together in groups" },
     { key: "tickets", href: "/community/tickets", name: "Tickets", Icon: Ticket, preview: "Raise an issue with your admins" },
   ];

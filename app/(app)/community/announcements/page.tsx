@@ -1,0 +1,11 @@
+import { redirect } from "next/navigation";
+import { getMe } from "@/lib/data/me";
+
+/** Announcements is a room: open it (admins post, everyone reads). */
+export default async function AnnouncementsPage() {
+  const { supabase, community } = await getMe();
+  if (!community) redirect("/community");
+  const { data } = await supabase.from("community_channels").select("id")
+    .eq("community_id", community.id).eq("type", "announcement").order("position").limit(1).maybeSingle();
+  redirect(data ? `/community/room/${data.id}` : "/community");
+}

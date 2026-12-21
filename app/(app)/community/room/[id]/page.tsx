@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Avatar, BackButton, Sheet, toneFor, useToast } from "@/components/ui";
 import Composer from "@/components/chat2/Composer";
 import MessageActions from "@/components/chat2/ActionSheet";
+import RoomTabs, { roomTabsFor } from "@/components/community/RoomTabs";
 import {
   clock, dayLabel, DocumentContent, EventCard, ImageContent, PollCard,
   ReactionRow, SYSTEM_TYPES, SystemCard, VoicePlayer, type Reactions,
@@ -303,6 +304,12 @@ export default function RoomPage() {
           </>
         )}
       </header>
+
+      {channel && roomTabsFor(channel.type, channel.id) && (
+        <div style={{ background: "#fff", padding: "0 12px 10px", borderBottom: "1px solid var(--c-line)" }}>
+          <RoomTabs tabs={roomTabsFor(channel.type, channel.id)!} style={{ maxWidth: "var(--c-max)", margin: "0 auto" }} />
+        </div>
+      )}
 
       {channel?.description && (
         <div className="c-row" style={{ background: "#fff", padding: "8px 16px", borderBottom: "1px solid var(--c-line)", fontSize: 13 }}>

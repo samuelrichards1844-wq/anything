@@ -25,21 +25,21 @@ const TYPES: Record<Filter, string[]> = {
 };
 const PAGE = 20;
 
-function group(iso: string): string {
-  const now = new Date();
-  const d = new Date(iso);
+function when(iso: string): string {
+  const d = new Date(iso), now = new Date();
   const days = Math.floor(
     (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
       - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86_400_000);
-  return days === 0 ? "Today" : days === 1 ? "Yesterday" : days < 7 ? "This week" : "Earlier";
+  if (days === 0) return shortTime(iso);
+  if (days === 1) return "yesterday";
+  if (days < 7) return d.toLocaleDateString("en-GB", { weekday: "short" });
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
 export default function NotificationsPage() {
   const supabase = createClient();
   const router = useRouter();
   const [items, setItems] = useState<N[] | null>(null);
-  // Unread when the screen opened: kept highlighted after they are marked read.
-  const [fresh, setFresh] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState<Filter>("all");
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -58,11 +58,6 @@ export default function NotificationsPage() {
     setBusy(false);
     if (reset) {
       setItems(rows);
-      const unread = rows.filter(n => !n.is_read).map(n => n.id);
-      setFresh(new Set(unread));
-      if (unread.length) {
-        await supabase.from("notifications").update({ is_read: true }).eq("user_id", user.id).eq("is_read", false);
-      }
     } else {
       setItems(prev => [...(prev || []), ...rows]);
     }
@@ -76,20 +71,28 @@ export default function NotificationsPage() {
     return filter === "all" ? list : list.filter(n => TYPES[filter].includes(n.type));
   }, [items, filter]);
 
-  const groups = useMemo(() => {
-    const out: { label: string; rows: N[] }[] = [];
-    for (const n of shown) {
-      const g = group(n.created_at);
-      const last = out[out.length - 1];
-      if (last?.label === g) last.rows.push(n); else out.push({ label: g, rows: [n] });
+  const unread = (items || []).filter(n => !n.is_read).length;
+
+  async function open(n: N) {
+    const href = toV2(n.action_url);
+    if (!n.is_read) {
+      setItems(prev => (prev || []).map(x => x.id === n.id ? { ...x, is_read: true } : x));
+      await supabase.from("notifications").update({ is_read: true }).eq("id", n.id);
     }
-    return out;
-  }, [shown]);
+    if (href) router.push(href);
+  }
+
+  async function markAll() {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    setItems(prev => (prev || []).map(x => ({ ...x, is_read: true })));
+    await supabase.from("notifications").update({ is_read: true }).eq("user_id", user.id).eq("is_read", false);
+  }
 
   return (
     <main className="c-screen no-nav">
       <SubHeader title="Notifications" backHref="/home"
-        subtitle={fresh.size ? `${fresh.size} new` : undefined} />
+        action={unread > 0 ? <button type="button" className="c-btn link" style={{ fontSize: 14 }} onClick={markAll}>Mark all read</button> : undefined} />
 
       <Chips scroll value={filter} onChange={setFilter} options={[
         { value: "all", label: "All" }, { value: "birthday", label: "Birthdays" }, { value: "money", label: "Money" },
@@ -102,36 +105,31 @@ export default function NotificationsPage() {
         <Empty icon={<Bell size={20} />} title="Nothing here yet"
           body="Birthdays, money and community updates will show up here." />
       ) : (
-        groups.map(g => (
-          <section key={g.label} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <div className="c-section-label">{g.label}</div>
-            <div className="c-list">
-              {g.rows.map(n => {
-                const Icon = ICONS[n.type] || Bell;
-                const href = toV2(n.action_url);
-                const isNew = fresh.has(n.id);
-                const warm = WARM.has(n.type);
-                return (
-                  <button key={n.id} type="button" className="c-item"
-                    style={{ alignItems: "flex-start", width: "100%", background: isNew ? "var(--c-mint)" : undefined, cursor: href ? "pointer" : "default" }}
-                    onClick={() => href && router.push(href)}>
-                    <span className="c-icon-tile" style={warm ? { background: "var(--c-cream)", color: "var(--c-brown)" } : undefined}>
-                      <Icon size={18} />
-                    </span>
-                    <div className="c-grow" style={{ textAlign: "left" }}>
-                      <div className="title">{n.title}</div>
-                      {n.message && <div className="sub">{n.message}</div>}
-                    </div>
-                    <div className="meta">
-                      {shortTime(n.created_at)}
-                      {isNew && <span className="c-dot-badge dot" style={{ position: "static", border: 0 }} />}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        ))
+        <section className="c-list">
+          {shown.map(n => {
+            const Icon = ICONS[n.type] || Bell;
+            const warm = WARM.has(n.type);
+            return (
+              <button key={n.id} type="button" className="c-item" style={{ alignItems: "flex-start" }} onClick={() => open(n)}>
+                <span className={`c-icon-tile${warm ? "" : n.type === "system" || n.type === "info" ? " grey" : ""}`}
+                  style={warm ? { background: "var(--c-cream)", color: "var(--c-orange)" } : undefined}>
+                  <Icon size={18} />
+                </span>
+                <div className="c-grow">
+                  <div className="title" style={{ fontWeight: n.is_read ? 500 : 650 }}>{n.title}</div>
+                  <div className="sub">{[n.message, when(n.created_at)].filter(Boolean).join(" · ")}</div>
+                </div>
+                {!n.is_read && <span aria-label="Unread" style={{ width: 9, height: 9, borderRadius: 5, background: "var(--c-green)", marginTop: 6, flexShrink: 0 }} />}
+              </button>
+            );
+          })}
+        </section>
+      )}
+
+      {items && items.length > 0 && (
+        <div className="c-small" style={{ textAlign: "center" }}>
+          Choose which alerts you get in <a href="/settings" style={{ color: "var(--c-green)", fontWeight: 600 }}>Settings</a>.
+        </div>
       )}
 
       {more && (

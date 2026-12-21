@@ -42,17 +42,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     const legacy: [string, string][] = [
       ["/profile/invite", "/dashboard/profile"],
-      ["/profile/saved-birthdays", "/dashboard/birthdays"],
       ["/scan", "/dashboard/profile"],
       ["/more", "/dashboard"],
-      ["/community/announcements", "/dashboard/community"],
-      ["/community/celebrations", "/dashboard/birthdays"],
-      ["/community/celebrations/:id", "/dashboard/birthdays"],
-      ["/community/games", "/dashboard/community/games"],
-      ["/community/games/:id", "/dashboard/community/games/:id"],
-      ["/community/tickets", "/dashboard/community/tickets"],
-      ["/community/contributions", "/dashboard/contribute"],
-      ["/community/settings", "/community/mod"],
       ["/community/join", "/search?tab=communities"],
       ["/wallet/add", "/dashboard/wallet"],
       ["/wallet/withdraw", "/dashboard/wallet"],
