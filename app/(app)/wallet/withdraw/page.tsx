@@ -105,7 +105,7 @@ export default function WithdrawPage() {
 
       {!me.verified && (
         <Link href="/profile/verification" className="c-banner cream" style={{ display: "block" }}>
-          Verify your identity before your first withdrawal. <b>Verify now</b>
+          You haven&apos;t verified your identity yet. It keeps your money safe if your account is ever misused. <b>Verify now</b>
         </Link>
       )}
 

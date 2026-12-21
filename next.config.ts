@@ -36,17 +36,50 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  // Stopgap while Celeray 2.0 is rebuilt: a 2.0 link whose screen is not
-  // remade yet opens the working legacy page. Delete each line as its
-  // 2.0 screen ships.
+  // Every legacy address opens its Celeray 2.0 screen, so old links,
+  // bookmarks and notification URLs land in the new app.
   async redirects() {
-    const legacy: [string, string][] = [
-      ["/profile/invite", "/dashboard/profile"],
-      ["/scan", "/dashboard/profile"],
-      ["/more", "/dashboard"],
+    const moved: [string, string][] = [
+      ["/dashboard", "/home"],
+      ["/dashboard/profile", "/profile"],
+      ["/dashboard/settings", "/settings"],
+      ["/dashboard/notifications", "/notifications"],
+      ["/dashboard/search", "/search"],
+      ["/dashboard/users/:id", "/u/:id"],
+      ["/dashboard/chat", "/chats"],
+      ["/dashboard/chat/:userId", "/chats/:userId"],
+      ["/dashboard/wallet", "/wallet"],
+      ["/dashboard/wallet/:path*", "/wallet"],
+      ["/dashboard/transactions", "/wallet/activity"],
+      ["/dashboard/community", "/community"],
+      ["/dashboard/community/channel/:channelId", "/community/room/:channelId"],
+      ["/dashboard/community/games", "/community/games"],
+      ["/dashboard/community/games/:id", "/community/games/:id"],
+      ["/dashboard/community/tickets", "/community/tickets"],
+      ["/dashboard/community/:id/breakdown", "/community/contributions"],
+      ["/dashboard/community/:id", "/community"],
+      ["/dashboard/birthdays", "/community/celebrations"],
+      ["/dashboard/birthdays/:path*", "/community/celebrations"],
+      ["/dashboard/gift-ideas", "/community/celebrations"],
+      ["/dashboard/guide", "/help"],
+      ["/dashboard/tasks", "/profile/points"],
+      ["/wishlist/:userId", "/community/celebrations/:userId"],
+      ["/contribute/:userId", "/community/celebrations/:userId"],
+      ["/community/mod", "/community/settings"],
+      ["/community/birthdays", "/community/celebrations"],
       ["/community/join", "/search?tab=communities"],
     ];
-    return legacy.map(([source, destination]) => ({ source, destination, permanent: false }));
+    return [
+      // Contribution links carry the birthday person as a query parameter.
+      ...["recipient", "recipient_id"].map(key => ({
+        source: "/dashboard/contribute",
+        has: [{ type: "query" as const, key, value: "(?<rid>[^&]+)" }],
+        destination: "/community/celebrations/:rid",
+        permanent: false,
+      })),
+      { source: "/dashboard/contribute", destination: "/community/contributions", permanent: false },
+      ...moved.map(([source, destination]) => ({ source, destination, permanent: false })),
+    ];
   },
 };
 

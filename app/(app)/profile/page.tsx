@@ -25,8 +25,9 @@ export default async function ProfilePage() {
       sub: me.is_verified ? "Level 1 · identity verified" : "Level 0 · verify to borrow and withdraw" },
     { href: "/settings", icon: <Settings size={18} />, title: "Settings", sub: "Notifications, security and automation" },
     { href: "/profile/saved-birthdays", icon: <Cake size={18} />, title: "Saved birthdays", sub: "People you never want to miss" },
-    { href: "/profile/invite", icon: <Gift size={18} />, title: "Invite and earn", sub: "Bring friends, earn points" },
-    { href: "/dashboard/guide", icon: <HelpCircle size={18} />, title: "Help and support", sub: "Guides and answers" },
+    { href: "/profile/points", icon: <Sparkles size={18} />, title: "Points", sub: "Tasks you can complete for points" },
+    { href: "/profile/invite", icon: <Gift size={18} />, title: "Invite and earn", sub: "Bring your people onto Celeray" },
+    { href: "/help", icon: <HelpCircle size={18} />, title: "Help and support", sub: "Guides and answers" },
     { href: "/terms", icon: <FileText size={18} />, title: "Terms and privacy", sub: "How Celeray works with your data" },
   ];
 
@@ -59,10 +60,10 @@ export default async function ProfilePage() {
           <div className="c-h3">{health}</div>
           <div className="c-tiny">Account health</div>
         </div>
-        <div className="c-card tight" style={{ textAlign: "center" }}>
+        <Link href="/profile/points" className="c-card tight" style={{ textAlign: "center" }}>
           <div className="c-h3">{Math.floor(me.cely_balance ?? 0).toLocaleString()}</div>
           <div className="c-tiny">Points</div>
-        </div>
+        </Link>
         <div className="c-card tight" style={{ textAlign: "center" }}>
           <div className="c-h3">{since}</div>
           <div className="c-tiny">Member since</div>

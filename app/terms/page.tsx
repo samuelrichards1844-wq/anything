@@ -1,22 +1,8 @@
-﻿import Link from "next/link";
+import LegalPage from "@/components/legal/LegalPage";
 
 export const metadata = { title: "Terms of Service — Celeray" };
 
-export default function TermsPage() {
-  return (
-    <div style={{ minHeight: "100vh", background: "#050D18", color: "#E8EAF0", fontFamily: "system-ui, -apple-system, sans-serif", padding: "0 0 80px" }}>
-
-      {/* Nav */}
-      <nav style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "20px 24px", borderBottom: "1px solid rgba(255,255,255,0.08)", maxWidth: 760, margin: "0 auto" }}>
-        <Link href="/" style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 20, color: "#F0C93A", textDecoration: "none" }}>Celeray</Link>
-        <Link href="/signup" style={{ fontSize: 13, color: "#D4A820", textDecoration: "none", fontWeight: 600 }}>← Back to Sign Up</Link>
-      </nav>
-
-      <div style={{ maxWidth: 760, margin: "0 auto", padding: "48px 24px 0" }}>
-        <h1 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 800, fontSize: 32, color: "#F0C93A", marginBottom: 8 }}>Terms of Service</h1>
-        <p style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginBottom: 40 }}>Last updated: June 2025</p>
-
-        {[
+const SECTIONS = [
           {
             title: "1. Acceptance of Terms",
             body: "By accessing or using Celeray, you agree to be bound by these Terms of Service and all applicable laws. If you do not agree with any of these terms, you are prohibited from using or accessing this platform.",
@@ -57,13 +43,8 @@ export default function TermsPage() {
             title: "10. Contact",
             body: "For any questions regarding these terms, please contact us at support@celeray.com.",
           },
-        ].map(({ title, body }) => (
-          <section key={title} style={{ marginBottom: 36 }}>
-            <h2 style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontWeight: 700, fontSize: 17, color: "#E8EAF0", marginBottom: 10 }}>{title}</h2>
-            <p style={{ fontSize: 14, color: "rgba(255,255,255,0.65)", lineHeight: 1.8 }}>{body}</p>
-          </section>
-        ))}
-      </div>
-    </div>
-  );
+        ];
+
+export default function TermsPage() {
+  return <LegalPage title="Terms of Service" updated="June 2025" sections={SECTIONS} />;
 }

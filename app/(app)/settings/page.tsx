@@ -234,7 +234,7 @@ export default function SettingsPage() {
       <button type="button" className="c-btn block link" style={{ color: "var(--c-red)" }} onClick={() => setDelOpen(true)}>
         <Trash2 size={16} /> Delete account
       </button>
-      <div className="c-tiny" style={{ textAlign: "center" }}>Celeray 2.0 · <Link href="/dashboard/guide">Help</Link></div>
+      <div className="c-tiny" style={{ textAlign: "center" }}>Celeray 2.0 · <Link href="/help">Help</Link></div>
 
       <Sheet open={pwOpen} onClose={() => !pw.busy && setPwOpen(false)}>
         <div className="c-h2" style={{ marginBottom: 14 }}>Change password</div>

@@ -78,7 +78,7 @@ export default function VerificationPage() {
     { n: 0, title: "Basic", icon: <UserCheck size={18} />, done: true,
       body: "Email confirmed. Chat, celebrate birthdays and join your community.", limit: "No borrowing yet" },
     { n: 1, title: "Identity", icon: <ShieldCheck size={18} />, done: s.verified,
-      body: s.verified ? `Verified as ${s.verifiedName ?? "you"}.` : "Verify your NIN to borrow, lend and withdraw.",
+      body: s.verified ? `Verified as ${s.verifiedName ?? "you"}.` : "Verify your NIN to contribute to birthdays and send gifts, and later to borrow and lend.",
       limit: `Borrow up to ${naira(50_000)}`,
       action: !s.verified ? <button type="button" className="c-btn sm" onClick={() => setOpen(true)}>Verify NIN</button> : null },
     { n: 2, title: "Bank account", icon: <Landmark size={18} />, done: s.verified && s.bank,
