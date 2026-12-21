@@ -41,12 +41,8 @@ const nextConfig: NextConfig = {
   // 2.0 screen ships.
   async redirects() {
     const legacy: [string, string][] = [
-      ["/profile", "/dashboard/profile"],
       ["/profile/invite", "/dashboard/profile"],
-      ["/profile/verification", "/dashboard/settings"],
       ["/profile/saved-birthdays", "/dashboard/birthdays"],
-      ["/settings", "/dashboard/settings"],
-      ["/settings/:path*", "/dashboard/settings"],
       ["/notifications", "/dashboard/notifications"],
       ["/search", "/dashboard/search"],
       ["/u/:id", "/dashboard/users/:id"],
