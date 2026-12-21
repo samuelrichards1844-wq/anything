@@ -42,7 +42,7 @@ export default async function WalletPage() {
     <main className="c-screen">
       <header className="c-topbar">
         <h1 className="c-h1">Wallet</h1>
-        <Link href="/wallet/statement" className="c-icon-btn" aria-label="Statements"><FileText size={22} /></Link>
+        <Link href="/wallet/statement" className="c-icon-btn" aria-label="Statements"><FileText size={19} /></Link>
       </header>
 
       <BalanceCard
@@ -63,7 +63,7 @@ export default async function WalletPage() {
               <div className="title">{p.title}</div>
               <div className="sub">{p.sub}</div>
             </div>
-            <div className="c-money" style={{ fontSize: 19 }}>{naira(p.amount)}</div>
+            <div className="c-money" style={{ fontSize: 15 }}>{naira(p.amount)}</div>
           </div>
         ))}
       </section>
@@ -72,7 +72,7 @@ export default async function WalletPage() {
         <section className="c-card c-spread">
           <div>
             <div className="c-label">Withdrawals go to · {bank.bank_name || "your bank"}</div>
-            <div className="c-money" style={{ fontSize: 26, margin: "6px 0 4px" }}>
+            <div className="c-money" style={{ fontSize: 20, margin: "6px 0 4px" }}>
               {"\u2022\u2022\u2022\u2022 "}{bank.account_number.slice(-4)}
             </div>
             <div className="c-small">Your saved account</div>
@@ -82,9 +82,9 @@ export default async function WalletPage() {
       )}
 
       <section className="c-card mint c-row" style={{ alignItems: "flex-start" }}>
-        <span className="c-avatar" style={{ background: "var(--c-green)", color: "#fff" }}><ShieldCheck size={24} /></span>
+        <span className="c-avatar" style={{ background: "var(--c-green)", color: "#fff" }}><ShieldCheck size={20} /></span>
         <div className="c-grow">
-          <div className="c-strong" style={{ fontSize: 17 }}>Level {level} · {level ? "Verified" : "Member"}</div>
+          <div className="c-strong" style={{ fontSize: 14.5 }}>Level {level} · {level ? "Verified" : "Member"}</div>
           <div className="c-small" style={{ color: "var(--c-ink-soft)" }}>
             {level
               ? "Add your NIN and address to reach Level 2 and borrow more."
@@ -108,7 +108,7 @@ export default async function WalletPage() {
               return (
                 <ListItem key={t.id} style={{ padding: "14px 0" }}
                   title={txnTitle(t)} sub={activityTime(t.created_at)}
-                  meta={<span className="c-money" style={{ fontSize: 18, color: v > 0 ? "var(--c-green)" : "var(--c-text)" }}>{nairaSigned(v)}</span>}
+                  meta={<span className="c-money" style={{ fontSize: 15, color: v > 0 ? "var(--c-green)" : "var(--c-text)" }}>{nairaSigned(v)}</span>}
                 />
               );
             })}

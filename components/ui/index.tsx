@@ -37,7 +37,7 @@ export function toneFor(id?: string | null): Tone {
 }
 
 /* ── Money ──────────────────────────────────────────────────────── */
-export function Money({ amount, size = 40, kobo = false, hidden = false }: {
+export function Money({ amount, size = 28, kobo = false, hidden = false }: {
   amount: number; size?: number; kobo?: boolean; hidden?: boolean;
 }) {
   const p = nairaParts(amount);
@@ -53,11 +53,11 @@ export function Money({ amount, size = 40, kobo = false, hidden = false }: {
 export function BackButton({ href }: { href?: string }) {
   const router = useRouter();
   if (href) {
-    return <Link href={href} className="c-icon-btn plain" aria-label="Back"><ChevronLeft size={28} /></Link>;
+    return <Link href={href} className="c-icon-btn plain" aria-label="Back"><ChevronLeft size={22} /></Link>;
   }
   return (
     <button className="c-icon-btn plain" aria-label="Back" onClick={() => router.back()}>
-      <ChevronLeft size={28} />
+      <ChevronLeft size={22} />
     </button>
   );
 }
@@ -151,7 +151,7 @@ export function ProgressBar({ pct, tone, onDark }: { pct: number; tone?: "orange
 }
 
 /** Account-health ring, as on the loan request and profile screens. */
-export function HealthRing({ value, size = 120, stroke = 12 }: { value: number; size?: number; stroke?: number }) {
+export function HealthRing({ value, size = 96, stroke = 10 }: { value: number; size?: number; stroke?: number }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(100, value));
@@ -180,7 +180,7 @@ export function ListItem({ href, onClick, leading, title, sub, meta, chevron, st
         {sub && <div className="sub">{sub}</div>}
       </div>
       {meta && <div className="meta">{meta}</div>}
-      {chevron && <ChevronRight size={20} color="var(--c-text-3)" />}
+      {chevron && <ChevronRight size={18} color="var(--c-text-3)" />}
     </>
   );
   if (href) return <Link href={href} className="c-item" style={style}>{body}</Link>;

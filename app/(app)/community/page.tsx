@@ -26,7 +26,7 @@ export default async function CommunityPage() {
         <h1 className="c-h1">Community</h1>
         <div className="c-card">
           <Empty
-            icon={<Users size={24} />}
+            icon={<Users size={20} />}
             title="Join your community"
             body="Rooms, celebrations, ajo and dues all live inside a community. Join with an invite code from your street, church, school or workplace."
             action={<Link href="/community/join" className="c-btn">Find a community</Link>}
@@ -133,8 +133,8 @@ export default async function CommunityPage() {
         <Avatar name={community.name} size="lg" tone="dark" square />
         <div className="c-grow">
           <div className="c-row" style={{ gap: 8 }}>
-            <h1 className="c-h2" style={{ fontSize: 26 }}>{community.name}</h1>
-            <BadgeCheck size={22} color="#fff" fill="var(--c-green)" />
+            <h1 className="c-h2" style={{ fontSize: 20 }}>{community.name}</h1>
+            <BadgeCheck size={19} color="#fff" fill="var(--c-green)" />
           </div>
           <div className="c-small" style={{ fontSize: 14 }}>
             {(community.member_count || members.length).toLocaleString()} members
@@ -143,16 +143,16 @@ export default async function CommunityPage() {
           </div>
         </div>
         <Link href="/community/settings" className="c-icon-btn" aria-label="Community settings">
-          <Settings size={22} />
+          <Settings size={19} />
         </Link>
       </header>
 
       <section className="c-card green" style={{ textAlign: "center", padding: "22px 18px" }}>
-        <div className="c-row" style={{ justifyContent: "center", gap: 8, color: "var(--c-on-dark-2)", fontSize: 15 }}>
+        <div className="c-row" style={{ justifyContent: "center", gap: 8, color: "var(--c-on-dark-2)", fontSize: 13 }}>
           <Eye size={18} /> Birthday pool this month · visible to all members
         </div>
-        <div className="c-money" style={{ fontSize: 52, margin: "12px 0 10px" }}>{naira(poolThisMonth)}</div>
-        <div className="c-small" style={{ fontSize: 15 }}>
+        <div className="c-money" style={{ fontSize: 34, margin: "12px 0 10px" }}>{naira(poolThisMonth)}</div>
+        <div className="c-small" style={{ fontSize: 13 }}>
           {birthdaysToday.length > 0 ? `${birthdaysToday.length} birthday${birthdaysToday.length > 1 ? "s" : ""} today` : "Contributions from every member"}
         </div>
         <Link href="/community/contributions" className="c-btn light" style={{ marginTop: 16 }}>Open Contributions</Link>
@@ -162,10 +162,10 @@ export default async function CommunityPage() {
         <Link href={`/community/celebrations/${star.id}`} className="c-card cream tight c-row">
           <Avatar name={star.username || star.full_name} src={star.avatar_url} tone="warm" />
           <div className="c-grow">
-            <div className="c-strong" style={{ fontSize: 17 }}>{handle(star)} turns {turningAge(star.date_of_birth)} today</div>
+            <div className="c-strong" style={{ fontSize: 14.5 }}>{handle(star)} turns {turningAge(star.date_of_birth)} today</div>
             <div className="c-small">{starWishes} wish{starWishes === 1 ? "" : "es"} so far · tap to celebrate</div>
           </div>
-          <ChevronRight size={20} color="var(--c-brown)" />
+          <ChevronRight size={18} color="var(--c-brown)" />
         </Link>
       )}
 
@@ -173,7 +173,7 @@ export default async function CommunityPage() {
       <nav className="c-list">
         {allRooms.map(r => (
           <Link key={r.key} href={r.href} className="c-item">
-            <span className="c-icon-tile"><r.Icon size={22} /></span>
+            <span className="c-icon-tile"><r.Icon size={19} /></span>
             <div className="c-grow">
               <div className="title">{r.name}</div>
               <div className="sub c-ellipsis">{r.preview}</div>
@@ -187,7 +187,7 @@ export default async function CommunityPage() {
       </nav>
 
       <Link href="/chats" className="c-fab" aria-label="Personal chats">
-        <MessageSquareText size={28} />
+        <MessageSquareText size={22} />
         {!!dmUnreadRes.count && <span className="c-dot-badge" style={{ top: -2, right: -2 }}>{dmUnreadRes.count}</span>}
       </Link>
     </main>

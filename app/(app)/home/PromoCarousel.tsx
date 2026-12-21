@@ -20,12 +20,12 @@ export default function PromoCarousel({ promos }: { promos: Promo[] }) {
         style={{ display: "flex", overflowX: "auto", scrollSnapType: "x mandatory", gap: 12, scrollbarWidth: "none" }}>
         {promos.map((p, n) => (
           <Link key={n} href={p.href} className={`c-card ${p.kind}`}
-            style={{ flex: "0 0 100%", scrollSnapAlign: "start", minHeight: 170, display: "flex", flexDirection: "column" }}>
+            style={{ flex: "0 0 100%", scrollSnapAlign: "start", minHeight: 140, display: "flex", flexDirection: "column" }}>
             <div className="c-spread">
-              <span style={{ fontSize: 16, opacity: 0.9 }}>{p.eyebrow}</span>
-              <span style={{ fontSize: 15, opacity: 0.9 }}>{n + 1}/{promos.length}</span>
+              <span style={{ fontSize: 14, opacity: 0.9 }}>{p.eyebrow}</span>
+              <span style={{ fontSize: 13, opacity: 0.9 }}>{n + 1}/{promos.length}</span>
             </div>
-            <div className="c-h2" style={{ marginTop: 10, fontSize: 24, lineHeight: 1.25 }}>{p.title}</div>
+            <div className="c-h2" style={{ marginTop: 10, fontSize: 19, lineHeight: 1.25 }}>{p.title}</div>
             <div style={{ display: "flex", gap: 6, marginTop: "auto", paddingTop: 16 }}>
               {promos.map((_, d) => (
                 <span key={d} style={{

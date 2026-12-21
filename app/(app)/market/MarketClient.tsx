@@ -61,17 +61,17 @@ export default function MarketClient({ offers, limitLabel, roleChosen, initialSi
       {side === "borrow" ? (
         <>
           <section className="c-card">
-            <label htmlFor="amt" className="c-label" style={{ fontSize: 16 }}>How much do you need?</label>
+            <label htmlFor="amt" className="c-label" style={{ fontSize: 14 }}>How much do you need?</label>
             <div className="c-row" style={{ gap: 10, borderBottom: "2px solid var(--c-green)", padding: "6px 0 8px" }}>
-              <span className="c-money" style={{ fontSize: 40, color: "var(--c-text-3)" }}>{"\u20A6"}</span>
+              <span className="c-money" style={{ fontSize: 30, color: "var(--c-text-3)" }}>{"\u20A6"}</span>
               <input id="amt" inputMode="numeric" value={amountText}
                 onChange={e => {
                   const n = Number(e.target.value.replace(/[^\d]/g, ""));
                   setAmountText(n ? n.toLocaleString("en-NG") : "");
                 }}
-                className="c-money" style={{ fontSize: 40, border: 0, outline: "none", background: "transparent", width: "100%" }} />
+                className="c-money" style={{ fontSize: 30, border: 0, outline: "none", background: "transparent", width: "100%" }} />
             </div>
-            <div className="c-small" style={{ margin: "10px 0 14px", fontSize: 15 }}>{limitLabel}</div>
+            <div className="c-small" style={{ margin: "10px 0 14px", fontSize: 13 }}>{limitLabel}</div>
             <Chips value={length} onChange={setLength} options={[
               { value: "any", label: "Any length" }, { value: "7", label: "7 days" },
               { value: "14", label: "14 days" }, { value: "30", label: "30 days" },
@@ -79,7 +79,7 @@ export default function MarketClient({ offers, limitLabel, roleChosen, initialSi
           </section>
 
           <div className="c-spread">
-            <span style={{ fontSize: 16 }}><strong>{matches.length} offer{matches.length === 1 ? "" : "s"}</strong> <span className="c-small" style={{ fontSize: 16 }}>match {naira(amount)}</span></span>
+            <span style={{ fontSize: 14 }}><strong>{matches.length} offer{matches.length === 1 ? "" : "s"}</strong> <span className="c-small" style={{ fontSize: 14 }}>match {naira(amount)}</span></span>
             <label className="c-btn outline sm" style={{ position: "relative", border: 0 }}>
               {({ total: "Total repayment", rate: "Lowest rate", fastest: "Fastest", rating: "Top rated" })[sort]}
               <ChevronDown size={18} />
@@ -95,7 +95,7 @@ export default function MarketClient({ offers, limitLabel, roleChosen, initialSi
 
           {matches.length === 0 ? (
             <div className="c-card">
-              <Empty icon={<LineChart size={24} />}
+              <Empty icon={<LineChart size={20} />}
                 title={offers.length ? "No offers match yet" : "Lenders are joining"}
                 body={offers.length
                   ? "Try another amount or loan length."
@@ -106,7 +106,7 @@ export default function MarketClient({ offers, limitLabel, roleChosen, initialSi
               <div className="c-row" style={{ alignItems: "flex-start" }}>
                 <Avatar name={o.lender} />
                 <div className="c-grow">
-                  <div className="c-strong" style={{ fontSize: 18 }}>{o.lender}</div>
+                  <div className="c-strong" style={{ fontSize: 15 }}>{o.lender}</div>
                   <div className="c-small" style={{ fontSize: 14 }}>
                     {o.loans.toLocaleString()} loans · {o.completedPct}% completed · replies in ~{o.replyMins} min
                   </div>
@@ -114,15 +114,15 @@ export default function MarketClient({ offers, limitLabel, roleChosen, initialSi
                 <span className="c-pill">Rated {o.rating.toFixed(1)}</span>
               </div>
               <div className="c-grid3" style={{ margin: "16px 0 14px" }}>
-                <div><div className="c-label">Rate</div><div className="c-strong" style={{ fontSize: 17 }}>{rate}% / {days}d</div></div>
-                <div><div className="c-label">Range</div><div className="c-strong" style={{ fontSize: 17 }}>{nairaShort(o.minAmount)}–{nairaShort(o.maxAmount)}</div></div>
-                <div><div className="c-label">Available</div><div className="c-strong" style={{ fontSize: 17 }}>{nairaShort(o.available)}</div></div>
+                <div><div className="c-label">Rate</div><div className="c-strong" style={{ fontSize: 14.5 }}>{rate}% / {days}d</div></div>
+                <div><div className="c-label">Range</div><div className="c-strong" style={{ fontSize: 14.5 }}>{nairaShort(o.minAmount)}–{nairaShort(o.maxAmount)}</div></div>
+                <div><div className="c-label">Available</div><div className="c-strong" style={{ fontSize: 14.5 }}>{nairaShort(o.available)}</div></div>
               </div>
               <hr className="c-divider" />
               <div className="c-spread" style={{ marginTop: 10 }}>
                 <div>
                   <div className="c-label">You repay in total</div>
-                  <div className="c-money" style={{ fontSize: 26 }}>{naira(total)}</div>
+                  <div className="c-money" style={{ fontSize: 20 }}>{naira(total)}</div>
                 </div>
                 <Link href={`/market/offer/${o.id}?amount=${amount}&days=${days}`} className="c-btn">View offer</Link>
               </div>
@@ -131,7 +131,7 @@ export default function MarketClient({ offers, limitLabel, roleChosen, initialSi
         </>
       ) : (
         <section className="c-card">
-          <Empty icon={<LineChart size={24} />} title="Lend to people you can check"
+          <Empty icon={<LineChart size={20} />} title="Lend to people you can check"
             body="Post a loan ad with your own amounts, rates and rules. Borrowers' account health, repayment history and community record are shown before you approve."
             action={roleChosen
               ? <Link href="/market/lend/new" className="c-btn">Post a loan ad</Link>
@@ -145,8 +145,8 @@ export default function MarketClient({ offers, limitLabel, roleChosen, initialSi
 export function MarketHeaderActions() {
   return (
     <>
-      <Link href="/market/how-it-works" className="c-icon-btn" aria-label="How Market works"><Info size={22} /></Link>
-      <Link href="/market/loans" className="c-icon-btn" aria-label="My loans"><ClipboardList size={22} /></Link>
+      <Link href="/market/how-it-works" className="c-icon-btn" aria-label="How Market works"><Info size={19} /></Link>
+      <Link href="/market/loans" className="c-icon-btn" aria-label="My loans"><ClipboardList size={19} /></Link>
     </>
   );
 }

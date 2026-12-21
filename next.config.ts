@@ -36,6 +36,41 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Stopgap while Celeray 2.0 is rebuilt: a 2.0 link whose screen is not
+  // remade yet opens the working legacy page. Delete each line as its
+  // 2.0 screen ships.
+  async redirects() {
+    const legacy: [string, string][] = [
+      ["/profile", "/dashboard/profile"],
+      ["/profile/invite", "/dashboard/profile"],
+      ["/profile/verification", "/dashboard/settings"],
+      ["/profile/saved-birthdays", "/dashboard/birthdays"],
+      ["/settings", "/dashboard/settings"],
+      ["/settings/:path*", "/dashboard/settings"],
+      ["/notifications", "/dashboard/notifications"],
+      ["/chats", "/dashboard/chat"],
+      ["/chats/:userId", "/dashboard/chat/:userId"],
+      ["/search", "/dashboard/search"],
+      ["/scan", "/dashboard/profile"],
+      ["/more", "/dashboard"],
+      ["/community/room/:id", "/dashboard/community/channel/:id"],
+      ["/community/announcements", "/dashboard/community"],
+      ["/community/celebrations", "/dashboard/birthdays"],
+      ["/community/celebrations/:id", "/dashboard/birthdays"],
+      ["/community/games", "/dashboard/community/games"],
+      ["/community/games/:id", "/dashboard/community/games/:id"],
+      ["/community/tickets", "/dashboard/community/tickets"],
+      ["/community/contributions", "/dashboard/contribute"],
+      ["/community/settings", "/community/mod"],
+      ["/community/join", "/dashboard/community"],
+      ["/wallet/add", "/dashboard/wallet"],
+      ["/wallet/withdraw", "/dashboard/wallet"],
+      ["/wallet/send", "/dashboard/wallet"],
+      ["/wallet/activity", "/dashboard/transactions"],
+      ["/wallet/statement", "/dashboard/transactions"],
+    ];
+    return legacy.map(([source, destination]) => ({ source, destination, permanent: false }));
+  },
 };
 
 export default nextConfig;

@@ -28,14 +28,14 @@ export default function BalanceCard({ amount, variant, footnote, actions }: {
     <section className={`c-card${dark ? " dark" : ""}`} style={{ padding: 22 }}>
       <div className="c-spread" style={{ alignItems: "flex-start" }}>
         <div>
-          <button type="button" onClick={toggle} className="c-row c-label" style={{ gap: 8, fontSize: 16 }}
+          <button type="button" onClick={toggle} className="c-row c-label" style={{ gap: 8, fontSize: 14 }}
             aria-label={hidden ? "Show balance" : "Hide balance"}>
             Total balance {hidden ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
           <div style={{ marginTop: 10 }}>
-            <Money amount={amount} size={dark ? 44 : 42} kobo hidden={hidden} />
+            <Money amount={amount} size={dark ? 32 : 30} kobo hidden={hidden} />
           </div>
-          {footnote && <div className="c-small" style={{ marginTop: 10, fontSize: 15 }}>{footnote}</div>}
+          {footnote && <div className="c-small" style={{ marginTop: 10, fontSize: 13 }}>{footnote}</div>}
         </div>
         {!dark && (
           <Link href="/wallet/add" className="c-btn lg" style={{ marginTop: 30 }}>Add money</Link>

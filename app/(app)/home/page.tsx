@@ -62,12 +62,12 @@ export default async function HomePage() {
           <Avatar name={me.username || me.full_name} src={me.avatar_url} size="lg" tone="dark" tag={`L${level}`} />
         </Link>
         <Link href="/search" className="c-search c-grow" style={{ height: 52 }}>
-          <Search size={20} /> <span style={{ fontSize: 16 }}>Search Celeray</span>
+          <Search size={18} /> <span style={{ fontSize: 14 }}>Search Celeray</span>
         </Link>
-        <Link href="/scan" className="c-icon-btn plain" aria-label="Scan"><ScanLine size={24} /></Link>
-        <Link href="/profile/invite" className="c-icon-btn plain" aria-label="Invite"><UserPlus size={24} /></Link>
+        <Link href="/scan" className="c-icon-btn plain" aria-label="Scan"><ScanLine size={20} /></Link>
+        <Link href="/profile/invite" className="c-icon-btn plain" aria-label="Invite"><UserPlus size={20} /></Link>
         <Link href="/notifications" className="c-icon-btn plain" aria-label="Notifications">
-          <Bell size={24} />
+          <Bell size={20} />
           {unread > 0 && <span className="c-dot-badge">{unread > 9 ? "9+" : unread}</span>}
         </Link>
       </header>
@@ -89,7 +89,7 @@ export default async function HomePage() {
           { href: "/more", label: "More", Icon: LayoutGrid },
         ].map(({ href, label, Icon }) => (
           <Link key={label} href={href} className="c-action">
-            <span className="disc"><Icon size={26} /></span>
+            <span className="disc"><Icon size={22} /></span>
             {label}
           </Link>
         ))}
@@ -97,13 +97,13 @@ export default async function HomePage() {
 
       {first && first.d === 0 ? (
         <Link href={`/community/celebrations/${first.m.id}`} className="c-card cream c-row">
-          <span className="c-icon-tile" style={{ background: "#fff", color: "var(--c-orange)", width: 60, height: 60 }}>
-            <PartyPopper size={28} />
+          <span className="c-icon-tile" style={{ background: "#fff", color: "var(--c-orange)", width: 48, height: 48 }}>
+            <PartyPopper size={22} />
           </span>
           <div className="c-grow">
             <div className="c-eyebrow" style={{ color: "var(--c-brown)" }}>Birthday today</div>
-            <div className="c-h3" style={{ fontSize: 20 }}>{handle(first.m)} turns {turningAge(first.m.date_of_birth)}</div>
-            <div className="c-small" style={{ fontSize: 15 }}>Send a gift or write a wish in {community?.name}.</div>
+            <div className="c-h3" style={{ fontSize: 16 }}>{handle(first.m)} turns {turningAge(first.m.date_of_birth)}</div>
+            <div className="c-small" style={{ fontSize: 13 }}>Send a gift or write a wish in {community?.name}.</div>
           </div>
         </Link>
       ) : null}
@@ -112,37 +112,37 @@ export default async function HomePage() {
 
       <section className="c-grid2">
         <Link href="/community/celebrations" className="c-card">
-          <div className="c-label" style={{ fontSize: 15 }}>Birthdays this week</div>
-          <div className="c-money" style={{ fontSize: 34, margin: "10px 0 6px" }}>{thisWeek.length}</div>
+          <div className="c-label" style={{ fontSize: 13 }}>Birthdays this week</div>
+          <div className="c-money" style={{ fontSize: 26, margin: "10px 0 6px" }}>{thisWeek.length}</div>
           <div className="c-green-text c-ellipsis">
             {first ? `${handle(first.m)} ${first.d === 0 ? "today" : `in ${first.d} day${first.d === 1 ? "" : "s"}`}` : "None this week"}
           </div>
         </Link>
         <Link href="/profile" className="c-card">
-          <div className="c-label" style={{ fontSize: 15 }}>Your points</div>
-          <div className="c-money" style={{ fontSize: 34, margin: "10px 0 6px" }}>{me.cely_balance.toLocaleString()}</div>
+          <div className="c-label" style={{ fontSize: 13 }}>Your points</div>
+          <div className="c-money" style={{ fontSize: 26, margin: "10px 0 6px" }}>{me.cely_balance.toLocaleString()}</div>
           <div className="c-green-text">{tierName(tier)} tier</div>
         </Link>
         <Link href="/community/celebrations" className="c-card">
-          <div className="c-label" style={{ fontSize: 15 }}>Your birthday</div>
-          <div className="c-money" style={{ fontSize: 34, margin: "10px 0 6px" }}>
+          <div className="c-label" style={{ fontSize: 13 }}>Your birthday</div>
+          <div className="c-money" style={{ fontSize: 26, margin: "10px 0 6px" }}>
             {myBirthdayIn === null ? "—" : myBirthdayIn === 0 ? "Today" : `${myBirthdayIn} days`}
           </div>
           <div className="c-green-text">{me.date_of_birth ? dayMonthLong(me.date_of_birth) : "Add it in your profile"}</div>
         </Link>
         <Link href="/profile" className="c-card">
-          <div className="c-label" style={{ fontSize: 15 }}>Account health</div>
-          <div className="c-money" style={{ fontSize: 34, margin: "10px 0 6px" }}>{Math.round(me.account_health)}</div>
+          <div className="c-label" style={{ fontSize: 13 }}>Account health</div>
+          <div className="c-money" style={{ fontSize: 26, margin: "10px 0 6px" }}>{Math.round(me.account_health)}</div>
           <div className="c-green-text">Out of 100</div>
         </Link>
       </section>
 
       <section className="c-card">
         <div className="c-spread">
-          <h2 className="c-h3" style={{ fontSize: 20 }}>Market</h2>
+          <h2 className="c-h3" style={{ fontSize: 16 }}>Market</h2>
           <Link href="/market" className="c-green-text">See all</Link>
         </div>
-        <p className="c-small" style={{ fontSize: 15, marginTop: 8 }}>
+        <p className="c-small" style={{ fontSize: 13, marginTop: 8 }}>
           Borrow from lenders you can check: rating, completed loans and the full amount you repay, shown before you agree.
           Your ajo, dues and community record count toward your account health.
         </p>

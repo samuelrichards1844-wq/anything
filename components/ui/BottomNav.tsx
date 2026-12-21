@@ -24,7 +24,7 @@ export default function BottomNav() {
           return (
             <li key={href}>
               <Link href={href} aria-current={active ? "page" : undefined}>
-                <Icon size={26} strokeWidth={active ? 2.4 : 1.8} fill={active && label === "Home" ? "currentColor" : "none"} />
+                <Icon size={22} strokeWidth={active ? 2.4 : 1.8} fill={active && label === "Home" ? "currentColor" : "none"} />
                 {label}
               </Link>
             </li>
