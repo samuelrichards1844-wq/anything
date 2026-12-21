@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/db/client";
+import { createClient } from "@supabase/supabase-js";
 import { GameAction, GamePlayer, ActionResult, ActionError } from "./types";
 import { getGame } from "./registry";
 
@@ -11,7 +11,10 @@ import "./definitions/chess";
 import "./definitions/whot";
 import "./definitions/ludo";
 
-const supabaseAdmin = createClient();
+const supabaseAdmin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+);
 
 const MAX_CAS_RETRIES = 3;
 

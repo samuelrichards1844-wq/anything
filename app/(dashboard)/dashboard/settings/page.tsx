@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/db/client";
+import { createClient } from "@/lib/supabase/client";
 import { getCachedProfile, invalidateProfileCache } from "@/lib/profile-cache";
 import { useTheme } from "@/lib/theme";
 import { Moon, Sun, Bell, Shield, User, ChevronRight, LogOut, Zap, Gift, Cake, CheckCircle, Mail } from "lucide-react";

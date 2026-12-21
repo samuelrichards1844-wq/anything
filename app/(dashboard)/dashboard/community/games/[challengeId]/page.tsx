@@ -2,7 +2,7 @@
 
 import { use, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/db/client";
+import { createClient } from "@/lib/supabase/client";
 import GameShell, { ChallengeData } from "@/components/games/GameShell";
 import TriviaDuel from "@/components/games/trivia/TriviaDuel";
 import AnagramsGame from "@/components/games/word/AnagramsGame";

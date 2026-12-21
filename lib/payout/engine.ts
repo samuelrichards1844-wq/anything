@@ -1,7 +1,10 @@
-import { createClient } from "@/lib/db/client";
+import { createClient } from "@supabase/supabase-js";
 import { sendNotification } from "@/lib/notifications/send";
 
-const supabase = createClient();
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+);
 
 // ── TYPES ────────────────────────────────────────────────────────
 export type DailyJobResult = {
@@ -498,7 +501,8 @@ export async function checkAllRoleUpgrades(): Promise<{ upgraded: number; checke
   const { data: users } = await supabase
     .from("profiles")
     .select("id, role")
-    .not("role", "in", '("legend")');
+    .eq("is_verified", true)
+    .not("role", "in", '("odogwu","legend")');
 
   let checked  = 0;
   let upgraded = 0;
@@ -605,20 +609,25 @@ export async function runDailyBirthdayJob(): Promise<DailyJobResult> {
     errors.push(`Clean record bonuses failed: ${e}`);
   }
 
-  // 8. Nightly tier review (activity tiers Newcomer → Odogwu set the borrowing range)
+  // 8. Nightly role upgrade checks — batched to avoid timeout
   try {
-    const { error } = await supabase.rpc("tier_daily_run");
-    if (error) throw new Error(error.message);
+    const { data: eligibleUsers } = await supabase
+      .from("profiles")
+      .select("id")
+      .not("community_id", "is", null)
+      .not("role", "in", '("odogwu","legend")');
+
+    const BATCH = 50;
+    for (let i = 0; i < (eligibleUsers || []).length; i += BATCH) {
+      const batch = (eligibleUsers || []).slice(i, i + BATCH);
+      await Promise.all(
+        batch.map(u =>
+          supabase.rpc("check_role_upgrade", { p_user_id: u.id }).maybeSingle()
+        )
+      );
+    }
   } catch (e) {
     errors.push(`Role upgrade checks failed: ${e}`);
-  }
-
-  // 9. Loans: mark missed instalments overdue, add capped late fees, expire stale requests
-  try {
-    const { error } = await supabase.rpc("loan_daily_run");
-    if (error) throw new Error(error.message);
-  } catch (e) {
-    errors.push(`Loan daily run failed: ${e}`);
   }
 
   return result;

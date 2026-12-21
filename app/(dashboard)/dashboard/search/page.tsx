@@ -1,7 +1,7 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useRef } from "react";
-import { createClient } from "@/lib/db/client";
+import { createClient } from "@/lib/supabase/client";
 import {
   Search, UserPlus, UserCheck, MessageSquare,
   Shield, Star, Gem, Crown, Cake, Users,

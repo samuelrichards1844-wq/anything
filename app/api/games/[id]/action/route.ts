@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerDbClient } from "@/lib/db/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { processAction } from "@/lib/games/kernel";
 import { awardEngagement } from "@/lib/engagement/award";
 
@@ -7,7 +7,7 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const supabase = await createServerDbClient();
+  const supabase = await createServerSupabaseClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

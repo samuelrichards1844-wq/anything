@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { createClient } from "@/lib/db/client";
+import { createClient } from "@/lib/supabase/client";
 import {
   Gamepad2, Plus, ChevronRight, ArrowLeft, Trophy,
   Clock, Users, CheckCircle2, XCircle, Loader2,

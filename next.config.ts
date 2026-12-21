@@ -14,8 +14,8 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      "connect-src 'self' https://api.paystack.co https://fcm.googleapis.com https://unpkg.com https://cdn.jsdelivr.net https://nominatim.openstreetmap.org",
-      "media-src 'self' blob:",
+      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.paystack.co https://fcm.googleapis.com https://unpkg.com https://cdn.jsdelivr.net https://nominatim.openstreetmap.org",
+      "media-src 'self' blob: https://*.supabase.co",
       "frame-src https://js.paystack.co https://checkout.paystack.com",
       "worker-src 'self' blob:",
       "manifest-src 'self'",
@@ -23,16 +23,10 @@ const securityHeaders = [
   },
 ];
 
-// Browser calls to /backend/* are proxied to the API, so the session cookie stays first-party.
-const BACKEND_URL = (process.env.BACKEND_URL ?? "http://localhost:4000").replace(/\/$/, "");
-
 const nextConfig: NextConfig = {
   turbopack: {},
   experimental: {
     scrollRestoration: true,
-  },
-  async rewrites() {
-    return [{ source: "/backend/:path*", destination: `${BACKEND_URL}/:path*` }];
   },
   async headers() {
     return [

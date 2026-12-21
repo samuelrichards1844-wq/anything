@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/db/client";
+import { createClient } from "@/lib/supabase/client";
 import { getCachedProfile, invalidateProfileCache } from "@/lib/profile-cache";
 import { Camera, Link, Users, LayoutGrid, Pencil, ShieldCheck, Lock, Bell, X, LogOut, Cake, Gift, Coins, Trophy, CheckCircle2, MessageCircle, Newspaper, AlertTriangle, Calendar, MapPin } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
@@ -11,7 +11,6 @@ import { Spinner } from "@/components/loading/Spinner";
 import BirthdayProgressBar from "@/components/BirthdayProgressBar";
 import RoleBadge from "@/components/RoleBadge";
 import RoleHeroCard from "@/components/roles/RoleHeroCard";
-import TierProgress from "@/components/money/TierProgress";
 import { getRoleConfig } from "@/lib/roles/config";
 import HealthScoreWidget from "@/components/HealthScoreWidget";
 import HealthExplainer from "@/components/ai/HealthExplainer";
@@ -560,7 +559,6 @@ export default function ProfilePage() {
         {profile.is_verified ? (
           <>
         <RoleHeroCard role={role} account_health={profile.account_health} engagement_score={profile.engagement_score} />
-        <TierProgress />
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12 }}>
 

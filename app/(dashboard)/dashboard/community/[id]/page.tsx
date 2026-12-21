@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useParams, useRouter } from "next/navigation";
-import { createClient } from "@/lib/db/client";
+import { createClient } from "@/lib/supabase/client";
 import { ArrowLeft, Users, Trophy, MapPin, X, Copy, Check, Shield, LogOut, Settings } from "lucide-react";
 import TwoTonePage from "@/components/layout/TwoTonePage";
 import RoleBadge from "@/components/RoleBadge";

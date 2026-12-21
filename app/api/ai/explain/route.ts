@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { generateText } from "ai";
-import { createClient } from "@/lib/db/client";
+import { createClient } from "@supabase/supabase-js";
 import { anthropic, SONNET } from "@/lib/ai/client";
 import { checkAiRateLimit } from "@/lib/ai/rate-limit";
 import { getAiCache, setAiCache } from "@/lib/ai/cache";
-import { createServerDbClient } from "@/lib/db/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const HEALTH_REASON_LABELS: Record<string, string> = {
   contribution_3plus_days_early:  "Contribution 3+ days early (+pts)",
@@ -22,7 +22,7 @@ const HEALTH_REASON_LABELS: Record<string, string> = {
 };
 
 export async function POST(_req: Request) {
-  const sb = await createServerDbClient();
+  const sb = await createServerSupabaseClient();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -34,7 +34,10 @@ export async function POST(_req: Request) {
     );
   }
 
-  const admin = createClient();
+  const admin = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+  );
 
   const [{ data: profile }, { data: healthLog }] = await Promise.all([
     admin.from("profiles").select("account_health, role, created_at").eq("id", user.id).single(),

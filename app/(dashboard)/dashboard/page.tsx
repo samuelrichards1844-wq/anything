@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/db/client";
+import { createClient } from "@/lib/supabase/client";
 import { getCachedProfile } from "@/lib/profile-cache";
 import {
   Cake, Wallet, Coins, TrendingUp, Gift,

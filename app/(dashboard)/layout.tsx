@@ -1,11 +1,10 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { createClient } from "@/lib/db/client";
-import { api, ApiError, nextRouteFor, type Me } from "@/lib/api";
-import { AlertTriangle, ArrowRight, Bell, BookOpen, Cake, Coins, Landmark, PiggyBank, CheckCircle, ClipboardList, Clock, Gift, Heart, Info, Menu, MessageCircle, Search, Settings, Sparkles, Star, User, Users, Wallet, X, Zap } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { AlertTriangle, ArrowRight, Bell, BookOpen, Cake, CheckCircle, ClipboardList, Clock, Gift, Heart, Info, Menu, MessageCircle, Search, Settings, Sparkles, Star, User, Users, Wallet, X, Zap } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import RoleBadge from "@/components/RoleBadge";
 import { getRoleConfig } from "@/lib/roles/config";
@@ -26,9 +25,6 @@ const NAV_ITEMS = [
     icon: <Zap size={18} />,
     label: "Dashboard",
   },
-  { href: "/market", icon: <Landmark size={18} />, label: "Market" },
-  { href: "/dashboard/community/ajo", icon: <PiggyBank size={18} />, label: "Ajo" },
-  { href: "/dashboard/community/contributions", icon: <Coins size={18} />, label: "Contributions" },
   {
     href: "/dashboard/wallet",
     icon: <Gift size={18} />,
@@ -71,12 +67,12 @@ const NAV_ITEMS = [
   },
 ];
 
-// Celeray 2.0 tabs: Home · Market · Community · Wallet (Profile opens from the avatar).
 const BOTTOM_NAV = [
   { href: "/dashboard",             icon: <Zap      size={22} />, label: "Home"      },
-  { href: "/market",                icon: <Landmark size={22} />, label: "Market"    },
-  { href: "/dashboard/community",   icon: <Users    size={22} />, label: "Community" },
   { href: "/dashboard/wallet",      icon: <Wallet   size={22} />, label: "Wallet"    },
+  { href: "/dashboard/community",   icon: <Users    size={22} />, label: "Community" },
+  { href: "/dashboard/birthdays",   icon: <Cake     size={22} />, label: "Birthdays" },
+  { href: "/dashboard/profile",     icon: <User     size={22} />, label: "Profile"   },
 ];
 
 
@@ -491,21 +487,17 @@ async function markOneRead(id: string) {
 
   useEffect(() => {
     async function load() {
-      // Real session check against the backend; the rest of this layout still reads demo data.
-      let me: Me;
-      try {
-        me = await api<Me>("/me");
-      } catch (err) {
-        if ((err as ApiError).status === 401) router.replace("/login");
-        return;
-      }
-      if (me.user.onboarding_step !== "done") {
-        router.replace(nextRouteFor(me));
-        return;
-      }
-
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
+
+      // Logout on app close: sessionStorage is cleared when the tab/window closes.
+      // If the flag is missing and a session still exists, the app was reopened — sign out.
+      const isOpen = (() => { try { return sessionStorage.getItem("celeray_open"); } catch { return "1"; } })();
+      if (!isOpen) {
+        await supabase.auth.signOut();
+        router.push("/");
+        return;
+      }
 
       const { data: prof } = await supabase
         .from("profiles")

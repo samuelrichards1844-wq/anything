@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerDbClient } from "@/lib/db/server";
-import { createClient } from "@/lib/db/client";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createClient } from "@supabase/supabase-js";
 import { sendNotification } from "@/lib/notifications/send";
 
-const supabaseAdmin = createClient();
+const supabaseAdmin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+);
 
 export async function POST(req: NextRequest) {
-  const sb = await createServerDbClient();
+  const sb = await createServerSupabaseClient();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

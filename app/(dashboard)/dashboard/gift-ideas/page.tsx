@@ -1,7 +1,7 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/db/client";
+import { createClient } from "@/lib/supabase/client";
 import { ExternalLink, Gift, Heart, Users } from "lucide-react";
 import Link from "next/link";
 import TwoTonePage from "@/components/layout/TwoTonePage";
