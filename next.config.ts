@@ -45,11 +45,6 @@ const nextConfig: NextConfig = {
       ["/scan", "/dashboard/profile"],
       ["/more", "/dashboard"],
       ["/community/join", "/search?tab=communities"],
-      ["/wallet/add", "/dashboard/wallet"],
-      ["/wallet/withdraw", "/dashboard/wallet"],
-      ["/wallet/send", "/dashboard/wallet"],
-      ["/wallet/activity", "/dashboard/transactions"],
-      ["/wallet/statement", "/dashboard/transactions"],
     ];
     return legacy.map(([source, destination]) => ({ source, destination, permanent: false }));
   },
