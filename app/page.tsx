@@ -15,7 +15,7 @@ export default function RootPage() {
       }
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      router.replace(user ? "/dashboard" : "/login");
+      router.replace(user ? "/home" : "/login");
     }
     route();
   }, []);

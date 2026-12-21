@@ -1,0 +1,195 @@
+import Link from "next/link";
+import {
+  BadgeCheck, Cake, ChevronRight, CreditCard, Eye, Gamepad2, Megaphone,
+  MessageSquare, MessageSquareText, RefreshCw, Settings, Ticket, Users,
+} from "lucide-react";
+import { getMe } from "@/lib/data/me";
+import { Avatar, Empty } from "@/components/ui";
+import { daysUntilBirthday, handle, naira, shortTime, turningAge } from "@/lib/format";
+
+type Channel = { id: string; name: string; type: string; position: number; description?: string | null };
+type Room = {
+  key: string; href: string; name: string; Icon: typeof MessageSquare;
+  preview: string; time?: string; unread?: number;
+};
+
+const ROOM_ICON: Record<string, typeof MessageSquare> = {
+  text: MessageSquare, announcement: Megaphone, birthday: Cake, games: Gamepad2,
+};
+
+export default async function CommunityPage() {
+  const { supabase, me, community } = await getMe();
+
+  if (!me || !community) {
+    return (
+      <main className="c-screen">
+        <h1 className="c-h1">Community</h1>
+        <div className="c-card">
+          <Empty
+            icon={<Users size={24} />}
+            title="Join your community"
+            body="Rooms, celebrations, ajo and dues all live inside a community. Join with an invite code from your street, church, school or workplace."
+            action={<Link href="/community/join" className="c-btn">Find a community</Link>}
+          />
+        </div>
+      </main>
+    );
+  }
+
+  const cid = community.id;
+  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
+  const today = new Date().toISOString().slice(0, 10);
+
+  const [chansRes, membersRes, dmUnreadRes] = await Promise.all([
+    supabase.from("community_channels").select("*").eq("community_id", cid).order("position"),
+    supabase.from("profiles").select("id,full_name,username,avatar_url,date_of_birth").eq("community_id", cid),
+    supabase.from("direct_messages").select("id", { count: "exact", head: true })
+      .eq("receiver_id", me.id).eq("is_read", false),
+  ]);
+
+  const channels = (chansRes.data || []) as Channel[];
+  const members = (membersRes.data || []) as { id: string; full_name: string; username: string | null; avatar_url: string | null; date_of_birth: string | null }[];
+  const memberIds = members.map(m => m.id);
+
+  // Latest message, read marker and unread count per room.
+  const chanIds = channels.map(c => c.id);
+  const [readsRes, poolRes] = await Promise.all([
+    chanIds.length
+      ? supabase.from("community_channel_reads").select("channel_id,last_read_at").eq("user_id", me.id).in("channel_id", chanIds)
+      : Promise.resolve({ data: [] as { channel_id: string; last_read_at: string }[] }),
+    memberIds.length
+      ? supabase.from("transactions").select("amount").eq("type", "contribution").in("user_id", memberIds).gte("created_at", monthStart)
+      : Promise.resolve({ data: [] as { amount: number }[] }),
+  ]);
+  const readMap = Object.fromEntries((readsRes.data || []).map(r => [r.channel_id, r.last_read_at]));
+
+  const perChannel = await Promise.all(channels.map(async ch => {
+    const [last, unread] = await Promise.all([
+      supabase.from("community_messages").select("author_name,content,created_at,type")
+        .eq("channel_id", ch.id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      supabase.from("community_messages").select("id", { count: "exact", head: true })
+        .eq("channel_id", ch.id).neq("user_id", me.id).gt("created_at", readMap[ch.id] || "1970-01-01T00:00:00Z"),
+    ]);
+    return { ch, last: last.data, unread: unread.count || 0 };
+  }));
+
+  // Birthdays today, for the celebration banner.
+  const birthdaysToday = members.filter(m => daysUntilBirthday(m.date_of_birth) === 0);
+  const star = birthdaysToday[0];
+  let starWishes = 0;
+  if (star) {
+    const { count } = await supabase.from("birthday_wishes").select("id", { count: "exact", head: true })
+      .eq("recipient_id", star.id).gte("created_at", `${today}T00:00:00Z`);
+    starWishes = count || 0;
+  }
+
+  const poolThisMonth = (poolRes.data || []).reduce((s, t) => s + Number(t.amount || 0), 0);
+
+  const rooms: Room[] = perChannel.map(({ ch, last, unread }) => {
+    const href =
+      ch.type === "birthday" ? "/community/celebrations" :
+      ch.type === "games" ? "/community/games" :
+      ch.type === "announcement" ? `/community/announcements?room=${ch.id}` :
+      `/community/room/${ch.id}`;
+    const who = last?.author_name ? `@${(last.author_name as string).split(" ")[0].toLowerCase()}: ` : "";
+    let preview = last ? `${who}${last.type === "voice" ? "Voice note" : (last.content || "")}` : (ch.description || "No messages yet");
+    if (ch.type === "birthday" && star) preview = `${handle(star)} turns ${turningAge(star.date_of_birth) ?? ""} today`.replace("  ", " ");
+    return {
+      key: ch.id, href, name: ch.name, Icon: ROOM_ICON[ch.type] || MessageSquare,
+      preview, time: last ? shortTime(last.created_at) : undefined, unread,
+    };
+  });
+
+  // Rooms every community has in 2.0, whether or not a channel row exists yet.
+  const fixed: Room[] = [
+    { key: "contributions", href: "/community/contributions", name: "Contributions", Icon: CreditCard, preview: "Dues, levies and the community wallet" },
+    { key: "ajo", href: "/community/ajo", name: "Ajo", Icon: RefreshCw, preview: "Save together in groups" },
+    { key: "tickets", href: "/community/tickets", name: "Tickets", Icon: Ticket, preview: "Raise an issue with your admins" },
+  ];
+  if (!channels.some(c => c.type === "birthday")) {
+    fixed.unshift({ key: "celebrations", href: "/community/celebrations", name: "Celebrations", Icon: Cake, preview: star ? `${handle(star)} turns ${turningAge(star.date_of_birth)} today` : "Birthdays and other celebrations" });
+  }
+  if (!channels.some(c => c.type === "games")) {
+    fixed.splice(fixed.length - 1, 0, { key: "games", href: "/community/games", name: "Games", Icon: Gamepad2, preview: "WHOT, ludo, chess and more" });
+  }
+
+  // Order: chat rooms first, then the money and service rooms.
+  const order = (r: Room) => {
+    const n = r.name.toLowerCase();
+    if (n.includes("general")) return 0;
+    if (r.Icon === Megaphone) return 1;
+    if (r.Icon === Cake) return 2;
+    if (r.key === "contributions") return 3;
+    if (r.key === "ajo") return 4;
+    if (r.Icon === Gamepad2) return 5;
+    if (r.key === "tickets") return 6;
+    return 2.5;
+  };
+  const allRooms = [...rooms, ...fixed].sort((a, b) => order(a) - order(b));
+
+  return (
+    <main className="c-screen">
+      <header className="c-row" style={{ alignItems: "flex-start" }}>
+        <Avatar name={community.name} size="lg" tone="dark" square />
+        <div className="c-grow">
+          <div className="c-row" style={{ gap: 8 }}>
+            <h1 className="c-h2" style={{ fontSize: 26 }}>{community.name}</h1>
+            <BadgeCheck size={22} color="#fff" fill="var(--c-green)" />
+          </div>
+          <div className="c-small" style={{ fontSize: 14 }}>
+            {(community.member_count || members.length).toLocaleString()} members
+            {community.type ? ` · ${community.type}` : ""}
+            {community.isAdmin && <> · You&apos;re an <span className="c-green-text">admin</span></>}
+          </div>
+        </div>
+        <Link href="/community/settings" className="c-icon-btn" aria-label="Community settings">
+          <Settings size={22} />
+        </Link>
+      </header>
+
+      <section className="c-card green" style={{ textAlign: "center", padding: "22px 18px" }}>
+        <div className="c-row" style={{ justifyContent: "center", gap: 8, color: "var(--c-on-dark-2)", fontSize: 15 }}>
+          <Eye size={18} /> Birthday pool this month · visible to all members
+        </div>
+        <div className="c-money" style={{ fontSize: 52, margin: "12px 0 10px" }}>{naira(poolThisMonth)}</div>
+        <div className="c-small" style={{ fontSize: 15 }}>
+          {birthdaysToday.length > 0 ? `${birthdaysToday.length} birthday${birthdaysToday.length > 1 ? "s" : ""} today` : "Contributions from every member"}
+        </div>
+        <Link href="/community/contributions" className="c-btn light" style={{ marginTop: 16 }}>Open Contributions</Link>
+      </section>
+
+      {star && (
+        <Link href={`/community/celebrations/${star.id}`} className="c-card cream tight c-row">
+          <Avatar name={star.username || star.full_name} src={star.avatar_url} tone="warm" />
+          <div className="c-grow">
+            <div className="c-strong" style={{ fontSize: 17 }}>{handle(star)} turns {turningAge(star.date_of_birth)} today</div>
+            <div className="c-small">{starWishes} wish{starWishes === 1 ? "" : "es"} so far · tap to celebrate</div>
+          </div>
+          <ChevronRight size={20} color="var(--c-brown)" />
+        </Link>
+      )}
+
+      <div className="c-section-label">Rooms</div>
+      <nav className="c-list">
+        {allRooms.map(r => (
+          <Link key={r.key} href={r.href} className="c-item">
+            <span className="c-icon-tile"><r.Icon size={22} /></span>
+            <div className="c-grow">
+              <div className="title">{r.name}</div>
+              <div className="sub c-ellipsis">{r.preview}</div>
+            </div>
+            <div className="meta">
+              {r.time && <span>{r.time}</span>}
+              {!!r.unread && <span className="c-count">{r.unread > 99 ? "99+" : r.unread}</span>}
+            </div>
+          </Link>
+        ))}
+      </nav>
+
+      <Link href="/chats" className="c-fab" aria-label="Personal chats">
+        <MessageSquareText size={28} />
+        {!!dmUnreadRes.count && <span className="c-dot-badge" style={{ top: -2, right: -2 }}>{dmUnreadRes.count}</span>}
+      </Link>
+    </main>
+  );
+}

@@ -1,0 +1,153 @@
+import Link from "next/link";
+import {
+  ArrowDownToLine, ArrowUpFromLine, Bell, LayoutGrid, PartyPopper,
+  RefreshCw, ScanLine, Search, Send, UserPlus,
+} from "lucide-react";
+import { getMe } from "@/lib/data/me";
+import BalanceCard from "@/components/money/BalanceCard";
+import { Avatar } from "@/components/ui";
+import { dayMonthLong, daysUntilBirthday, handle, naira, turningAge } from "@/lib/format";
+import { asTier, tierName } from "@/lib/money/tiers";
+import PromoCarousel, { type Promo } from "./PromoCarousel";
+
+export default async function HomePage() {
+  const { supabase, me, community } = await getMe();
+  if (!me) return null;
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+
+  const [membersRes, nextDueRes, unreadRes] = await Promise.all([
+    community
+      ? supabase.from("profiles").select("id,full_name,username,date_of_birth").eq("community_id", community.id)
+      : Promise.resolve({ data: [] as { id: string; full_name: string; username: string | null; date_of_birth: string | null }[] }),
+    supabase.from("scheduled_contributions").select("amount,due_date,status")
+      .eq("contributor_id", me.id).neq("status", "paid").gte("due_date", todayIso)
+      .order("due_date", { ascending: true }).limit(1).maybeSingle(),
+    supabase.from("notifications").select("id", { count: "exact", head: true })
+      .eq("user_id", me.id).eq("is_read", false),
+  ]);
+
+  const members = (membersRes.data || []).filter(m => m.id !== me.id);
+  const thisWeek = members
+    .map(m => ({ m, d: daysUntilBirthday(m.date_of_birth) }))
+    .filter((x): x is { m: typeof members[number]; d: number } => x.d !== null && x.d <= 6)
+    .sort((a, b) => a.d - b.d);
+  const first = thisWeek[0];
+
+  const nextDue = nextDueRes.data as { amount: number; due_date: string } | null;
+  const unread = unreadRes.count || 0;
+  const tier = asTier(me.role);
+  const level = me.is_verified ? 1 : 0;
+  const myBirthdayIn = daysUntilBirthday(me.date_of_birth);
+
+  const promos: Promo[] = [
+    {
+      kind: "green", eyebrow: "Invite & earn", title: "Bring your street onto Celeray and earn points for every member who joins",
+      href: "/profile/invite",
+    },
+    {
+      kind: "green", eyebrow: "Market", title: "Borrow and lend with people you can check, and see the full cost before you agree",
+      href: "/market",
+    },
+    {
+      kind: "green", eyebrow: "Celebrations", title: "Save the birthdays of the people you love and get a reminder before each day",
+      href: "/profile/saved-birthdays",
+    },
+  ];
+
+  return (
+    <main className="c-screen">
+      <header className="c-row" style={{ gap: 10 }}>
+        <Link href="/profile" aria-label="Your profile">
+          <Avatar name={me.username || me.full_name} src={me.avatar_url} size="lg" tone="dark" tag={`L${level}`} />
+        </Link>
+        <Link href="/search" className="c-search c-grow" style={{ height: 52 }}>
+          <Search size={20} /> <span style={{ fontSize: 16 }}>Search Celeray</span>
+        </Link>
+        <Link href="/scan" className="c-icon-btn plain" aria-label="Scan"><ScanLine size={24} /></Link>
+        <Link href="/profile/invite" className="c-icon-btn plain" aria-label="Invite"><UserPlus size={24} /></Link>
+        <Link href="/notifications" className="c-icon-btn plain" aria-label="Notifications">
+          <Bell size={24} />
+          {unread > 0 && <span className="c-dot-badge">{unread > 9 ? "9+" : unread}</span>}
+        </Link>
+      </header>
+
+      <BalanceCard
+        amount={me.wallet_balance}
+        variant="light"
+        footnote={nextDue
+          ? <>Next due <strong style={{ color: "var(--c-text)" }}>{naira(nextDue.amount)}</strong> on {dayMonthLong(nextDue.due_date)}</>
+          : <>Nothing due right now</>}
+      />
+
+      <nav className="c-actions" aria-label="Quick actions">
+        {[
+          { href: "/market", label: "Borrow", Icon: ArrowDownToLine },
+          { href: "/market?side=lend", label: "Lend", Icon: ArrowUpFromLine },
+          { href: "/community/ajo", label: "Ajo", Icon: RefreshCw },
+          { href: "/wallet/send", label: "Send", Icon: Send },
+          { href: "/more", label: "More", Icon: LayoutGrid },
+        ].map(({ href, label, Icon }) => (
+          <Link key={label} href={href} className="c-action">
+            <span className="disc"><Icon size={26} /></span>
+            {label}
+          </Link>
+        ))}
+      </nav>
+
+      {first && first.d === 0 ? (
+        <Link href={`/community/celebrations/${first.m.id}`} className="c-card cream c-row">
+          <span className="c-icon-tile" style={{ background: "#fff", color: "var(--c-orange)", width: 60, height: 60 }}>
+            <PartyPopper size={28} />
+          </span>
+          <div className="c-grow">
+            <div className="c-eyebrow" style={{ color: "var(--c-brown)" }}>Birthday today</div>
+            <div className="c-h3" style={{ fontSize: 20 }}>{handle(first.m)} turns {turningAge(first.m.date_of_birth)}</div>
+            <div className="c-small" style={{ fontSize: 15 }}>Send a gift or write a wish in {community?.name}.</div>
+          </div>
+        </Link>
+      ) : null}
+
+      <PromoCarousel promos={promos} />
+
+      <section className="c-grid2">
+        <Link href="/community/celebrations" className="c-card">
+          <div className="c-label" style={{ fontSize: 15 }}>Birthdays this week</div>
+          <div className="c-money" style={{ fontSize: 34, margin: "10px 0 6px" }}>{thisWeek.length}</div>
+          <div className="c-green-text c-ellipsis">
+            {first ? `${handle(first.m)} ${first.d === 0 ? "today" : `in ${first.d} day${first.d === 1 ? "" : "s"}`}` : "None this week"}
+          </div>
+        </Link>
+        <Link href="/profile" className="c-card">
+          <div className="c-label" style={{ fontSize: 15 }}>Your points</div>
+          <div className="c-money" style={{ fontSize: 34, margin: "10px 0 6px" }}>{me.cely_balance.toLocaleString()}</div>
+          <div className="c-green-text">{tierName(tier)} tier</div>
+        </Link>
+        <Link href="/community/celebrations" className="c-card">
+          <div className="c-label" style={{ fontSize: 15 }}>Your birthday</div>
+          <div className="c-money" style={{ fontSize: 34, margin: "10px 0 6px" }}>
+            {myBirthdayIn === null ? "—" : myBirthdayIn === 0 ? "Today" : `${myBirthdayIn} days`}
+          </div>
+          <div className="c-green-text">{me.date_of_birth ? dayMonthLong(me.date_of_birth) : "Add it in your profile"}</div>
+        </Link>
+        <Link href="/profile" className="c-card">
+          <div className="c-label" style={{ fontSize: 15 }}>Account health</div>
+          <div className="c-money" style={{ fontSize: 34, margin: "10px 0 6px" }}>{Math.round(me.account_health)}</div>
+          <div className="c-green-text">Out of 100</div>
+        </Link>
+      </section>
+
+      <section className="c-card">
+        <div className="c-spread">
+          <h2 className="c-h3" style={{ fontSize: 20 }}>Market</h2>
+          <Link href="/market" className="c-green-text">See all</Link>
+        </div>
+        <p className="c-small" style={{ fontSize: 15, marginTop: 8 }}>
+          Borrow from lenders you can check: rating, completed loans and the full amount you repay, shown before you agree.
+          Your ajo, dues and community record count toward your account health.
+        </p>
+        <Link href="/market" className="c-btn outline-green block" style={{ marginTop: 14 }}>Open Market</Link>
+      </section>
+    </main>
+  );
+}

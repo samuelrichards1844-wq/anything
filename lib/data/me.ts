@@ -1,0 +1,82 @@
+import { cache } from "react";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+
+export type Me = {
+  id: string;
+  full_name: string;
+  username: string | null;
+  avatar_url: string | null;
+  role: string;                // tier: newcomer … odogwu
+  account_health: number;
+  wallet_balance: number;
+  cely_balance: number;        // points
+  community_id: string | null;
+  date_of_birth: string | null;
+  is_verified: boolean;
+  is_admin: boolean;
+  created_at: string;
+};
+
+export type Community = {
+  id: string;
+  name: string;
+  member_count: number;
+  code?: string | null;
+  type?: string | null;
+  mod_id?: string | null;
+  /** The signed-in member runs this community (sub_communities.mod_id). */
+  isAdmin: boolean;
+};
+
+/** The signed-in member, loaded once per request. */
+export const getMe = cache(async () => {
+  const supabase = await createServerSupabaseClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { supabase, me: null as Me | null, community: null as Community | null };
+
+  const { data: prof } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .single();
+
+  const me: Me | null = prof
+    ? {
+        id: prof.id,
+        full_name: prof.full_name ?? "",
+        username: prof.username ?? null,
+        avatar_url: prof.avatar_url ?? null,
+        role: (prof.role || prof.tier || "newcomer").toLowerCase(),
+        account_health: Number(prof.account_health ?? 50),
+        wallet_balance: Number(prof.wallet_balance ?? 0),
+        cely_balance: Number(prof.cely_balance ?? 0),
+        community_id: prof.community_id ?? null,
+        date_of_birth: prof.date_of_birth ?? null,
+        is_verified: !!prof.is_verified,
+        is_admin: !!prof.is_admin,
+        created_at: prof.created_at,
+      }
+    : null;
+
+  let community: Community | null = null;
+  if (me?.community_id) {
+    const { data: c } = await supabase
+      .from("sub_communities")
+      .select("*")
+      .eq("id", me.community_id)
+      .single();
+    if (c) {
+      community = {
+        id: c.id,
+        name: c.name,
+        member_count: Number(c.member_count ?? 0),
+        code: c.community_code ?? c.code ?? null,
+        type: c.type ?? c.category ?? null,
+        mod_id: c.mod_id ?? null,
+        isAdmin: !!me && c.mod_id === me.id,
+      };
+    }
+  }
+
+  return { supabase, me, community };
+});

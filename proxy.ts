@@ -31,15 +31,18 @@ export async function proxy(request: NextRequest) {
     || pathname.startsWith('/signup')
     || pathname === '/'
 
-  const isDashboardRoute = pathname.startsWith('/dashboard')
-    || pathname.startsWith('/admin')
+  const APP_PREFIXES = [
+    '/dashboard', '/admin', '/home', '/market', '/community', '/wallet',
+    '/profile', '/settings', '/notifications', '/chats', '/search', '/scan', '/more',
+  ]
+  const isAppRoute = APP_PREFIXES.some(p => pathname === p || pathname.startsWith(p + '/'))
 
-  if (!user && isDashboardRoute) {
+  if (!user && isAppRoute) {
     return NextResponse.redirect(new URL('/login', request.url))
   }
 
   if (user && isAuthRoute) {
-    return NextResponse.redirect(new URL('/dashboard', request.url))
+    return NextResponse.redirect(new URL('/home', request.url))
   }
 
   return supabaseResponse
