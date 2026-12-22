@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMe } from "@/lib/data/me";
-import { Avatar, ProgressBar, SubHeader, toneFor } from "@/components/ui";
+import { Avatar, ProgressBar, SubHeader } from "@/components/ui";
+import { toneFor } from "@/lib/tone";
 import { handle, naira, shortTime } from "@/lib/format";
 import { isMissing, KIND_LABEL, type Collection } from "@/lib/money/db";
 import { NotReady } from "./useMoney";

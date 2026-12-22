@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getMe } from "@/lib/data/me";
-import { Avatar, SubHeader, toneFor } from "@/components/ui";
+import { Avatar, SubHeader } from "@/components/ui";
+import { toneFor } from "@/lib/tone";
 import { NotReady } from "@/components/money/useMoney";
 import { handle, naira } from "@/lib/format";
 import { isMissing, type Withdrawal } from "@/lib/money/db";

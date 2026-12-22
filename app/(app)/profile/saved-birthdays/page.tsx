@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Bookmark } from "lucide-react";
 import { getMe } from "@/lib/data/me";
-import { Avatar, Empty, SubHeader, toneFor } from "@/components/ui";
+import { Avatar, Empty, SubHeader } from "@/components/ui";
+import { toneFor } from "@/lib/tone";
 import { dayMonthLong, daysUntilBirthday, handle, inDays } from "@/lib/format";
 import SaveButton from "../../community/celebrations/SaveButton";
 

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { CalendarClock, ChevronRight, Repeat } from "lucide-react";
 import { getMe } from "@/lib/data/me";
-import { Avatar, Empty, SubHeader, toneFor } from "@/components/ui";
+import { Avatar, Empty, SubHeader } from "@/components/ui";
+import { toneFor } from "@/lib/tone";
 import { dateTile, handle, naira } from "@/lib/format";
 
 type Row = {

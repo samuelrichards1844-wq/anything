@@ -9,7 +9,7 @@ import { useEffect, useState, type ReactNode, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { initials, nairaParts } from "@/lib/format";
 
-type Tone = "green" | "warm" | "dark";
+import type { Tone } from "@/lib/tone";
 
 /* ── Avatar ─────────────────────────────────────────────────────── */
 export function Avatar({
@@ -28,13 +28,7 @@ export function Avatar({
   );
 }
 
-/** Picks a stable avatar tone from an id, so the same person keeps the same colour. */
-export function toneFor(id?: string | null): Tone {
-  if (!id) return "green";
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
-  return Math.abs(h) % 3 === 1 ? "warm" : "green";
-}
+export { toneFor } from "@/lib/tone";
 
 /* ── Money ──────────────────────────────────────────────────────── */
 export function Money({ amount, size = 28, kobo = false, hidden = false }: {
