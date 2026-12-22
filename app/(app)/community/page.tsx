@@ -7,6 +7,8 @@ import { getMe } from "@/lib/data/me";
 import { Avatar, Empty } from "@/components/ui";
 import { daysUntilBirthday, handle, naira, shortTime, turningAge } from "@/lib/format";
 import { isMissing } from "@/lib/money/db";
+import RoomTabs from "@/components/community/RoomTabs";
+import ContributionsTab, { type TabAjo, type TabCollection } from "./ContributionsTab";
 
 type Channel = { id: string; name: string; type: string; position: number; description?: string | null };
 type Room = {
@@ -18,7 +20,9 @@ const ROOM_ICON: Record<string, typeof MessageSquare> = {
   text: MessageSquare, announcement: Megaphone, birthday: Cake, games: Gamepad2,
 };
 
-export default async function CommunityPage() {
+export default async function CommunityPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await searchParams;
+  const showMoney = tab === "contributions";
   const { supabase, me, community } = await getMe();
 
   if (!me || !community) {
@@ -61,17 +65,32 @@ export default async function CommunityPage() {
     memberIds.length
       ? supabase.from("transactions").select("amount").eq("type", "contribution").in("user_id", memberIds).gte("created_at", monthStart)
       : Promise.resolve({ data: [] as { amount: number }[] }),
-    supabase.from("community_collections").select("id,title,amount,beneficiary_id,created_at")
-      .eq("community_id", cid).eq("status", "open").is("beneficiary_id", null).order("created_at", { ascending: false }).limit(1),
-    supabase.from("ajo_groups").select("id,name,status,current_cycle,slots,created_at")
-      .eq("community_id", cid).in("status", ["running", "forming"]).order("created_at", { ascending: false }).limit(1),
+    supabase.from("community_collections").select("id,title,kind,amount,beneficiary_id,closes_on,created_at")
+      .eq("community_id", cid).eq("status", "open").or(`closes_on.is.null,closes_on.gte.${today}`)
+      .order("created_at", { ascending: false }).limit(50),
+    supabase.from("ajo_groups").select("id,name,status,current_cycle,slots,amount,frequency,created_at")
+      .eq("community_id", cid).in("status", ["running", "forming"]).order("created_at", { ascending: false }).limit(20),
     supabase.from("community_withdrawals").select("id", { count: "exact", head: true }).eq("community_id", cid).eq("status", "open"),
   ]);
   // Migration 004 adds the community wallet; until then the card shows the birthday pool.
   const walletReady = !isMissing(collRes.error);
   const communityWallet = community.wallet_balance;
-  const openCollection = (collRes.data || [])[0] as { id: string; title: string; amount: number | null; created_at: string } | undefined;
-  const ajoGroup = (ajoRes.data || [])[0] as { id: string; name: string; status: string; current_cycle: number; slots: number; created_at: string } | undefined;
+  const collections = (collRes.data || []) as TabCollection[];
+  const ajoGroups = (ajoRes.data || []) as (TabAjo & { created_at: string })[];
+  const collIds = collections.map(c => c.id);
+  const [myPayRes, myAjoRes] = await Promise.all([
+    collIds.length
+      ? supabase.from("collection_payments").select("collection_id,amount").eq("user_id", me.id).in("collection_id", collIds)
+      : Promise.resolve({ data: [] as { collection_id: string; amount: number }[] }),
+    ajoGroups.length
+      ? supabase.from("ajo_members").select("group_id").eq("user_id", me.id).in("group_id", ajoGroups.map(g => g.id))
+      : Promise.resolve({ data: [] as { group_id: string }[] }),
+  ]);
+  const myPaid: Record<string, number> = {};
+  for (const p of myPayRes.data || []) myPaid[p.collection_id] = (myPaid[p.collection_id] || 0) + Number(p.amount);
+  const myAjo = (myAjoRes.data || []).map(r => r.group_id);
+  // Things waiting on this member: fixed-amount collections not yet paid in full, plus votes.
+  const dueCount = collections.filter(c => c.amount && c.beneficiary_id !== me.id && (myPaid[c.id] || 0) < Number(c.amount)).length;
   const openWithdrawals = wdRes.count || 0;
   const readMap = Object.fromEntries((readsRes.data || []).map(r => [r.channel_id, r.last_read_at]));
 
@@ -97,7 +116,7 @@ export default async function CommunityPage() {
 
   const poolThisMonth = (poolRes.data || []).reduce((s, t) => s + Number(t.amount || 0), 0);
 
-  const rooms: Room[] = perChannel.map(({ ch, last, unread }) => {
+  const rooms: Room[] = perChannel.filter(({ ch }) => ch.type !== "birthday").map(({ ch, last, unread }) => {
     const href =
       ch.type === "birthday" ? "/community/celebrations" :
       ch.type === "games" ? "/community/games" :
@@ -115,29 +134,28 @@ export default async function CommunityPage() {
 
   // Rooms every community has in 2.0, whether or not a channel row exists yet.
   const fixed: Room[] = [
-    { key: "contributions", href: "/community/contributions", name: "Contributions", Icon: CreditCard,
-      preview: openWithdrawals ? "A withdrawal is waiting for votes" : openCollection ? `Open: ${openCollection.title}` : "Dues, levies and projects",
-      time: openCollection ? shortTime(openCollection.created_at) : undefined },
-    { key: "ajo", href: "/community/ajo", name: "Ajo", Icon: RefreshCw,
-      preview: ajoGroup ? (ajoGroup.status === "running" ? `${ajoGroup.name}: round ${ajoGroup.current_cycle} of ${ajoGroup.slots}` : `${ajoGroup.name} is filling up`) : "Save together in groups",
-      time: ajoGroup ? shortTime(ajoGroup.created_at) : undefined },
     { key: "tickets", href: "/community/tickets", name: "Tickets", Icon: Ticket, preview: "Raise an issue with your admins" },
   ];
-  if (!channels.some(c => c.type === "birthday")) {
-    fixed.unshift({ key: "celebrations", href: "/community/celebrations", name: "Celebrations", Icon: Cake, preview: star ? `${handle(star)} turns ${turningAge(star.date_of_birth)} today` : "Birthdays and other celebrations" });
-  }
   if (!channels.some(c => c.type === "games")) {
-    fixed.splice(fixed.length - 1, 0, { key: "games", href: "/community/games", name: "Games", Icon: Gamepad2, preview: "WHOT, ludo, chess and more" });
+    fixed.unshift({ key: "games", href: "/community/games", name: "Games", Icon: Gamepad2, preview: "WHOT, ludo, chess and more" });
   }
+  const unreadRooms = rooms.reduce((s, r) => s + (r.unread || 0), 0);
+
+  // Upcoming birthdays, for the Birthdays row.
+  const upcoming = members.map(m => ({ m, d: daysUntilBirthday(m.date_of_birth) }))
+    .filter((x): x is { m: typeof members[number]; d: number } => x.d !== null).sort((a, b) => a.d - b.d);
+  const next = upcoming.find(x => x.d > 0);
+  const birthdaysLine = star
+    ? `${handle(star)} turns ${turningAge(star.date_of_birth) ?? ""} today`.replace("  ", " ")
+    : next ? `Next: ${handle(next.m)} in ${next.d} day${next.d === 1 ? "" : "s"}` : "Every member\u2019s birthday, celebrated together";
+  const nameOf = Object.fromEntries(members.map(m => [m.id, handle(m)]));
+  const pickList = members.filter(m => m.id !== me.id).map(m => ({ id: m.id, name: m.full_name, username: m.username, avatar_url: m.avatar_url }));
 
   // Order: chat rooms first, then the money and service rooms.
   const order = (r: Room) => {
     const n = r.name.toLowerCase();
     if (n.includes("general")) return 0;
     if (r.Icon === Megaphone) return 1;
-    if (r.Icon === Cake || r.key === "celebrations") return 2;
-    if (r.key === "contributions") return 3;
-    if (r.key === "ajo") return 4;
     if (r.Icon === Gamepad2) return 5;
     if (r.key === "tickets") return 6;
     return 2.5;
@@ -176,7 +194,7 @@ export default async function CommunityPage() {
             : birthdaysToday.length > 0 ? `${birthdaysToday.length} birthday${birthdaysToday.length > 1 ? "s" : ""} today`
             : walletReady ? "Dues, levies and projects, in the open" : "Contributions from every member"}
         </div>
-        <Link href="/community/contributions" className="c-btn light" style={{ marginTop: 16 }}>Open Contributions</Link>
+        <Link href={walletReady ? "/community/contributions" : "/community?tab=contributions"} className="c-btn light" style={{ marginTop: 16 }}>{walletReady ? "Open wallet" : "Open Contributions"}</Link>
       </section>
 
       {star && (
@@ -190,22 +208,34 @@ export default async function CommunityPage() {
         </Link>
       )}
 
-      <div className="c-section-label">Rooms</div>
-      <nav className="c-list">
-        {allRooms.map(r => (
-          <Link key={r.key} href={r.href} className="c-item">
-            <span className="c-icon-tile"><r.Icon size={19} /></span>
-            <div className="c-grow">
-              <div className="title">{r.name}</div>
-              <div className="sub c-ellipsis">{r.preview}</div>
-            </div>
-            <div className="meta">
-              {r.time && <span>{r.time}</span>}
-              {!!r.unread && <span className="c-count">{r.unread > 99 ? "99+" : r.unread}</span>}
-            </div>
-          </Link>
-        ))}
-      </nav>
+      <RoomTabs style={{ marginTop: 2 }} tabs={[
+        { label: unreadRooms ? `Rooms · ${unreadRooms > 99 ? "99+" : unreadRooms}` : "Rooms", href: "/community", active: !showMoney },
+        { label: dueCount ? `Contributions · ${dueCount}` : "Contributions", href: "/community?tab=contributions", active: showMoney },
+      ]} />
+
+      {showMoney ? (
+        <ContributionsTab ready={walletReady} isAdmin={community.isAdmin} meId={me.id} collections={collections} myPaid={myPaid}
+          nameOf={nameOf} birthdaysLine={birthdaysLine} ajo={ajoGroups} myAjo={myAjo} wallet={communityWallet}
+          openWithdrawals={openWithdrawals} members={pickList} />
+      ) : (
+        <>
+        <nav className="c-list">
+          {allRooms.map(r => (
+            <Link key={r.key} href={r.href} className="c-item">
+              <span className="c-icon-tile"><r.Icon size={19} /></span>
+              <div className="c-grow">
+                <div className="title">{r.name}</div>
+                <div className="sub c-ellipsis">{r.preview}</div>
+              </div>
+              <div className="meta">
+                {r.time && <span>{r.time}</span>}
+                {!!r.unread && <span className="c-count">{r.unread > 99 ? "99+" : r.unread}</span>}
+              </div>
+            </Link>
+          ))}
+        </nav>
+        </>
+      )}
 
       <Link href="/chats" className="c-fab" aria-label="Personal chats">
         <MessageSquareText size={22} />

@@ -16,7 +16,7 @@ const GROUPS: { label: string; items: { href: string; label: string; Icon: typeo
   ] },
   { label: "Community", items: [
     { href: "/community/celebrations", label: "Celebrations", Icon: Cake },
-    { href: "/community/contributions", label: "Contributions", Icon: CreditCard },
+    { href: "/community?tab=contributions", label: "Contributions", Icon: CreditCard },
     { href: "/community/games", label: "Games", Icon: Gamepad2 },
     { href: "/community/tickets", label: "Tickets", Icon: Ticket },
     { href: "/events/owambe", label: "Events", Icon: PartyPopper },
