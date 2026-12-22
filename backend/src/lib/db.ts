@@ -1,5 +1,6 @@
 import { Pool, types, type PoolClient, type QueryResultRow } from "pg";
 import { config } from "./config";
+import { pgSsl } from "./pgssl";
 
 // DATE columns stay "YYYY-MM-DD" strings: as JS Dates they shift a day in UTC+1 (Lagos).
 types.setTypeParser(types.builtins.DATE, (v) => v);
@@ -9,13 +10,12 @@ let pool: Pool | undefined;
 function getPool(): Pool {
   if (!pool) {
     const url = config.databaseUrl;
-    const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
     pool = new Pool({
       connectionString: url,
       // Serverless functions keep few connections; Neon's pooled URL handles fan-out.
       max: process.env.VERCEL ? 3 : 10,
       idleTimeoutMillis: 10_000,
-      ssl: local ? undefined : { rejectUnauthorized: true },
+      ssl: pgSsl(url),
     });
   }
   return pool;

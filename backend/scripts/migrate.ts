@@ -4,6 +4,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Client } from "pg";
+import { pgSsl } from "../src/lib/pgssl";
 
 async function main() {
   if (process.env.VERCEL && process.env.VERCEL_ENV !== "production" && process.env.MIGRATE_ON_BUILD !== "1") {
@@ -12,8 +13,7 @@ async function main() {
   }
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
-  const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
-  const client = new Client({ connectionString: url, ssl: local ? undefined : { rejectUnauthorized: true } });
+  const client = new Client({ connectionString: url, ssl: pgSsl(url) });
   await client.connect();
   try {
     // Only one migrator at a time.
