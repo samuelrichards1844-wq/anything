@@ -389,6 +389,9 @@ export async function POST(req: NextRequest) {
   if (!isCron(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  // Game tournaments that have ended get their winner and prize (backend migration 022).
+  const { error: tErr } = await supabaseAdmin.rpc("tournaments_finish_due");
+  if (tErr) console.error("[cron/notifications] tournaments", tErr.message);
   return handler();
 }
 
@@ -396,6 +399,9 @@ export async function GET(req: NextRequest) {
   if (!isCron(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  // Game tournaments that have ended get their winner and prize (backend migration 022).
+  const { error: tErr } = await supabaseAdmin.rpc("tournaments_finish_due");
+  if (tErr) console.error("[cron/notifications] tournaments", tErr.message);
   return handler();
 }
 

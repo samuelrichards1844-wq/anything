@@ -659,5 +659,48 @@ console.log("\nannouncements (021)");
   ok((await call(U.d, "announcement_post", ["Gate closes at 10pm", "", false, null, false])).success, "a moderator can post too");
 }
 
+console.log("\ngame tournaments (022)");
+{
+  const soon = (await sys(`SELECT (now() + interval '1 hour') t`))[0].t;
+  ok((await call(U.a, "tournament_create", ["whot", "WHOT night", soon, 3, 64, 2000])).success === false, "members can't run tournaments");
+  let r = await call(U.mod, "tournament_create", ["whot", "WHOT night", soon, 3, 3, 2000]);
+  ok(r.success, "the admin schedules one");
+  const tid = r.tournament_id;
+  for (const p of [U.a, U.b, U.c]) await call(p, "tournament_join", [tid, true]);
+  ok((await call(U.d, "tournament_join", [tid, true])).error === "This tournament is full", "it fills up");
+  ok((await call(U.outsider, "tournament_join", [tid, true])).success === false, "outsiders can't join");
+  ok((await call(U.c, "tournament_join", [tid, false])).success, "you can leave before it starts");
+  await call(U.d, "tournament_join", [tid, true]);
+  let lobby = await call(U.a, "games_lobby");
+  ok(lobby.tournament?.id === tid && Number(lobby.tournament.players) === 3 && lobby.tournament.joined && !lobby.tournament.live, "the lobby shows it");
+  // Start it now and play three games.
+  await sys(`UPDATE game_tournaments SET starts_at = now() - interval '1 hour', ends_at = now() + interval '1 hour' WHERE id = $1`, [tid]);
+  const game = async (type, ranks) => {
+    const id = (await sys(`INSERT INTO game_challenges (game_type_id, community_id, creator_id, title, players_needed, status, started_at, ended_at, expires_at)
+                           VALUES ($1, $2, $3, 'g', 2, 'completed', now() - interval '20 minutes', now() - interval '10 minutes', now()) RETURNING id`, [type, COMM, ranks[0]]))[0].id;
+    for (let i = 0; i < ranks.length; i++) await sys(`INSERT INTO game_challenge_players (challenge_id, user_id, status, final_rank) VALUES ($1, $2, 'joined', $3)`, [id, ranks[i], i + 1]);
+  };
+  await game("whot", [U.a, U.b]);
+  await game("whot", [U.a, U.d]);
+  await game("whot", [U.b, U.c]);     // only one entrant: doesn't count
+  await game("ludo", [U.d, U.a]);     // wrong game
+  const st = (await call(U.b, "tournament_standings", [tid])).standings;
+  ok(st[0].user_id === U.a && st[0].points === 6 && st[1].points === 1 && st.length === 3, "standings count only entrants' WHOT games");
+  ok((await call(U.c, "tournament_join", [tid, true])).error === "This tournament is full", "the cap still holds once it's started");
+  ok((await call(U.a, "tournament_join", [tid, false])).success === false, "but nobody leaves once it's started");
+  lobby = await call(U.b, "games_lobby");
+  ok(lobby.leaders[0].user_id === U.a && lobby.me && Number(lobby.playing.whot ?? 0) === 0, "this month's leaders include all games");
+  let denied = false; try { await as(U.a, `SELECT tournaments_finish_due()`); } catch { denied = true; }
+  ok(denied, "members can't close tournaments");
+  await sys(`UPDATE game_tournaments SET ends_at = now() - interval '1 minute' WHERE id = $1`, [tid]);
+  const pts0 = Number((await sys(`SELECT cely_balance FROM profiles WHERE id = $1`, [U.a]))[0].cely_balance ?? 0);
+  r = (await sys(`SELECT tournaments_finish_due() r`))[0].r;
+  const t = (await sys(`SELECT status, winner_id FROM game_tournaments WHERE id = $1`, [tid]))[0];
+  ok(r.finished === 1 && t.status === "finished" && t.winner_id === U.a, "it closes with a winner");
+  ok(Number((await sys(`SELECT cely_balance FROM profiles WHERE id = $1`, [U.a]))[0].cely_balance) === pts0 + 2000, "who gets the prize in points");
+  ok((await sys(`SELECT tournaments_finish_due() r`))[0].r.finished === 0, "and only once");
+  ok((await sys(`SELECT final_rank FROM game_tournament_players WHERE tournament_id = $1 AND user_id = $2`, [tid, U.a]))[0].final_rank === 1, "ranks are kept");
+}
+
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");
 process.exit(failures ? 1 : 0);

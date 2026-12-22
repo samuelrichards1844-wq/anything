@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Avatar, Chips, Empty, Sheet, Skeleton, SubHeader, toneFor, useToast } from "@/components/ui";
 import RoomTabs from "@/components/community/RoomTabs";
 import { shortTime } from "@/lib/format";
+import { LeadersCard, TournamentCard, useLobby } from "@/components/games/Tournaments";
 import { DEFAULT_DURATION, GAME_TYPES, TRIVIA_CATEGORIES, gameLabel, type GameTypeId } from "@/lib/games/catalog";
 
 type Player = { user_id: string; status: string; name: string; avatar: string | null };
@@ -70,6 +71,7 @@ export default function GamesLobby() {
     return () => { supabase.removeChannel(ch); };
   }, [me?.community_id, load, supabase]);
 
+  const { lobby, reload } = useLobby(me?.community_id);
   const type = GAME_TYPES.find(g => g.id === create);
 
   async function start() {
@@ -101,6 +103,8 @@ export default function GamesLobby() {
     <main className="c-screen">
       <SubHeader title="# Games" backHref="/community" />
       {chatId && <RoomTabs tabs={[{ label: "Lobby", href: "/community/games", active: true }, { label: "Chat", href: `/community/room/${chatId}` }]} />}
+
+      {lobby && <TournamentCard lobby={lobby} reload={reload} />}
 
       <div className="c-section-label">Play now</div>
       {live === null ? <Skeleton h={80} /> : live.length === 0 ? (
@@ -142,6 +146,7 @@ export default function GamesLobby() {
               onClick={() => { setCreate(g.id); setPlayers(g.players[0]); setTitle(""); }}>
               <span className="c-icon-tile"><Icon size={20} /></span>
               <span style={{ fontWeight: 600, fontSize: 13.5 }}>{g.label}</span>
+              {lobby && <span className="c-tiny">{lobby.playing[g.id] ?? 0} playing</span>}
             </button>
           );
         })}
@@ -161,6 +166,8 @@ export default function GamesLobby() {
           ))}
         </section>
       </>}
+
+      {lobby && <LeadersCard lobby={lobby} />}
 
       {live !== null && !me?.community_id && (
         <Empty icon={<Gamepad2 size={20} />} title="Join a community to play" body="Games are played with the people in your community." />
