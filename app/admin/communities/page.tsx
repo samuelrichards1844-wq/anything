@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import Verifications from "./Verifications";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -187,6 +188,7 @@ export default function AdminCommunities() {
 
   return (
     <div style={{ color: "white" }}>
+      <Verifications />
 
       {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>

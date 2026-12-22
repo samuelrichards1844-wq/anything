@@ -775,5 +775,22 @@ console.log("\ncelebration types (025)");
   ok((await call(U.mod, "celebration_type_off", [grad])).success && (await call(U.a, "celebration_types_mine")).types.length === 1, "admins can turn one off");
 }
 
+console.log("\ncommunity verification (026)");
+{
+  ok((await call(U.a, "community_verification_apply", ["We are the Allen Avenue residents association"])).success === false, "members can't apply");
+  ok((await call(U.mod, "community_verification_apply", ["short"])).success === false, "it needs a real note");
+  ok((await call(U.mod, "community_verification_apply", ["We are the Allen Avenue residents association, 248 households", "chair@allen.ng"])).success, "the admin applies");
+  ok((await call(U.mod, "community_verification_apply", ["We are the Allen Avenue residents association"])).success === false, "once at a time");
+  ok((await call(U.a, "community_verification_status")).request.status === "pending", "members see it's pending");
+  ok((await call(U.mod, "admin_community_verifications")).success === false, "only Celeray admins review");
+  const reqs = (await call(U.admin, "admin_community_verifications")).requests;
+  ok(reqs.length === 1 && reqs[0].community === "Allen Avenue", "Celeray admins see the queue");
+  ok((await call(U.admin, "admin_community_verify", [reqs[0].id, false, ""])).success === false, "declining needs a reason");
+  ok((await call(U.admin, "admin_community_verify", [reqs[0].id, true, null])).success, "approved");
+  const st = await call(U.b, "community_verification_status");
+  ok(st.verified && st.request.status === "approved", "the badge is on");
+  ok((await call(U.mod, "community_verification_apply", ["We are the Allen Avenue residents association"])).error === "Your community is already verified", "no reapplying once verified");
+}
+
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");
 process.exit(failures ? 1 : 0);

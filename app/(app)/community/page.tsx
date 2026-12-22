@@ -181,7 +181,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
         <div className="c-grow">
           <div className="c-row" style={{ gap: 8 }}>
             <h1 className="c-h2" style={{ fontSize: 20 }}>{community.name}</h1>
-            <BadgeCheck size={19} color="#fff" fill="var(--c-green)" />
+            {community.verified_at && <BadgeCheck size={19} color="#fff" fill="var(--c-green)" aria-label="Verified community" />}
           </div>
           <div className="c-small c-fade-on-scroll" style={{ fontSize: 14 }}>
             {(community.member_count || members.length).toLocaleString()} members

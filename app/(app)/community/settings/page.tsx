@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Bell, Copy, Hash, LogOut, Share2, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { invalidateProfileCache } from "@/lib/profile-cache";
+import VerifiedBadgeRow from "@/components/community/VerifiedBadgeRow";
 import { Avatar, KV, ListItem, ProgressBar, Sheet, Skeleton, SubHeader, toneFor, useToast } from "@/components/ui";
 import { daysUntilBirthday, handle, inDays, naira } from "@/lib/format";
 
@@ -187,6 +188,7 @@ export default function CommunitySettingsPage() {
       <section className="c-list">
         <div className="c-item" style={{ display: "block" }}><KV k="Name" v={c.name} /></div>
         {c.type && <div className="c-item" style={{ display: "block" }}><KV k="Type" v={c.type[0].toUpperCase() + c.type.slice(1)} /></div>}
+        <VerifiedBadgeRow />
         <div className="c-item" style={{ display: "block" }}><KV k="Members" v={(c.member_count ?? 0).toLocaleString()} /></div>
       </section>
 

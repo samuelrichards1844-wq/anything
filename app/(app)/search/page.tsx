@@ -14,7 +14,7 @@ type Person = {
   id: string; full_name: string | null; username: string | null; role: string | null;
   avatar_url: string | null; is_verified?: boolean; communityLabel?: string; communityPill?: "same" | "other" | "none";
 };
-type Comm = { id: string; name: string; community_code: string | null; member_count: number | null; description?: string | null };
+type Comm = { id: string; name: string; community_code: string | null; member_count: number | null; description?: string | null; verified_at?: string | null };
 type Tab = "people" | "communities";
 
 export default function SearchPage() {
@@ -148,7 +148,7 @@ function SearchScreen() {
               <div key={c.id} className="c-item">
                 <Avatar name={c.name} square />
                 <div className="c-grow">
-                  <div className="title c-ellipsis">{c.name}</div>
+                  <div className="title c-ellipsis" style={{ display: "flex", alignItems: "center", gap: 4 }}>{c.name}{c.verified_at && <BadgeCheck size={15} color="#fff" fill="var(--c-green)" aria-label="Verified community" />}</div>
                   <div className="sub">{(c.member_count ?? 0).toLocaleString()} members{c.community_code ? ` · ${c.community_code}` : ""}</div>
                 </div>
                 {mine ? <span className="c-pill">Joined</span> : (

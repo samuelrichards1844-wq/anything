@@ -32,6 +32,8 @@ export type Community = {
   mod_id?: string | null;
   /** Community wallet (migration 004); 0 before it runs. */
   wallet_balance: number;
+  /** Set when Celeray has verified the community (backend migration 026). */
+  verified_at?: string | null;
   /** The signed-in member runs this community (sub_communities.mod_id). */
   isAdmin: boolean;
 };
