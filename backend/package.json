@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "bun --watch src/server.ts",
     "start": "bun src/server.ts",
+    "build": "echo \"[build] nothing to compile: Bun runs the TypeScript directly\"",
     "migrate": "bun scripts/migrate.ts",
     "db:local": "bun scripts/local-db.ts",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.scripts.json",
