@@ -149,7 +149,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
         </section>
         {l.status === "requested" && <OpenProposal loan={l} />}
         <section className="c-card"><LoanTerms l={l} /></section>
-        <Link href={`/chats/${l.other_id}`} className="c-btn block outline"><MessageSquare size={17} /> Message {other}</Link>
+        <Link href={`/market/loans/${l.id}/chat`} className="c-btn block outline"><MessageSquare size={17} /> Loan chat with {other}</Link>
         {borrower && <CancelRequest id={l.id} />}
       </main>
     );
@@ -231,7 +231,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
         <div className="c-row" style={{ gap: 12 }}>
           <Avatar name={l.other_handle} size="lg" />
           <div className="c-grow"><div className="c-h3">{other}</div><div className="c-small">{borrower ? "Your lender" : "Your borrower"}</div></div>
-          <Link href={`/chats/${l.other_id}`} className="c-icon-btn" aria-label={`Chat with ${other}`}><MessageSquare size={19} /></Link>
+          <Link href={`/market/loans/${l.id}/chat`} className="c-icon-btn" aria-label={`Loan chat with ${other}`}><MessageSquare size={19} /></Link>
         </div>
         <hr className="c-divider" style={{ margin: "14px 0" }} />
         <Row k="Borrowed" v={`${naira(Number(l.principal))}${l.disbursed_at ? ` on ${shortDate(l.disbursed_at)}` : ""}`} />

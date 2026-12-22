@@ -15,7 +15,7 @@ export function RespondBar({ id, amount, otherId }: { id: string; amount: number
   return (
     <>
       <BottomBar>
-        <Link href={`/chats/${otherId}`} className="c-icon-btn" aria-label="Chat with the borrower" style={{ width: 50, height: 50 }}><MessageSquare size={20} /></Link>
+        <Link href={`/market/loans/${id}/chat`} className="c-icon-btn" aria-label="Loan chat with the borrower" style={{ width: 50, height: 50 }}><MessageSquare size={20} /></Link>
         <button type="button" className="c-btn outline" disabled={busy !== null}
           onClick={() => run("loan_respond", { p_loan_id: id, p_accept: false }, { key: "no", success: "Declined. The money is back on your ad." })}>Decline</button>
         <button type="button" className="c-btn" style={{ flex: 1.6 }} disabled={busy !== null}

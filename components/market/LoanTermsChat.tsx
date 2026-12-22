@@ -2,9 +2,8 @@
 
 // Loan terms in chat (screen 24, backend migration 019). While a request waits, the lender suggests a
 // different repayment plan with the same total; the borrower accepts (which approves it) or declines.
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { FileText, Info } from "lucide-react";
+import { FileText } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Sheet } from "@/components/ui";
 import { useMoney } from "@/components/money/useMoney";
@@ -128,28 +127,4 @@ export function OpenProposal({ loan }: { loan: LoanBits }) {
     return () => { void sb.removeChannel(ch); };
   }, [loan.id, load]);
   return p ? <ProposalCard p={p} loan={loan} onDone={load} /> : null;
-}
-
-/** Top of a personal chat: the loan between the two of you, and any terms waiting on it. */
-export function LoanChatBanner({ otherId }: { otherId: string }) {
-  const [loan, setLoan] = useState<(LoanBits & { other_id: string }) | null>(null);
-  useEffect(() => {
-    createClient().from("my_loans").select("*").eq("other_id", otherId)
-      .in("status", ["requested", "approved", "active", "overdue"]).order("created_at", { ascending: false }).limit(1).maybeSingle()
-      .then(({ data }) => setLoan((data as (LoanBits & { other_id: string }) | null) ?? null));
-  }, [otherId]);
-  if (!loan) return null;
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 10 }}>
-      <Link href={`/market/loans/${loan.id}`} className="c-card tight" style={{ textDecoration: "none", color: "inherit", background: "var(--c-cream)" }}>
-        <div className="c-strong" style={{ fontSize: 14 }}>
-          {loan.my_side === "borrower" ? "Your loan" : "Their loan"} · {naira(Number(loan.principal))} for {loan.days} days
-        </div>
-        <div className="c-tiny" style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}>
-          <Info size={13} /> Support can read this chat if either of you opens a dispute.
-        </div>
-      </Link>
-      {loan.status === "requested" && <OpenProposal loan={loan} />}
-    </div>
-  );
 }

@@ -792,5 +792,33 @@ console.log("\ncommunity verification (026)");
   ok((await call(U.mod, "community_verification_apply", ["We are the Allen Avenue residents association"])).error === "Your community is already verified", "no reapplying once verified");
 }
 
+console.log("\nloan chat (027)");
+{
+  const L = (await sys(`SELECT id, lender_id, borrower_id, status FROM loans ORDER BY created_at LIMIT 1`))[0];
+  const third = [U.a, U.b, U.c, U.d].find(u => u !== L.lender_id && u !== L.borrower_id);
+  const setStatus = s => sys(`UPDATE loans SET status = $2 WHERE id = $1`, [L.id, s]);
+  const orig = L.status;
+  await setStatus("active");
+  ok((await call(L.borrower_id, "loan_message_send", [L.id, "I'll pay the first part on Friday"])).success, "the borrower writes while the loan runs");
+  ok((await call(L.lender_id, "loan_message_send", [L.id, "Okay, thanks"])).success, "the lender replies");
+  ok((await call(third, "loan_message_send", [L.id, "hi"])).success === false, "nobody else can write");
+  ok((await as(third, `SELECT * FROM loan_messages WHERE loan_id = $1`, [L.id])).length === 0, "nobody else can read");
+  ok((await as(U.admin, `SELECT * FROM loan_messages WHERE loan_id = $1`, [L.id])).length === 2, "support can read for disputes");
+  ok((await call(L.lender_id, "loan_message_send", [L.id, "   "])).success === false, "no empty messages");
+  await setStatus("overdue");
+  ok((await call(L.lender_id, "loan_message_send", [L.id, "It's overdue"])).success, "it stays open while overdue");
+  await setStatus("repaid");
+  const r = await call(L.borrower_id, "loan_message_send", [L.id, "Done!"]);
+  ok(r.success === false && /closed/.test(r.error), "it closes when the loan is repaid");
+  ok((await as(L.borrower_id, `SELECT * FROM loan_messages WHERE loan_id = $1`, [L.id])).length === 3, "and stays readable");
+  for (const s of ["declined", "expired", "cancelled"]) {
+    await setStatus(s);
+    ok((await call(L.lender_id, "loan_message_send", [L.id, "x"])).success === false, `closed when ${s}`);
+  }
+  let denied = false; try { await as(L.lender_id, `INSERT INTO loan_messages (loan_id, sender_id, body) VALUES ($1, $2, 'sneaky')`, [L.id, L.lender_id]); } catch { denied = true; }
+  ok(denied, "messages only go in through the function");
+  await setStatus(orig);
+}
+
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");
 process.exit(failures ? 1 : 0);
