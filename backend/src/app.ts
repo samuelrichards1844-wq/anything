@@ -6,6 +6,7 @@ import { auth } from "./routes/auth";
 import { communities } from "./routes/communities";
 import { db } from "./routes/db";
 import { storage } from "./routes/storage";
+import { presence } from "./routes/presence";
 import { me } from "./routes/me";
 
 export const app = express();
@@ -44,6 +45,7 @@ app.use("/me", me);
 app.use("/communities", communities);
 app.use("/db", db);
 app.use("/storage", storage);
+app.use("/presence", presence);
 
 app.use((_req, _res, next) => next(new ApiError(404, "not_found", "Not found")));
 

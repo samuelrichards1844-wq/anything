@@ -108,31 +108,90 @@ export interface DbChannel {
   presenceState<P = any>(): Record<string, P[]>;
 }
 
-function makeChannel(): DbChannel {
+/** Presence (typing dots): polls backend /presence while a channel with presence handlers is open. */
+async function presenceCall(path: "" | "/leave", topic: string, state?: unknown): Promise<Record<string, any[]> | null> {
+  if (!isBrowser) return null;
+  try {
+    const res = await fetch(`/backend/presence${path}`, {
+      method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin",
+      body: JSON.stringify({ topic, state }),
+    });
+    if (!res.ok) return null;
+    return ((await res.json()) as { state: Record<string, any[]> }).state;
+  } catch { return null; }
+}
+
+function makeChannel(name = ""): DbChannel {
   const mine: Sub[] = [];
+  const onPresence: { event: string; cb: (p: any) => void }[] = [];
+  let pState: Record<string, any[]> = {};
+  let tracked: unknown = undefined;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let live = false;
+
+  function apply(next: Record<string, any[]> | null) {
+    if (!next) return;
+    const before = JSON.stringify(pState), after = JSON.stringify(next);
+    if (before === after) return;
+    const old = pState;
+    pState = next;
+    for (const h of onPresence) {
+      if (h.event === "sync") h.cb({});
+      if (h.event === "join") for (const k of Object.keys(next)) if (!old[k]) h.cb({ key: k, newPresences: next[k] });
+      if (h.event === "leave") for (const k of Object.keys(old)) if (!next[k]) h.cb({ key: k, leftPresences: old[k] });
+    }
+  }
+  async function poll() {
+    timer = null;
+    if (!live) return;
+    if (typeof document === "undefined" || document.visibilityState !== "hidden") apply(await presenceCall("", name, tracked));
+    if (live) timer = setTimeout(poll, 2500);
+  }
+  function startPresence() {
+    if (live || !isBrowser || !name) return;
+    live = true;
+    void poll();
+  }
+
   const ch: DbChannel = {
     on(type, filter, callback) {
       if (type === "postgres_changes" && filter?.table) {
         const m = typeof filter.filter === "string" ? filter.filter.match(/^([a-z_]+)=eq\.(.+)$/) : null;
         mine.push({ event: filter.event ?? "*", table: filter.table, filter: m ? { col: m[1], value: m[2] } : undefined, cb: callback });
       }
-      // presence / broadcast: not available yet (typing and online dots stay quiet).
+      if (type === "presence") onPresence.push({ event: filter?.event ?? "sync", cb: callback });
+      // broadcast: not available (nothing in the app relies on it).
       return ch;
     },
     subscribe(cb) {
       for (const s of mine) hub.subs.add(s);
       if (mine.length) hub.start();
+      if (onPresence.length) startPresence();
       cb?.("SUBSCRIBED");
       return ch;
     },
     async unsubscribe() {
       for (const s of mine) hub.subs.delete(s);
+      if (live) {
+        live = false;
+        if (timer) clearTimeout(timer);
+        if (tracked !== undefined) void presenceCall("/leave", name);
+      }
       return "ok";
     },
     send: async () => "ok",
-    track: async () => "ok",
-    untrack: async () => "ok",
-    presenceState: <P = any>() => ({}) as Record<string, P[]>,
+    async track(state) {
+      tracked = state;
+      if (!live) startPresence();
+      else apply(await presenceCall("", name, state));
+      return "ok";
+    },
+    async untrack() {
+      tracked = undefined;
+      apply(await presenceCall("/leave", name));
+      return "ok";
+    },
+    presenceState: <P = any>() => pState as Record<string, P[]>,
   };
   return ch;
 }
@@ -226,7 +285,7 @@ export function makeClient(send: Transport, resolveMe: () => Promise<Me | null>,
   return {
     from: (table: string) => new DbQuery<any[]>(send, table),
     rpc: (name: string, args: Record<string, any> = {}) => new DbRpcCall(send, name, args),
-    channel: (_name: string, _opts?: unknown) => makeChannel(),
+    channel: (name: string, _opts?: unknown) => makeChannel(name),
     removeChannel: async (ch: DbChannel | null | undefined) => { await ch?.unsubscribe(); return "ok"; },
     removeAllChannels: async () => { hub.subs.clear(); return []; },
     storage: makeStorage(storageMode, cookie),
