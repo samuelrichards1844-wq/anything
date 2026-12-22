@@ -7,6 +7,9 @@ import { NotReady } from "@/components/money/useMoney";
 import { naira } from "@/lib/format";
 import { callMoney, isMissing } from "@/lib/money/db";
 import { tierName } from "@/lib/money/tiers";
+import { healthBand, healthReason } from "@/lib/money/health";
+
+type HealthItem = { delta: number; reason: string; at: string };
 import { Countdown } from "../../MarketActions";
 import { everyLabel, schedule, shortDate, STATUS_PILL, type LoanRow } from "../../market";
 import { CancelRequest, RateForm, RepayButtons, RespondBar, SignAgreement } from "./LoanActions";
@@ -36,6 +39,8 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
   if (!borrower && l.status === "requested") {
     const rec = await callMoney<Record_>(supabase, "loan_borrower_record", { p_loan_id: id });
     const r = rec.ok ? rec : null;
+    const hl = await callMoney<{ items: HealthItem[] }>(supabase, "borrower_health_log", { p_loan_id: id });
+    const changes = hl.ok ? hl.items : null;
     return (
       <main className="c-screen" style={{ paddingBottom: 120 }}>
         <SubHeader title="Loan request" backHref="/market?side=lend"
@@ -55,6 +60,19 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
           <LoanTerms l={l} lenderView />
         </section>
         {r && <HealthBreakdown r={r} />}
+        {changes && (
+          <section className="c-card">
+            <div className="c-h3">Recent health changes</div>
+            <div className="c-small" style={{ marginBottom: 6 }}>What actually moved their score.</div>
+            {changes.length === 0 && <div className="c-small">No changes yet.</div>}
+            {changes.map((x, i) => (
+              <div key={i} className="c-spread" style={{ padding: "10px 0", borderTop: i ? "1px solid var(--c-line)" : undefined, gap: 12 }}>
+                <span style={{ fontSize: 14 }}>{healthReason(x.reason)}<span className="c-tiny" style={{ display: "block" }}>{shortDate(x.at)}</span></span>
+                <span className="c-strong" style={{ color: x.delta > 0 ? "var(--c-green)" : "var(--c-red)" }}>{x.delta > 0 ? "+" : ""}{x.delta}</span>
+              </div>
+            ))}
+          </section>
+        )}
         {r && r.recent.length > 0 && (
           <section className="c-card">
             <div className="c-h3" style={{ marginBottom: 6 }}>Recent loans</div>
@@ -274,16 +292,19 @@ function HealthBreakdown({ r }: { r: Record_ }) {
     { k: "Community standing", v: r.in_community ? "In a community" : "Not in a community", pct: r.in_community ? 85 : 30 },
     { k: "Account age", v: age, pct: Math.min(100, (months / 24) * 100) },
   ];
-  const word = r.health >= 80 ? "Very good" : r.health >= 65 ? "Good" : r.health >= 45 ? "Fair" : "Low";
+  const word = healthBand(r.health).word;
   return (
     <section className="c-card">
       <div className="c-row" style={{ gap: 16, marginBottom: 14 }}>
         <HealthRing value={r.health} size={96} stroke={10} />
         <div>
           <div className="c-h2">Account health: {word}</div>
-          <div className="c-small">Out of 100, from 8 factors.</div>
+          <div className="c-small">Out of 100. It moves with on-time and missed payments for birthdays, ajo, dues and loans.</div>
         </div>
       </div>
+      <hr className="c-divider" style={{ margin: "4px 0 14px" }} />
+      <div className="c-h3">Their record</div>
+      <div className="c-small" style={{ marginBottom: 12 }}>A summary of their history to help you decide. It is not how the score is worked out.</div>
       {factors.map(f => (
         <div key={f.k} style={{ marginBottom: 12 }}>
           <div className="c-spread" style={{ fontSize: 14, marginBottom: 6 }}><span className="c-strong">{f.k}</span><span className="c-small" style={{ textAlign: "right" }}>{f.v}</span></div>

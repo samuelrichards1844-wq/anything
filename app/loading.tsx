@@ -1,5 +1,5 @@
-import PageLoader from "@/components/loading/PageLoader";
+import LaunchScreen from "@/components/ui/LaunchScreen";
 
-export default function GlobalLoading() {
-  return <PageLoader />;
+export default function Loading() {
+  return <LaunchScreen />;
 }

@@ -3,21 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0B7A4B" />
   <title>Celeray — Offline</title>
   <style>
-    body { margin:0; background:#050D18; color:white;
-      font-family:'DM Sans',sans-serif; display:flex;
-      align-items:center; justify-content:center; min-height:100vh; text-align:center; }
-    h1 { font-size:28px; font-weight:800; margin-bottom:8px; }
-    p  { color:rgba(255,255,255,0.5); font-size:15px; line-height:1.7; }
-    .gold { color:#D4A820; }
+    body { margin: 0; background: #0B7A4B; color: #fff; font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: flex; align-items: center; justify-content: center; min-height: 100vh; text-align: center; padding: 24px; box-sizing: border-box; }
+    h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; margin: 18px 0 8px; }
+    p { color: rgba(255,255,255,.85); font-size: 15px; line-height: 1.6; margin: 0 0 24px; }
+    button { background: #fff; color: #0B7A4B; border: 0; border-radius: 999px; padding: 13px 28px; font-size: 15px; font-weight: 600; }
   </style>
 </head>
 <body>
   <div>
-    <div style="font-size:56px;margin-bottom:16px">🎂</div>
-    <h1>Celer<span class="gold">ay</span></h1>
-    <p>You're offline right now.<br/>Check your connection and try again.</p>
+    <svg width="74" height="46" viewBox="0 0 80 50" aria-hidden="true">
+      <circle cx="25" cy="25" r="19" fill="none" stroke="#fff" stroke-width="6"/>
+      <circle cx="55" cy="25" r="19" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="6"/>
+    </svg>
+    <h1>celeray</h1>
+    <p>You're offline right now.<br />Check your connection and try again.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
   </div>
 </body>
 </html>

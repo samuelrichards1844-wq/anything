@@ -4,6 +4,8 @@ import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 
 const migration = readFileSync(process.argv[2], "utf8");
+// Optional: later migrations to apply on top, e.g. 005_health_rules.sql
+const extras = process.argv.slice(3).map(p => readFileSync(p, "utf8"));
 const db = new PGlite();
 let failures = 0;
 const ok = (cond, msg) => { if (!cond) { failures++; console.log("  FAIL", msg); } else console.log("  ok  ", msg); };
@@ -43,6 +45,8 @@ await db.exec(`
     status text, created_at timestamptz DEFAULT now());
   CREATE TABLE saved_bank_accounts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, bank_name text);
   CREATE TABLE account_health_log (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, change_amount int, reason text, created_at timestamptz DEFAULT now());
+  CREATE POLICY ahl_insert ON account_health_log FOR INSERT WITH CHECK (true);
+  CREATE FUNCTION calculate_health_change(p_user_id uuid, p_reason text) RETURNS int LANGUAGE sql SECURITY DEFINER AS \$\$ SELECT 0 \$\$;
 `);
 await db.query(`INSERT INTO sub_communities VALUES ($1, 'Allen Avenue', $2, 8)`, [COMM, U.mod]);
 const people = [
@@ -59,6 +63,7 @@ await db.query(`INSERT INTO saved_bank_accounts (user_id, bank_name) VALUES ($1,
 // Apply twice: it must be safe to re-run.
 await db.exec(migration);
 await db.exec(migration);
+for (const x of extras) { await db.exec(x); await db.exec(x); }
 console.log("migration applied twice");
 
 async function as(user, sql, params = []) {
@@ -300,6 +305,38 @@ const tot = (await sys(`SELECT sum(amount) s FROM ledger_entries`))[0].s;
 ok(Number(tot) === 0, "the whole ledger sums to zero");
 const unbalanced = await sys(`SELECT journal_id FROM ledger_entries GROUP BY journal_id HAVING sum(amount) <> 0`);
 ok(unbalanced.length === 0, "every journal balances");
+
+if (extras.length) {
+  console.log("\nAccount health (005)");
+  const log = async (u) => (await sys(`SELECT change_amount d, reason FROM account_health_log WHERE user_id=$1 ORDER BY created_at`, [u]));
+  const keys = async (prefix) => (await sys(`SELECT key, delta FROM health_events WHERE key LIKE $1`, [prefix + "%"]));
+  ok((await keys("dues:" + levy + ":" + U.a)).some(k => k.delta === 2), "paying a levy in full on time adds 2");
+  ok((await keys("dues:" + gate)).length === 0, "projects don't change health");
+  ok((await keys("ajo:")).filter(k => k.delta === 2).length >= 3, "on-time ajo rounds add 2 each");
+  // A levy that closed yesterday: members who joined before it and didn't pay lose 10, once.
+  await sys(`UPDATE profiles SET created_at = now() - interval '30 days'`);
+  const late = (await sys(`INSERT INTO community_collections (community_id, title, kind, amount, closes_on, created_at)
+     VALUES ($1, 'January dues', 'dues', 1000, current_date - 1, now() - interval '10 days') RETURNING id`, [COMM]))[0].id;
+  const before = (await sys(`SELECT account_health h FROM profiles WHERE id=$1`, [U.c]))[0].h;
+  const hr = (await sys(`SELECT health_daily_run() r`))[0].r;
+  ok(hr.success && hr.dues_missed > 0, "the daily check finds unpaid dues");
+  const after = (await sys(`SELECT account_health h FROM profiles WHERE id=$1`, [U.c]))[0].h;
+  ok(after === Math.max(0, before - 10), "an unpaid member loses 10");
+  const hr2 = (await sys(`SELECT health_daily_run() r`))[0].r;
+  ok(hr2.dues_missed === 0, "a second run doesn't take points again");
+  let r2 = await call(U.c, "collection_pay", [late, null, null, null]);
+  ok((await keys("dues:" + late + ":" + U.c))[0].delta === -10, "paying after being marked missed doesn't also count as late");
+  ok((await log(U.c)).some(x => /not paid by its closing date/.test(x.reason)), "the reason is written to the health log");
+  for (const [sql, label] of [
+    [`SELECT calculate_health_change('${U.a}', 'voluntary_gift_sent')`, "members can't raise their own health"],
+    [`SELECT health_once('x', '${U.a}', 50, 'x')`, "members can't apply health changes"],
+    [`SELECT health_daily_run()`, "members can't run the health check"],
+  ]) {
+    let denied = false;
+    try { await as(U.a, sql); } catch (e) { denied = /permission denied/i.test(e.message); if (!denied) console.log("   ", e.message); }
+    ok(denied, label);
+  }
+}
 
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");
 process.exit(failures ? 1 : 0);

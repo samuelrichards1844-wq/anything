@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  BadgeCheck, Cake, ChevronRight, FileText, Gift, HelpCircle, Pencil, Settings, ShieldCheck, Sparkles,
+  BadgeCheck, Cake, ChevronRight, FileText, Gift, HeartPulse, HelpCircle, Pencil, Settings, ShieldCheck, Sparkles,
 } from "lucide-react";
 import { getMe } from "@/lib/data/me";
 import { Avatar, HealthRing, ListItem, ProgressBar, SubHeader } from "@/components/ui";
@@ -25,6 +25,7 @@ export default async function ProfilePage() {
       sub: me.is_verified ? "Level 1 · identity verified" : "Level 0 · verify to borrow and withdraw" },
     { href: "/settings", icon: <Settings size={18} />, title: "Settings", sub: "Notifications, security and automation" },
     { href: "/profile/saved-birthdays", icon: <Cake size={18} />, title: "Saved birthdays", sub: "People you never want to miss" },
+    { href: "/profile/health", icon: <HeartPulse size={18} />, title: "Account health", sub: `${health} · what changed it and why` },
     { href: "/profile/points", icon: <Sparkles size={18} />, title: "Points", sub: "Tasks you can complete for points" },
     { href: "/profile/invite", icon: <Gift size={18} />, title: "Invite and earn", sub: "Bring your people onto Celeray" },
     { href: "/help", icon: <HelpCircle size={18} />, title: "Help and support", sub: "Guides and answers" },
@@ -56,10 +57,10 @@ export default async function ProfilePage() {
       </section>
 
       <section className="c-grid3">
-        <div className="c-card tight" style={{ textAlign: "center" }}>
+        <Link href="/profile/health" className="c-card tight" style={{ textAlign: "center" }}>
           <div className="c-h3">{health}</div>
           <div className="c-tiny">Account health</div>
-        </div>
+        </Link>
         <Link href="/profile/points" className="c-card tight" style={{ textAlign: "center" }}>
           <div className="c-h3">{Math.floor(me.cely_balance ?? 0).toLocaleString()}</div>
           <div className="c-tiny">Points</div>
@@ -72,7 +73,7 @@ export default async function ProfilePage() {
 
       <section className="c-card">
         <div className="c-row" style={{ gap: 14 }}>
-          <HealthRing value={health} size={72} stroke={8} />
+          <Link href="/profile/health" aria-label="Account health"><HealthRing value={health} size={72} stroke={8} /></Link>
           <div className="c-grow">
             <div className="c-h3">{tierName(tier)} borrower</div>
             <div className="c-small">Borrow up to {naira(TIER_LIMIT[tier])} on the Market</div>

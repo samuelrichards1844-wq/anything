@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import LaunchScreen from "@/components/ui/LaunchScreen";
 
 export default function RootPage() {
   const router = useRouter();
@@ -20,5 +21,5 @@ export default function RootPage() {
     route();
   }, []);
 
-  return <div style={{ minHeight: "100dvh", background: "#0B7A4B" }} />;
+  return <LaunchScreen />;
 }

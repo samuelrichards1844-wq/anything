@@ -406,3 +406,92 @@ textarea.c-input { height: auto; min-height: 84px; padding: 12px 14px; resize: v
 
 /* Form labels used by the money screens */
 :where(.c-app) label.c-label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px; color: var(--c-text); }
+
+/* ── Smart sticky headers ─────────────────────────────────────────
+   Headers stay in place as the page scrolls. Over the first few pixels a
+   frosted bar fades in behind them and large titles ease down in size,
+   driven frame by frame by the scroll position itself (CSS scroll-driven
+   animations). Browsers without them get the same end states through
+   html[data-c-scrolled], set by <ScrollState />, with short transitions. */
+.c-app { overflow-x: clip; }
+
+.c-app :is(.c-subheader, .c-topbar, .c-home-head, .c-head) {
+  position: sticky; top: 0; z-index: 30; isolation: isolate;
+  padding-block: 8px; margin-block: -8px;
+}
+.c-app :is(.c-subheader, .c-topbar, .c-home-head, .c-head)::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  top: 0; bottom: 0; left: calc(50% - 50vw); right: calc(50% - 50vw);
+  background: rgba(243, 243, 240, .82);
+  -webkit-backdrop-filter: blur(18px) saturate(1.8); backdrop-filter: blur(18px) saturate(1.8);
+  box-shadow: 0 1px 0 rgba(20, 32, 27, .07);
+  opacity: 0;
+}
+
+/* Home: avatar, a long thin search bar and tight icons. */
+.c-head { min-height: 64px; }
+.c-home-head { display: flex; align-items: center; gap: 10px; }
+.c-home-head .c-search { height: 38px; flex: 1; min-width: 0; font-size: 14px; }
+.c-home-head .c-hh-icons { display: flex; align-items: center; gap: 0; margin-right: -6px; }
+.c-home-head .c-icon-btn.plain { width: 34px; height: 34px; }
+.c-home-head .c-hh-extra { overflow: hidden; }
+.c-home-head .c-avatar { width: 38px; height: 38px; font-size: 13px; }
+
+@keyframes c-head-bg     { to { opacity: 1; } }
+@keyframes c-title-small { to { transform: scale(.8); } }
+@keyframes c-title-nudge { to { transform: scale(.92); } }
+@keyframes c-fade-away   { to { opacity: 0; } }
+@keyframes c-avatar-small { to { width: 30px; height: 30px; font-size: 11px; } }
+@keyframes c-tile-small  { to { width: 36px; height: 36px; font-size: 13px; } }
+@keyframes c-collapse    { to { width: 0; opacity: 0; } }
+
+.c-topbar .c-h1 { transform-origin: left center; }
+.c-subheader .titles .c-h2 { transform-origin: left center; }
+
+@supports (animation-timeline: scroll()) {
+  .c-app :is(.c-subheader, .c-topbar, .c-home-head, .c-head)::before {
+    animation: c-head-bg linear both; animation-timeline: scroll(root block); animation-range: 0 28px;
+  }
+  .c-topbar .c-h1 {
+    animation: c-title-small linear both; animation-timeline: scroll(root block); animation-range: 0 56px;
+  }
+  .c-subheader .titles .c-h2 {
+    animation: c-title-nudge linear both; animation-timeline: scroll(root block); animation-range: 0 40px;
+  }
+  .c-subheader .titles .c-small, .c-head .c-fade-on-scroll {
+    animation: c-fade-away linear both; animation-timeline: scroll(root block); animation-range: 0 24px;
+  }
+  .c-home-head .c-avatar {
+    animation: c-avatar-small linear both; animation-timeline: scroll(root block); animation-range: 0 64px;
+  }
+  .c-home-head .c-avatar-tag {
+    animation: c-fade-away linear both; animation-timeline: scroll(root block); animation-range: 0 32px;
+  }
+  .c-home-head .c-hh-extra {
+    animation: c-collapse linear both; animation-timeline: scroll(root block); animation-range: 8px 64px;
+  }
+  .c-head .c-shrink-tile {
+    animation: c-tile-small linear both; animation-timeline: scroll(root block); animation-range: 0 56px;
+  }
+}
+
+@supports not (animation-timeline: scroll()) {
+  .c-app :is(.c-subheader, .c-topbar, .c-home-head, .c-head)::before { transition: opacity .2s ease; }
+  .c-topbar .c-h1, .c-subheader .titles .c-h2 { transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+  .c-subheader .titles .c-small, .c-head .c-fade-on-scroll, .c-home-head .c-avatar-tag { transition: opacity .18s ease; }
+  .c-home-head .c-avatar, .c-head .c-shrink-tile { transition: width .25s cubic-bezier(.2, .8, .2, 1), height .25s cubic-bezier(.2, .8, .2, 1); }
+  .c-home-head .c-hh-extra { transition: width .25s cubic-bezier(.2, .8, .2, 1), opacity .18s ease; }
+
+  html[data-c-scrolled] .c-app :is(.c-subheader, .c-topbar, .c-home-head, .c-head)::before { opacity: 1; }
+  html[data-c-scrolled] .c-topbar .c-h1 { transform: scale(.8); }
+  html[data-c-scrolled] .c-subheader .titles .c-h2 { transform: scale(.92); }
+  html[data-c-scrolled] :is(.c-subheader .titles .c-small, .c-head .c-fade-on-scroll, .c-home-head .c-avatar-tag) { opacity: 0; }
+  html[data-c-scrolled] .c-home-head .c-avatar { width: 30px; height: 30px; font-size: 11px; }
+  html[data-c-scrolled] .c-home-head .c-hh-extra { width: 0; opacity: 0; }
+  html[data-c-scrolled] .c-head .c-shrink-tile { width: 36px; height: 36px; font-size: 13px; }
+}
+
+/* Launch screen pulse */
+.c-launch-mark { animation: c-launch 1.6s ease-in-out infinite; }
+@keyframes c-launch { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.94); opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .c-launch-mark { animation: none; } }

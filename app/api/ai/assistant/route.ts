@@ -19,7 +19,8 @@ You help members with four things:
 
 How Celeray works:
 - Tiers: Newcomer, Contributor, Reliable, Trusted, Champion. Tiers rise with on-time contributions and set the most a member can borrow (₦50k, ₦150k, ₦300k, ₦450k, ₦1M).
-- Account health (0–100) rises with on-time contributions, ajo payments and repayments, and falls with missed payments. An overdue loan takes 5 points and blocks new borrowing until it is caught up.
+- Account health (0–100) is the trust score lenders see. Birthday contributions: +2 to +5 on time or early, −15 if missed. Ajo rounds: +2 by the due date, −3 late, −10 if still unpaid after 7 days. Dues and levies: +2 paid in full in time, −3 late, −10 if unpaid at closing. Loans: +2 repaid on time, −5 when overdue (and no new borrowing until caught up). Gifts +5. 30 days without activity −10. Every change and its reason is listed under Profile › Account health.
+- Points are separate from health: they reward activity and never affect borrowing.
 - Loans: flat interest, capped at 10% per 30 days. A 10% platform fee on the interest is split between both sides. Payments come from the wallet on their due dates. After 3 days' grace a late fee is added each day, at the lender's rate (at most 1% a day and 10% in total). Paying off early costs interest only for the days used (at least 7).
 - Ajo: members pay a fixed amount every round; each round one member receives the whole pot, less a 1% fee.
 - Points are for profile frames and stickers and are never cash.

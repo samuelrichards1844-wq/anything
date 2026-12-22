@@ -147,14 +147,14 @@ export default async function CommunityPage() {
 
   return (
     <main className="c-screen">
-      <header className="c-row" style={{ alignItems: "flex-start" }}>
-        <Avatar name={community.name} size="lg" tone="dark" square />
+      <header className="c-row c-head" style={{ alignItems: "center" }}>
+        <span className="c-avatar lg dark square c-shrink-tile">{community.name.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase()}</span>
         <div className="c-grow">
           <div className="c-row" style={{ gap: 8 }}>
             <h1 className="c-h2" style={{ fontSize: 20 }}>{community.name}</h1>
             <BadgeCheck size={19} color="#fff" fill="var(--c-green)" />
           </div>
-          <div className="c-small" style={{ fontSize: 14 }}>
+          <div className="c-small c-fade-on-scroll" style={{ fontSize: 14 }}>
             {(community.member_count || members.length).toLocaleString()} members
             {community.type ? ` · ${community.type}` : ""}
             {community.isAdmin && <> · You&apos;re an <span className="c-green-text">admin</span></>}

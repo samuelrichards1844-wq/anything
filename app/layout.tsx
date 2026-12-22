@@ -16,18 +16,19 @@ export const viewport = {
 
 export const metadata: Metadata = {
   title: "Celeray — Celebrate Everyone. Earn on Yours.",
-  description: "Nigeria's community birthday rewards platform.",
+  description: "Your communities, your contributions and your money, together.",
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "Celeray",
   },
   other: {
     "mobile-web-app-capable": "yes",
     "apple-mobile-web-app-capable": "yes",
-    "apple-mobile-web-app-status-bar-style": "black-translucent",
-    "theme-color": "#050D18",
+    "apple-mobile-web-app-status-bar-style": "default",
+    "theme-color": "#0B7A4B",
   },
 };
 

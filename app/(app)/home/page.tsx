@@ -8,6 +8,7 @@ import BalanceCard from "@/components/money/BalanceCard";
 import { Avatar } from "@/components/ui";
 import { dayMonthLong, daysUntilBirthday, handle, naira, turningAge } from "@/lib/format";
 import { asTier, tierName } from "@/lib/money/tiers";
+import { HealthBar, healthBand } from "@/lib/money/health";
 import PromoCarousel, { type Promo } from "./PromoCarousel";
 import { currentEvent, eventState } from "@/lib/events";
 
@@ -60,19 +61,21 @@ export default async function HomePage() {
 
   return (
     <main className="c-screen">
-      <header className="c-row" style={{ gap: 10 }}>
-        <Link href="/profile" aria-label="Your profile">
-          <Avatar name={me.username || me.full_name} src={me.avatar_url} size="lg" tone="dark" tag={`L${level}`} />
+      <header className="c-home-head">
+        <Link href="/profile" aria-label="Your profile" style={{ flexShrink: 0 }}>
+          <Avatar name={me.username || me.full_name} src={me.avatar_url} tone="dark" tag={`L${level}`} />
         </Link>
-        <Link href="/search" className="c-search c-grow" style={{ height: 52 }}>
-          <Search size={18} /> <span style={{ fontSize: 14 }}>Search Celeray</span>
+        <Link href="/search" className="c-search">
+          <Search size={17} /> <span>Search Celeray</span>
         </Link>
-        <Link href="/scan" className="c-icon-btn plain" aria-label="Scan"><ScanLine size={20} /></Link>
-        <Link href="/profile/invite" className="c-icon-btn plain" aria-label="Invite"><UserPlus size={20} /></Link>
-        <Link href="/notifications" className="c-icon-btn plain" aria-label="Notifications">
-          <Bell size={20} />
-          {unread > 0 && <span className="c-dot-badge">{unread > 9 ? "9+" : unread}</span>}
-        </Link>
+        <div className="c-hh-icons">
+          <Link href="/scan" className="c-icon-btn plain c-hh-extra" aria-label="Scan"><ScanLine size={20} /></Link>
+          <Link href="/profile/invite" className="c-icon-btn plain c-hh-extra" aria-label="Invite"><UserPlus size={20} /></Link>
+          <Link href="/notifications" className="c-icon-btn plain" aria-label="Notifications">
+            <Bell size={20} />
+            {unread > 0 && <span className="c-dot-badge">{unread > 9 ? "9+" : unread}</span>}
+          </Link>
+        </div>
       </header>
 
       <BalanceCard
@@ -133,10 +136,11 @@ export default async function HomePage() {
           </div>
           <div className="c-green-text">{me.date_of_birth ? dayMonthLong(me.date_of_birth) : "Add it in your profile"}</div>
         </Link>
-        <Link href="/profile" className="c-card">
+        <Link href="/profile/health" className="c-card">
           <div className="c-label" style={{ fontSize: 13 }}>Account health</div>
-          <div className="c-money" style={{ fontSize: 26, margin: "10px 0 6px" }}>{Math.round(me.account_health)}</div>
-          <div className="c-green-text">Out of 100</div>
+          <div className="c-money" style={{ fontSize: 26, margin: "10px 0 8px" }}>{Math.round(me.account_health)}</div>
+          <HealthBar value={me.account_health} />
+          <div style={{ marginTop: 6, fontWeight: 600, fontSize: 13, color: healthBand(me.account_health).colour }}>{healthBand(me.account_health).word}</div>
         </Link>
       </section>
 

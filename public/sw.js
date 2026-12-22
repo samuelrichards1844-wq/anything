@@ -1,8 +1,8 @@
-const CACHE_NAME = "celeray-v2";
+const CACHE_NAME = "celeray-v3";
 const STATIC_ASSETS = [
   "/",
   "/splash",
-  "/dashboard",
+  "/home",
   "/login",
   "/signup",
   "/offline.html",
