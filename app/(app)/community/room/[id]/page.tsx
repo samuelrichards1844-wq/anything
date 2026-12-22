@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Avatar, BackButton, Sheet, toneFor, useToast } from "@/components/ui";
 import Composer from "@/components/chat2/Composer";
 import MessageActions from "@/components/chat2/ActionSheet";
-import RoomTabs, { roomTabsFor } from "@/components/community/RoomTabs";
+import RoomTabs, { roomName, roomTabsFor } from "@/components/community/RoomTabs";
 import {
   clock, dayLabel, DocumentContent, EventCard, ImageContent, PollCard,
   ReactionRow, SYSTEM_TYPES, SystemCard, VoicePlayer, type Reactions,
@@ -183,7 +183,7 @@ export default function RoomPage() {
     }
     fetch("/api/chat/channel-notify", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ communityId: channel.community_id, channelId, channelName: channel.name, senderName: me.full_name, content: type ? `Sent a ${type}` : content }),
+      body: JSON.stringify({ communityId: channel.community_id, channelId, channelName: roomName(channel), senderName: me.full_name, content: type ? `Sent a ${type}` : content }),
     }).catch(() => {});
     bumpChatPoints();
   }
@@ -293,7 +293,7 @@ export default function RoomPage() {
         ) : (
           <>
             <div className="c-grow">
-              <div className="c-h3 c-ellipsis" style={{ fontSize: 18 }}># {channel?.name || "Room"}</div>
+              <div className="c-h3 c-ellipsis" style={{ fontSize: 18 }}># {roomName(channel)}</div>
               <div className="c-tiny c-ellipsis">
                 {typing.length
                   ? <span className="c-green-text">{typing.slice(0, 2).join(", ")} {typing.length > 1 ? "are" : "is"} typing…</span>
@@ -322,7 +322,7 @@ export default function RoomPage() {
         {loading ? (
           <div className="c-col">{[0, 1, 2, 3].map(i => <div key={i} className="c-skel" style={{ height: 54, width: i % 2 ? "60%" : "75%", alignSelf: i % 2 ? "flex-end" : "flex-start" }} />)}</div>
         ) : shown.length === 0 ? (
-          <div className="c-empty">{query ? "No messages match your search." : `Be the first to say something in # ${channel?.name}.`}</div>
+          <div className="c-empty">{query ? "No messages match your search." : `Be the first to say something in # ${roomName(channel)}.`}</div>
         ) : shown.map((m, i) => {
           const day = dayLabel(m.created_at);
           const sep = day !== lastDay ? (lastDay = day, <div key={`d-${m.id}`} className="c-day">{day}</div>) : null;
@@ -364,7 +364,7 @@ export default function RoomPage() {
 
       {me && channel && (
         <Composer
-          placeholder={`Message # ${channel.name}`}
+          placeholder={`Message # ${roomName(channel)}`}
           value={text}
           onChange={setText}
           onSend={send}

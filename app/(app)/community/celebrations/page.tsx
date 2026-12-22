@@ -1,36 +1,32 @@
 import Link from "next/link";
-import { Cake, ChevronRight, Heart, HandCoins, Info, PartyPopper, Sparkles } from "lucide-react";
+import { Cake, ChevronRight, Heart, HandCoins, Info, Sparkles } from "lucide-react";
 import { getMe } from "@/lib/data/me";
 import { currentEvent } from "@/lib/events";
 import { Avatar, Empty, SubHeader } from "@/components/ui";
 import { toneFor } from "@/lib/tone";
-import RoomTabs from "@/components/community/RoomTabs";
 import { dateTile, dayMonthLong, daysUntilBirthday, handle, inDays, naira, turningAge } from "@/lib/format";
 import SaveButton from "./SaveButton";
-import { NewCollection } from "@/components/money/CollectionActions";
-import { isMissing, KIND_LABEL, type Collection } from "@/lib/money/db";
 
 type Member = { id: string; full_name: string | null; username: string | null; avatar_url: string | null; date_of_birth: string };
 
-export default async function CelebrationsPage() {
+export default async function BirthdaysPage() {
   const { supabase, me, community } = await getMe();
   if (!me) return null;
   if (!community) {
     return (
       <main className="c-screen">
-        <SubHeader title="# Celebrations" backHref="/community" />
+        <SubHeader title="Birthdays" backHref="/community?tab=contributions" />
         <Empty icon={<Cake size={20} />} title="Join a community first"
-          body="Celebrations are shared with the people in your community."
+          body="Birthdays are celebrated with the people in your community."
           action={<Link href="/search?tab=communities" className="c-btn">Find your community</Link>} />
       </main>
     );
   }
 
   const year = new Date().getFullYear();
-  const [membersRes, channelRes, savedRes] = await Promise.all([
+  const [membersRes, savedRes] = await Promise.all([
     supabase.from("profiles").select("id,full_name,username,avatar_url,date_of_birth")
       .eq("community_id", community.id).not("date_of_birth", "is", null).limit(1000),
-    supabase.from("community_channels").select("id").eq("community_id", community.id).eq("type", "birthday").limit(1).maybeSingle(),
     supabase.from("saved_birthdays").select("saved_user_id").eq("user_id", me.id),
   ]);
   const members = ((membersRes.data || []) as Member[])
@@ -70,41 +66,18 @@ export default async function CelebrationsPage() {
     for (const r of w || []) wishCounts[r.recipient_id as string] = (wishCounts[r.recipient_id as string] || 0) + 1;
   }
 
-  // Other celebrations (weddings, new babies…): collections that pay a member directly.
-  const { data: occData, error: occErr } = await supabase.from("community_collections")
-    .select("*").eq("community_id", community.id).not("beneficiary_id", "is", null).eq("status", "open")
-    .order("created_at", { ascending: false }).limit(20);
-  const occasionsReady = !isMissing(occErr);
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const occasions = ((occData || []) as Collection[]).filter(c => !c.closes_on || c.closes_on >= todayIso);
-  const occPeople = occasions.length
-    ? ((await supabase.from("profiles").select("id,full_name,username,avatar_url").in("id", occasions.map(o => o.beneficiary_id!))).data || [])
-    : [];
-  // Admins pick from every member, not only those who've added a birthday.
-  const pickList = community.isAdmin && occasionsReady
-    ? (((await supabase.from("profiles").select("id,full_name,username,avatar_url").eq("community_id", community.id).limit(2000)).data || []) as
-        { id: string; full_name: string | null; username: string | null; avatar_url: string | null }[])
-        .map(m => ({ id: m.id, name: m.full_name || m.username || "Member", username: m.username, avatar_url: m.avatar_url }))
-    : [];
-
   const myDays = daysUntilBirthday(me.date_of_birth);
   const qLabel = ["Jan–Mar", "Apr–Jun", "Jul–Sep", "Oct–Dec"][q];
 
   const season = currentEvent();
   return (
     <main className="c-screen">
-      <SubHeader title="# Celebrations" subtitle={community.name} backHref="/community" />
-      {channelRes.data && (
-        <RoomTabs tabs={[
-          { label: "Celebrations", href: "/community/celebrations", active: true },
-          { label: "Chat", href: `/community/room/${channelRes.data.id}` },
-        ]} />
-      )}
+      <SubHeader title="Birthdays" subtitle={community.name} backHref="/community?tab=contributions" />
 
       <div className="c-chips scroll">
-        <a href="#birthdays" className="c-chip" aria-pressed="true"><Cake size={15} /> Birthdays</a>
-        {occasions.length > 0 && <a href="#occasions" className="c-chip"><PartyPopper size={15} /> Other celebrations · {occasions.length}</a>}
-        <Link href="/community/celebrations/contributions" className="c-chip"><HandCoins size={15} /> Contributions</Link>
+        <a href="#birthdays" className="c-chip" aria-pressed="true"><Cake size={15} /> Upcoming</a>
+        <Link href="/community/celebrations/contributions" className="c-chip"><HandCoins size={15} /> Birthday contributions</Link>
+        <Link href="/profile/saved-birthdays" className="c-chip"><Heart size={15} /> Saved</Link>
         {season && <Link href={`/events/${season.slug}`} className="c-chip"><Sparkles size={15} /> {season.name}</Link>}
       </div>
 
@@ -140,25 +113,6 @@ export default async function CelebrationsPage() {
             </div>
           </section>
         ))}
-      </>}
-
-      {occasions.length > 0 && <>
-        <div id="occasions" className="c-section-label">Other celebrations</div>
-        <nav className="c-list">
-          {occasions.map(o => {
-            const p = occPeople.find(x => x.id === o.beneficiary_id);
-            return (
-              <Link key={o.id} href={`/community/celebrations/c/${o.id}`} className="c-item">
-                <Avatar name={p?.username || p?.full_name} src={p?.avatar_url} tone="warm" />
-                <div className="c-grow">
-                  <div className="title c-ellipsis">{o.title}</div>
-                  <div className="sub">{KIND_LABEL[o.kind]}{p ? ` · ${handle(p)}` : ""}{o.closes_on ? ` · until ${new Date(o.closes_on).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}</div>
-                </div>
-                <ChevronRight size={18} color="var(--c-text-3)" />
-              </Link>
-            );
-          })}
-        </nav>
       </>}
 
       <div id="birthdays" className="c-section-label">Upcoming birthdays</div>
@@ -200,12 +154,10 @@ export default async function CelebrationsPage() {
         <ChevronRight size={18} />
       </Link>
 
-      {community.isAdmin && occasionsReady && <NewCollection mode="person" members={pickList} />}
-
       <div className="c-card c-row" style={{ alignItems: "flex-start", gap: 10 }}>
         <Info size={18} color="var(--c-green)" style={{ flexShrink: 0, marginTop: 2 }} />
         <div className="c-small">
-          Birthdays show up on their own. Admins can add other celebrations, like weddings and new babies; those gifts go straight to the member's wallet.
+          Every member's birthday shows up here on its own once they add their date. Gifts and contributions go to the birthday person. Weddings, new babies and other occasions are under Contributions.
         </div>
       </div>
     </main>

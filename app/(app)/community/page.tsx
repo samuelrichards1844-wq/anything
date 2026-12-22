@@ -7,7 +7,7 @@ import { getMe } from "@/lib/data/me";
 import { Avatar, Empty } from "@/components/ui";
 import { daysUntilBirthday, handle, naira, shortTime, turningAge } from "@/lib/format";
 import { isMissing } from "@/lib/money/db";
-import RoomTabs from "@/components/community/RoomTabs";
+import RoomTabs, { roomName } from "@/components/community/RoomTabs";
 import ContributionsTab, { type TabAjo, type TabCollection } from "./ContributionsTab";
 
 type Channel = { id: string; name: string; type: string; position: number; description?: string | null };
@@ -116,16 +116,13 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
 
   const poolThisMonth = (poolRes.data || []).reduce((s, t) => s + Number(t.amount || 0), 0);
 
-  const rooms: Room[] = perChannel.filter(({ ch }) => ch.type !== "birthday").map(({ ch, last, unread }) => {
+  const rooms: Room[] = perChannel.map(({ ch, last, unread }) => {
     const href =
-      ch.type === "birthday" ? "/community/celebrations" :
       ch.type === "games" ? "/community/games" :
       `/community/room/${ch.id}`;
     const who = last?.author_name ? `@${(last.author_name as string).split(" ")[0].toLowerCase()}: ` : "";
     let preview = last ? `${who}${last.type === "voice" ? "Voice note" : (last.content || "")}` : (ch.description || "No messages yet");
-    if (ch.type === "birthday" && star) preview = `${handle(star)} turns ${turningAge(star.date_of_birth) ?? ""} today`.replace("  ", " ");
-    // The birthday room is Celebrations in 2.0, whatever its old name was.
-    const name = ch.type === "birthday" ? "Celebrations" : ch.type === "games" ? "Games" : ch.name;
+    const name = ch.type === "games" ? "Games" : roomName(ch);
     return {
       key: ch.id, href, name, Icon: ROOM_ICON[ch.type] || MessageSquare,
       preview, time: last ? shortTime(last.created_at) : undefined, unread,
