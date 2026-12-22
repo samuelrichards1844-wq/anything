@@ -10,6 +10,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  // Saved birthdays: loved ones and bookmarked members, once per reminder (backend migration 020).
+  const { data: reminders, error: remErr } = await admin.rpc("birthday_reminders_run");
+  if (remErr) console.error("[birthday-notify] reminders", remErr.message);
+
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const currentYear = today.getFullYear();
@@ -91,5 +95,5 @@ export async function GET(req: NextRequest) {
   }
 
   console.log(`[BirthdayNotify] Sent ${notifsSent} notifications`);
-  return NextResponse.json({ success: true, notifsSent });
+  return NextResponse.json({ success: true, notifsSent, savedReminders: (reminders as { sent?: number } | null)?.sent ?? 0 });
 }

@@ -594,5 +594,35 @@ console.log("\nloan terms in chat (019)");
   ok((await sys(`SELECT status FROM loan_proposals WHERE id = $1`, [r.proposal_id]))[0].status === "expired", "answering the request closes an open suggestion");
 }
 
+console.log("\nsaved birthdays and reminders (020)");
+{
+  const me = U.c;
+  const today = (await sys(`SELECT lagos_today()::text d`))[0].d;
+  const inDays = async (n) => (await sys(`SELECT extract(month FROM lagos_today() + $1::int)::int m, extract(day FROM lagos_today() + $1::int)::int d`, [n]))[0];
+  const soon = await inDays(3), now = await inDays(0);
+  await as(me, `INSERT INTO loved_ones (user_id, name, relationship, birth_month, birth_day, birth_year, remind_days) VALUES ($1, 'Mum', 'parent', $2, $3, 1960, 3)`, [me, soon.m, soon.d]);
+  await as(me, `INSERT INTO loved_ones (user_id, name, relationship, birth_month, birth_day) VALUES ($1, 'Emeka', 'sibling', $2, $3)`, [me, now.m, now.d]);
+  ok((await as(me, `SELECT name FROM loved_ones`)).length === 2, "a member saves loved ones outside Celeray");
+  ok((await as(U.a, `SELECT name FROM loved_ones`)).length === 0, "nobody else can see them");
+  let denied = false;
+  try { await as(U.a, `INSERT INTO loved_ones (user_id, name, relationship, birth_month, birth_day) VALUES ($1, 'x', 'friend', 1, 1)`, [me]); } catch { denied = true; }
+  ok(denied, "and nobody can add to someone else's list");
+  denied = false;
+  try { await as(me, `INSERT INTO loved_ones (user_id, name, relationship, birth_month, birth_day) VALUES ($1, 'x', 'friend', 2, 31)`, [me]); } catch { denied = true; }
+  ok(denied, "impossible dates are refused");
+  ok((await sys(`SELECT next_birthday(2, 29, '2027-03-01')::text d`))[0].d === "2028-02-29", "29 February comes round in a leap year");
+  ok((await sys(`SELECT next_birthday(2, 29, '2026-03-01')::text d`))[0].d === "2027-02-28", "and on 28 February otherwise");
+  const before = (await sys(`SELECT count(*)::int n FROM notifications WHERE user_id = $1 AND type = 'birthday'`, [me]))[0].n;
+  const r1 = (await sys(`SELECT birthday_reminders_run() r`))[0].r;
+  const r2 = (await sys(`SELECT birthday_reminders_run() r`))[0].r;
+  const notes = await sys(`SELECT title, message FROM notifications WHERE user_id = $1 AND type = 'birthday' ORDER BY created_at DESC LIMIT 2`, [me]);
+  ok(r1.sent >= 2 && r2.sent === 0, `reminders go out once (${r1.sent}, then ${r2.sent})`);
+  ok(notes.some(n => n.title === "Mum's birthday is in 3 days" && n.message.includes("turning")), "a reminder before, with the age");
+  ok(notes.some(n => n.title === "It's Emeka's birthday today"), "and one on the day");
+  ok((await sys(`SELECT count(*)::int n FROM notifications WHERE user_id = $1 AND type = 'birthday'`, [me]))[0].n - before === r1.sent, "one notification each");
+  ok(await (async () => { try { await as(me, `SELECT birthday_reminders_run()`); return false; } catch { return true; } })(), "members can't run the reminders");
+  void today;
+}
+
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");
 process.exit(failures ? 1 : 0);
