@@ -9,6 +9,7 @@ import { Avatar, BackButton, Sheet, toneFor, useToast } from "@/components/ui";
 import Composer from "@/components/chat2/Composer";
 import { useChatMeter } from "@/components/chat2/ChatMeter";
 import MessageActions from "@/components/chat2/ActionSheet";
+import { LoanChatBanner } from "@/components/market/LoanTermsChat";
 import {
   clock, dayLabel, DocumentContent, EventCard, ImageContent, PollCard,
   ReactionRow, VoicePlayer, type Reactions,
@@ -226,6 +227,7 @@ export default function DirectChatPage() {
       </header>
 
       <main className="c-chat-body">
+        <LoanChatBanner otherId={userId} />
         {loading ? (
           <div className="c-col">{[0, 1, 2].map(i => <div key={i} className="c-skel" style={{ height: 50, width: "65%", alignSelf: i % 2 ? "flex-end" : "flex-start" }} />)}</div>
         ) : messages.length === 0 ? (

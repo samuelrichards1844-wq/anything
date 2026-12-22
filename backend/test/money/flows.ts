@@ -554,5 +554,45 @@ console.log("\ntransaction PIN (017)");
   ok(await denied(P, `SELECT * FROM user_pins`), "PIN hashes are not readable");
 }
 
+console.log("\nloan terms in chat (019)");
+{
+  const L = U.lender, B = U.a;
+  await sys(`SELECT wallet_deposit($1, 100000, 'terms-topup')`, [L]);
+  let r = await call(L, "loan_offer_create", [5000, 50000, '[{"days":60,"rate":9}]', 60000, 15, 0.5, 10, "newcomer", 0, true]);
+  ok(r.success, "lender posts an ad paid every 15 days");
+  const ad = r.offer_id;
+  r = await call(B, "loan_request", [ad, 20000, 60, "Stock"]);
+  ok(r.success, "borrower requests ₦20,000 for 60 days");
+  const loan = r.loan_id;
+  ok((await call(B, "loan_terms_propose", [loan, 30, null])).success === false, "only the lender can suggest terms");
+  ok((await call(L, "loan_terms_propose", [loan, 15, null])).error === "That's the plan they already have", "the same plan is refused");
+  r = await call(L, "loan_terms_propose", [loan, 30, "Monthly suits your customers"]);
+  ok(r.success, "lender suggests 2 payments every 30 days");
+  const first = r.proposal_id;
+  r = await call(L, "loan_terms_propose", [loan, 0, null]);
+  ok(r.success, "a new suggestion replaces the old one");
+  ok((await call(B, "loan_terms_respond", [first, true])).success === false, "the replaced suggestion can't be accepted");
+  const seen = await as(B, `SELECT status FROM loan_proposals WHERE loan_id = $1 ORDER BY created_at`, [loan]);
+  ok(seen.length === 2 && seen[0].status === "replaced" && seen[1].status === "pending", "the borrower sees both, one open");
+  ok((await as(U.c, `SELECT 1 FROM loan_proposals WHERE loan_id = $1`, [loan])).length === 0, "others can't see them");
+  const before = (await sys(`SELECT total_due FROM loans WHERE id = $1`, [loan]))[0].total_due;
+  r = await call(B, "loan_terms_respond", [r.proposal_id, true]);
+  ok(r.success && r.status === "approved", "accepting approves the request");
+  const after = (await sys(`SELECT status, repayment_every, total_due, sign_by FROM loans WHERE id = $1`, [loan]))[0];
+  ok(after.status === "approved" && after.repayment_every === 0 && Number(after.total_due) === Number(before) && after.sign_by,
+     "the plan changes, the total doesn't, and the signing clock starts");
+  ok((await call(B, "loan_sign", [loan])).success, "the borrower signs");
+  ok((await sys(`SELECT count(*)::int n FROM loan_instalments WHERE loan_id = $1`, [loan]))[0].n === 1, "one payment on the schedule");
+
+  r = await call(U.b, "loan_request", [ad, 10000, 60, null]);
+  const loan2 = r.loan_id;
+  r = await call(L, "loan_terms_propose", [loan2, 30, null]);
+  ok((await call(U.b, "loan_terms_respond", [r.proposal_id, false])).success, "a borrower can decline");
+  ok((await sys(`SELECT status, repayment_every FROM loans WHERE id = $1`, [loan2]))[0].status === "requested", "and the request keeps waiting on the old plan");
+  r = await call(L, "loan_terms_propose", [loan2, 30, null]);
+  await call(L, "loan_respond", [loan2, false]);
+  ok((await sys(`SELECT status FROM loan_proposals WHERE id = $1`, [r.proposal_id]))[0].status === "expired", "answering the request closes an open suggestion");
+}
+
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");
 process.exit(failures ? 1 : 0);

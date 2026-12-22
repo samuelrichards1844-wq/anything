@@ -14,6 +14,7 @@ import { Countdown } from "../../MarketActions";
 import { everyLabel, schedule, shortDate, STATUS_PILL, type LoanRow } from "../../market";
 import HealthBreakdown, { type BorrowerRecordData } from "../../BorrowerRecord";
 import { CancelRequest, RateForm, RepayButtons, RespondBar, SignAgreement } from "./LoanActions";
+import { OpenProposal, ProposeTerms } from "@/components/market/LoanTermsChat";
 
 type Inst = { n: number; due_date: string; amount: number; paid: number; paid_at: string | null };
 type Record_ = BorrowerRecordData & { recent: { principal: number; days: number; status: string; late: boolean; paid_early: boolean }[] };
@@ -82,6 +83,8 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
             ))}
           </section>
         )}
+        <OpenProposal loan={l} />
+        <ProposeTerms loan={l} />
         <RespondBar id={l.id} amount={Number(l.principal)} otherId={l.other_id} />
       </main>
     );
@@ -144,7 +147,9 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
           </div>
           {until && <div className="c-small" style={{ marginTop: 4 }}><Countdown until={until} /> left · we&apos;ll notify you</div>}
         </section>
+        {l.status === "requested" && <OpenProposal loan={l} />}
         <section className="c-card"><LoanTerms l={l} /></section>
+        <Link href={`/chats/${l.other_id}`} className="c-btn block outline"><MessageSquare size={17} /> Message {other}</Link>
         {borrower && <CancelRequest id={l.id} />}
       </main>
     );
