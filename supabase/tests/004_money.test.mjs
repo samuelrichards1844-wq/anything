@@ -7,6 +7,7 @@ const migration = readFileSync(process.argv[2], "utf8");
 // Optional: later migrations to apply on top, e.g. 005_health_rules.sql
 const extras = process.argv.slice(3).map(p => readFileSync(p, "utf8"));
 const db = new PGlite();
+const OPEN = extras.some(x => x.includes("009: anyone can borrow and lend"));
 let failures = 0;
 const ok = (cond, msg) => { if (!cond) { failures++; console.log("  FAIL", msg); } else console.log("  ok  ", msg); };
 
@@ -186,7 +187,12 @@ ok((await call(U.leaveTest ?? U.a, "ajo_leave", [g])).success === false, "can't 
 
 console.log("\nMarket");
 r = await call(U.lender, "loan_offer_create", [5000, 100000, '[{"days":30,"rate":5},{"days":60,"rate":9}]', 200000, 15, 0.5, 10, "newcomer", 0, true]);
-ok(r.success === false, "must choose lender role first");
+if (!OPEN) ok(r.success === false, "must choose lender role first");
+else {
+  ok(r.success, "anyone can post a loan ad, no lender role needed");
+  ok((await call(U.lender, "loan_offer_set_status", [r.offer_id, "ended"])).success, "ending it unlocks the money");
+  await sys("DELETE FROM loan_offers");
+}
 ok((await call(U.lender, "market_set_role", ["lender"])).success, "Ada Funds becomes a lender");
 ok((await call(U.lender, "market_set_role", ["borrower"])).success === false, "role can't be changed by the member");
 r = await call(U.lender, "loan_offer_create", [5000, 100000, '[{"days":30,"rate":15}]', 200000, 15, 0.5, 10, "newcomer", 0, true]);
@@ -204,8 +210,7 @@ const offers = await as(U.bor, `SELECT id, lender_handle, available_amount FROM 
 ok(offers.length === 1 && offers[0].lender_handle === "adafunds", "the borrower sees the offer");
 const q = await call(U.bor, "loan_quote", [offer, 80000, 60]);
 ok(q.success && Number(q.total) === 87560 && q.instalments === 4, `quote: ₦87,560 in 4 payments (${q.total})`);
-r = await call(U.bor, "loan_request", [offer, 80000, 60, "Business stock"]);
-ok(r.success === false && r.error === "choose_role", "borrower must choose a role first");
+if (!OPEN) { r = await call(U.bor, "loan_request", [offer, 80000, 60, "Business stock"]); ok(r.success === false && r.error === "choose_role", "borrower must choose a role first"); }
 await call(U.bor, "market_set_role", ["borrower"]);
 r = await call(U.bor, "loan_request", [offer, 200000, 60, null]);
 ok(r.success === false, "can't ask above the ad's range");
@@ -308,7 +313,16 @@ if (extras.some(x => x.includes("loan_ask_create"))) {
   ok(a.success, "borrower posts a request (community only)");
   const ask1 = a.ask_id;
   ok((await call(U.bor, "loan_ask_create", [10000, 30, 0, null, "Rent", null, "everyone"])).success === false, "only one open request at a time");
-  ok((await call(U.lender, "loan_ask_create", [10000, 30, 0, null, "Rent", null, "everyone"])).success === false, "lenders can't post requests");
+  if (!OPEN) ok((await call(U.lender, "loan_ask_create", [10000, 30, 0, null, "Rent", null, "everyone"])).success === false, "lenders can't post requests");
+  else {
+    const la = await call(U.lender, "loan_ask_create", [10000, 30, 0, null, "Rent", null, "everyone"]);
+    ok(la.success, "a lender can also post a loan request");
+    ok((await call(U.lender, "loan_ask_cancel", [la.ask_id])).success, "and cancel it");
+    const fresh = "00000000-0000-0000-0000-0000000000aa";
+    await sys("INSERT INTO profiles (id, full_name, username) VALUES ($1, 'New Member', 'newbie')", [fresh]);
+    const fr = await call(fresh, "loan_ask_create", [10000, 30, 0, null, "Rent", null, "everyone"]);
+    ok(fr.success === false && fr.error !== "choose_role" && /Verify/.test(fr.error), "a member who never chose a role isn't asked to (" + fr.error + ")");
+  }
   ok((await call(U.bor, "loan_ask_cancel", [ask1])).success && (await call(U.bor, "loan_ask_create", [30000, 30, 15, 5, "Business stock", null, "community"])).success,
      "cancel and post again");
   const ask = (await sys(`SELECT id FROM loan_asks WHERE borrower_id=$1 AND status='open'`, [U.bor]))[0].id;

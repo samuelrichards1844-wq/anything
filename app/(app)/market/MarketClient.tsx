@@ -28,8 +28,8 @@ type Sort = "total" | "rate" | "fastest" | "rating";
 
 const RANK: Record<string, number> = { newcomer: 0, contributor: 1, reliable: 2, champion: 3, odogwu: 4, legend: 5 };
 
-export default function MarketClient({ offers, limitLabel, role, myTier, myHealth, initialSide = "borrow", lendPanel, requestCard }: {
-  offers: Offer[]; limitLabel: string; role: string | null; myTier: string; myHealth: number;
+export default function MarketClient({ offers, limitLabel, myTier, myHealth, initialSide = "borrow", lendPanel, requestCard }: {
+  offers: Offer[]; limitLabel: string; myTier: string; myHealth: number;
   initialSide?: "borrow" | "lend"; lendPanel: ReactNode; requestCard?: ReactNode;
 }) {
   const [side, setSide] = useState<"borrow" | "lend">(initialSide);
@@ -67,9 +67,6 @@ export default function MarketClient({ offers, limitLabel, role, myTier, myHealt
 
       {side === "borrow" ? (
         <>
-          {(role === "lender" || role === "business_lender") && (
-            <div className="c-note">Your account is set up for lending, so you can browse but not borrow. Changing it goes through support.</div>
-          )}
           <section className="c-card">
             <label htmlFor="amt" className="c-label" style={{ fontWeight: 400, color: "var(--c-text-2)", fontSize: 14 }}>How much do you need?</label>
             <div className="c-row" style={{ gap: 10, borderBottom: "2px solid var(--c-green)", padding: "6px 0 8px" }}>

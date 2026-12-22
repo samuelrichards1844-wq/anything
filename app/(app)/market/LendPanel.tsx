@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LineChart, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { Me } from "@/lib/data/me";
 import { Empty, HealthRing, ProgressBar } from "@/components/ui";
 import { naira, nairaShort } from "@/lib/format";
@@ -9,28 +9,9 @@ import AskList from "./AskList";
 import { OFFER_PILL, type AskRow, type LoanRow, type OfferRow } from "./market";
 
 /** The Lend tab: a lender's money, waiting requests and ads. */
-export default function LendPanel({ role, me, offers, loans, locked, asks = [] }: {
-  role: string | null; me: Me; offers: OfferRow[]; loans: LoanRow[]; locked: number; asks?: AskRow[];
+export default function LendPanel({ me, offers, loans, locked, asks = [] }: {
+  me: Me; offers: OfferRow[]; loans: LoanRow[]; locked: number; asks?: AskRow[];
 }) {
-  if (!role) {
-    return (
-      <section className="c-card">
-        <Empty icon={<LineChart size={20} />} title="Lend to people you can check"
-          body="Post a loan ad with your own amounts, rates and rules. You see each borrower's account health, repayment history and community record before you approve."
-          action={<Link href="/market/role" className="c-btn">Choose how you use Market</Link>} />
-      </section>
-    );
-  }
-  if (role === "borrower") {
-    return (
-      <section className="c-card">
-        <Empty icon={<LineChart size={20} />} title="Your account is set up for borrowing"
-          body="Each account holds one Market role. To lend instead, open a support ticket and we'll help you switch."
-          action={<Link href="/community/tickets" className="c-btn outline">Contact support</Link>} />
-      </section>
-    );
-  }
-
   const running = loans.filter(l => l.status === "active" || l.status === "overdue");
   const lentOut = running.reduce((s, l) => s + Number(l.principal), 0);
   const owed = running.reduce((s, l) => s + Number(l.total_due) + Number(l.late_fees) - Number(l.repaid), 0);

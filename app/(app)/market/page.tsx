@@ -50,10 +50,9 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
     minRole: o.min_role, minHealth: o.min_health,
   }));
   const waiting = loans.filter(l => (l.my_side === "lender" && l.status === "requested") || (l.my_side === "borrower" && l.status === "approved")).length;
-  const isLender = role === "lender" || role === "business_lender";
   const asks = (asksRes.error ? [] : asksRes.data || []) as AskRow[];
   const myAsk = asks.find(a => a.is_mine && a.status === "open");
-  const requestCard = asksRes.error || isLender ? null : myAsk ? (
+  const requestCard = asksRes.error ? null : myAsk ? (
     <Link href={`/market/requests/${myAsk.id}`} className="c-card c-row" style={{ gap: 12, border: "1.5px solid var(--c-green)" }}>
       <span className="c-icon-tile"><Megaphone size={19} /></span>
       <div className="c-grow">
@@ -84,9 +83,9 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
           <span className="c-btn light sm">Sign</span>
         </Link>
       )}
-      <MarketClient offers={offers} limitLabel={limitLabel} role={role} myTier={tier} myHealth={me.account_health}
-        initialSide={side === "lend" || (isLender && side !== "borrow") ? "lend" : "borrow"} requestCard={requestCard}
-        lendPanel={<LendPanel role={role} me={me} offers={all.filter(o => o.is_mine)} loans={loans.filter(l => l.my_side === "lender")}
+      <MarketClient offers={offers} limitLabel={limitLabel} myTier={tier} myHealth={me.account_health}
+        initialSide={side === "lend" ? "lend" : "borrow"} requestCard={requestCard}
+        lendPanel={<LendPanel me={me} offers={all.filter(o => o.is_mine)} loans={loans.filter(l => l.my_side === "lender")}
           locked={Number(profRes.data?.balance_locked ?? 0)} asks={asks} />} />
     </main>
   );

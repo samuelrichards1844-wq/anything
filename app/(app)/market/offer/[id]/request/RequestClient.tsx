@@ -15,7 +15,7 @@ export default function RequestClient({ offer: o, amount, days, rate, verified }
   offer: OfferRow; amount: number; days: number; rate: number; verified: boolean;
 }) {
   const router = useRouter();
-  const { run, busy, toast, show } = useMoney();
+  const { run, busy, toast } = useMoney();
   const [purpose, setPurpose] = useState<(typeof PURPOSES)[number] | null>(null);
   const q = quote(amount, rate, days, o.repayment_every);
 
@@ -24,10 +24,6 @@ export default function RequestClient({ offer: o, amount, days, rate, verified }
       { p_offer_id: o.id, p_amount: amount, p_days: days, p_purpose: purpose },
       { refresh: false });
     if (res.ok) { router.replace(`/market/loans/${res.loan_id}`); return; }
-    if (res.error === "choose_role") {
-      show("First, choose how you use Market");
-      router.push(`/market/role?next=${encodeURIComponent(`/market/offer/${o.id}/request?amount=${amount}&days=${days}`)}`);
-    }
   }
 
   return (
