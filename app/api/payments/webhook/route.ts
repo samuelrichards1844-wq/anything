@@ -16,13 +16,37 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 
-  const event = JSON.parse(body) as { event: string; data: { reference?: string; amount?: number; status?: string; metadata?: unknown } };
+  const event = JSON.parse(body) as { event: string; data: { reference?: string; amount?: number; status?: string; metadata?: unknown; channel?: string;
+    customer?: { customer_code?: string }; authorization?: { receiver_bank_account_number?: string };
+    dedicated_account?: { account_number?: string; account_name?: string; bank?: { name?: string; slug?: string } } } };
   const reference = event.data?.reference || "";
   const amount = (event.data?.amount || 0) / 100;
   const db = adminClient();
 
+  // Personal account number assigned (or not) after the request was queued at the bank.
+  if (event.event === "dedicated_account.assign.success" || event.event === "dedicated_account.assign.failed") {
+    const code = event.data?.customer?.customer_code || "";
+    const { data: owner } = code ? await db.rpc("dedicated_account_owner", { p_customer_code: code }) : { data: null };
+    if (owner) {
+      const a = event.data.dedicated_account;
+      await db.rpc("dedicated_account_save", event.event.endsWith("success")
+        ? { p_user: owner, p_customer_code: code, p_status: "active", p_account_number: a?.account_number ?? null,
+            p_account_name: a?.account_name ?? null, p_bank_name: a?.bank?.name ?? null, p_bank_slug: a?.bank?.slug ?? null }
+        : { p_user: owner, p_customer_code: code, p_status: "failed", p_error: "assign failed" });
+    }
+    return NextResponse.json({ received: true });
+  }
+
   if (event.event === "charge.success" && reference) {
-    const userId = topUpOwner(event.data);
+    let userId = topUpOwner(event.data);
+    // A bank transfer into a member's personal account number.
+    if (!userId && event.data.channel === "dedicated_nuban") {
+      const { data: owner } = await db.rpc("dedicated_account_owner", {
+        p_customer_code: event.data.customer?.customer_code || "", p_account_number: event.data.authorization?.receiver_bank_account_number ?? null,
+      });
+      userId = (owner as string | null) || null;
+      if (!userId) console.error("[webhook] transfer to unknown account", reference);
+    }
     if (!userId) return NextResponse.json({ received: true }); // card checks and other charges
     const { data, error } = await db.rpc("wallet_deposit", { p_user: userId, p_amount: amount, p_reference: reference });
     if (error || !data?.success) {

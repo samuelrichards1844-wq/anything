@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FileText, ShieldCheck } from "lucide-react";
 import { getMe } from "@/lib/data/me";
 import BalanceCard from "@/components/money/BalanceCard";
+import { AccountNumberCard } from "@/components/money/AccountNumber";
 import { Empty, ListItem } from "@/components/ui";
 import { activityTime, naira, nairaSigned } from "@/lib/format";
 import { POINTS_ONLY, signedAmount, txnTitle, type Txn } from "@/lib/money/transactions";
@@ -67,6 +68,8 @@ export default async function WalletPage() {
           </div>
         ))}
       </section>
+
+      <AccountNumberCard />
 
       {bank?.account_number && (
         <section className="c-card c-spread">

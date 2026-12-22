@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { payWithPaystack, usePaystack } from "@/lib/paystack";
 import { BottomBar, Note, Segmented, Skeleton, SubHeader, useToast } from "@/components/ui";
 import { naira } from "@/lib/format";
+import { BankTransferPanel } from "@/components/money/AccountNumber";
 
 type Card = { id: string; card_type?: string | null; last4?: string | null; exp_month?: string | null; exp_year?: string | null; bank?: string | null; is_default?: boolean | null };
 const QUICK = [5000, 10000, 20000, 50000];
@@ -17,6 +18,7 @@ export default function AddMoneyPage() {
   const { ready, failed } = usePaystack();
   const [me, setMe] = useState<{ id: string; email: string; balance: number } | null>(null);
   const [cards, setCards] = useState<Card[]>([]);
+  const [tab, setTab] = useState<"transfer" | "card">("transfer");
   const [method, setMethod] = useState<"new" | "saved">("new");
   const [cardId, setCardId] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
@@ -63,7 +65,7 @@ export default function AddMoneyPage() {
         reference = j.reference ?? null;
       } else {
         reference = await payWithPaystack({
-          email: me.email, amount: value * 100, channels: ["bank_transfer", "card", "ussd"],
+          email: me.email, amount: value * 100, channels: ["card", "ussd", "bank_transfer"],
           metadata: { user_id: me.id, custom_fields: [{ display_name: "User ID", variable_name: "user_id", value: me.id }] },
         });
         if (!reference) return; // closed
@@ -127,6 +129,15 @@ export default function AddMoneyPage() {
   return (
     <main className="c-screen no-nav">
       <SubHeader title="Add money" subtitle={`Balance: ${naira(me.balance)}`} backHref="/wallet" />
+      <Segmented value={tab} onChange={setTab} options={[{ value: "transfer", label: "Bank transfer" }, { value: "card", label: "Card" }]} />
+
+      {tab === "transfer" ? (
+        <BankTransferPanel onCheck={async () => {
+          const j = await fetch("/api/wallet/account", { method: "POST" }).then(r => r.json()).catch(() => ({}));
+          await refresh(me.id);
+          return Number(j.credited || 0);
+        }} />
+      ) : <>
 
       <section className="c-card">
         <div className="c-label">Amount</div>
@@ -143,13 +154,13 @@ export default function AddMoneyPage() {
       </section>
 
       <Segmented value={method} onChange={setMethod} options={[
-        { value: "new", label: "Transfer or card" }, { value: "saved", label: `Saved cards${cards.length ? ` (${cards.length})` : ""}` },
+        { value: "new", label: "New card or USSD" }, { value: "saved", label: `Saved cards${cards.length ? ` (${cards.length})` : ""}` },
       ]} />
 
       {method === "new" ? (
         <section className="c-list">
           <div className="c-item"><span className="c-icon-tile"><Landmark size={18} /></span>
-            <div className="c-grow"><div className="title">Bank transfer, card or USSD</div><div className="sub">Paystack shows you the account to pay into, or takes your card.</div></div></div>
+            <div className="c-grow"><div className="title">Card or USSD</div><div className="sub">Paystack takes your card, or gives you a USSD code.</div></div></div>
         </section>
       ) : (
         <section className="c-list">
@@ -180,6 +191,7 @@ export default function AddMoneyPage() {
           {busy ? "Processing…" : value ? `Add ${naira(value)}` : "Add money"}
         </button>
       </BottomBar>
+      </>}
       {toast.node}
     </main>
   );

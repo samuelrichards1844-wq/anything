@@ -94,3 +94,49 @@ export function namesMatch(a: string, b: string): boolean {
   for (const w of A) if (B.has(w)) shared++;
   return shared >= Math.min(2, A.size, B.size) && shared > 0;
 }
+
+// ── Personal account number (Paystack dedicated virtual account) ──────────────────────────────
+
+export type DedicatedAccount = {
+  account_number: string; account_name: string; bank: { name: string; slug: string };
+  customer?: { customer_code?: string };
+};
+
+/** Members sign up by phone, so their Paystack customer gets a stable address that is only an id. */
+export const customerEmail = (userId: string) => `${userId}@members.celeray.app`;
+
+export async function createCustomer(o: { userId: string; firstName: string; lastName: string; phone: string | null }):
+  Promise<{ code: string | null; message: string }> {
+  const r = await call<{ customer_code: string }>("/customer", {
+    method: "POST",
+    body: JSON.stringify({ email: customerEmail(o.userId), first_name: o.firstName, last_name: o.lastName,
+      phone: o.phone || undefined, metadata: { user_id: o.userId } }),
+  });
+  return { code: r.ok ? r.data?.customer_code ?? null : null, message: r.message };
+}
+
+/** Test keys only offer "test-bank"; live keys use PAYSTACK_DVA_BANK (wema-bank, titan-paystack…). */
+export function dvaBank(): string {
+  const live = (process.env.PAYSTACK_SECRET_KEY || "").startsWith("sk_live_");
+  return live ? (process.env.PAYSTACK_DVA_BANK || "wema-bank") : "test-bank";
+}
+
+export async function createDedicatedAccount(customerCode: string): Promise<{ account: DedicatedAccount | null; message: string }> {
+  const r = await call<DedicatedAccount>("/dedicated_account", {
+    method: "POST", body: JSON.stringify({ customer: customerCode, preferred_bank: dvaBank() }),
+  });
+  return { account: r.ok ? r.data : null, message: r.message };
+}
+
+export type CustomerCharge = { reference: string; amount: number; status: string; channel: string; paid_at?: string };
+
+/** Recent successful transfers into a member's account (for local testing, where webhooks can't reach us). */
+export async function customerTransfersIn(customerId: number | string): Promise<CustomerCharge[]> {
+  const r = await call<CustomerCharge[]>(`/transaction?customer=${encodeURIComponent(String(customerId))}&status=success&perPage=50`);
+  return (r.data || []).filter(c => c.channel === "dedicated_nuban");
+}
+
+export async function customerId(customerCode: string): Promise<number | null> {
+  const r = await call<{ id: number }>(`/customer/${encodeURIComponent(customerCode)}`);
+  return r.ok && r.data ? r.data.id : null;
+}
