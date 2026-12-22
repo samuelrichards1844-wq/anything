@@ -5,6 +5,7 @@ import { ArrowDownLeft, ArrowUpRight, Download, RefreshCw, Search } from "lucide
 import { createClient } from "@/lib/supabase/client";
 import { Chips, Empty, Skeleton, SubHeader, useToast } from "@/components/ui";
 import { activityTime, naira, nairaSigned } from "@/lib/format";
+import { groupByDay, timeOfDay } from "@/lib/group";
 import { POINTS_ONLY, isIncoming, signedAmount, txnTitle, type Txn } from "@/lib/money/transactions";
 
 type Filter = "all" | "in" | "out";
@@ -85,21 +86,33 @@ export default function ActivityPage() {
       {rows === null ? <><Skeleton h={60} /><Skeleton h={60} /><Skeleton h={60} /></> : shown.length === 0 ? (
         <Empty title="No activity yet" body="Money you add, send, receive and contribute shows here." />
       ) : (
-        <section className="c-list">
-          {shown.map(t => {
-            const v = signedAmount(t);
-            return (
-              <div key={t.id} className="c-item">
-                <span className={`c-icon-tile${v < 0 ? " grey" : ""}`}>{v < 0 ? <ArrowUpRight size={18} /> : <ArrowDownLeft size={18} />}</span>
-                <div className="c-grow">
-                  <div className="title c-ellipsis">{txnTitle(t)}</div>
-                  <div className="sub c-ellipsis">{[t.description && t.description !== txnTitle(t) ? t.description : null, activityTime(t.created_at)].filter(Boolean).join(" · ")}</div>
-                </div>
-                <span style={{ fontWeight: 700, color: v > 0 ? "var(--c-green)" : "var(--c-text)", whiteSpace: "nowrap" }}>{nairaSigned(v)}</span>
+        groupByDay(shown, t => t.created_at).map(g => {
+          const net = g.items.reduce((s, t) => s + signedAmount(t), 0);
+          return (
+            <div key={g.label} style={{ display: "contents" }}>
+              <div className="c-group-head">
+                <span className="c-section-label">{g.label}</span>
+                <span className="c-tiny" style={{ fontVariantNumeric: "tabular-nums" }}>{nairaSigned(net)}</span>
               </div>
-            );
-          })}
-        </section>
+              <section className="c-list rows">
+                {g.items.map(t => {
+                  const v = signedAmount(t);
+                  const label = g.label === "Today" || g.label === "Yesterday" ? timeOfDay(t.created_at) : activityTime(t.created_at);
+                  return (
+                    <div key={t.id} className="c-item">
+                      <span className={`c-icon-tile${v < 0 ? " grey" : ""}`}>{v < 0 ? <ArrowUpRight size={18} /> : <ArrowDownLeft size={18} />}</span>
+                      <div className="c-grow">
+                        <div className="title c-ellipsis">{txnTitle(t)}</div>
+                        <div className="sub c-ellipsis">{[t.description && t.description !== txnTitle(t) ? t.description : null, label].filter(Boolean).join(" · ")}</div>
+                      </div>
+                      <span className="amount" style={{ color: v > 0 ? "var(--c-green)" : "var(--c-text)" }}>{nairaSigned(v)}</span>
+                    </div>
+                  );
+                })}
+              </section>
+            </div>
+          );
+        })
       )}
       {more && <button type="button" className="c-btn block outline" onClick={() => load(rows?.length || 0)}>Load more</button>}
       <button type="button" className="c-btn block link" disabled={syncing} onClick={sync}>

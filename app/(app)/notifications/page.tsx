@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Chips, Empty, Skeleton, SubHeader } from "@/components/ui";
 import { shortTime } from "@/lib/format";
 import { toV2 } from "@/lib/routes";
+import { groupByDay } from "@/lib/group";
 
 type N = { id: string; title: string; message: string; type: string; is_read: boolean; created_at: string; action_url?: string | null };
 type Filter = "all" | "birthday" | "money" | "community" | "reminder";
@@ -24,6 +25,10 @@ const TYPES: Record<Filter, string[]> = {
   community: ["community", "role", "health", "system", "follow"], reminder: ["reminder", "chat"],
 };
 const PAGE = 20;
+// Unread, recent and asking for something: shown as cards above the history.
+const ACTION = /vote|respond|sign|approved|due|missed|overdue|offer|request|accepted|pay now/i;
+const needsYou = (n: N) => !n.is_read && !!n.action_url && ACTION.test(n.title)
+  && Date.now() - new Date(n.created_at).getTime() < 7 * 86_400_000;
 
 function when(iso: string): string {
   const d = new Date(iso), now = new Date();
@@ -72,6 +77,19 @@ export default function NotificationsPage() {
   }, [items, filter]);
 
   const unread = (items || []).filter(n => !n.is_read).length;
+  const urgent = shown.filter(needsYou).slice(0, 3);
+  const groups = groupByDay(shown.filter(n => !urgent.includes(n)), n => n.created_at);
+
+  const tile = (n: N) => {
+    const Icon = ICONS[n.type] || Bell;
+    const warm = WARM.has(n.type);
+    return (
+      <span className={`c-icon-tile${warm ? "" : n.type === "system" || n.type === "info" ? " grey" : ""}`}
+        style={warm ? { background: "var(--c-cream)", color: "var(--c-orange)" } : undefined}>
+        <Icon size={18} />
+      </span>
+    );
+  };
 
   async function open(n: N) {
     const href = toV2(n.action_url);
@@ -105,25 +123,42 @@ export default function NotificationsPage() {
         <Empty icon={<Bell size={20} />} title="Nothing here yet"
           body="Birthdays, money and community updates will show up here." />
       ) : (
-        <section className="c-list">
-          {shown.map(n => {
-            const Icon = ICONS[n.type] || Bell;
-            const warm = WARM.has(n.type);
-            return (
-              <button key={n.id} type="button" className="c-item" style={{ alignItems: "flex-start" }} onClick={() => open(n)}>
-                <span className={`c-icon-tile${warm ? "" : n.type === "system" || n.type === "info" ? " grey" : ""}`}
-                  style={warm ? { background: "var(--c-cream)", color: "var(--c-orange)" } : undefined}>
-                  <Icon size={18} />
-                </span>
+        <>
+          {urgent.length > 0 && <>
+            <div className="c-group-head"><span className="c-section-label">Needs you</span></div>
+            {urgent.map(n => (
+              <button key={n.id} type="button" className="c-card c-row" style={{ gap: 12, alignItems: "flex-start", border: "1.5px solid var(--c-green)" }} onClick={() => open(n)}>
+                {tile(n)}
                 <div className="c-grow">
-                  <div className="title" style={{ fontWeight: n.is_read ? 500 : 650 }}>{n.title}</div>
-                  <div className="sub">{[n.message, when(n.created_at)].filter(Boolean).join(" · ")}</div>
+                  <div className="c-strong" style={{ fontSize: 15 }}>{n.title}</div>
+                  {n.message && <div className="c-small" style={{ marginTop: 2 }}>{n.message}</div>}
+                  <div className="c-tiny" style={{ marginTop: 6 }}>{when(n.created_at)}</div>
                 </div>
-                {!n.is_read && <span aria-label="Unread" style={{ width: 9, height: 9, borderRadius: 5, background: "var(--c-green)", marginTop: 6, flexShrink: 0 }} />}
+                <span className="c-btn sm" style={{ flexShrink: 0 }}>Open</span>
               </button>
-            );
-          })}
-        </section>
+            ))}
+          </>}
+          {groups.map(g => (
+            <div key={g.label} style={{ display: "contents" }}>
+              <div className="c-group-head"><span className="c-section-label">{g.label}</span></div>
+              <section className="c-list rows">
+                {g.items.map(n => (
+                  <button key={n.id} type="button" className={`c-item top${n.is_read ? "" : " unread"}`} onClick={() => open(n)}>
+                    {tile(n)}
+                    <div className="c-grow">
+                      <div className="c-spread" style={{ gap: 10, alignItems: "flex-start" }}>
+                        <div className="title" style={{ fontWeight: n.is_read ? 500 : 650 }}>{n.title}</div>
+                        <span className="when">{when(n.created_at)}</span>
+                      </div>
+                      {n.message && <div className="sub clamp2">{n.message}</div>}
+                    </div>
+                    {!n.is_read && <span aria-label="Unread" style={{ width: 8, height: 8, borderRadius: 4, background: "var(--c-green)", marginTop: 7, flexShrink: 0 }} />}
+                  </button>
+                ))}
+              </section>
+            </div>
+          ))}
+        </>
       )}
 
       {items && items.length > 0 && (
