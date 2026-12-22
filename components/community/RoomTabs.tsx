@@ -7,7 +7,7 @@ export default function RoomTabs({ tabs, style }: {
   return (
     <nav className="c-seg" style={style}>
       {tabs.map(t => (
-        <Link key={t.label} href={t.href} replace aria-current={t.active ? "page" : undefined}>{t.label}</Link>
+        <Link key={t.label} href={t.href} replace scroll={false} aria-current={t.active ? "page" : undefined}>{t.label}</Link>
       ))}
     </nav>
   );

@@ -7,10 +7,20 @@ import { toneFor } from "@/lib/tone";
 import { dateTile, dayMonthLong, daysUntilBirthday, handle, inDays, naira, turningAge } from "@/lib/format";
 import SaveButton from "./SaveButton";
 import RoomTabs from "@/components/community/RoomTabs";
+import RoomChat from "@/components/community/RoomChat";
+import BirthdayContributions from "./BirthdayContributions";
 
 type Member = { id: string; full_name: string | null; username: string | null; avatar_url: string | null; date_of_birth: string };
 
-export default async function BirthdaysPage() {
+type View = "upcoming" | "contributions" | "chat";
+
+/**
+ * Birthdays: one screen with Birthdays | Chat tabs, and Upcoming and Birthday
+ * contributions views that load in place (?view=contributions, ?view=chat).
+ */
+export default async function BirthdaysPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  const { view: v } = await searchParams;
+  const view: View = v === "contributions" ? "contributions" : v === "chat" ? "chat" : "upcoming";
   const { supabase, me, community } = await getMe();
   if (!me) return null;
   if (!community) {
@@ -20,6 +30,25 @@ export default async function BirthdaysPage() {
         <Empty icon={<Cake size={20} />} title="Join a community first"
           body="Birthdays are celebrated with the people in your community."
           action={<Link href="/search?tab=communities" className="c-btn">Find your community</Link>} />
+      </main>
+    );
+  }
+
+  const tabs = (chatId: string) => (
+    <RoomTabs tabs={[
+      { label: "Birthdays", href: "/community/celebrations", active: view !== "chat" },
+      { label: "Chat", href: `/community/celebrations?view=chat`, active: view === "chat" },
+    ]} />
+  );
+
+  // Chat loads in place, under the same header and tabs.
+  if (view === "chat") {
+    const { data: ch } = await supabase.from("community_channels").select("id").eq("community_id", community.id).eq("type", "birthday").limit(1).maybeSingle();
+    return (
+      <main className="c-screen no-nav">
+        <SubHeader title="Birthdays" subtitle={community.name} backHref="/community?tab=contributions" />
+        {ch ? <>{tabs(ch.id)}<RoomChat channelId={ch.id} embedded /></>
+          : <Empty icon={<Cake size={20} />} title="No birthday chat yet" body="Your community's birthday chat will show here." />}
       </main>
     );
   }
@@ -75,16 +104,11 @@ export default async function BirthdaysPage() {
   return (
     <main className="c-screen">
       <SubHeader title="Birthdays" subtitle={community.name} backHref="/community?tab=contributions" />
-      {channelRes.data && (
-        <RoomTabs tabs={[
-          { label: "Birthdays", href: "/community/celebrations", active: true },
-          { label: "Chat", href: `/community/room/${channelRes.data.id}` },
-        ]} />
-      )}
+      {channelRes.data && tabs(channelRes.data.id)}
 
       <div className="c-chips scroll">
-        <a href="#birthdays" className="c-chip" aria-pressed="true"><Cake size={15} /> Upcoming</a>
-        <Link href="/community/celebrations/contributions" className="c-chip"><HandCoins size={15} /> Birthday contributions</Link>
+        <Link href="/community/celebrations" replace scroll={false} className="c-chip" aria-pressed={view === "upcoming"}><Cake size={15} /> Upcoming</Link>
+        <Link href="/community/celebrations?view=contributions" replace scroll={false} className="c-chip" aria-pressed={view === "contributions"}><HandCoins size={15} /> Birthday contributions</Link>
         <Link href="/profile/saved-birthdays" className="c-chip"><Heart size={15} /> Saved</Link>
         {season && <Link href={`/events/${season.slug}`} className="c-chip"><Sparkles size={15} /> {season.name}</Link>}
       </div>
@@ -104,6 +128,9 @@ export default async function BirthdaysPage() {
         </div>
       </section>
 
+      {view === "contributions" && <BirthdayContributions supabase={supabase} me={me} community={community} />}
+
+      {view === "upcoming" && <>
       {today.length > 0 && <>
         <div className="c-section-label">Today</div>
         {today.map(t => (
@@ -168,6 +195,7 @@ export default async function BirthdaysPage() {
           Every member's birthday shows up here on its own once they add their date. Gifts and contributions go to the birthday person. Weddings, new babies and other occasions are under Contributions.
         </div>
       </div>
+      </>}
     </main>
   );
 }

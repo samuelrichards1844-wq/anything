@@ -17,7 +17,7 @@ export default async function ContributionsPage() {
   if (!community) {
     return (
       <main className="c-screen">
-        <SubHeader title="# Contributions" backHref="/community" />
+        <SubHeader title="Community wallet" backHref="/community" />
         <Empty icon={<Users size={20} />} title="Join a community first" body="Dues, levies and projects are shared with your community."
           action={<Link href="/search?tab=communities" className="c-btn">Find your community</Link>} />
       </main>
@@ -32,12 +32,12 @@ export default async function ContributionsPage() {
   ]);
 
   const header = (
-    <SubHeader title="# Contributions" subtitle={community.name} backHref="/community"
+    <SubHeader title="Community wallet" subtitle={community.name} backHref="/community"
       action={community.isAdmin && !isMissing(collRes.error) ? <NewCollection mode="community" compact /> : undefined} />
   );
   if (isMissing(collRes.error)) {
     return <main className="c-screen">{header}<NotReady what="The community wallet" />
-      <Link href="/community/celebrations/contributions" className="c-card c-row" style={{ gap: 12 }}>
+      <Link href="/community/celebrations?view=contributions" className="c-card c-row" style={{ gap: 12 }}>
         <div className="c-grow"><div className="c-strong">Birthday contributions</div><div className="c-small">What you give and receive on birthdays</div></div>
         <ChevronRight size={18} />
       </Link></main>;
@@ -178,9 +178,9 @@ export default async function ContributionsPage() {
         </>
       )}
 
-      <Link href="/community/celebrations/contributions" className="c-card c-row" style={{ gap: 12 }}>
+      <Link href="/community/celebrations?view=contributions" className="c-card c-row" style={{ gap: 12 }}>
         <span className="c-icon-tile"><Info size={18} /></span>
-        <div className="c-grow"><div className="c-strong">Looking for birthday contributions?</div><div className="c-small">They live in Celebrations now</div></div>
+        <div className="c-grow"><div className="c-strong">Looking for birthday contributions?</div><div className="c-small">They live on the Birthdays page now</div></div>
         <ChevronRight size={18} />
       </Link>
     </main>

@@ -350,6 +350,8 @@ textarea.c-input { height: auto; min-height: 84px; padding: 12px 14px; resize: v
   position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid var(--c-line);
   padding: 10px 12px; display: flex; align-items: center; gap: 10px;
 }
+.c-chat.embedded { min-height: 0; background: transparent; gap: 8px; }
+.c-chat.embedded .c-chat-body { padding: 4px 0 96px; }
 .c-chat-body { flex: 1; padding: 14px 12px 110px; display: flex; flex-direction: column; gap: 10px; max-width: var(--c-max); width: 100%; margin: 0 auto; }
 .c-bubble {
   max-width: 80%; padding: 8px 12px 6px; border-radius: 16px; background: #fff; font-size: 14.5px;
