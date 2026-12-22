@@ -33,6 +33,24 @@ const TYPE_PREF_COL: Partial<Record<NotificationType, string>> = {
   system:   "notif_system",
 };
 
+// Quiet hours (Settings): no push alerts for these types between the member's start and end hour,
+// Lagos time. Money and security (payment, contribution, gift, health, reminder) always come through.
+// The notification is still saved, so it shows in the app.
+const QUIET_TYPES = new Set<NotificationType>(["chat", "community", "birthday", "role", "system"]);
+
+export function isQuietHour(start: number | null, end: number | null, now = new Date()): boolean {
+  if (start == null || end == null || start === end) return false;
+  const hour = (now.getUTCHours() + 1) % 24; // Lagos is UTC+1 all year
+  return start < end ? hour >= start && hour < end : hour >= start || hour < end;
+}
+
+async function inQuietHours(userId: string, type: NotificationType): Promise<boolean> {
+  if (!QUIET_TYPES.has(type)) return false;
+  const { data } = await supabaseAdmin.from("profiles").select("quiet_hours_start, quiet_hours_end").eq("id", userId).maybeSingle();
+  const row = data as { quiet_hours_start: number | null; quiet_hours_end: number | null } | null;
+  return isQuietHour(row?.quiet_hours_start ?? null, row?.quiet_hours_end ?? null);
+}
+
 export async function sendNotification(payload: NotificationPayload): Promise<void> {
   // Check user preference before sending
   const prefCol = TYPE_PREF_COL[payload.type];
@@ -55,7 +73,7 @@ export async function sendNotification(payload: NotificationPayload): Promise<vo
     metadata:   payload.metadata ?? {},
   });
   if (error) console.error("[Notification] Failed to insert:", error.message);
-  else sendPushToUser(payload.userId, {
+  else if (!(await inQuietHours(payload.userId, payload.type))) sendPushToUser(payload.userId, {
     title: payload.title, message: payload.message,
     type: payload.type, actionUrl: payload.actionUrl ?? "/dashboard",
   }).catch(console.error);
@@ -94,10 +112,13 @@ export async function sendNotificationToMany(
   const { error } = await supabaseAdmin.from("notifications").insert(rows);
   if (error) console.error("[Notification] Bulk insert failed:", error.message);
   else Promise.allSettled(
-    targetIds.map(uid => sendPushToUser(uid, {
-      title: payload.title, message: payload.message,
-      type: payload.type, actionUrl: payload.actionUrl ?? "/dashboard",
-    }))
+    targetIds.map(async uid => {
+      if (await inQuietHours(uid, payload.type)) return;
+      await sendPushToUser(uid, {
+        title: payload.title, message: payload.message,
+        type: payload.type, actionUrl: payload.actionUrl ?? "/dashboard",
+      });
+    })
   ).catch(console.error);
 }
 

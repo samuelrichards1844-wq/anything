@@ -147,3 +147,67 @@ me.post("/delete", async (req, res) => {
   await endSession(req, res);
   res.json({ success: true });
 });
+
+/** Settings → Who sees my birthday. */
+me.put("/privacy", async (req, res) => {
+  const visibility = oneOf(req.body?.birthday_visibility, ["everyone", "communities", "only_me"] as const,
+    "invalid_visibility", "Choose who can see your birthday.");
+  await query(`UPDATE users SET birthday_visibility = $2, updated_at = now() WHERE id = $1`, [req.userId, visibility]);
+  res.json(await loadMe(req.userId!));
+});
+
+/** Settings → Devices: where this account is signed in. */
+me.get("/sessions", async (req, res) => {
+  const { rows } = await query<{ id: string; user_agent: string | null; created_at: string; last_seen_at: string }>(
+    `SELECT id, user_agent, created_at, last_seen_at FROM sessions
+      WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now()
+      ORDER BY last_seen_at DESC`, [req.userId]);
+  res.json({ sessions: rows.map((s) => ({ ...s, current: s.id === req.sessionId })) });
+});
+
+/** Sign out one device, or every device but this one (id = "others"). */
+me.post("/sessions/:id/revoke", async (req, res) => {
+  const id = String(req.params.id);
+  if (id === "others") {
+    await query(`UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL`,
+      [req.userId, req.sessionId]);
+  } else {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ApiError(400, "invalid_session", "Unknown device.");
+    if (id === req.sessionId) throw new ApiError(400, "current_session", "Use Log out to sign out of this device.");
+    await query(`UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND id = $2 AND revoked_at IS NULL`, [req.userId, id]);
+  }
+  res.json({ ok: true });
+});
+
+/** Settings → Download my data: everything Celeray holds about you, as JSON. */
+const EXPORT_TABLES: [string, string][] = [
+  ["transactions", "user_id"], ["ledger_entries", "user_id"], ["notifications", "user_id"],
+  ["saved_bank_accounts", "user_id"], ["community_members", "user_id"], ["account_health_log", "user_id"],
+  ["daily_checkins", "user_id"], ["loan_asks", "borrower_id"], ["loan_offers", "lender_id"],
+  ["ajo_members", "user_id"], ["collection_payments", "user_id"],
+];
+me.get("/export", async (req, res) => {
+  const out: Record<string, unknown> = {};
+  const { rows: account } = await query(
+    `SELECT id, phone, full_name, username, date_of_birth, birthday_visibility, created_at FROM users WHERE id = $1`, [req.userId]);
+  out.account = account[0] ?? null;
+  const { rows: profile } = await query(`SELECT * FROM profiles WHERE id = $1`, [req.userId]);
+  out.profile = profile[0] ?? null;
+  const { rows: loans } = await query(`SELECT * FROM loans WHERE borrower_id = $1 OR lender_id = $1 ORDER BY created_at`, [req.userId]);
+  out.loans = loans;
+  const { rows: dms } = await query(
+    `SELECT id, sender_id, receiver_id, type, content, created_at FROM direct_messages
+      WHERE sender_id = $1 OR receiver_id = $1 ORDER BY created_at`, [req.userId]);
+  out.direct_messages = dms;
+  for (const [table, col] of EXPORT_TABLES) {
+    // Tables differ between setups; a missing one is skipped rather than failing the export.
+    const { rows: has } = await query(
+      `SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 AND column_name = $2`, [table, col]);
+    if (!has.length) continue;
+    const { rows } = await query(`SELECT * FROM ${table} WHERE ${col} = $1`, [req.userId]);
+    out[table] = rows;
+  }
+  const date = new Date().toISOString().slice(0, 10);
+  res.setHeader("content-disposition", `attachment; filename="celeray-data-${date}.json"`);
+  res.json({ exported_at: new Date().toISOString(), ...out });
+});

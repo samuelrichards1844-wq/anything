@@ -41,6 +41,7 @@ declare global {
   namespace Express {
     interface Request {
       userId?: string;
+      sessionId?: string;
     }
   }
 }
@@ -51,13 +52,14 @@ export async function requireSession(req: Request, _res: Response, next: NextFun
   if (typeof token !== "string" || token.length < 20) {
     throw new ApiError(401, "unauthenticated", "Log in to continue.");
   }
-  const { rows } = await query<{ user_id: string }>(
+  const { rows } = await query<{ user_id: string; id: string }>(
     `UPDATE sessions SET last_seen_at = now()
       WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > now()
-      RETURNING user_id`,
+      RETURNING user_id, id`,
     [hmac(`session:${token}`)],
   );
   if (!rows[0]) throw new ApiError(401, "unauthenticated", "Your session has ended. Log in again.");
   req.userId = rows[0].user_id;
+  req.sessionId = rows[0].id;
   next();
 }

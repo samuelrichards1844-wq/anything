@@ -1,5 +1,8 @@
-import { Pool, type PoolClient, type QueryResultRow } from "pg";
+import { Pool, types, type PoolClient, type QueryResultRow } from "pg";
 import { config } from "./config";
+
+// DATE columns stay "YYYY-MM-DD" strings: as JS Dates they shift a day in UTC+1 (Lagos).
+types.setTypeParser(types.builtins.DATE, (v) => v);
 
 let pool: Pool | undefined;
 

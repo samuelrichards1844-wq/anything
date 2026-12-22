@@ -134,7 +134,10 @@ export default function DirectChatPage() {
     }).select().single();
     if (error) {
       setMessages(prev => prev.filter(m => m.id !== opt.id));
-      toast.show("Message not sent. Check your connection.");
+      // Refused by the "Who can message me" setting (backend migration 018).
+      toast.show(/row-level security|42501/i.test(`${error.message} ${error.code ?? ""}`)
+        ? `${them.full_name?.split(" ")[0] || "This member"} isn't taking messages from you right now.`
+        : "Message not sent. Check your connection.");
       return;
     }
     setMessages(prev => prev.some(x => x.id === data.id) ? prev.filter(x => x.id !== opt.id) : prev.map(x => x.id === opt.id ? (data as DM) : x));

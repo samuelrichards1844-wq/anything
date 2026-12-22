@@ -7,6 +7,7 @@ import { EyeOff, Landmark, LogOut, ShieldCheck, Trash2, UserRound } from "lucide
 import { createClient } from "@/lib/supabase/client";
 import { invalidateProfileCache } from "@/lib/profile-cache";
 import { ListItem, Note, Sheet, Skeleton, SubHeader, Switch, useToast } from "@/components/ui";
+import { DownloadDataRow, PrivacyRows, QuietHoursRow, SecurityRows } from "@/components/settings/SettingsRows";
 
 // Two generations of notification settings live on profiles: notif_* columns
 // (read by lib/notifications/send.ts) and the notification_preferences JSON (read by
@@ -159,6 +160,7 @@ export default function SettingsPage() {
             </div>
           );
         })}
+        <QuietHoursRow p={p} update={update} />
       </section>
 
       <div className="c-section-label">Birthday automation</div>
@@ -209,8 +211,14 @@ export default function SettingsPage() {
             setHideBal(v); localStorage.setItem("celeray-hide-balance", v ? "1" : "0"); toast.show("Preference saved");
           }} />
         </div>
+        <PrivacyRows p={p} update={update} toast={toast} setP={setP} />
+        <SecurityRows toast={toast} />
         <ListItem href="/privacy" chevron title="Privacy policy" />
         <ListItem href="/terms" chevron title="Terms of service" />
+      </section>
+
+      <section className="c-list">
+        <DownloadDataRow />
       </section>
 
       <button type="button" className="c-btn block outline" onClick={logout}>
