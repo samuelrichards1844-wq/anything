@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient as createServiceClient } from "@supabase/supabase-js";
+import { createClient as createServiceClient } from "@/lib/db/client";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { sendNotification } from "@/lib/notifications/send";
 
-const admin = createServiceClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+const admin = createServiceClient();
 
 export async function POST(req: NextRequest) {
   const supabase = await createServerSupabaseClient();

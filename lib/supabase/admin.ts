@@ -1,13 +1,10 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+// Admin access for server routes and cron jobs: the backend's service key (SERVICE_KEY).
+// Never import this from a client component.
+import { makeClient, makeTransport, type DbClient } from "@/lib/db/client";
 
-let client: SupabaseClient | null = null;
+let client: DbClient | null = null;
 
-/** Service-role client for server routes. Never import this from a client component. */
-export function adminClient(): SupabaseClient {
-  if (!client) {
-    client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-  }
+export function adminClient(): DbClient {
+  if (!client) client = makeClient(makeTransport({ kind: "service" }), async () => null, "service");
   return client;
 }

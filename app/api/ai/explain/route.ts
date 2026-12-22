@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { generateText } from "ai";
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/db/client";
 import { anthropic, SONNET } from "@/lib/ai/client";
 import { checkAiRateLimit } from "@/lib/ai/rate-limit";
 import { getAiCache, setAiCache } from "@/lib/ai/cache";
@@ -34,10 +34,7 @@ export async function POST(_req: Request) {
     );
   }
 
-  const admin = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  );
+  const admin = createClient();
 
   const [{ data: profile }, { data: healthLog }] = await Promise.all([
     admin.from("profiles").select("account_health, role, created_at").eq("id", user.id).single(),

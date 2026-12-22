@@ -1,10 +1,7 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/db/client";
 import { sendNotification } from "@/lib/notifications/send";
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+const supabase = createClient();
 
 // ── TYPES ────────────────────────────────────────────────────────
 export type DailyJobResult = {

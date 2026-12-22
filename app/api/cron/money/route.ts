@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isCron } from "@/lib/cron-auth";
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/db/client";
 
 // Daily: auto-debits ajo rounds and loan instalments that are due, marks loans
 // overdue with capped late fees, expires stale requests and votes, and takes
@@ -9,7 +9,7 @@ import { createClient } from "@supabase/supabase-js";
 // spoofed call can't add late fees twice.
 
 async function run() {
-  const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+  const supabase = createClient();
   const { data, error } = await supabase.rpc("money_daily_run");
   if (error) return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   // Missed ajo rounds and unpaid dues (migration 005). Each counts once, so re-running is safe.

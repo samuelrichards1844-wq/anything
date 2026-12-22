@@ -1,14 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/db/client";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { awardEngagement } from "@/lib/engagement/award";
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+const supabaseAdmin = createClient();
 
 /** Keyed hash of a NIN: the same NIN always gives the same value, so the database can spot a repeat instantly. */
 function ninLookup(nin: string): string | null {

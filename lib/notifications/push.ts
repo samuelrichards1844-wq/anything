@@ -1,10 +1,7 @@
 import webpush from "web-push";
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/db/client";
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+const supabaseAdmin = createClient();
 
 export interface PushPayload {
   title:      string;

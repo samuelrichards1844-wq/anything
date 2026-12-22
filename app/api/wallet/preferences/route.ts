@@ -1,11 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/db/client";
 
-const admin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+const admin = createClient();
 
 const VALID_KEYS = ["low_balance", "monthly_projection", "birthday_due", "auto_debit"] as const;
 type PrefKey = typeof VALID_KEYS[number];

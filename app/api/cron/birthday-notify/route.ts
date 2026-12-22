@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isCron } from "@/lib/cron-auth";
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/db/client";
 import { sendNotification } from "@/lib/notifications/send";
 
-const admin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+const admin = createClient();
 
 export async function GET(req: NextRequest) {
   if (!isCron(req)) {

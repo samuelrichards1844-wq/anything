@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Bookmark } from "lucide-react";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { DbClient as SupabaseClient } from "@/lib/db/client";
 import { Avatar, Empty } from "@/components/ui";
 import { toneFor } from "@/lib/tone";
 import { dayMonthLong, daysUntilBirthday, handle, inDays } from "@/lib/format";
