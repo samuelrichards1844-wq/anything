@@ -9,10 +9,11 @@ import SaveButton from "./SaveButton";
 import RoomTabs from "@/components/community/RoomTabs";
 import RoomChat from "@/components/community/RoomChat";
 import BirthdayContributions from "./BirthdayContributions";
+import SavedBirthdays from "./SavedBirthdays";
 
 type Member = { id: string; full_name: string | null; username: string | null; avatar_url: string | null; date_of_birth: string };
 
-type View = "upcoming" | "contributions" | "chat";
+type View = "upcoming" | "contributions" | "saved" | "chat";
 
 /**
  * Birthdays: one screen with Birthdays | Chat tabs, and Upcoming and Birthday
@@ -20,7 +21,7 @@ type View = "upcoming" | "contributions" | "chat";
  */
 export default async function BirthdaysPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const { view: v } = await searchParams;
-  const view: View = v === "contributions" ? "contributions" : v === "chat" ? "chat" : "upcoming";
+  const view: View = v === "contributions" || v === "saved" || v === "chat" ? v : "upcoming";
   const { supabase, me, community } = await getMe();
   if (!me) return null;
   if (!community) {
@@ -109,7 +110,7 @@ export default async function BirthdaysPage({ searchParams }: { searchParams: Pr
       <div className="c-chips scroll">
         <Link href="/community/celebrations" replace scroll={false} className="c-chip" aria-pressed={view === "upcoming"}><Cake size={15} /> Upcoming</Link>
         <Link href="/community/celebrations?view=contributions" replace scroll={false} className="c-chip" aria-pressed={view === "contributions"}><HandCoins size={15} /> Birthday contributions</Link>
-        <Link href="/profile/saved-birthdays" className="c-chip"><Heart size={15} /> Saved</Link>
+        <Link href="/community/celebrations?view=saved" replace scroll={false} className="c-chip" aria-pressed={view === "saved"}><Heart size={15} /> Saved</Link>
         {season && <Link href={`/events/${season.slug}`} className="c-chip"><Sparkles size={15} /> {season.name}</Link>}
       </div>
 
@@ -129,6 +130,7 @@ export default async function BirthdaysPage({ searchParams }: { searchParams: Pr
       </section>
 
       {view === "contributions" && <BirthdayContributions supabase={supabase} me={me} community={community} />}
+      {view === "saved" && <SavedBirthdays supabase={supabase} meId={me.id} />}
 
       {view === "upcoming" && <>
       {today.length > 0 && <>
@@ -180,7 +182,7 @@ export default async function BirthdaysPage({ searchParams }: { searchParams: Pr
         </section>
       )}
 
-      <Link href="/profile/saved-birthdays" className="c-card c-row" style={{ gap: 12 }}>
+      <Link href="/community/celebrations?view=saved" replace scroll={false} className="c-card c-row" style={{ gap: 12 }}>
         <span className="c-icon-tile"><Heart size={18} /></span>
         <div className="c-grow">
           <div className="c-h3">Saved birthdays</div>

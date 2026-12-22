@@ -10,6 +10,7 @@ import { dayMonthLong, daysUntilBirthday, handle, naira, turningAge } from "@/li
 import { asTier, tierName } from "@/lib/money/tiers";
 import { HealthBar, healthBand } from "@/lib/money/health";
 import PromoCarousel, { type Promo } from "./PromoCarousel";
+import QuickActions from "@/components/home/QuickActions";
 import { currentEvent, eventState } from "@/lib/events";
 
 export default async function HomePage() {
@@ -55,7 +56,7 @@ export default async function HomePage() {
     },
     {
       kind: "green", eyebrow: "Celebrations", title: "Save the birthdays of the people you love and get a reminder before each day",
-      href: "/profile/saved-birthdays",
+      href: "/community/celebrations?view=saved",
     },
   ];
 
@@ -86,20 +87,7 @@ export default async function HomePage() {
           : <>Nothing due right now</>}
       />
 
-      <nav className="c-actions" aria-label="Quick actions">
-        {[
-          { href: "/market", label: "Borrow", Icon: ArrowDownToLine },
-          { href: "/market?side=lend", label: "Lend", Icon: ArrowUpFromLine },
-          { href: "/community/ajo", label: "Ajo", Icon: RefreshCw },
-          { href: "/wallet/send", label: "Send", Icon: Send },
-          { href: "/more", label: "More", Icon: LayoutGrid },
-        ].map(({ href, label, Icon }) => (
-          <Link key={label} href={href} className="c-action">
-            <span className="disc"><Icon size={22} /></span>
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <QuickActions />
 
       {first && first.d === 0 ? (
         <Link href={`/community/celebrations/${first.m.id}`} className="c-card cream c-row">

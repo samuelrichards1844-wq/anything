@@ -24,7 +24,7 @@ export default async function ProfilePage() {
     { href: "/profile/verification", icon: <ShieldCheck size={18} />, title: "Verification centre",
       sub: me.is_verified ? "Level 1 · identity verified" : "Level 0 · verify to borrow and withdraw" },
     { href: "/settings", icon: <Settings size={18} />, title: "Settings", sub: "Notifications, security and automation" },
-    { href: "/profile/saved-birthdays", icon: <Cake size={18} />, title: "Saved birthdays", sub: "People you never want to miss" },
+    { href: "/community/celebrations?view=saved", icon: <Cake size={18} />, title: "Saved birthdays", sub: "People you never want to miss" },
     { href: "/profile/health", icon: <HeartPulse size={18} />, title: "Account health", sub: `${health} · what changed it and why` },
     { href: "/profile/points", icon: <Sparkles size={18} />, title: "Points", sub: "Tasks you can complete for points" },
     { href: "/profile/invite", icon: <Gift size={18} />, title: "Invite and earn", sub: "Bring your people onto Celeray" },

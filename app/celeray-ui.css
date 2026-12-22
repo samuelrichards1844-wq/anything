@@ -514,3 +514,15 @@ textarea.c-input { height: auto; min-height: 84px; padding: 12px 14px; resize: v
 
 /* The old theme set placeholders to near-transparent white; 2.0 inputs are on white. */
 .c-app ::placeholder { color: var(--c-text-3); opacity: 1; }
+
+/* Expand in place: height animates from 0 to the content's own height. */
+.c-expand { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .28s ease, opacity .2s ease, margin .28s ease; margin-top: -12px; }
+.c-expand > div { overflow: hidden; min-height: 0; }
+.c-expand.open { grid-template-rows: 1fr; opacity: 1; margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { .c-expand { transition: none; } }
+.c-action .disc { transition: background .2s ease, color .2s ease; }
+.c-action .disc.on { background: var(--c-green); color: #fff; }
+button.c-action { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
+.c-more-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.c-more-grid a { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 2px; font-size: 12px; font-weight: 500; text-align: center; border-radius: 12px; }
+.c-more-grid a:active { background: #F2F4F1; }
