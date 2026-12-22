@@ -21,8 +21,10 @@ export function roomName(ch: { type?: string; name?: string | null } | null | un
 }
 
 /** Rooms whose channel type has its own main view next to the chat. */
-export function roomTabsFor(type: string | undefined, channelId: string) {
+export function roomTabsFor(type: string | undefined, channelId: string, collectionId?: string | null) {
   const chat = `/community/room/${channelId}`;
+  if (type === "birthday") return [{ label: "Birthdays", href: "/community/celebrations" }, { label: "Chat", href: chat, active: true }];
+  if (type === "celebration" && collectionId) return [{ label: "Celebration", href: `/community/celebrations/c/${collectionId}` }, { label: "Chat", href: chat, active: true }];
   if (type === "games") return [{ label: "Lobby", href: "/community/games" }, { label: "Chat", href: chat, active: true }];
   return null;
 }

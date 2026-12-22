@@ -7,6 +7,7 @@ import { handle, naira, shortTime } from "@/lib/format";
 import { isMissing, KIND_LABEL, type Collection } from "@/lib/money/db";
 import { NotReady } from "./useMoney";
 import { CloseCollection, PayCollection } from "./CollectionActions";
+import RoomTabs from "@/components/community/RoomTabs";
 
 type Payment = { id: string; user_id: string; amount: number; note: string | null; receipt_no: string; paid_at: string;
   payer: { full_name: string | null; username: string | null; avatar_url: string | null } | null };
@@ -21,7 +22,7 @@ export default async function CollectionDetail({ id, backHref }: { id: string; b
   if (!data) notFound();
   const c = data as Collection;
 
-  const [payRes, benRes, membersRes] = await Promise.all([
+  const [payRes, benRes, membersRes, roomRes] = await Promise.all([
     supabase.from("collection_payments").select("id,user_id,amount,note,receipt_no,paid_at,payer:user_id(full_name,username,avatar_url)")
       .eq("collection_id", id).order("paid_at", { ascending: false }).limit(500),
     c.beneficiary_id
@@ -30,7 +31,12 @@ export default async function CollectionDetail({ id, backHref }: { id: string; b
     community?.isAdmin && c.amount
       ? supabase.from("profiles").select("id,full_name,username").eq("community_id", c.community_id).limit(2000)
       : Promise.resolve({ data: [] as { id: string; full_name: string | null; username: string | null }[] }),
+    // A celebration has its own chat room (migration 006). Before that runs, there is none.
+    c.beneficiary_id
+      ? supabase.from("community_channels").select("id").eq("collection_id", id).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
+  const roomId = (roomRes.data as { id: string } | null)?.id;
   const payments = (payRes.data || []) as unknown as Payment[];
   const ben = benRes.data as { id: string; full_name: string | null; username: string | null; avatar_url: string | null } | null;
   const raised = payments.reduce((s, p) => s + Number(p.amount), 0);
@@ -48,6 +54,12 @@ export default async function CollectionDetail({ id, backHref }: { id: string; b
   return (
     <main className="c-screen">
       <SubHeader title={c.title} subtitle={`${KIND_LABEL[c.kind]} · ${open ? "open" : "closed"}`} backHref={backHref} />
+      {roomId && (
+        <RoomTabs tabs={[
+          { label: "Celebration", href: `/community/celebrations/c/${id}`, active: true },
+          { label: "Chat", href: `/community/room/${roomId}` },
+        ]} />
+      )}
 
       {ben && (
         <section className="c-card cream c-row" style={{ gap: 12 }}>

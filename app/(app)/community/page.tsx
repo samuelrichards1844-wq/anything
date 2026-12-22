@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
   BadgeCheck, Cake, ChevronRight, CreditCard, Eye, Gamepad2, Megaphone,
-  MessageSquare, MessageSquareText, RefreshCw, Settings, Ticket, Users,
+  MessageSquare, MessageSquareText, PartyPopper, RefreshCw, Settings, Ticket, Users,
 } from "lucide-react";
 import { getMe } from "@/lib/data/me";
 import { Avatar, Empty } from "@/components/ui";
@@ -17,7 +17,7 @@ type Room = {
 };
 
 const ROOM_ICON: Record<string, typeof MessageSquare> = {
-  text: MessageSquare, announcement: Megaphone, birthday: Cake, games: Gamepad2,
+  text: MessageSquare, announcement: Megaphone, birthday: Cake, games: Gamepad2, celebration: PartyPopper,
 };
 
 export default async function CommunityPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {

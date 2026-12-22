@@ -6,6 +6,7 @@ import { Avatar, Empty, SubHeader } from "@/components/ui";
 import { toneFor } from "@/lib/tone";
 import { dateTile, dayMonthLong, daysUntilBirthday, handle, inDays, naira, turningAge } from "@/lib/format";
 import SaveButton from "./SaveButton";
+import RoomTabs from "@/components/community/RoomTabs";
 
 type Member = { id: string; full_name: string | null; username: string | null; avatar_url: string | null; date_of_birth: string };
 
@@ -24,10 +25,11 @@ export default async function BirthdaysPage() {
   }
 
   const year = new Date().getFullYear();
-  const [membersRes, savedRes] = await Promise.all([
+  const [membersRes, savedRes, channelRes] = await Promise.all([
     supabase.from("profiles").select("id,full_name,username,avatar_url,date_of_birth")
       .eq("community_id", community.id).not("date_of_birth", "is", null).limit(1000),
     supabase.from("saved_birthdays").select("saved_user_id").eq("user_id", me.id),
+    supabase.from("community_channels").select("id").eq("community_id", community.id).eq("type", "birthday").limit(1).maybeSingle(),
   ]);
   const members = ((membersRes.data || []) as Member[])
     .map(m => ({ ...m, days: daysUntilBirthday(m.date_of_birth) ?? 999 }))
@@ -73,6 +75,12 @@ export default async function BirthdaysPage() {
   return (
     <main className="c-screen">
       <SubHeader title="Birthdays" subtitle={community.name} backHref="/community?tab=contributions" />
+      {channelRes.data && (
+        <RoomTabs tabs={[
+          { label: "Birthdays", href: "/community/celebrations", active: true },
+          { label: "Chat", href: `/community/room/${channelRes.data.id}` },
+        ]} />
+      )}
 
       <div className="c-chips scroll">
         <a href="#birthdays" className="c-chip" aria-pressed="true"><Cake size={15} /> Upcoming</a>

@@ -14,7 +14,7 @@ import {
 } from "@/components/chat2/parts";
 
 type Me = { id: string; full_name: string; username: string | null; role: string; tier?: string; community_id: string | null };
-type Channel = { id: string; community_id: string; name: string; type: string; description?: string | null };
+type Channel = { id: string; community_id: string; name: string; type: string; description?: string | null; collection_id?: string | null };
 type Msg = {
   id: string; community_id: string; channel: string; channel_id?: string;
   user_id: string; author_name: string; author_role: string; author_tier?: string;
@@ -305,9 +305,9 @@ export default function RoomPage() {
         )}
       </header>
 
-      {channel && roomTabsFor(channel.type, channel.id) && (
+      {channel && roomTabsFor(channel.type, channel.id, channel.collection_id) && (
         <div style={{ background: "#fff", padding: "0 12px 10px", borderBottom: "1px solid var(--c-line)" }}>
-          <RoomTabs tabs={roomTabsFor(channel.type, channel.id)!} style={{ maxWidth: "var(--c-max)", margin: "0 auto" }} />
+          <RoomTabs tabs={roomTabsFor(channel.type, channel.id, channel.collection_id)!} style={{ maxWidth: "var(--c-max)", margin: "0 auto" }} />
         </div>
       )}
 
