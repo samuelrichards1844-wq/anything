@@ -1,0 +1,37 @@
+# Render Blueprint for the Celeray API (backend/). The frontend stays on Vercel.
+# Render → New → Blueprint → pick this repo. Values marked sync: false are asked for on creation.
+services:
+  - type: web
+    name: celeray-api
+    runtime: node            # Render's Node runtime runs Bun natively (bun.lock in rootDir + BUN_VERSION)
+    rootDir: backend
+    region: frankfurt
+    plan: free
+    buildCommand: bun install --frozen-lockfile
+    # The free plan has no preDeployCommand, so migrations run before the server starts.
+    # They are idempotent: only new files in backend/migrations are applied.
+    startCommand: bun run migrate && bun src/server.ts
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: BUN_VERSION
+        value: 1.4.2
+      - key: NODE_ENV
+        value: production
+      # Postgres connection string with sslmode=require (Neon: the pooled "-pooler" URL).
+      - key: DATABASE_URL
+        sync: false
+      # Hashes OTP codes and session tokens. Changing it signs everyone out.
+      - key: AUTH_SECRET
+        generateValue: true
+      # Same value as SERVICE_KEY in the Vercel frontend (server routes and cron use it). 32+ characters.
+      - key: SERVICE_KEY
+        sync: false
+      # The Vercel site, e.g. https://celeray.vercel.app (comma separated if more than one).
+      - key: FRONTEND_ORIGINS
+        sync: false
+      # "dev" returns the code in the API response. Switch when an SMS provider is added.
+      - key: OTP_PROVIDER
+        value: dev
+      - key: OTP_MAX_PER_IP_PER_HOUR
+        value: "0"
