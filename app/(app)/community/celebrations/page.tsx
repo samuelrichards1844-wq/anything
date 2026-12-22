@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Cake, ChevronRight, Heart, HandCoins, Info, Sparkles } from "lucide-react";
+import { Cake, ChevronRight, Heart, HandCoins, Info, PartyPopper, Plus, Sparkles } from "lucide-react";
 import { getMe } from "@/lib/data/me";
 import { currentEvent } from "@/lib/events";
 import { Avatar, Empty, SubHeader } from "@/components/ui";
@@ -10,18 +10,19 @@ import RoomTabs from "@/components/community/RoomTabs";
 import RoomChat from "@/components/community/RoomChat";
 import BirthdayContributions from "./BirthdayContributions";
 import SavedBirthdays from "./SavedBirthdays";
+import { CelebrationTypeView, type CelebrationType } from "@/components/community/CelebrationTypes";
 
 type Member = { id: string; full_name: string | null; username: string | null; avatar_url: string | null; date_of_birth: string };
 
-type View = "upcoming" | "contributions" | "saved" | "chat";
+type View = "upcoming" | "contributions" | "saved" | "chat" | "type";
 
 /**
  * Birthdays: one screen with Birthdays | Chat tabs, and Upcoming and Birthday
  * contributions views that load in place (?view=contributions, ?view=chat).
  */
-export default async function BirthdaysPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  const { view: v } = await searchParams;
-  const view: View = v === "contributions" || v === "saved" || v === "chat" ? v : "upcoming";
+export default async function BirthdaysPage({ searchParams }: { searchParams: Promise<{ view?: string; t?: string }> }) {
+  const { view: v, t: typeId } = await searchParams;
+  const view: View = v === "contributions" || v === "saved" || v === "chat" || v === "type" ? v : "upcoming";
   const { supabase, me, community } = await getMe();
   if (!me) return null;
   if (!community) {
@@ -98,6 +99,12 @@ export default async function BirthdaysPage({ searchParams }: { searchParams: Pr
     for (const r of w || []) wishCounts[r.recipient_id as string] = (wishCounts[r.recipient_id as string] || 0) + 1;
   }
 
+  // Celebration tabs an admin has turned on (weddings, new babies…), migration 025.
+  const { data: ctData } = await supabase.rpc("celebration_types_mine");
+  const ct = (ctData || {}) as { staff?: boolean; types?: CelebrationType[] };
+  const ctypes = ct.types || [];
+  const activeType = view === "type" ? ctypes.find(x => x.id === typeId) : undefined;
+
   const myDays = daysUntilBirthday(me.date_of_birth);
   const qLabel = ["Jan–Mar", "Apr–Jun", "Jul–Sep", "Oct–Dec"][q];
 
@@ -111,10 +118,18 @@ export default async function BirthdaysPage({ searchParams }: { searchParams: Pr
         <Link href="/community/celebrations" replace scroll={false} className="c-chip" aria-pressed={view === "upcoming"}><Cake size={15} /> Upcoming</Link>
         <Link href="/community/celebrations?view=contributions" replace scroll={false} className="c-chip" aria-pressed={view === "contributions"}><HandCoins size={15} /> Birthday contributions</Link>
         <Link href="/community/celebrations?view=saved" replace scroll={false} className="c-chip" aria-pressed={view === "saved"}><Heart size={15} /> Saved</Link>
+        {ctypes.map(x => (
+          <Link key={x.id} href={`/community/celebrations?view=type&t=${x.id}`} replace scroll={false} className="c-chip" aria-pressed={activeType?.id === x.id}>
+            <PartyPopper size={15} /> {x.name}{x.open.length ? ` · ${x.open.length}` : ""}
+          </Link>
+        ))}
+        {ct.staff && <Link href="/community/celebrations/new" className="c-chip"><Plus size={15} /> New</Link>}
         {season && <Link href={`/events/${season.slug}`} className="c-chip"><Sparkles size={15} /> {season.name}</Link>}
       </div>
 
-      <section className="c-grid2">
+      {activeType && <CelebrationTypeView type={activeType} staff={!!ct.staff} meId={me.id} />}
+
+      {view !== "type" && <section className="c-grid2">
         <Link href={me.date_of_birth ? `/community/celebrations/${me.id}` : "/profile/edit"} className="c-card dark">
           <div className="c-small">{myDays === 0 ? "Your birthday is" : "Your birthday in"}</div>
           <div className="c-display" style={{ fontSize: 30, color: "#fff" }}>
@@ -127,7 +142,7 @@ export default async function BirthdaysPage({ searchParams }: { searchParams: Pr
           <div className="c-money" style={{ fontSize: 24 }}>{naira(quarterTotal)}</div>
           <div className="c-green-text c-small">{qLabel} · {quarterBirthdays} birthday{quarterBirthdays === 1 ? "" : "s"}</div>
         </div>
-      </section>
+      </section>}
 
       {view === "contributions" && <BirthdayContributions supabase={supabase} me={me} community={community} />}
       {view === "saved" && <SavedBirthdays supabase={supabase} meId={me.id} />}
@@ -194,7 +209,7 @@ export default async function BirthdaysPage({ searchParams }: { searchParams: Pr
       <div className="c-card c-row" style={{ alignItems: "flex-start", gap: 10 }}>
         <Info size={18} color="var(--c-green)" style={{ flexShrink: 0, marginTop: 2 }} />
         <div className="c-small">
-          Every member's birthday shows up here on its own once they add their date. Gifts and contributions go to the birthday person. Weddings, new babies and other occasions are under Contributions.
+          Every member's birthday shows up here on its own once they add their date. Gifts and contributions go to the birthday person. Weddings, new babies and other occasions get their own tab when an admin turns them on.
         </div>
       </div>
       </>}

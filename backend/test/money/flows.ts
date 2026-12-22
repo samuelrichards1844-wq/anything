@@ -729,5 +729,51 @@ console.log("\ninvite rewards (024)");
   ok(denied, "the rewards table is private");
 }
 
+console.log("\ncelebration types (025)");
+{
+  ok((await call(U.a, "celebration_type_save", ["wedding", "Weddings", "members", ["cash"], 0, null])).success === false, "members can't set them up");
+  ok((await call(U.mod, "celebration_type_save", ["wedding", "Allen Avenue weddings", "members", [], 0, null])).success === false, "at least one kind of gift");
+  let r = await call(U.mod, "celebration_type_save", ["wedding", "Allen Avenue weddings", "members", ["cash", "airtime"], 5000, null]);
+  ok(r.success, "an admin turns on weddings");
+  const wed = r.type_id;
+  ok((await call(U.mod, "celebration_type_save", ["wedding", "Weddings", "members", ["cash"], 5000, null])).type_id === wed, "saving the same kind again edits it");
+  r = await call(U.mod, "celebration_type_save", ["graduation", "Graduations", "admins", ["cash"], 5000, null]);
+  const grad = r.type_id;
+  ok((await call(U.outsider, "celebration_types_mine")).types.length === 0, "outsiders see none");
+  const mine = await call(U.b, "celebration_types_mine");
+  ok(mine.types.length === 2 && mine.types.find(x => x.id === grad).can_add === false && mine.types.find(x => x.id === wed).can_add, "members see who can add");
+
+  ok((await call(U.b, "celebration_start", [grad, "", null, null, null])).success === false, "admins-only types refuse members");
+  ok((await call(U.b, "celebration_start", [wed, "", U.c, null, null])).success === false, "members add only their own");
+  await sys(`UPDATE community_withdrawals SET status = 'cancelled' WHERE community_id = $1 AND status = 'open'`, [COMM]);
+  await sys(`UPDATE sub_communities SET wallet_balance = 0 WHERE id = $1`, [COMM]);
+  r = await call(U.b, "celebration_start", [wed, "Bisi & Femi's wedding", null, null, null]);
+  ok(r.success && r.community_gift === "low_balance", "a member adds their wedding; the gift waits for money");
+  ok((await call(U.b, "celebration_start", [wed, "again", null, null, null])).success === false, "one open at a time per person");
+  const cid = r.collection_id;
+  ok((await call(U.c, "collection_pay", [cid, 2000, "Congrats!", null])).success, "members send cash gifts");
+  ok((await call(U.a, "celebration_types_mine")).types.find(x => x.id === wed).open[0].raised == 2000, "the tab shows what's raised");
+
+  // With money in the community wallet the gift goes to a vote and pays the person celebrated.
+  await sys(`SELECT post_journal('test_fund', 'tf:' || gen_random_uuid(), 'fund', jsonb_build_array(
+               jsonb_build_object('account', 'user:' || $1 || ':available', 'amount', -20000),
+               jsonb_build_object('account', 'community:' || $2, 'amount', 20000)))`, [U.lender, COMM]);
+  r = await call(U.mod, "celebration_start", [grad, "Dayo graduates", U.d, null, null]);
+  ok(r.success && r.community_gift === "voting", "an admin adds a graduation; the community gift goes to a vote");
+  const w = (await sys(`SELECT * FROM community_withdrawals WHERE collection_id = $1`, [r.collection_id]))[0];
+  ok(w.pay_to === U.d && w.requested_by === U.mod, "it will pay Dayo");
+  const d0 = Number((await sys(`SELECT wallet_balance FROM profiles WHERE id = $1`, [U.d]))[0].wallet_balance);
+  for (const v of [U.a, U.b, U.c, U.lender, U.d]) await call(v, "community_withdrawal_vote", [w.id, true]);
+  const w2 = (await sys(`SELECT status FROM community_withdrawals WHERE id = $1`, [w.id]))[0];
+  if (w2.status !== "approved") {
+    // A moderator's vote is needed too: the requester is the mod, so a platform admin signs.
+    await call(U.admin, "community_withdrawal_vote", [w.id, true]);
+  }
+  const w3 = (await sys(`SELECT status FROM community_withdrawals WHERE id = $1`, [w.id]))[0];
+  ok(w3.status === "approved", "votes approve it");
+  ok(Number((await sys(`SELECT wallet_balance FROM profiles WHERE id = $1`, [U.d]))[0].wallet_balance) === d0 + 5000, "the gift lands in Dayo's wallet, not the admin's");
+  ok((await call(U.mod, "celebration_type_off", [grad])).success && (await call(U.a, "celebration_types_mine")).types.length === 1, "admins can turn one off");
+}
+
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");
 process.exit(failures ? 1 : 0);
