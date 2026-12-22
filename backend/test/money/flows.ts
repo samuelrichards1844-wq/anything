@@ -702,5 +702,32 @@ console.log("\ngame tournaments (022)");
   ok((await sys(`SELECT final_rank FROM game_tournament_players WHERE tournament_id = $1 AND user_id = $2`, [tid, U.a]))[0].final_rank === 1, "ranks are kept");
 }
 
+console.log("\ninvite rewards (024)");
+{
+  const NEW1 = "00000000-0000-0000-0000-0000000000a1", NEW2 = "00000000-0000-0000-0000-0000000000a2";
+  for (const [id, u, ph] of [[NEW1, "invitee1", "+2348039999001"], [NEW2, "invitee2", "+2348039999002"]]) {
+    await sys(`INSERT INTO users (id, phone, full_name, username, onboarding_step) VALUES ($1, $2, $3, $3, 'done')`, [id, ph, u]);
+  }
+  const s0 = await call(U.a, "invite_summary");
+  ok(/^[A-Z]{1,8}-[A-Z2-9]{4}$/.test(s0.code) && s0.invited === 0, "every member has a code");
+  ok((await call(U.a, "invite_summary")).code === s0.code, "and it doesn't change");
+  ok((await call(NEW1, "invite_claim", [s0.code.toLowerCase()])).success, "a new member can use it, any case");
+  ok((await call(NEW1, "invite_claim", [s0.code])).success === false, "only once");
+  ok((await call(NEW2, "invite_claim", [(await call(NEW2, "invite_summary")).code])).success === false, "not your own");
+  ok((await call(NEW2, "invite_claim", ["NOPE-0000"])).success === false, "not a made-up one");
+  ok((await call(U.b, "invite_claim", [s0.code])).success === false, "not by members older than 14 days");
+  let s = await call(U.a, "invite_summary");
+  ok(s.invited === 1 && s.verified === 0 && s.invites[0].done === false, "it shows as pending");
+  const pts0 = Number((await sys(`SELECT cely_balance FROM profiles WHERE id = $1`, [U.a]))[0].cely_balance ?? 0);
+  await sys(`UPDATE profiles SET is_verified = true WHERE id = $1`, [NEW1]);
+  await sys(`UPDATE profiles SET is_verified = false WHERE id = $1`, [NEW1]);
+  await sys(`UPDATE profiles SET is_verified = true WHERE id = $1`, [NEW1]);
+  s = await call(U.a, "invite_summary");
+  ok(s.verified === 1 && s.points === 300 && s.invites[0].done, "reaching Level 1 pays the inviter");
+  ok(Number((await sys(`SELECT cely_balance FROM profiles WHERE id = $1`, [U.a]))[0].cely_balance) === pts0 + 300, "once, in points");
+  let denied = false; try { await as(NEW1, `SELECT * FROM invite_rewards`); } catch { denied = true; }
+  ok(denied, "the rewards table is private");
+}
+
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");
 process.exit(failures ? 1 : 0);

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, ApiError, type Me } from "@/lib/api";
+import { createClient } from "@/lib/db/client";
 import { markSessionOpen } from "@/lib/session";
 import AuthScreen from "@/components/auth/AuthScreen";
 import { CodeField, PhoneField, usePhoneCode } from "@/components/auth/PhoneCode";
@@ -24,12 +25,18 @@ export default function SignupPage() {
   const [username, setUsername] = useState("");
   const [userNote, setUserNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [dob, setDob] = useState("");
+  const [invite, setInvite] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   // Arriving from log in with sign-up unfinished: go straight to the details step.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("step") === "about") setStep(3);
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("step") === "about") setStep(3);
+    // An invite link (/signup?ref=CHIDI-7Q2K) is remembered until sign-up finishes.
+    const ref = (q.get("ref") || "").trim().toUpperCase();
+    if (/^[A-Z]{1,8}-[A-Z0-9]{4}$/.test(ref)) localStorage.setItem("celeray_ref", ref);
+    setInvite(localStorage.getItem("celeray_ref") || "");
   }, []);
 
   // Live username check.
@@ -70,6 +77,11 @@ export default function SignupPage() {
       await api("/me/profile", { method: "PUT", body: { full_name: fullName.trim(), username: user, date_of_birth: dob } });
       // There is no role to pick any more: anyone can borrow and lend. Communities are joined from the app.
       await api("/me/market-role", { method: "PUT", body: { role: null } });
+      if (invite.trim()) {
+        // A wrong code shouldn't stop sign-up; it can be entered again from Invite and earn.
+        await createClient().rpc("invite_claim", { p_code: invite.trim() }).then(() => {}, () => {});
+        localStorage.removeItem("celeray_ref");
+      }
       router.replace("/home");
       router.refresh();
     } catch (e) {
@@ -95,6 +107,9 @@ export default function SignupPage() {
         <div className="c-field"><label htmlFor="db">Date of birth</label>
           <input id="db" className="c-input" type="date" value={dob} onChange={e => setDob(e.target.value)} />
           <span className="c-hint">Your community celebrates you on this day. It can only be set once.</span></div>
+        <div className="c-field"><label htmlFor="ic">Invite code <span style={{ fontWeight: 400, color: "var(--c-text-3)" }}>(optional)</span></label>
+          <input id="ic" className="c-input" autoCapitalize="characters" maxLength={13} value={invite}
+            onChange={e => setInvite(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ""))} placeholder="CHIDI-7Q2K" /></div>
         {error && <div className="c-hint err" role="alert">{error}</div>}
         <button type="button" className="c-btn block lg" onClick={create} disabled={busy}>{busy ? "Creating…" : "Create account"}</button>
       </AuthScreen>
