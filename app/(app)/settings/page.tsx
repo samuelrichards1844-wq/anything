@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { EyeOff, KeyRound, Landmark, LogOut, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { EyeOff, Landmark, LogOut, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { invalidateProfileCache } from "@/lib/profile-cache";
 import { ListItem, Note, Sheet, Skeleton, SubHeader, Switch, useToast } from "@/components/ui";
@@ -45,8 +45,6 @@ export default function SettingsPage() {
   const [amount, setAmount] = useState("");
   const [message, setMessage] = useState("");
   const [hideBal, setHideBal] = useState(false);
-  const [pwOpen, setPwOpen] = useState(false);
-  const [pw, setPw] = useState({ a: "", b: "", err: "", busy: false });
   const [delOpen, setDelOpen] = useState(false);
   const [del, setDel] = useState({ text: "", err: "", busy: false });
 
@@ -99,17 +97,6 @@ export default function SettingsPage() {
     await supabase.from("scheduled_contributions").update({ amount: value })
       .eq("contributor_id", p.id).eq("status", "pending")
       .gte("due_date", new Date().toISOString().split("T")[0]);
-  }
-
-  async function changePassword() {
-    if (pw.a.length < 8) { setPw(v => ({ ...v, err: "Use at least 8 characters." })); return; }
-    if (pw.a !== pw.b) { setPw(v => ({ ...v, err: "The passwords don't match." })); return; }
-    setPw(v => ({ ...v, busy: true, err: "" }));
-    const { error } = await supabase.auth.updateUser({ password: pw.a });
-    if (error) { setPw(v => ({ ...v, busy: false, err: error.message })); return; }
-    setPw({ a: "", b: "", err: "", busy: false });
-    setPwOpen(false);
-    toast.show("Password updated");
   }
 
   async function logout() {
@@ -222,8 +209,6 @@ export default function SettingsPage() {
             setHideBal(v); localStorage.setItem("celeray-hide-balance", v ? "1" : "0"); toast.show("Preference saved");
           }} />
         </div>
-        <ListItem onClick={() => setPwOpen(true)} chevron leading={<span className="c-icon-tile grey"><KeyRound size={18} /></span>}
-          title="Change password" sub="Use at least 8 characters" />
         <ListItem href="/privacy" chevron title="Privacy policy" />
         <ListItem href="/terms" chevron title="Terms of service" />
       </section>
@@ -235,22 +220,6 @@ export default function SettingsPage() {
         <Trash2 size={16} /> Delete account
       </button>
       <div className="c-tiny" style={{ textAlign: "center" }}>Celeray 2.0 · <Link href="/help">Help</Link></div>
-
-      <Sheet open={pwOpen} onClose={() => !pw.busy && setPwOpen(false)}>
-        <div className="c-h2" style={{ marginBottom: 14 }}>Change password</div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div className="c-field"><label htmlFor="p1">New password</label>
-            <input id="p1" className="c-input" type="password" autoComplete="new-password" value={pw.a}
-              onChange={e => setPw(v => ({ ...v, a: e.target.value }))} /></div>
-          <div className="c-field"><label htmlFor="p2">Confirm password</label>
-            <input id="p2" className="c-input" type="password" autoComplete="new-password" value={pw.b}
-              onChange={e => setPw(v => ({ ...v, b: e.target.value }))} /></div>
-          {pw.err && <div className="c-hint err" role="alert">{pw.err}</div>}
-          <button type="button" className="c-btn block" disabled={pw.busy} onClick={changePassword}>
-            {pw.busy ? "Updating…" : "Update password"}
-          </button>
-        </div>
-      </Sheet>
 
       <Sheet open={delOpen} onClose={() => !del.busy && setDelOpen(false)}>
         <div className="c-h2">Delete your account?</div>
