@@ -531,5 +531,28 @@ if (extras.some(x => x.includes("wallet_deposit"))) {
   ok(await denied(U.a, `INSERT INTO daily_checkins (user_id, day) VALUES ($1, lagos_today() - 1)`, [U.a]), "members can't add past days themselves");
 }
 
+// ── Celeray additions (backend migrations 017+) ─────────────────────────────────
+console.log("\ntransaction PIN (017)");
+{
+  const P = U.d, Q = U.b;
+  const denied = async (user, sql, params = []) => { try { await as(user, sql, params); return false; } catch (e) { return /permission denied/i.test(e.message); } };
+  ok((await call(P, "pin_status")).has_pin === false, "no PIN to start with");
+  ok((await call(P, "pin_set", ["1234", null])).success === false, "an easy PIN is refused");
+  ok((await call(P, "pin_set", ["4827", null])).success, "a member sets a PIN");
+  ok((await call(P, "pin_set", ["5931", "0000"])).success === false, "changing it needs the current PIN");
+  const send = (ref) => sys(`SELECT wallet_transfer($1, $2, 500, null, $3) AS r`, [P, Q, ref]).then(r => r[0].r);
+  ok((await send("pin-t1")).error === "Enter your transaction PIN", "sending without a fresh PIN check is refused");
+  ok((await call(P, "pin_verify", ["1111"])).error?.startsWith("Wrong PIN. 3 tries left"), "a wrong PIN counts down (the wrong current PIN counted too)");
+  ok((await call(P, "pin_verify", ["4827"])).success, "the right PIN opens a short window");
+  ok((await send("pin-t2")).success, "the next send goes through");
+  ok((await send("pin-t3")).error === "Enter your transaction PIN", "and uses the window up");
+  const wd = await sys(`SELECT wallet_withdraw_start($1, 1000, 'pin-w1', 'test') AS r`, [P]);
+  ok(wd[0].r.error === "Enter your transaction PIN", "withdrawing needs the PIN too");
+  for (let i = 0; i < 5; i++) await call(P, "pin_verify", ["0001"]);
+  ok((await call(P, "pin_verify", ["4827"])).error?.startsWith("Too many wrong tries"), "five wrong tries lock it, even for the right PIN");
+  ok(await denied(P, `SELECT pin_consume_for($1)`, [P]), "members can't open the window themselves");
+  ok(await denied(P, `SELECT * FROM user_pins`), "PIN hashes are not readable");
+}
+
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");
 process.exit(failures ? 1 : 0);

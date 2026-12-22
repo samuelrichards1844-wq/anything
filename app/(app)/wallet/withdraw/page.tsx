@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BadgeCheck, CheckCircle2, Landmark, Plus, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { BottomBar, Note, Sheet, Skeleton, SubHeader, useToast } from "@/components/ui";
+import PinSheet from "@/components/money/PinSheet";
 import { naira } from "@/lib/format";
 
 type Bank = { id: string; bank_name: string; bank_code?: string | null; account_number: string; account_name: string; is_default?: boolean | null; verified_at?: string | null };
@@ -19,6 +20,7 @@ export default function WithdrawPage() {
   const [bankId, setBankId] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pinOpen, setPinOpen] = useState(false);
   const [done, setDone] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
@@ -46,11 +48,18 @@ export default function WithdrawPage() {
   const value = Number(amount || 0);
   const bank = banks.find(b => b.id === bankId);
 
-  async function withdraw() {
+  // Check the form, then ask for the transaction PIN; the withdrawal runs once it's verified.
+  function ask() {
     if (!me || !bank) return;
     setError("");
     if (value < 100) { setError("The smallest withdrawal is ₦100."); return; }
     if (value > me.balance) { setError("That's more than your available balance."); return; }
+    setPinOpen(true);
+  }
+
+  async function withdraw() {
+    if (!me || !bank) return;
+    setPinOpen(false);
     setBusy(true);
     const res = await fetch("/api/payments/withdraw", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -179,10 +188,12 @@ export default function WithdrawPage() {
       {error && <div className="c-hint err" role="alert">{error}</div>}
 
       <BottomBar>
-        <button type="button" className="c-btn block lg" disabled={busy || !bank || value < 100 || value > me.balance} onClick={withdraw}>
-          {busy ? "Sending…" : value ? `Withdraw ${naira(value)}` : "Withdraw"}
+        <button type="button" className="c-btn block lg" disabled={busy || !bank || value < 100 || value > me.balance} onClick={ask}>
+          {busy ? "Sending…" : value ? `Withdraw ${naira(value)} with PIN` : "Withdraw with PIN"}
         </button>
       </BottomBar>
+      <PinSheet open={pinOpen} onClose={() => setPinOpen(false)} onVerified={withdraw}
+        title={bank ? `Withdraw ${naira(value)} to ${bank.bank_name} ···· ${bank.account_number.slice(-4)}` : "Withdraw"} />
 
       <Sheet open={adding} onClose={() => !nb.busy && setAdding(false)}>
         <div className="c-h2" style={{ marginBottom: 14 }}>Add a bank account</div>

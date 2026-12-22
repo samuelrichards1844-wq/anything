@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Check, Lock, MessageSquare, Star } from "lucide-react";
 import { BottomBar, Sheet } from "@/components/ui";
 import { useMoney } from "@/components/money/useMoney";
+import PinSheet from "@/components/money/PinSheet";
 import { naira } from "@/lib/format";
 
 /** Lender: approve or decline a request. */
@@ -42,6 +43,7 @@ export function CancelRequest({ id }: { id: string }) {
 export function SignAgreement({ id, amount }: { id: string; amount: number }) {
   const { run, busy, toast } = useMoney();
   const [agree, setAgree] = useState(false);
+  const [pinOpen, setPinOpen] = useState(false);
   return (
     <>
       <label className="c-row" style={{ gap: 10, alignItems: "flex-start", fontSize: 14, marginTop: 12 }}>
@@ -49,11 +51,12 @@ export function SignAgreement({ id, amount }: { id: string; amount: number }) {
         I&apos;ve read the agreement and allow these payments to be taken from my wallet on each due date
       </label>
       <BottomBar>
-        <button type="button" className="c-btn block lg" disabled={!agree || busy !== null}
-          onClick={() => run("loan_sign", { p_loan_id: id }, { success: `${naira(amount)} is in your wallet` })}>
-          <Lock size={17} /> {busy ? "Signing…" : `Sign and get ${naira(amount)}`}
+        <button type="button" className="c-btn block lg" disabled={!agree || busy !== null} onClick={() => setPinOpen(true)}>
+          <Lock size={17} /> {busy ? "Signing…" : `Sign with PIN and get ${naira(amount)}`}
         </button>
       </BottomBar>
+      <PinSheet open={pinOpen} onClose={() => setPinOpen(false)} title={`Sign and get ${naira(amount)}`}
+        onVerified={async () => { setPinOpen(false); await run("loan_sign", { p_loan_id: id }, { success: `${naira(amount)} is in your wallet` }); }} />
       {toast}
     </>
   );

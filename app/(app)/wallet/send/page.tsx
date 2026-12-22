@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { BadgeCheck, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Avatar, BottomBar, Skeleton, SubHeader, toneFor } from "@/components/ui";
+import PinSheet from "@/components/money/PinSheet";
 import { handle, naira } from "@/lib/format";
 
 type Person = { id: string; full_name: string | null; username: string | null; avatar_url: string | null; is_verified?: boolean };
@@ -28,6 +29,7 @@ function SendScreen() {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pinOpen, setPinOpen] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -70,11 +72,18 @@ function SendScreen() {
 
   const value = Number(amount || 0);
 
-  async function send() {
+  // Check the form, then ask for the transaction PIN; the transfer runs once it's verified.
+  function ask() {
     if (!me || !to) return;
     setError("");
     if (value < 100) { setError("The smallest transfer is ₦100."); return; }
     if (value > me.balance) { setError("Not enough in your wallet."); return; }
+    setPinOpen(true);
+  }
+
+  async function send() {
+    if (!me || !to) return;
+    setPinOpen(false);
     setBusy(true);
     const res = await fetch("/api/payments/transfer", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -154,10 +163,12 @@ function SendScreen() {
       {error && <div className="c-hint err" role="alert">{error}</div>}
 
       <BottomBar>
-        <button type="button" className="c-btn block lg" disabled={busy || !to || value < 100 || value > me.balance} onClick={send}>
-          {busy ? "Sending…" : value && to ? `Send ${naira(value)} to ${handle(to)}` : "Send"}
+        <button type="button" className="c-btn block lg" disabled={busy || !to || value < 100 || value > me.balance} onClick={ask}>
+          {busy ? "Sending…" : value && to ? `Send ${naira(value)} with PIN` : "Send with PIN"}
         </button>
       </BottomBar>
+      <PinSheet open={pinOpen} onClose={() => setPinOpen(false)} onVerified={send}
+        title={to ? `Send ${naira(value)} to ${handle(to)}` : "Send money"} />
     </main>
   );
 }
