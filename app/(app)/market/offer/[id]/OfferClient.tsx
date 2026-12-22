@@ -11,8 +11,8 @@ import { everyLabel, quote, type OfferRow } from "../../market";
 
 const RANK: Record<string, number> = { newcomer: 0, contributor: 1, reliable: 2, champion: 3, odogwu: 4, legend: 5 };
 
-export default function OfferClient({ offer: o, initialAmount, initialDays, myTier, myHealth }: {
-  offer: OfferRow; initialAmount: number; initialDays: number; myTier: string; myHealth: number;
+export default function OfferClient({ offer: o, initialAmount, initialDays, myTier, myHealth, marketRole }: {
+  offer: OfferRow; initialAmount: number; initialDays: number; myTier: string; myHealth: number; marketRole: string | null;
 }) {
   const terms = [...o.terms].sort((a, b) => a.days - b.days);
   const [amountText, setAmountText] = useState(initialAmount ? initialAmount.toLocaleString("en-NG") : "");
@@ -23,6 +23,8 @@ export default function OfferClient({ offer: o, initialAmount, initialDays, myTi
   const n = q.schedule.length;
   const inRange = amount >= Number(o.min_amount) && amount <= Math.min(Number(o.max_amount), Number(o.available_amount));
   const eligible = (RANK[myTier] ?? 0) >= (RANK[o.min_role] ?? 0) && myHealth >= o.min_health;
+  const lender = marketRole === "lender" || marketRole === "business_lender";
+  const canRequest = inRange && eligible && !lender;
   const handleName = o.lender_handle ? `@${o.lender_handle}` : "Lender";
 
   return (
@@ -91,10 +93,10 @@ export default function OfferClient({ offer: o, initialAmount, initialDays, myTi
       </section>
 
       {!o.is_mine && (
-        <BottomBar note={!eligible ? `This offer needs ${tierName(o.min_role)} tier${o.min_health ? ` and health ${o.min_health}+` : ""}. You're ${tierName(myTier)} with health ${myHealth}.` : undefined}>
+        <BottomBar note={lender ? "Your account is set up for lending, so you can't borrow from ads. Changing it goes through support." : !eligible ? `This offer needs ${tierName(o.min_role)} tier${o.min_health ? ` and health ${o.min_health}+` : ""}. You're ${tierName(myTier)} with health ${myHealth}.` : undefined}>
           <Link href={`/chats/${o.lender_id}`} className="c-btn outline"><MessageSquare size={18} /> Chat</Link>
           <Link href={`/market/offer/${o.id}/request?amount=${amount}&days=${days}`} className="c-btn" style={{ flex: 1.6 }}
-            aria-disabled={!inRange || !eligible} onClick={e => { if (!inRange || !eligible) e.preventDefault(); }}>
+            aria-disabled={!canRequest} onClick={e => { if (!canRequest) e.preventDefault(); }}>
             Request {naira(amount)}
           </Link>
         </BottomBar>
