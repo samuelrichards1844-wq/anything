@@ -33,14 +33,20 @@ export type Community = {
 /** The signed-in member, loaded once per request. */
 export const getMe = cache(async () => {
   const supabase = await createServerSupabaseClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { supabase, me: null as Me | null, community: null as Community | null };
+  // Verified locally when the project uses JWT signing keys; no Auth round trip.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub as string | undefined;
+  if (!userId) return { supabase, me: null as Me | null, community: null as Community | null };
 
-  const { data: prof } = await supabase
+  // Profile and community in one round trip; the plain query is the fallback.
+  let { data: prof, error: profErr } = await supabase
     .from("profiles")
-    .select("*")
-    .eq("id", user.id)
+    .select("*, community:sub_communities!community_id(*)")
+    .eq("id", userId)
     .single();
+  if (profErr) {
+    ({ data: prof } = await supabase.from("profiles").select("*").eq("id", userId).single());
+  }
 
   const me: Me | null = prof
     ? {
@@ -62,11 +68,11 @@ export const getMe = cache(async () => {
 
   let community: Community | null = null;
   if (me?.community_id) {
-    const { data: c } = await supabase
+    const c = prof?.community ?? (await supabase
       .from("sub_communities")
       .select("*")
       .eq("id", me.community_id)
-      .single();
+      .single()).data;
     if (c) {
       community = {
         id: c.id,

@@ -121,6 +121,8 @@
 .c-card.dark .c-small, .c-card.green .c-small { color: var(--c-on-dark-2); }
 a.c-card, button.c-card { display: block; width: 100%; text-align: left; transition: transform .12s ease; }
 a.c-card:active, button.c-card:active { transform: scale(0.985); }
+/* A tappable card that is also a row keeps its row layout (a.c-card alone is display: block). */
+a.c-card.c-row, button.c-card.c-row, a.c-card.c-spread, button.c-card.c-spread { display: flex; }
 
 /* ── Buttons ────────────────────────────────────────────────────── */
 .c-btn {

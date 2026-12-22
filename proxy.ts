@@ -23,7 +23,10 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  const { data: { user } } = await supabase.auth.getUser()
+  // getClaims checks the session token locally when the project uses signing
+  // keys (no round trip to Supabase Auth), and refreshes it when it is close to expiry.
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const user = claimsData?.claims?.sub ? { id: claimsData.claims.sub } : null
 
   const { pathname } = request.nextUrl
 

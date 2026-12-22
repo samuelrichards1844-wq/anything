@@ -5,11 +5,12 @@ import { Empty, HealthRing, ProgressBar } from "@/components/ui";
 import { naira, nairaShort } from "@/lib/format";
 import { tierName } from "@/lib/money/tiers";
 import { AdActions, Countdown } from "./MarketActions";
-import type { LoanRow, OfferRow } from "./market";
+import AskList from "./AskList";
+import { OFFER_PILL, type AskRow, type LoanRow, type OfferRow } from "./market";
 
 /** The Lend tab: a lender's money, waiting requests and ads. */
-export default function LendPanel({ role, me, offers, loans, locked }: {
-  role: string | null; me: Me; offers: OfferRow[]; loans: LoanRow[]; locked: number;
+export default function LendPanel({ role, me, offers, loans, locked, asks = [] }: {
+  role: string | null; me: Me; offers: OfferRow[]; loans: LoanRow[]; locked: number; asks?: AskRow[];
 }) {
   if (!role) {
     return (
@@ -35,6 +36,9 @@ export default function LendPanel({ role, me, offers, loans, locked }: {
   const owed = running.reduce((s, l) => s + Number(l.total_due) + Number(l.late_fees) - Number(l.repaid), 0);
   const waiting = loans.filter(l => l.status === "requested" && l.respond_by && new Date(l.respond_by) > new Date());
   const ads = offers.filter(o => o.status !== "ended");
+  // Loan requests from borrowers (migration 007), and the offers this lender has made.
+  const openAsks = asks.filter(a => !a.is_mine && a.status === "open");
+  const myOffers = asks.filter(a => a.my_bid_id).sort((x, y) => Number(y.my_bid_status === "pending") - Number(x.my_bid_status === "pending")).slice(0, 6);
 
   // Interest earned: what lenders keep from finished loans, by the month they closed.
   const months = Array.from({ length: 6 }, (_, i) => {
@@ -52,7 +56,7 @@ export default function LendPanel({ role, me, offers, loans, locked }: {
   return (
     <>
       <section className="c-card dark">
-        <div className="c-small">Money in your ads</div>
+        <div className="c-small">Money set aside in your ads and offers</div>
         <div className="c-money" style={{ fontSize: 30, margin: "4px 0 14px" }}>{naira(locked)}</div>
         <hr className="c-divider" style={{ borderColor: "rgba(255,255,255,.16)" }} />
         <div className="c-grid2" style={{ marginTop: 12 }}>
@@ -61,21 +65,6 @@ export default function LendPanel({ role, me, offers, loans, locked }: {
         </div>
       </section>
 
-      <section className="c-card">
-        <div className="c-spread"><div className="c-h3">Interest earned</div><div className="c-small">Last 6 months · <strong>{naira(total6)}</strong></div></div>
-        <div className="c-row" style={{ alignItems: "flex-end", gap: 10, height: 150, marginTop: 14 }} role="img"
-          aria-label={`Interest by month: ${months.map(m => `${m.label} ${naira(m.value)}`).join(", ")}`}>
-          {months.map((m, i) => (
-            <div key={m.key} style={{ flex: 1, textAlign: "center" }}>
-              <div className="c-tiny c-strong" style={{ marginBottom: 4 }}>{m.value ? nairaShort(m.value).replace("₦", "") : ""}</div>
-              <div style={{ height: Math.max(4, (m.value / max) * 110), borderRadius: 10,
-                background: i === 5 ? "var(--c-green)" : "#A8D5BC" }} />
-              <div className="c-tiny" style={{ marginTop: 6 }}>{m.label}{i === 5 ? "*" : ""}</div>
-            </div>
-          ))}
-        </div>
-        <div className="c-tiny" style={{ marginTop: 6 }}>*This month so far · after the platform fee</div>
-      </section>
 
       <div className="c-spread" style={{ margin: "8px 4px -4px" }}>
         <span className="c-section-label" style={{ margin: 0 }}>Approval requests</span>
@@ -93,6 +82,28 @@ export default function LendPanel({ role, me, offers, loans, locked }: {
           <Countdown until={l.respond_by!} className="c-strong c-brown-text" />
         </Link>
       ))}
+
+      <div className="c-spread" style={{ margin: "8px 4px -4px" }}>
+        <span className="c-section-label" style={{ margin: 0 }}>Loan requests</span>
+        {openAsks.length > 0 && <span className="c-small">Borrowers looking for a lender</span>}
+      </div>
+      <AskList asks={openAsks} wallet={me.wallet_balance} />
+
+      {myOffers.length > 0 && <>
+        <div className="c-section-label" style={{ margin: "8px 4px -4px" }}>Your offers</div>
+        <section className="c-card">
+          {myOffers.map((a, i) => (
+            <Link key={a.id} href={a.my_bid_status === "accepted" && a.loan_id ? `/market/loans/${a.loan_id}` : `/market/requests/${a.id}`}
+              className="c-spread" style={{ padding: "10px 0", borderTop: i ? "1px solid var(--c-line)" : undefined, gap: 10 }}>
+              <span style={{ fontSize: 14 }}>
+                <span className="c-strong">@{a.borrower_handle ?? "member"}</span> · {naira(Number(a.my_bid_amount))} at {Number(a.my_bid_rate)}%
+                <span className="c-tiny" style={{ display: "block" }}>Request #{a.number} · {a.days} days</span>
+              </span>
+              <span className={`c-pill ${OFFER_PILL[a.my_bid_status!].cls}`}>{OFFER_PILL[a.my_bid_status!].label}</span>
+            </Link>
+          ))}
+        </section>
+      </>}
 
       <div className="c-spread" style={{ margin: "8px 4px -4px" }}>
         <span className="c-section-label" style={{ margin: 0 }}>My ads</span>
@@ -125,6 +136,22 @@ export default function LendPanel({ role, me, offers, loans, locked }: {
           </article>
         );
       })}
+
+      <section className="c-card">
+        <div className="c-spread"><div className="c-h3">Interest earned</div><div className="c-small">Last 6 months · <strong>{naira(total6)}</strong></div></div>
+        <div className="c-row" style={{ alignItems: "flex-end", gap: 10, height: 150, marginTop: 14 }} role="img"
+          aria-label={`Interest by month: ${months.map(m => `${m.label} ${naira(m.value)}`).join(", ")}`}>
+          {months.map((m, i) => (
+            <div key={m.key} style={{ flex: 1, textAlign: "center" }}>
+              <div className="c-tiny c-strong" style={{ marginBottom: 4 }}>{m.value ? nairaShort(m.value).replace("₦", "") : ""}</div>
+              <div style={{ height: Math.max(4, (m.value / max) * 110), borderRadius: 10,
+                background: i === 5 ? "var(--c-green)" : "#A8D5BC" }} />
+              <div className="c-tiny" style={{ marginTop: 6 }}>{m.label}{i === 5 ? "*" : ""}</div>
+            </div>
+          ))}
+        </div>
+        <div className="c-tiny" style={{ marginTop: 6 }}>*This month so far · after the platform fee</div>
+      </section>
     </>
   );
 }

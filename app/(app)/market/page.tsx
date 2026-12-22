@@ -7,17 +7,20 @@ import { isMissing } from "@/lib/money/db";
 import { asTier, TIER_LIMIT, tierName } from "@/lib/money/tiers";
 import MarketClient, { MarketHeaderActions, type Offer } from "./MarketClient";
 import LendPanel from "./LendPanel";
-import type { LoanRow, OfferRow } from "./market";
+import { timeLeft, type AskRow, type LoanRow, type OfferRow } from "./market";
+import { Megaphone } from "lucide-react";
 
 export default async function MarketPage({ searchParams }: { searchParams: Promise<{ side?: string }> }) {
   const { side } = await searchParams;
   const { supabase, me } = await getMe();
   if (!me) return null;
 
-  const [profRes, offersRes, loansRes] = await Promise.all([
+  const [profRes, offersRes, loansRes, asksRes] = await Promise.all([
     supabase.from("profiles").select("market_role,balance_locked").eq("id", me.id).single(),
     supabase.from("market_offers").select("*").order("created_at", { ascending: false }).limit(200),
     supabase.from("my_loans").select("*").order("created_at", { ascending: false }).limit(200),
+    // Loan requests (migration 007). Before it runs this errors and the lists stay empty.
+    supabase.from("market_asks").select("*").order("created_at", { ascending: false }).limit(200),
   ]);
   if (isMissing(offersRes.error)) {
     return <main className="c-screen"><TabTitle title="Market" actions={<MarketHeaderActions waiting={0} />} /><NotReady what="Market" /></main>;
@@ -48,6 +51,29 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
   }));
   const waiting = loans.filter(l => (l.my_side === "lender" && l.status === "requested") || (l.my_side === "borrower" && l.status === "approved")).length;
   const isLender = role === "lender" || role === "business_lender";
+  const asks = (asksRes.error ? [] : asksRes.data || []) as AskRow[];
+  const myAsk = asks.find(a => a.is_mine && a.status === "open");
+  const requestCard = asksRes.error || isLender ? null : myAsk ? (
+    <Link href={`/market/requests/${myAsk.id}`} className="c-card c-row" style={{ gap: 12, border: "1.5px solid var(--c-green)" }}>
+      <span className="c-icon-tile"><Megaphone size={19} /></span>
+      <div className="c-grow">
+        <div className="c-strong">Your request: {naira(Number(myAsk.amount))} for {myAsk.days} days</div>
+        <div className="c-small">
+          {myAsk.offers ? `${myAsk.offers} offer${myAsk.offers === 1 ? "" : "s"}${myAsk.best_rate !== null ? `, lowest ${Number(myAsk.best_rate)}%` : ""}` : "No offers yet"} · {timeLeft(myAsk.expires_at)}
+        </div>
+      </div>
+      <span className={`c-pill${myAsk.offers ? "" : " grey"}`}>{myAsk.offers ? "Compare" : "Waiting"}</span>
+    </Link>
+  ) : (
+    <Link href="/market/request/new" className="c-card c-row" style={{ gap: 12 }}>
+      <span className="c-icon-tile"><Megaphone size={19} /></span>
+      <div className="c-grow">
+        <div className="c-strong">Post a loan request</div>
+        <div className="c-small">Say what you need and let lenders send you offers</div>
+      </div>
+      <span className="c-btn sm outline">Post</span>
+    </Link>
+  );
 
   return (
     <main className="c-screen">
@@ -59,9 +85,9 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
         </Link>
       )}
       <MarketClient offers={offers} limitLabel={limitLabel} role={role} myTier={tier} myHealth={me.account_health}
-        initialSide={side === "lend" || (isLender && side !== "borrow") ? "lend" : "borrow"}
+        initialSide={side === "lend" || (isLender && side !== "borrow") ? "lend" : "borrow"} requestCard={requestCard}
         lendPanel={<LendPanel role={role} me={me} offers={all.filter(o => o.is_mine)} loans={loans.filter(l => l.my_side === "lender")}
-          locked={Number(profRes.data?.balance_locked ?? 0)} />} />
+          locked={Number(profRes.data?.balance_locked ?? 0)} asks={asks} />} />
     </main>
   );
 }

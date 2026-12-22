@@ -28,9 +28,9 @@ type Sort = "total" | "rate" | "fastest" | "rating";
 
 const RANK: Record<string, number> = { newcomer: 0, contributor: 1, reliable: 2, champion: 3, odogwu: 4, legend: 5 };
 
-export default function MarketClient({ offers, limitLabel, role, myTier, myHealth, initialSide = "borrow", lendPanel }: {
+export default function MarketClient({ offers, limitLabel, role, myTier, myHealth, initialSide = "borrow", lendPanel, requestCard }: {
   offers: Offer[]; limitLabel: string; role: string | null; myTier: string; myHealth: number;
-  initialSide?: "borrow" | "lend"; lendPanel: ReactNode;
+  initialSide?: "borrow" | "lend"; lendPanel: ReactNode; requestCard?: ReactNode;
 }) {
   const [side, setSide] = useState<"borrow" | "lend">(initialSide);
   const [amountText, setAmountText] = useState("50,000");
@@ -87,6 +87,8 @@ export default function MarketClient({ offers, limitLabel, role, myTier, myHealt
               { value: "30", label: "30 days" }, { value: "60", label: "60 days" }, { value: "90", label: "90 days" },
             ]} />
           </section>
+
+          {requestCard}
 
           <div className="c-spread">
             <span style={{ fontSize: 14 }}><strong>{matches.length} offer{matches.length === 1 ? "" : "s"}</strong> <span className="c-small" style={{ fontSize: 14 }}>match {naira(amount)}</span></span>

@@ -45,6 +45,12 @@ await db.exec(`
     status text, created_at timestamptz DEFAULT now());
   CREATE TABLE saved_bank_accounts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, bank_name text);
   CREATE TABLE account_health_log (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, change_amount int, reason text, created_at timestamptz DEFAULT now());
+  CREATE TABLE community_channels (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), community_id uuid NOT NULL, name text NOT NULL,
+    type text NOT NULL DEFAULT 'text' CONSTRAINT community_channels_type_check CHECK (type IN ('text','birthday','announcement','games')),
+    position int NOT NULL, description text);
+  INSERT INTO community_channels (community_id, name, type, position) VALUES ('10000000-0000-0000-0000-000000000001', 'general', 'text', 0);
+  CREATE TABLE community_messages (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), channel_id uuid, user_id uuid, author_name text, content text, type text DEFAULT 'text', created_at timestamptz DEFAULT now());
+  CREATE TABLE community_channel_reads (channel_id uuid, user_id uuid, last_read_at timestamptz, PRIMARY KEY (channel_id, user_id));
   CREATE POLICY ahl_insert ON account_health_log FOR INSERT WITH CHECK (true);
   CREATE FUNCTION calculate_health_change(p_user_id uuid, p_reason text) RETURNS int LANGUAGE sql SECURITY DEFINER AS \$\$ SELECT 0 \$\$;
 `);
@@ -291,6 +297,93 @@ ok((await call(U.lender, "loan_offer_set_status", [offer, "ended"])).success, "l
 lb = await bal(U.lender);
 ok(Number(lb.l) === 0, "nothing left locked");
 
+if (extras.some(x => x.includes("loan_ask_create"))) {
+  console.log("\nLoan requests");
+  const C = U.c, O = U.outsider;
+  await db.query(`INSERT INTO saved_bank_accounts (user_id, bank_name) VALUES ($1,'GTB'),($2,'GTB')`, [C, O]);
+  await call(C, "market_set_role", ["lender"]); await call(O, "market_set_role", ["lender"]);
+  const cBefore = await bal(C), lBefore = await bal(U.lender), bBefore = await wallet(U.bor);
+
+  let a = await call(U.bor, "loan_ask_create", [30000, 30, 15, 5, "Business stock", "Restock before Christmas", "community"]);
+  ok(a.success, "borrower posts a request (community only)");
+  const ask1 = a.ask_id;
+  ok((await call(U.bor, "loan_ask_create", [10000, 30, 0, null, "Rent", null, "everyone"])).success === false, "only one open request at a time");
+  ok((await call(U.lender, "loan_ask_create", [10000, 30, 0, null, "Rent", null, "everyone"])).success === false, "lenders can't post requests");
+  ok((await call(U.bor, "loan_ask_cancel", [ask1])).success && (await call(U.bor, "loan_ask_create", [30000, 30, 15, 5, "Business stock", null, "community"])).success,
+     "cancel and post again");
+  const ask = (await sys(`SELECT id FROM loan_asks WHERE borrower_id=$1 AND status='open'`, [U.bor]))[0].id;
+  ok((await call(U.bor, "loan_ask_create", [10000, 30, 0, 50, "Rent", null, "everyone"])).success === false, "rate above the cap is refused");
+
+  ok((await call(C, "loan_bid_create", [ask, 30000, 6, null, 0.5, 10])).success === false, "offer above the borrower's highest rate is refused");
+  ok((await call(C, "loan_bid_create", [ask, 40000, 4, null, 0.5, 10])).success === false, "offer above the amount asked is refused");
+  let b = await call(C, "loan_bid_create", [ask, 30000, 4.5, "Can pay out today", 0.5, 10]);
+  ok(b.success, "lender Chidi offers ₦30,000 at 4.5%");
+  const bidC = b.bid_id;
+  ok(Number((await bal(C)).l) === Number(cBefore.l) + 30000, "the offer locks Chidi's ₦30,000");
+  ok((await call(C, "loan_bid_create", [ask, 20000, 4, null, 0.5, 10])).success === false, "one open offer per lender per request");
+  ok((await call(O, "loan_bid_create", [ask, 20000, 4, null, 0.5, 10])).success === false, "lenders outside the community can't offer on a community-only request");
+  b = await call(U.lender, "loan_bid_create", [ask, 25000, 4, null, 0.5, 10]);
+  ok(b.success, "Ada Funds offers ₦25,000 at 4%");
+  const bidL = b.bid_id;
+
+  const seen = await as(U.lender, `SELECT id, offers, best_rate, my_bid_rate, borrower_handle FROM market_asks WHERE id = $1`, [ask]);
+  ok(seen.length === 1 && seen[0].offers === 2 && Number(seen[0].best_rate) === 4 && Number(seen[0].my_bid_rate) === 4, "lender sees the request with 2 offers, best 4%");
+  ok((await as(O, `SELECT id FROM market_asks WHERE id = $1`, [ask])).length === 0, "outside lender doesn't see it");
+  ok((await as(U.bor, `SELECT id FROM loan_ask_offers WHERE ask_id = $1`, [ask])).length === 2, "borrower sees both offers");
+  ok((await as(C, `SELECT id FROM loan_ask_offers WHERE ask_id = $1`, [ask])).length === 1, "a lender sees only their own offer");
+  let denied = false; try { await as(U.bor, `SELECT * FROM loan_bids`); } catch (e) { denied = /permission denied/i.test(e.message); }
+  ok(denied, "the raw tables are closed");
+  ok((await call(C, "loan_ask_borrower", [ask])).success && (await call(O, "loan_ask_borrower", [ask])).success === false, "borrower record only for lenders who can see the request");
+
+  ok((await call(C, "loan_bid_accept", [bidL])).success === false, "only the borrower can accept");
+  const acc = await call(U.bor, "loan_bid_accept", [bidL]);
+  ok(acc.success, "borrower accepts Ada Funds' offer");
+  const ln = (await sys(`SELECT status, principal, rate, offer_id, request_id, total_due FROM loans WHERE id=$1`, [acc.loan_id]))[0];
+  ok(ln.status === "approved" && Number(ln.principal) === 25000 && ln.offer_id === null && ln.request_id === ask, "it becomes an approved loan from the request");
+  ok(Number((await bal(C)).l) === Number(cBefore.l), "Chidi's offer is declined and his money unlocked");
+  ok((await sys(`SELECT status FROM loan_asks WHERE id=$1`, [ask]))[0].status === "funded", "the request is funded");
+  ok((await call(U.bor, "loan_sign", [acc.loan_id])).success, "borrower signs");
+  ok(await wallet(U.bor) === bBefore + 25000, "₦25,000 is paid into the borrower's wallet");
+  ok(Number((await bal(U.lender)).l) === Number(lBefore.l), "the lender's locked money went to the borrower");
+  ok((await call(U.bor, "loan_repay", [acc.loan_id, "payoff", null])).success, "borrower pays it off");
+
+  // Cancel after accepting, before signing: the lender's money comes back.
+  await call(U.bor, "loan_ask_create", [10000, 14, 0, null, "Medical", null, "everyone"]);
+  const ask2 = (await sys(`SELECT id FROM loan_asks WHERE borrower_id=$1 AND status='open'`, [U.bor]))[0].id;
+  ok((await call(O, "loan_bid_create", [ask2, 10000, 3, null, 0.5, 10])).success === false, "an offer needs the money in the wallet");
+  await db.query(`UPDATE profiles SET wallet_balance = 50000 WHERE id=$1`, [O]);
+  const ob = await call(O, "loan_bid_create", [ask2, 10000, 3, null, 0.5, 10]);
+  ok(ob.success, "a lender anywhere can offer on an open request");
+  const bid2 = (await sys(`SELECT id FROM loan_bids WHERE ask_id=$1`, [ask2]))[0].id;
+  const oLocked = Number((await bal(O)).l);
+  const acc2 = await call(U.bor, "loan_bid_accept", [bid2]);
+  ok((await call(U.bor, "loan_cancel", [acc2.loan_id])).success, "borrower cancels before signing");
+  ok(Number((await bal(O)).l) === oLocked - 10000, "the lender's money is unlocked");
+
+  // Expiry after 7 days.
+  await call(U.bor, "loan_ask_create", [10000, 14, 0, null, "Rent", null, "everyone"]);
+  const ask3 = (await sys(`SELECT id FROM loan_asks WHERE borrower_id=$1 AND status='open'`, [U.bor]))[0].id;
+  await call(C, "loan_bid_create", [ask3, 10000, 3, null, 0.5, 10]);
+  ok(Number((await bal(C)).l) === Number(cBefore.l) + 10000, "offer locks ₦10,000");
+  await db.query(`UPDATE loan_asks SET expires_at = now() - interval '1 minute' WHERE id=$1`, [ask3]);
+  ok((await sys(`SELECT loan_asks_expire() n`))[0].n === 1, "the daily run closes the expired request");
+  ok(Number((await bal(C)).l) === Number(cBefore.l), "and hands the offer's money back");
+  ok((await as(C, `SELECT id FROM market_asks WHERE id=$1 AND status='open'`, [ask3])).length === 0, "it's no longer listed as open");
+}
+
+if (extras.some(x => x.includes("community_room_summaries"))) {
+  console.log("\nRoom summaries");
+  const ch = (await sys(`SELECT id FROM community_channels WHERE community_id=$1 AND name='general'`, [COMM]))[0].id;
+  await db.query(`INSERT INTO community_messages (channel_id, user_id, author_name, content, type, created_at) VALUES
+    ($1,$2,'ada','hi','text', now() - interval '2 min'), ($1,$2,'ada','second','text', now() - interval '1 min'), ($1,$3,'bisi','mine','text', now())`, [ch, U.a, U.b]);
+  const s = await as(U.b, `SELECT * FROM community_room_summaries($1)`, [COMM]);
+  const g = s.find(x => x.room_id === ch);
+  ok(g && g.last_content === "mine" && g.unread === 2, "last message and unread count (others' messages only) in one call");
+  await db.query(`INSERT INTO community_channel_reads (channel_id, user_id, last_read_at) VALUES ($1,$2, now() - interval '90 seconds')`, [ch, U.b]);
+  const s2 = (await as(U.b, `SELECT * FROM community_room_summaries($1)`, [COMM])).find(x => x.room_id === ch);
+  ok(s2.unread === 1, "read marker counts only newer messages");
+}
+
 console.log("\nLedger reconciles with cached balances");
 const recon = await sys(`
   SELECT p.id, p.username,
@@ -336,6 +429,18 @@ if (extras.length) {
     try { await as(U.a, sql); } catch (e) { denied = /permission denied/i.test(e.message); if (!denied) console.log("   ", e.message); }
     ok(denied, label);
   }
+}
+
+if (extras.some(x => x.includes("celebration_room_for"))) {
+  console.log("celebration rooms");
+  const rooms = (await db.query(`SELECT ch.name, ch.type, ch.position, c.title, c.kind FROM community_channels ch JOIN community_collections c ON c.id = ch.collection_id`)).rows;
+  ok(rooms.length > 0 && rooms.every(r => r.type === "celebration" && r.name === r.title), "every celebration has a room named after it: " + rooms.map(r => r.name).join(", "));
+  ok(rooms.every(r => !["dues","levy","project","custom"].includes(r.kind)), "dues, levies and projects get no room");
+  const nr = await call(U.mod, "collection_create", ["Bisi's new baby", "new_baby", 2000, false, null, null, U.b, null]);
+  const room = (await db.query(`SELECT type, position FROM community_channels WHERE collection_id = $1`, [nr.collection_id])).rows;
+  ok(room.length === 1 && room[0].position > 0, "a new celebration gets its room straight away");
+  let denied = false; try { await as(U.a, `SELECT celebration_room_for(gen_random_uuid())`); } catch (e) { denied = /permission denied/i.test(e.message); }
+  ok(denied, "members cannot call celebration_room_for directly");
 }
 
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");

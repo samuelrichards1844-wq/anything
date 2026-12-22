@@ -45,26 +45,13 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
   const today = new Date().toISOString().slice(0, 10);
 
-  const [chansRes, membersRes, dmUnreadRes] = await Promise.all([
+  // Round 1: everything that only needs the community.
+  const [chansRes, membersRes, dmUnreadRes, readsRes, collRes, ajoRes, wdRes] = await Promise.all([
     supabase.from("community_channels").select("*").eq("community_id", cid).order("position"),
     supabase.from("profiles").select("id,full_name,username,avatar_url,date_of_birth").eq("community_id", cid),
     supabase.from("direct_messages").select("id", { count: "exact", head: true })
       .eq("receiver_id", me.id).eq("is_read", false),
-  ]);
-
-  const channels = (chansRes.data || []) as Channel[];
-  const members = (membersRes.data || []) as { id: string; full_name: string; username: string | null; avatar_url: string | null; date_of_birth: string | null }[];
-  const memberIds = members.map(m => m.id);
-
-  // Latest message, read marker and unread count per room.
-  const chanIds = channels.map(c => c.id);
-  const [readsRes, poolRes, collRes, ajoRes, wdRes] = await Promise.all([
-    chanIds.length
-      ? supabase.from("community_channel_reads").select("channel_id,last_read_at").eq("user_id", me.id).in("channel_id", chanIds)
-      : Promise.resolve({ data: [] as { channel_id: string; last_read_at: string }[] }),
-    memberIds.length
-      ? supabase.from("transactions").select("amount").eq("type", "contribution").in("user_id", memberIds).gte("created_at", monthStart)
-      : Promise.resolve({ data: [] as { amount: number }[] }),
+    supabase.from("community_channel_reads").select("channel_id,last_read_at").eq("user_id", me.id),
     supabase.from("community_collections").select("id,title,kind,amount,beneficiary_id,closes_on,created_at")
       .eq("community_id", cid).eq("status", "open").or(`closes_on.is.null,closes_on.gte.${today}`)
       .order("created_at", { ascending: false }).limit(50),
@@ -72,19 +59,41 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
       .eq("community_id", cid).in("status", ["running", "forming"]).order("created_at", { ascending: false }).limit(20),
     supabase.from("community_withdrawals").select("id", { count: "exact", head: true }).eq("community_id", cid).eq("status", "open"),
   ]);
+
+  // A general "Contributions" chat is redundant now: contributions have their own
+  // tab and every celebration has its own room.
+  const channels = ((chansRes.data || []) as Channel[])
+    .filter(c => !(c.type === "text" && /^contributions?$/i.test((c.name || "").trim())));
+  const members = (membersRes.data || []) as { id: string; full_name: string; username: string | null; avatar_url: string | null; date_of_birth: string | null }[];
+  const memberIds = members.map(m => m.id);
   // Migration 004 adds the community wallet; until then the card shows the birthday pool.
   const walletReady = !isMissing(collRes.error);
   const communityWallet = community.wallet_balance;
   const collections = (collRes.data || []) as TabCollection[];
   const ajoGroups = (ajoRes.data || []) as (TabAjo & { created_at: string })[];
   const collIds = collections.map(c => c.id);
-  const [myPayRes, myAjoRes] = await Promise.all([
+  const readMap = Object.fromEntries((readsRes.data || []).map(r => [r.channel_id, r.last_read_at]));
+  const birthdaysToday = members.filter(m => daysUntilBirthday(m.date_of_birth) === 0);
+  const star = birthdaysToday[0];
+
+  // Round 2: what depends on round 1.
+  type Last = { author_name: string | null; content: string | null; created_at: string; type: string } | null;
+  const [poolRes, myPayRes, myAjoRes, summaryRes, wishesRes] = await Promise.all([
+    memberIds.length
+      ? supabase.from("transactions").select("amount").eq("type", "contribution").in("user_id", memberIds).gte("created_at", monthStart)
+      : Promise.resolve({ data: [] as { amount: number }[] }),
     collIds.length
       ? supabase.from("collection_payments").select("collection_id,amount").eq("user_id", me.id).in("collection_id", collIds)
       : Promise.resolve({ data: [] as { collection_id: string; amount: number }[] }),
     ajoGroups.length
       ? supabase.from("ajo_members").select("group_id").eq("user_id", me.id).in("group_id", ajoGroups.map(g => g.id))
       : Promise.resolve({ data: [] as { group_id: string }[] }),
+    // Last message and unread count for every room in one call (migration 007).
+    supabase.rpc("community_room_summaries", { p_community: cid }),
+    star
+      ? supabase.from("birthday_wishes").select("id", { count: "exact", head: true })
+          .eq("recipient_id", star.id).gte("created_at", `${today}T00:00:00Z`)
+      : Promise.resolve({ count: 0 }),
   ]);
   const myPaid: Record<string, number> = {};
   for (const p of myPayRes.data || []) myPaid[p.collection_id] = (myPaid[p.collection_id] || 0) + Number(p.amount);
@@ -92,26 +101,31 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
   // Things waiting on this member: fixed-amount collections not yet paid in full, plus votes.
   const dueCount = collections.filter(c => c.amount && c.beneficiary_id !== me.id && (myPaid[c.id] || 0) < Number(c.amount)).length;
   const openWithdrawals = wdRes.count || 0;
-  const readMap = Object.fromEntries((readsRes.data || []).map(r => [r.channel_id, r.last_read_at]));
+  const starWishes = wishesRes.count || 0;
 
-  const perChannel = await Promise.all(channels.map(async ch => {
-    const [last, unread] = await Promise.all([
-      supabase.from("community_messages").select("author_name,content,created_at,type")
-        .eq("channel_id", ch.id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
-      supabase.from("community_messages").select("id", { count: "exact", head: true })
-        .eq("channel_id", ch.id).neq("user_id", me.id).gt("created_at", readMap[ch.id] || "1970-01-01T00:00:00Z"),
-    ]);
-    return { ch, last: last.data, unread: unread.count || 0 };
-  }));
-
-  // Birthdays today, for the celebration banner.
-  const birthdaysToday = members.filter(m => daysUntilBirthday(m.date_of_birth) === 0);
-  const star = birthdaysToday[0];
-  let starWishes = 0;
-  if (star) {
-    const { count } = await supabase.from("birthday_wishes").select("id", { count: "exact", head: true })
-      .eq("recipient_id", star.id).gte("created_at", `${today}T00:00:00Z`);
-    starWishes = count || 0;
+  type Summary = { room_id: string; last_author: string | null; last_content: string | null; last_type: string | null; last_at: string | null; unread: number };
+  let perChannel: { ch: Channel; last: Last; unread: number }[];
+  if (!summaryRes.error && Array.isArray(summaryRes.data)) {
+    const byId = Object.fromEntries((summaryRes.data as Summary[]).map(s => [s.room_id, s]));
+    perChannel = channels.map(ch => {
+      const s = byId[ch.id];
+      return {
+        ch,
+        last: s?.last_at ? { author_name: s.last_author, content: s.last_content, created_at: s.last_at, type: s.last_type || "text" } : null,
+        unread: Number(s?.unread || 0),
+      };
+    });
+  } else {
+    // Before migration 007: two small queries per room.
+    perChannel = await Promise.all(channels.map(async ch => {
+      const [last, unread] = await Promise.all([
+        supabase.from("community_messages").select("author_name,content,created_at,type")
+          .eq("channel_id", ch.id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+        supabase.from("community_messages").select("id", { count: "exact", head: true })
+          .eq("channel_id", ch.id).neq("user_id", me.id).gt("created_at", readMap[ch.id] || "1970-01-01T00:00:00Z"),
+      ]);
+      return { ch, last: last.data as Last, unread: unread.count || 0 };
+    }));
   }
 
   const poolThisMonth = (poolRes.data || []).reduce((s, t) => s + Number(t.amount || 0), 0);

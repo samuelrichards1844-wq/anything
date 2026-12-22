@@ -13,9 +13,12 @@ async function run() {
   if (error) return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   // Missed ajo rounds and unpaid dues (migration 005). Each counts once, so re-running is safe.
   const health = await supabase.rpc("health_daily_run");
+  // Loan requests past their 7 days close and hand lenders' offer money back (migration 007).
+  const asks = await supabase.rpc("loan_asks_expire");
   return NextResponse.json({
     success: true, ran_at: new Date().toISOString(), result: data,
     health: health.error ? { skipped: health.error.message } : health.data,
+    loan_requests_expired: asks.error ? { skipped: asks.error.message } : asks.data,
   });
 }
 
