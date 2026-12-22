@@ -10,6 +10,8 @@ import { handle, naira } from "@/lib/format";
 
 type Person = { id: string; full_name: string | null; username: string | null; avatar_url: string | null; is_verified?: boolean };
 
+const newRequestId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+
 export default function SendPage() {
   return <Suspense fallback={null}><SendScreen /></Suspense>;
 }
@@ -17,6 +19,7 @@ export default function SendPage() {
 function SendScreen() {
   const supabase = createClient();
   const params = useSearchParams();
+  const requestId = useRef(newRequestId());
   const [me, setMe] = useState<{ id: string; balance: number } | null>(null);
   const [recent, setRecent] = useState<Person[]>([]);
   const [username, setUsername] = useState(params.get("to") || "");
@@ -75,12 +78,13 @@ function SendScreen() {
     setBusy(true);
     const res = await fetch("/api/payments/transfer", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ recipient_id: to.id, amount: value, note: note.trim() || undefined }),
+      body: JSON.stringify({ recipient_id: to.id, amount: value, note: note.trim() || undefined, request_id: requestId.current }),
     });
     const j = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) { setError(j.error || "Transfer failed. Try again."); return; }
     setMe(m => m ? { ...m, balance: m.balance - value } : m);
+    requestId.current = newRequestId();
     setDone(value);
   }
 

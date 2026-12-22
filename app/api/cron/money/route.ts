@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isCron } from "@/lib/cron-auth";
 import { createClient } from "@supabase/supabase-js";
 
 // Daily: auto-debits ajo rounds and loan instalments that are due, marks loans
@@ -22,14 +23,8 @@ async function run() {
   });
 }
 
-function allowed(req: NextRequest) {
-  // Vercel sends "Authorization: Bearer $CRON_SECRET" when CRON_SECRET is set.
-  if (process.env.CRON_SECRET) return req.headers.get("authorization") === `Bearer ${process.env.CRON_SECRET}`;
-  return req.headers.get("x-vercel-cron") === "1";
-}
-
 export async function GET(req: NextRequest) {
-  if (!allowed(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!isCron(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   return run();
 }
 

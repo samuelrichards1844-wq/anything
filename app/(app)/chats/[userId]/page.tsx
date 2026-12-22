@@ -7,6 +7,7 @@ import { Banknote, Gift, MoreVertical } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Avatar, BackButton, Sheet, toneFor, useToast } from "@/components/ui";
 import Composer from "@/components/chat2/Composer";
+import { useChatMeter } from "@/components/chat2/ChatMeter";
 import MessageActions from "@/components/chat2/ActionSheet";
 import {
   clock, dayLabel, DocumentContent, EventCard, ImageContent, PollCard,
@@ -26,6 +27,7 @@ export default function DirectChatPage() {
   const toast = useToast();
 
   const [me, setMe] = useState<Person | null>(null);
+  const meter = useChatMeter();
   const [them, setThem] = useState<Person | null>(null);
   const [messages, setMessages] = useState<DM[]>([]);
   const [reactions, setReactions] = useState<Record<string, Reactions>>({});
@@ -140,10 +142,7 @@ export default function DirectChatPage() {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ recipientId: them.id, senderName: me.full_name, content, type }),
     }).catch(() => {});
-    const k = `celeray_chat_meter_${me.id}`;
-    const next = Math.min(+((parseFloat(localStorage.getItem(k) || "0") || 0) + 0.05).toFixed(2), 4);
-    if (next >= 4) { fetch("/api/engagement/chat-flush", { method: "POST" }).catch(() => {}); localStorage.setItem(k, "0"); }
-    else localStorage.setItem(k, String(next));
+    meter.bump(0.05);
   }
 
   async function send() {
@@ -261,6 +260,7 @@ export default function DirectChatPage() {
       {me && them && (
         <Composer
           placeholder={`Message ${handleOf(them)}`}
+          meter={meter.node}
           value={text} onChange={setText} onSend={send}
           onTyping={on => presence.current?.track({ user_id: me.id, typing: on })}
           onVoice={url => insert("", "voice", { audio_url: url })}

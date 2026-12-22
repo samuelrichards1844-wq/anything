@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Landmark, Plus, Trash2 } from "lucide-react";
+import { BadgeCheck, CheckCircle2, Landmark, Plus, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { BottomBar, Note, Sheet, Skeleton, SubHeader, useToast } from "@/components/ui";
 import { naira } from "@/lib/format";
 
-type Bank = { id: string; bank_name: string; bank_code?: string | null; account_number: string; account_name: string; is_default?: boolean | null };
+type Bank = { id: string; bank_name: string; bank_code?: string | null; account_number: string; account_name: string; is_default?: boolean | null; verified_at?: string | null };
+type BankOption = { name: string; code: string };
+const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
 export default function WithdrawPage() {
   const supabase = createClient();
@@ -20,7 +22,10 @@ export default function WithdrawPage() {
   const [done, setDone] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
-  const [nb, setNb] = useState({ bank_name: "", account_number: "", account_name: "", err: "", busy: false });
+  const [nb, setNb] = useState({ bank_code: "", account_number: "", account_name: "", own: false, looking: false, err: "", busy: false });
+  const [bankOptions, setBankOptions] = useState<BankOption[] | null>(null);
+  const [notice, setNotice] = useState("");
+  const requestId = useRef(newId());
 
   useEffect(() => {
     (async () => {
@@ -49,36 +54,65 @@ export default function WithdrawPage() {
     setBusy(true);
     const res = await fetch("/api/payments/withdraw", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ amount: value, bank_name: bank.bank_name, account_number: bank.account_number, account_name: bank.account_name }),
+      body: JSON.stringify({ amount: value, bank_account_id: bank.id, request_id: requestId.current }),
     });
     const j = await res.json().catch(() => ({}));
     setBusy(false);
-    if (!res.ok) { setError(j.error || "Withdrawal failed. Try again."); return; }
+    if (!res.ok) {
+      setError(j.error || "Withdrawal failed. Try again.");
+      // A refused transfer is refunded, so the next tap is a new withdrawal.
+      if (res.status === 502) requestId.current = newId();
+      return;
+    }
+    requestId.current = newId();
+    setNotice(j.confirming ? "We're confirming the transfer with the bank. You'll get a notification when it lands." : "");
     setMe(m => m ? { ...m, balance: m.balance - value } : m);
     setDone(value);
     setAmount("");
   }
 
-  async function saveBank() {
-    if (!nb.bank_name.trim() || !/^\d{10}$/.test(nb.account_number) || !nb.account_name.trim()) {
-      setNb(v => ({ ...v, err: "Enter the bank, a 10-digit account number and the account name." })); return;
+  async function openAdd() {
+    setAdding(true);
+    if (!bankOptions?.length) {
+      setBankOptions(null);
+      const j = await fetch("/api/payments/banks").then(r => r.json()).catch(() => ({ data: [] }));
+      setBankOptions(j.data || []);
     }
+  }
+
+  // Look the account up with the bank as soon as the number is complete.
+  async function lookup(bank_code: string, account_number: string) {
+    setNb(v => ({ ...v, bank_code, account_number, account_name: "", own: false, err: "" }));
+    if (!bank_code || account_number.length !== 10) return;
+    setNb(v => ({ ...v, looking: true }));
+    const res = await fetch("/api/profile/bank-accounts", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bank_code, account_number }),
+    });
+    const j = await res.json().catch(() => ({}));
+    setNb(v => v.bank_code !== bank_code || v.account_number !== account_number ? v
+      : { ...v, looking: false, account_name: j.account_name || "", own: !!j.own, err: res.ok ? "" : j.error || "We couldn't check that account." });
+  }
+
+  async function saveBank() {
     setNb(v => ({ ...v, busy: true, err: "" }));
     const res = await fetch("/api/profile/bank-accounts", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ bank_name: nb.bank_name.trim(), bank_code: "", account_number: nb.account_number, account_name: nb.account_name.trim() }),
+      body: JSON.stringify({ bank_code: nb.bank_code, account_number: nb.account_number, confirm: true }),
     });
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j.data) { setNb(v => ({ ...v, busy: false, err: j.error || "Couldn't save the account." })); return; }
     setBanks(b => [j.data as Bank, ...b]);
     setBankId(j.data.id);
-    setNb({ bank_name: "", account_number: "", account_name: "", err: "", busy: false });
+    setNb({ bank_code: "", account_number: "", account_name: "", own: false, looking: false, err: "", busy: false });
     setAdding(false);
-    toast.show("Bank account saved");
+    toast.show(j.held ? "Account saved. It can receive money in 24 hours" : "Bank account saved");
   }
 
   async function removeBank(id: string) {
-    await supabase.from("saved_bank_accounts").delete().eq("id", id);
+    const res = await fetch("/api/profile/bank-accounts", {
+      method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }),
+    });
+    if (!res.ok) { toast.show("Couldn't remove that account"); return; }
     setBanks(b => b.filter(x => x.id !== id));
     if (bankId === id) setBankId(null);
   }
@@ -92,7 +126,7 @@ export default function WithdrawPage() {
         <section className="c-card" style={{ textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: 28 }}>
           <CheckCircle2 size={48} color="var(--c-green)" />
           <div className="c-h2">{naira(done)} is on its way</div>
-          <div className="c-small">To {bank?.bank_name} ···· {bank?.account_number.slice(-4)}. Most withdrawals arrive within a few hours.</div>
+          <div className="c-small">To {bank?.bank_name} ···· {bank?.account_number.slice(-4)}. {notice || "Most withdrawals arrive within minutes."}</div>
         </section>
         <Link href="/wallet" className="c-btn block">Back to wallet</Link>
       </main>
@@ -130,13 +164,14 @@ export default function WithdrawPage() {
           <label key={b.id} className="c-item" style={{ cursor: "pointer" }}>
             <input type="radio" name="bank" checked={bankId === b.id} onChange={() => setBankId(b.id)} style={{ accentColor: "var(--c-green)", width: 18, height: 18 }} />
             <span className="c-icon-tile"><Landmark size={18} /></span>
-            <div className="c-grow"><div className="title">{b.bank_name} ···· {b.account_number.slice(-4)}</div><div className="sub">{b.account_name}</div></div>
+            <div className="c-grow"><div className="title">{b.bank_name} ···· {b.account_number.slice(-4)}</div>
+              <div className="sub">{b.verified_at ? b.account_name : "Remove and add again to confirm it with your bank"}</div></div>
             <button type="button" className="c-icon-btn plain" aria-label="Remove account" onClick={e => { e.preventDefault(); removeBank(b.id); }}><Trash2 size={17} /></button>
           </label>
         ))}
-        <button type="button" className="c-item" onClick={() => setAdding(true)}>
+        <button type="button" className="c-item" onClick={openAdd}>
           <span className="c-icon-tile"><Plus size={18} /></span>
-          <div className="c-grow"><div className="title">Add a bank account</div><div className="sub">It must be in your own name</div></div>
+          <div className="c-grow"><div className="title">Add a bank account</div><div className="sub">In your own name. We confirm it with your bank</div></div>
         </button>
       </section>
 
@@ -153,14 +188,30 @@ export default function WithdrawPage() {
         <div className="c-h2" style={{ marginBottom: 14 }}>Add a bank account</div>
         <div className="c-col" style={{ gap: 14 }}>
           <div className="c-field"><label htmlFor="bn">Bank</label>
-            <input id="bn" className="c-input" value={nb.bank_name} onChange={e => setNb(v => ({ ...v, bank_name: e.target.value }))} placeholder="e.g. GTBank" /></div>
+            <select id="bn" className="c-input" value={nb.bank_code} onChange={e => lookup(e.target.value, nb.account_number)}>
+              <option value="">{bankOptions === null ? "Loading banks…" : bankOptions.length ? "Choose your bank" : "Couldn't load banks"}</option>
+              {(bankOptions || []).map(o => <option key={o.code} value={o.code}>{o.name}</option>)}
+            </select></div>
           <div className="c-field"><label htmlFor="an">Account number</label>
-            <input id="an" className="c-input" inputMode="numeric" maxLength={10} value={nb.account_number}
-              onChange={e => setNb(v => ({ ...v, account_number: e.target.value.replace(/\D/g, "") }))} /></div>
-          <div className="c-field"><label htmlFor="am">Account name</label>
-            <input id="am" className="c-input" value={nb.account_name} onChange={e => setNb(v => ({ ...v, account_name: e.target.value }))} /></div>
+            <input id="an" className="c-input" inputMode="numeric" maxLength={10} value={nb.account_number} placeholder="10 digits"
+              onChange={e => lookup(nb.bank_code, e.target.value.replace(/\D/g, "").slice(0, 10))} /></div>
+          {bankOptions?.length === 0 && (
+            <div className="c-hint err">We couldn&apos;t load the list of banks. <button type="button" className="c-green-text" onClick={openAdd}>Try again</button></div>
+          )}
+          {nb.looking && <div className="c-small">Checking with the bank…</div>}
+          {nb.account_name && (
+            <div className="c-row" style={{ gap: 10, background: nb.own ? "var(--c-green-50, #E8F5EE)" : "#FFF4E5", borderRadius: 12, padding: "10px 12px" }}>
+              <BadgeCheck size={18} color={nb.own ? "var(--c-green)" : "var(--c-orange)"} />
+              <div className="c-grow">
+                <div className="c-strong">{nb.account_name}</div>
+                <div className="c-tiny">{nb.own ? "Name confirmed by the bank" : "This doesn't look like your name. You can only withdraw to your own account."}</div>
+              </div>
+            </div>
+          )}
           {nb.err && <div className="c-hint err">{nb.err}</div>}
-          <button type="button" className="c-btn block" disabled={nb.busy} onClick={saveBank}>{nb.busy ? "Saving…" : "Save account"}</button>
+          <button type="button" className="c-btn block" disabled={nb.busy || nb.looking || !nb.account_name || !nb.own} onClick={saveBank}>
+            {nb.busy ? "Saving…" : "Save account"}
+          </button>
         </div>
       </Sheet>
       {toast.node}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BarChart3, CalendarDays, FileText, Image as ImageIcon, Mic, Plus, Send, Square, Trash2, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Sheet } from "@/components/ui";
@@ -21,6 +21,8 @@ type Props = {
   onClearQuote?: () => void;
   disabled?: boolean;
   disabledNote?: string;
+  /** Shown beside the message box, e.g. the engagement meter. */
+  meter?: ReactNode;
 };
 
 /** Message bar fixed to the bottom of a chat: attach, type, record. */
@@ -146,6 +148,7 @@ export default function Composer(p: Props) {
                 placeholder={uploading ? "Uploading…" : p.placeholder}
                 aria-label="Message"
               />
+              {p.meter}
               {hasText || !p.onVoice ? (
                 <button type="button" className="c-icon-btn" onClick={p.onSend} disabled={!hasText}
                   style={{ background: "var(--c-green)", color: "#fff", width: 44, height: 44 }} aria-label="Send">

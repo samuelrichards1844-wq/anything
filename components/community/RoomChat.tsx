@@ -5,6 +5,9 @@ import { Pin, Search, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Avatar, BackButton, Sheet, toneFor, useToast } from "@/components/ui";
 import Composer from "@/components/chat2/Composer";
+import { useChatMeter } from "@/components/chat2/ChatMeter";
+
+const ROOM_STEP = 0.04;
 import MessageActions from "@/components/chat2/ActionSheet";
 import RoomTabs, { roomName, roomTabsFor } from "@/components/community/RoomTabs";
 import {
@@ -33,6 +36,7 @@ export default function RoomChat({ channelId, embedded = false }: { channelId: s
   const toast = useToast();
 
   const [me, setMe] = useState<Me | null>(null);
+  const meter = useChatMeter();
   const [channel, setChannel] = useState<Channel | null>(null);
   const [communityName, setCommunityName] = useState("");
   const [memberCount, setMemberCount] = useState(0);
@@ -188,21 +192,10 @@ export default function RoomChat({ channelId, embedded = false }: { channelId: s
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ communityId: channel.community_id, channelId, channelName: roomName(channel), senderName: me.full_name, content: type ? `Sent a ${type}` : content }),
     }).catch(() => {});
-    bumpChatPoints();
+    meter.bump(ROOM_STEP);
   }
 
-  // Chat activity earns points: same meter as before, flushed every 100 messages.
-  function bumpChatPoints() {
-    if (!me) return;
-    const key = `celeray_chat_meter_${me.id}`;
-    const next = Math.min(+((parseFloat(localStorage.getItem(key) || "0") || 0) + 0.04).toFixed(2), 4);
-    if (next >= 4) {
-      fetch("/api/engagement/chat-flush", { method: "POST" }).catch(() => {});
-      localStorage.setItem(key, "0");
-    } else {
-      localStorage.setItem(key, String(next));
-    }
-  }
+
 
   async function send() {
     const content = text.trim();
@@ -371,6 +364,7 @@ export default function RoomChat({ channelId, embedded = false }: { channelId: s
       {me && channel && (
         <Composer
           placeholder={`Message # ${roomName(channel)}`}
+          meter={meter.node}
           value={text}
           onChange={setText}
           onSend={send}

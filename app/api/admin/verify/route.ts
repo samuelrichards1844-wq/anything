@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { TIERS } from "@/lib/money/tiers";
 import { createClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { sendNotification } from "@/lib/notifications/send";
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   }
 
-  const { user_id, action } = await req.json();
+  const { user_id, action, role, is_admin } = await req.json();
   if (!user_id) return NextResponse.json({ error: "user_id required" }, { status: 400 });
 
   const { data: targetUser } = await supabaseAdmin
@@ -81,6 +82,29 @@ export async function POST(req: NextRequest) {
       details:     `${adminProfile.full_name} removed verification from ${targetUser.full_name}`,
     });
 
+    return NextResponse.json({ success: true });
+  }
+
+  // Members can't change these columns themselves (migration 008), so staff changes go through here.
+  if (action === "role") {
+    if (!TIERS.includes(role)) return NextResponse.json({ error: "Unknown role" }, { status: 400 });
+    const { error } = await supabaseAdmin.from("profiles").update({ role }).eq("id", user_id);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    await supabaseAdmin.from("admin_logs").insert({
+      admin_id: user.id, action: "USER_ROLE_CHANGED", target_id: user_id, target_type: "profile",
+      details: `${adminProfile.full_name} set ${targetUser.full_name}'s role to ${role}`,
+    });
+    return NextResponse.json({ success: true });
+  }
+
+  if (action === "admin") {
+    if (user_id === user.id) return NextResponse.json({ error: "You can't change your own admin access" }, { status: 400 });
+    const { error } = await supabaseAdmin.from("profiles").update({ is_admin: !!is_admin }).eq("id", user_id);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    await supabaseAdmin.from("admin_logs").insert({
+      admin_id: user.id, action: is_admin ? "ADMIN_GRANTED" : "ADMIN_REMOVED", target_id: user_id, target_type: "profile",
+      details: `${adminProfile.full_name} ${is_admin ? "made" : "removed"} ${targetUser.full_name} ${is_admin ? "an admin" : "as admin"}`,
+    });
     return NextResponse.json({ success: true });
   }
 

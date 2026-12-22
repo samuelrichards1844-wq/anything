@@ -1,113 +1,58 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import { sendNotification } from "@/lib/notifications/send";
 import crypto from "crypto";
+import { adminClient } from "@/lib/supabase/admin";
+import { sendNotification } from "@/lib/notifications/send";
+import { topUpOwner } from "@/lib/money/paystack-server";
+import { naira } from "@/lib/format";
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
-
+// Paystack retries a webhook until it gets a 2xx, so every branch here is safe to repeat:
+// the database functions credit, complete or refund each reference once.
 export async function POST(req: NextRequest) {
-  const body    = await req.text();
-  const sig     = req.headers.get("x-paystack-signature") || "";
-  const secret  = process.env.PAYSTACK_SECRET_KEY || "";
-  const hash    = crypto.createHmac("sha512", secret).update(body).digest("hex");
-
-  if (hash !== sig) {
+  const body = await req.text();
+  const secret = process.env.PAYSTACK_SECRET_KEY || "";
+  const sig = req.headers.get("x-paystack-signature") || "";
+  const hash = crypto.createHmac("sha512", secret).update(body).digest("hex");
+  if (!secret || sig.length !== hash.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(hash))) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 
-  const event = JSON.parse(body);
+  const event = JSON.parse(body) as { event: string; data: { reference?: string; amount?: number; status?: string; metadata?: unknown } };
+  const reference = event.data?.reference || "";
+  const amount = (event.data?.amount || 0) / 100;
+  const db = adminClient();
 
-  if (event.event === "charge.success") {
-    const meta      = event.data?.metadata || {};
-    const reference = event.data?.reference || "";
-    const amountNGN = Math.round((event.data?.amount || 0) / 100);
-    const userId    = meta.user_id || meta.userId;
-
-    if (userId && reference) {
-      // Idempotency: skip if reference already processed
-      const { data: existing } = await supabaseAdmin
-        .from("transactions")
-        .select("id")
-        .eq("paystack_reference", reference)
-        .maybeSingle();
-      if (existing) return NextResponse.json({ received: true });
-
-      // Credit wallet
-      await supabaseAdmin.rpc("credit_wallet", {
-        p_user_id: userId,
-        p_amount:  amountNGN,
-      }).maybeSingle();
-
-      // Log transaction
-      await supabaseAdmin.from("transactions").insert({
-        user_id:           userId,
-        type:              "top_up",
-        amount:            amountNGN,
-        paystack_reference: reference,
-        description:       `Wallet funded via Paystack. Ref: ${reference}`,
-        status:            "completed",
-        direction:         "credit",
-      });
-
+  if (event.event === "charge.success" && reference) {
+    const userId = topUpOwner(event.data);
+    if (!userId) return NextResponse.json({ received: true }); // card checks and other charges
+    const { data, error } = await db.rpc("wallet_deposit", { p_user: userId, p_amount: amount, p_reference: reference });
+    if (error || !data?.success) {
+      console.error("[webhook] deposit failed", reference, error?.message || data?.error);
+      return NextResponse.json({ error: "retry" }, { status: 500 }); // Paystack will retry
+    }
+    if (data.credited) {
       await sendNotification({
-        userId,
-        title:     `Wallet funded — ₦${amountNGN.toLocaleString("en-NG")}`,
-        message:   `Your Celeray wallet has been credited with ₦${amountNGN.toLocaleString("en-NG")}. Reference: ${reference}`,
-        type:      "payment",
-        actionUrl: "/dashboard/wallet",
-        metadata:  { amount: amountNGN, reference },
+        userId, type: "payment", actionUrl: "/wallet",
+        title: `Wallet funded · ${naira(amount)}`,
+        message: `Your Celeray wallet has been credited with ${naira(amount)}. Reference: ${reference}`,
+        metadata: { amount, reference },
       });
     }
   }
 
-  if (event.event === "transfer.success") {
-    const reference = event.data?.reference || "";
-    const amountNGN = Math.round((event.data?.amount || 0) / 100);
-
-    const { data: txn } = await supabaseAdmin
-      .from("transactions")
-      .select("user_id")
-      .eq("paystack_reference", reference)
-      .maybeSingle();
-
-    if (txn?.user_id) {
-      await sendNotification({
-        userId:    txn.user_id,
-        title:     "Withdrawal completed",
-        message:   `₦${amountNGN.toLocaleString("en-NG")} has been sent to your bank account. Reference: ${reference}`,
-        type:      "payment",
-        actionUrl: "/dashboard/wallet",
-      });
+  if ((event.event === "transfer.success" || event.event === "transfer.failed" || event.event === "transfer.reversed") && reference) {
+    const outcome = event.event === "transfer.success" ? "completed" : event.event === "transfer.failed" ? "failed" : "reversed";
+    const { data, error } = await db.rpc("wallet_withdraw_settle", { p_reference: reference, p_outcome: outcome });
+    if (error) {
+      console.error("[webhook] settle failed", reference, error.message);
+      return NextResponse.json({ error: "retry" }, { status: 500 });
     }
-  }
-
-  if (event.event === "transfer.failed") {
-    const reference = event.data?.reference || "";
-    const amountNGN = Math.round((event.data?.amount || 0) / 100);
-
-    const { data: txn } = await supabaseAdmin
-      .from("transactions")
-      .select("user_id")
-      .eq("paystack_reference", reference)
-      .maybeSingle();
-
-    if (txn?.user_id) {
-      // Refund wallet
-      await supabaseAdmin.rpc("credit_wallet", {
-        p_user_id: txn.user_id,
-        p_amount:  amountNGN,
-      }).maybeSingle();
-
-      await sendNotification({
-        userId:    txn.user_id,
-        title:     "Withdrawal failed — wallet refunded",
-        message:   `Your withdrawal of ₦${amountNGN.toLocaleString("en-NG")} could not be processed. The amount has been returned to your wallet.`,
-        type:      "payment",
-        actionUrl: "/dashboard/wallet",
-      });
+    if (data?.success && data.changed && data.user_id) {
+      const amt = Number(data.amount);
+      await sendNotification(outcome === "completed"
+        ? { userId: data.user_id, type: "payment", actionUrl: "/wallet/activity", title: "Withdrawal completed",
+            message: `${naira(amt)} has been sent to your bank account. Reference: ${reference}` }
+        : { userId: data.user_id, type: "payment", actionUrl: "/wallet/activity", title: "Withdrawal returned to your wallet",
+            message: `Your withdrawal of ${naira(amt)} didn't go through, so the money is back in your Celeray wallet. Reference: ${reference}` });
     }
   }
 

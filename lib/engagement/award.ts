@@ -19,7 +19,8 @@ export type EngagementReason =
   | "referral_first_contribution"
   | "task_claim"
   | "chat_batch"
-  | "game_played";
+  | "game_played"
+  | "daily_streak";
 
 const BASE_POINTS: Record<EngagementReason, number> = {
   channel_message:              0.04,
@@ -36,6 +37,7 @@ const BASE_POINTS: Record<EngagementReason, number> = {
   task_claim:                   0,
   chat_batch:                   4.00,
   game_played:                  1.00,
+  daily_streak:                 0.50,
 };
 
 // One-time reasons — awarded only once per user ever
@@ -50,6 +52,7 @@ const ONE_TIME_REASONS = new Set<EngagementReason>([
 const BYPASS_DAILY_CAP = new Set<EngagementReason>([
   "task_claim",
   "chat_batch",
+  "daily_streak",
 ]);
 
 function getDailyCapByAge(accountAgeDays: number): number {

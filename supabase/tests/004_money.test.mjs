@@ -36,12 +36,12 @@ await db.exec(`
   CREATE TABLE profiles (
     id uuid PRIMARY KEY, full_name text, username text, avatar_url text, role text DEFAULT 'newcomer',
     account_health int DEFAULT 50, wallet_balance numeric DEFAULT 0, balance_locked numeric DEFAULT 0,
-    is_verified boolean DEFAULT false, is_admin boolean DEFAULT false, community_id uuid, created_at timestamptz DEFAULT now());
+    is_verified boolean DEFAULT false, is_admin boolean DEFAULT false, community_id uuid, created_at timestamptz DEFAULT now(),
+    date_of_birth date, bio text, deleted_at timestamptz);
   CREATE TABLE notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, title text, message text,
     type text CHECK (type IN ('birthday','contribution','payment','community','health','role','gift','chat','system','reminder')),
     action_url text, metadata jsonb DEFAULT '{}', is_read boolean DEFAULT false, created_at timestamptz DEFAULT now());
-  CREATE TABLE transactions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, type text NOT NULL
-    CHECK (type IN ('credit','debit','contribution','withdrawal')), amount numeric, description text, reference text,
+  CREATE TABLE transactions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, type text NOT NULL, amount numeric, description text, reference text,
     status text, created_at timestamptz DEFAULT now());
   CREATE TABLE saved_bank_accounts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, bank_name text);
   CREATE TABLE account_health_log (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, change_amount int, reason text, created_at timestamptz DEFAULT now());
@@ -441,6 +441,87 @@ if (extras.some(x => x.includes("celebration_room_for"))) {
   ok(room.length === 1 && room[0].position > 0, "a new celebration gets its room straight away");
   let denied = false; try { await as(U.a, `SELECT celebration_room_for(gen_random_uuid())`); } catch (e) { denied = /permission denied/i.test(e.message); }
   ok(denied, "members cannot call celebration_room_for directly");
+}
+
+if (extras.some(x => x.includes("wallet_deposit"))) {
+  console.log("money safety (008)");
+  const denied = async (user, sql, params = []) => {
+    try { await as(user, sql, params); return false; } catch (e) { return /permission denied|only be set once/i.test(e.message) || (console.log("   ", e.message), false); }
+  };
+  // Members can't touch balances, scores or admin rights.
+  ok(await denied(U.a, `UPDATE profiles SET wallet_balance = 9999999 WHERE id = $1`, [U.a]), "a member can't set their own balance");
+  ok(await denied(U.a, `UPDATE profiles SET is_admin = true WHERE id = $1`, [U.a]), "a member can't make themselves admin");
+  ok(await denied(U.a, `UPDATE profiles SET account_health = 100 WHERE id = $1`, [U.a]), "a member can't set their own health");
+  ok(await denied(U.a, `UPDATE profiles SET is_verified = true WHERE id = $1`, [U.a]), "a member can't mark themselves verified");
+  await as(U.a, `UPDATE profiles SET bio = 'hi', full_name = 'Ada A' WHERE id = $1`, [U.a]);
+  ok((await sys(`SELECT bio FROM profiles WHERE id = $1`, [U.a]))[0].bio === "hi", "a member can still edit their own details");
+  await as(U.a, `UPDATE profiles SET date_of_birth = '1990-05-05' WHERE id = $1`, [U.a]);
+  ok(await denied(U.a, `UPDATE profiles SET date_of_birth = '1990-12-25' WHERE id = $1`, [U.a]), "a birthday can't be changed once set");
+  ok(await denied(U.a, `INSERT INTO transactions (user_id, type, amount) VALUES ($1, 'top_up', 1000)`, [U.a]), "a member can't write their own history");
+  ok(await denied(U.a, `SELECT wallet_deposit($1, 1000, 'x')`, [U.a]), "a member can't credit their own wallet");
+
+  // Deposits: once per reference, however many times it is reported.
+  const before = await wallet(U.d);
+  const d1 = (await sys(`SELECT wallet_deposit($1, 2500.50, 'ref-1') r`, [U.d]))[0].r;
+  const d2 = (await sys(`SELECT wallet_deposit($1, 2500.50, 'ref-1') r`, [U.d]))[0].r;
+  ok(d1.credited === true && d2.credited === false, "a payment reported twice is credited once");
+  ok(Math.abs((await wallet(U.d)) - before - 2500.5) < 0.001, "kobo are kept: +₦2,500.50");
+  await sys(`INSERT INTO transactions (user_id, type, amount, paystack_reference, status) VALUES ($1, 'top_up', 700, 'legacy-ref', 'completed')`, [U.d]);
+  const d3 = (await sys(`SELECT wallet_deposit($1, 700, 'legacy-ref') r`, [U.d]))[0].r;
+  ok(d3.credited === false, "a payment credited by the old code isn't credited again");
+
+  // Withdrawals.
+  await sys(`UPDATE profiles SET wallet_balance = 10000 WHERE id = $1`, [U.b]);
+  const w1 = (await sys(`SELECT wallet_withdraw_start($1, 8000, 'WD-1', 'to GTB') r`, [U.b]))[0].r;
+  const w2 = (await sys(`SELECT wallet_withdraw_start($1, 8000, 'WD-2', 'to GTB') r`, [U.b]))[0].r;
+  ok(w1.success && !w2.success && /available balance/.test(w2.error), "a second withdrawal can't spend the same money");
+  ok((await wallet(U.b)) === 2000, "the wallet drops when the withdrawal starts");
+  const f1 = (await sys(`SELECT wallet_withdraw_settle('WD-1', 'failed') r`))[0].r;
+  const f2 = (await sys(`SELECT wallet_withdraw_settle('WD-1', 'reversed') r`))[0].r;
+  ok(f1.changed === true && f2.changed === false && (await wallet(U.b)) === 10000, "a failed withdrawal is refunded once");
+  await sys(`SELECT wallet_withdraw_start($1, 3000, 'WD-3', 'to GTB')`, [U.b]);
+  const c1 = (await sys(`SELECT wallet_withdraw_settle('WD-3', 'completed') r`))[0].r;
+  const c2 = (await sys(`SELECT wallet_withdraw_settle('WD-3', 'failed') r`))[0].r;
+  ok(c1.changed && (await wallet(U.b)) === 10000 && c2.changed, "a completed withdrawal that the bank later reverses goes back to the wallet");
+  await sys(`UPDATE platform_settings SET value = 3000 WHERE key = 'withdraw_daily_limit'`);
+  const lim = (await sys(`SELECT wallet_withdraw_start($1, 4000, 'WD-4', 'to GTB') r`, [U.b]))[0].r;
+  ok(!lim.success && /a day/.test(lim.error), "the daily withdrawal limit applies: " + lim.error);
+  await sys(`UPDATE platform_settings SET value = 500000 WHERE key = 'withdraw_daily_limit'`);
+  const legacy = (await sys(`INSERT INTO transactions (user_id, type, amount, paystack_reference, status) VALUES ($1, 'withdrawal', 1500, 'WD-OLD', 'pending') RETURNING id`, [U.c]));
+  const wb = await wallet(U.c);
+  await sys(`SELECT wallet_withdraw_settle('WD-OLD', 'failed')`);
+  ok(legacy.length === 1 && (await wallet(U.c)) === wb + 1500, "an old-style withdrawal that fails is refunded too");
+
+  // Transfers.
+  await sys(`UPDATE profiles SET wallet_balance = 5000 WHERE id = $1`, [U.a]);
+  const ab = await wallet(U.b);
+  const t1 = (await sys(`SELECT wallet_transfer($1, $2, 3000, 'lunch', 'TX-1') r`, [U.a, U.b]))[0].r;
+  const t2 = (await sys(`SELECT wallet_transfer($1, $2, 3000, 'lunch', 'TX-2') r`, [U.a, U.b]))[0].r;
+  ok(t1.success && !t2.success, "a transfer can't spend money twice");
+  ok((await wallet(U.a)) === 2000 && (await wallet(U.b)) === ab + 3000, "the transfer moves the money");
+  const t3 = (await sys(`SELECT wallet_transfer($1, $2, 100, null, 'TX-1') r`, [U.a, U.b]))[0].r;
+  ok((await wallet(U.a)) === 2000, "the same transfer reference doesn't move money twice");
+  ok(!(await sys(`SELECT wallet_transfer($1, $1, 100, null, 'TX-3') r`, [U.a]))[0].r.success, "you can't send to yourself");
+
+  // Every journal still balances.
+  const unbalanced = await sys(`SELECT journal_id FROM ledger_entries GROUP BY journal_id HAVING sum(amount) <> 0`);
+  ok(unbalanced.length === 0, "every ledger journal balances");
+
+  // Streaks.
+  console.log("daily streaks");
+  const s1 = await call(U.a, "streak_check_in");
+  const s2 = await call(U.a, "streak_check_in");
+  ok(s1.new_today === true && s2.new_today === false && s1.current === 1, "the first open of the day counts once");
+  ok(Array.isArray(s1.week) && s1.week.length === 7 && s1.week[s1.today_index] === true, "this week's days come back with today ticked");
+  await sys(`DELETE FROM daily_checkins WHERE user_id = $1`, [U.c]);
+  await sys(`UPDATE profiles SET streak_current = 4, streak_best = 6, streak_last_day = lagos_today() - 1 WHERE id = $1`, [U.c]);
+  const s3 = await call(U.c, "streak_check_in");
+  ok(s3.current === 5 && s3.best === 6, "checking in the next day continues the streak");
+  await sys(`DELETE FROM daily_checkins WHERE user_id = $1`, [U.d]);
+  await sys(`UPDATE profiles SET streak_current = 9, streak_best = 9, streak_last_day = lagos_today() - 3 WHERE id = $1`, [U.d]);
+  const s4 = await call(U.d, "streak_check_in");
+  ok(s4.current === 1 && s4.best === 9, "missing a day starts again, the best is kept");
+  ok(await denied(U.a, `INSERT INTO daily_checkins (user_id, day) VALUES ($1, lagos_today() - 1)`, [U.a]), "members can't add past days themselves");
 }
 
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");

@@ -1,11 +1,11 @@
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { adminClient } from "@/lib/supabase/admin";
 
 export async function checkAiRateLimit(
   userId: string,
   feature: string,
   maxPerHour: number,
 ): Promise<{ allowed: boolean; remaining: number }> {
-  const sb    = await createServerSupabaseClient();
+  const sb    = adminClient(); // members can no longer write or clear this log themselves
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
 
   const { count } = await sb

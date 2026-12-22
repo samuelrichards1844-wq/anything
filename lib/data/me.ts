@@ -15,6 +15,12 @@ export type Me = {
   is_verified: boolean;
   is_admin: boolean;
   created_at: string;
+  /** Activity score (chat, wishes, contributions, check-ins). Separate from account health. */
+  engagement_score: number;
+  /** Daily streak (migration 008); undefined before it runs. */
+  streak_current?: number;
+  streak_best?: number;
+  streak_last_day?: string | null;
 };
 
 export type Community = {
@@ -63,6 +69,10 @@ export const getMe = cache(async () => {
         is_verified: !!prof.is_verified,
         is_admin: !!prof.is_admin,
         created_at: prof.created_at,
+        engagement_score: Number(prof.engagement_score ?? 0),
+        streak_current: prof.streak_current === undefined ? undefined : Number(prof.streak_current ?? 0),
+        streak_best: prof.streak_best === undefined ? undefined : Number(prof.streak_best ?? 0),
+        streak_last_day: prof.streak_last_day ?? null,
       }
     : null;
 

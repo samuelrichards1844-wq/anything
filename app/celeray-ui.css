@@ -526,3 +526,31 @@ button.c-action { background: none; border: 0; padding: 0; color: inherit; font:
 .c-more-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .c-more-grid a { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 2px; font-size: 12px; font-weight: 500; text-align: center; border-radius: 12px; }
 .c-more-grid a:active { background: #F2F4F1; }
+
+/* ── Daily streak (Home) ─────────────────────────────────────────── */
+.c-streak-flame { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: #F2F4F1; color: var(--c-text-3); flex-shrink: 0; }
+.c-streak-flame.on { background: #FFF1E6; color: var(--c-orange); }
+.c-streak.fresh .c-streak-flame.on { animation: c-flame-pop .7s ease; }
+@keyframes c-flame-pop { 0% { transform: scale(.7); } 55% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.c-streak-week { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.c-streak-week li { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.c-streak-week .dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #EEF1EC; color: #fff; }
+.c-streak-week .lbl { font-size: 11.5px; font-weight: 600; color: var(--c-text-3); }
+.c-streak-week li.done .dot { background: var(--c-green); }
+.c-streak-week li.today .dot { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c-green); }
+.c-streak-week li.today .lbl { color: var(--c-green); }
+.c-streak-week li.later .dot { background: transparent; border: 1.5px dashed var(--c-line-strong, #D8DDD6); }
+.c-streak.fresh li.today.done .dot { animation: c-flame-pop .6s .2s ease both; }
+@media (prefers-reduced-motion: reduce) { .c-streak .c-streak-flame, .c-streak-week .dot { animation: none !important; } }
+
+/* ── Chat engagement meter (beside the message box) ──────────────── */
+.c-meter { position: relative; width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; }
+.c-meter svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.c-meter circle { fill: none; stroke-width: 3.5; }
+.c-meter .track { stroke: rgba(11,122,75,.14); }
+.c-meter .fill { stroke: var(--c-green); stroke-linecap: round; transition: stroke-dashoffset .45s ease; }
+.c-meter span { position: relative; font-size: 10.5px; font-weight: 700; color: var(--c-green); font-variant-numeric: tabular-nums; }
+.c-meter.flash .fill { stroke: var(--c-orange); }
+.c-meter.flash span { color: var(--c-orange); font-size: 12px; animation: c-flame-pop .6s ease; }
+.c-meter.capped .fill { stroke: var(--c-text-3); }
+.c-meter.capped span { color: var(--c-text-3); }

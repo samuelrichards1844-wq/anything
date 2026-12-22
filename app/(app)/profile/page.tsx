@@ -18,6 +18,10 @@ export default async function ProfilePage() {
   const health = Math.round(me.account_health ?? 0);
   const bdays = daysUntilBirthday(me.date_of_birth);
   const since = new Date(me.created_at).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+  // Engagement (activity) and health (trust and money) are judged differently, so both show.
+  const engagement = me.engagement_score;
+  const engagementText = engagement < 1000 ? (Math.floor(engagement * 10) / 10).toLocaleString()
+    : `${(Math.floor(engagement / 100) / 10).toLocaleString()}k`;
 
   const menu = [
     { href: "/profile/edit", icon: <Pencil size={18} />, title: "Edit profile", sub: "Name, photo, birthday and address" },
@@ -44,7 +48,7 @@ export default async function ProfilePage() {
             {me.full_name || "Your name"}
             {me.is_verified && <BadgeCheck size={18} color="var(--c-green)" aria-label="Verified" />}
           </div>
-          <div className="c-small">{handle(me)}</div>
+          <div className="c-small">{handle(me)} · Member since {since}</div>
         </div>
         <div className="c-row" style={{ gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
           <span className="c-pill">{tierName(tier)}</span>
@@ -61,14 +65,14 @@ export default async function ProfilePage() {
           <div className="c-h3">{health}</div>
           <div className="c-tiny">Account health</div>
         </Link>
+        <div className="c-card tight" style={{ textAlign: "center" }} title="Engagement grows as you chat, wish, contribute and check in each day">
+          <div className="c-h3">{engagementText}</div>
+          <div className="c-tiny">Engagement</div>
+        </div>
         <Link href="/profile/points" className="c-card tight" style={{ textAlign: "center" }}>
           <div className="c-h3">{Math.floor(me.cely_balance ?? 0).toLocaleString()}</div>
           <div className="c-tiny">Points</div>
         </Link>
-        <div className="c-card tight" style={{ textAlign: "center" }}>
-          <div className="c-h3">{since}</div>
-          <div className="c-tiny">Member since</div>
-        </div>
       </section>
 
       <section className="c-card">

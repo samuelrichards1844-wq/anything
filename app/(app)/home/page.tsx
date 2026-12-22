@@ -11,6 +11,7 @@ import { asTier, tierName } from "@/lib/money/tiers";
 import { HealthBar, healthBand } from "@/lib/money/health";
 import PromoCarousel, { type Promo } from "./PromoCarousel";
 import QuickActions from "@/components/home/QuickActions";
+import StreakCard, { type StreakState } from "@/components/home/StreakCard";
 import { currentEvent, eventState } from "@/lib/events";
 
 export default async function HomePage() {
@@ -19,7 +20,13 @@ export default async function HomePage() {
 
   const todayIso = new Date().toISOString().slice(0, 10);
 
-  const [membersRes, nextDueRes, unreadRes] = await Promise.all([
+  // This week in Lagos time (UTC+1), Monday first, for the streak card.
+  const lagos = new Date(Date.now() + 3_600_000);
+  const todayIndex = (lagos.getUTCDay() + 6) % 7;
+  const monday = new Date(Date.UTC(lagos.getUTCFullYear(), lagos.getUTCMonth(), lagos.getUTCDate() - todayIndex));
+  const weekDays = Array.from({ length: 7 }, (_, i) => new Date(monday.getTime() + i * 86_400_000).toISOString().slice(0, 10));
+
+  const [membersRes, nextDueRes, unreadRes, checkinsRes] = await Promise.all([
     community
       ? supabase.from("profiles").select("id,full_name,username,date_of_birth").eq("community_id", community.id)
       : Promise.resolve({ data: [] as { id: string; full_name: string; username: string | null; date_of_birth: string | null }[] }),
@@ -28,7 +35,18 @@ export default async function HomePage() {
       .order("due_date", { ascending: true }).limit(1).maybeSingle(),
     supabase.from("notifications").select("id", { count: "exact", head: true })
       .eq("user_id", me.id).eq("is_read", false),
+    supabase.from("daily_checkins").select("day").eq("user_id", me.id).gte("day", weekDays[0]).lte("day", weekDays[6]),
   ]);
+
+  // Streak columns arrive with migration 008; until then the card stays hidden.
+  const lagosToday = weekDays[todayIndex];
+  const yesterday = new Date(new Date(lagosToday).getTime() - 86_400_000).toISOString().slice(0, 10);
+  const streak: StreakState | null = checkinsRes.error || me.streak_current === undefined ? null : {
+    current: me.streak_last_day && me.streak_last_day >= yesterday ? Number(me.streak_current) : 0,
+    best: Number(me.streak_best || 0),
+    week: weekDays.map(d => (checkinsRes.data || []).some(c => c.day === d)),
+    todayIndex,
+  };
 
   const members = (membersRes.data || []).filter(m => m.id !== me.id);
   const thisWeek = members
@@ -88,6 +106,8 @@ export default async function HomePage() {
       />
 
       <QuickActions />
+
+      {streak && <StreakCard initial={streak} />}
 
       {first && first.d === 0 ? (
         <Link href={`/community/celebrations/${first.m.id}`} className="c-card cream c-row">

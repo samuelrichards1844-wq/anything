@@ -144,12 +144,8 @@ export default function AdminUsers() {
       body:    JSON.stringify({ user_id: u.id, action: "role", role }),
     });
 
-    // Fallback: direct update via service role isn't available here,
-    // use supabase directly (will work if admin RLS is set up)
-    const { error } = await supabase
-      .from("profiles")
-      .update({ role })
-      .eq("id", u.id);
+    const j = await res.json().catch(() => ({}));
+    const error = res.ok ? null : { message: j.error || "Couldn't change the role" };
 
     if (!error) {
       setUsers(prev => prev.map(p => p.id === u.id ? { ...p, role } : p));
@@ -461,7 +457,11 @@ export default function AdminUsers() {
               {/* Admin flag */}
               <button
                 onClick={async () => {
-                  await supabase.from("profiles").update({ is_admin: !selected.is_admin }).eq("id", selected.id);
+                  const res = await fetch("/api/admin/verify", {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ user_id: selected.id, action: "admin", is_admin: !selected.is_admin }),
+                  });
+                  if (!res.ok) { const j = await res.json().catch(() => ({})); showToast(j.error || "Couldn't change admin access", false); return; }
                   setUsers(prev => prev.map(u => u.id === selected.id ? { ...u, is_admin: !u.is_admin } : u));
                   setSelected(s => s ? { ...s, is_admin: !s.is_admin } : s);
                   showToast(selected.is_admin ? "Admin removed" : "Admin granted");

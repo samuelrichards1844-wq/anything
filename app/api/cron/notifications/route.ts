@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isCron } from "@/lib/cron-auth";
 import { createClient } from "@supabase/supabase-js";
 import { sendNotification } from "@/lib/notifications/send";
 
@@ -388,18 +389,14 @@ async function job_onboardingReminders(today: Date) {
 
 // ── Route handler ────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
-  const isVercelCron = req.headers.get("x-vercel-cron") === "1";
-  const isAdminCall  = !!process.env.CRON_SECRET && req.headers.get("authorization") === `Bearer ${process.env.CRON_SECRET}`;
-  if (!isVercelCron && !isAdminCall) {
+  if (!isCron(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   return handler();
 }
 
 export async function GET(req: NextRequest) {
-  const isVercelCron = req.headers.get("x-vercel-cron") === "1";
-  const isAdminCall  = !!process.env.CRON_SECRET && req.headers.get("authorization") === `Bearer ${process.env.CRON_SECRET}`;
-  if (!isVercelCron && !isAdminCall) {
+  if (!isCron(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   return handler();

@@ -2,12 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
 import { awardEngagement } from "@/lib/engagement/award";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
+
+/** Keyed hash of a NIN: the same NIN always gives the same value, so the database can spot a repeat instantly. */
+function ninLookup(nin: string): string | null {
+  const pepper = process.env.NIN_PEPPER;
+  return pepper ? crypto.createHmac("sha256", pepper).update(nin).digest("hex") : null;
+}
 
 function normalizeDOB(premblyDate: string): string {
   const parts = premblyDate.split("-");
@@ -55,24 +62,26 @@ export async function POST(req: NextRequest) {
     .update({ kyc_status: "pending", kyc_attempted_at: new Date().toISOString() })
     .eq("id", user.id);
 
-  // Duplicate NIN check — compare against all existing hashed NINs
-  const { data: hashedProfiles } = await supabaseAdmin
-    .from("profiles")
-    .select("id, nin_hash")
-    .not("nin_hash", "is", null)
-    .neq("id", user.id);
-
-  for (const p of hashedProfiles || []) {
-    if (p.nin_hash && await bcrypt.compare(nin, p.nin_hash)) {
-      await supabaseAdmin
-        .from("profiles")
-        .update({ kyc_status: "failed" })
-        .eq("id", user.id);
-      return NextResponse.json(
-        { error: "This NIN is already registered to another account" },
-        { status: 409 }
-      );
+  // Duplicate NIN check
+  const lookup = ninLookup(nin);
+  if (!lookup) {
+    console.error("[KYC] NIN_PEPPER is not set");
+    await supabaseAdmin.from("profiles").update({ kyc_status: existing?.kyc_status ?? "failed" }).eq("id", user.id);
+    return NextResponse.json({ error: "Identity checks aren't switched on yet. Please try again later." }, { status: 503 });
+  }
+  const { data: taken } = await supabaseAdmin.from("profiles").select("id").eq("nin_lookup", lookup).neq("id", user.id).limit(1);
+  let duplicate = !!taken?.length;
+  if (!duplicate) {
+    // Members verified before the lookup existed only have a bcrypt hash.
+    const { data: legacy } = await supabaseAdmin.from("profiles").select("id, nin_hash")
+      .not("nin_hash", "is", null).is("nin_lookup", null).neq("id", user.id);
+    for (const p of legacy || []) {
+      if (p.nin_hash && await bcrypt.compare(nin, p.nin_hash)) { duplicate = true; break; }
     }
+  }
+  if (duplicate) {
+    await supabaseAdmin.from("profiles").update({ kyc_status: "failed" }).eq("id", user.id);
+    return NextResponse.json({ error: "This NIN is already registered to another account" }, { status: 409 });
   }
 
   // Call Prembly NIN verification
@@ -82,7 +91,12 @@ export async function POST(req: NextRequest) {
   const apiKey = process.env.PREMBLY_API_KEY;
 
   if (!appId || !apiKey) {
-    // TODO: Remove mock once PREMBLY_APP_ID and PREMBLY_API_KEY are set in env
+    // Without Prembly keys nothing is checked, so this only runs on a developer's machine.
+    if (process.env.NODE_ENV === "production") {
+      console.error("[KYC] PREMBLY_APP_ID / PREMBLY_API_KEY are not set");
+      await supabaseAdmin.from("profiles").update({ kyc_status: existing?.kyc_status ?? "failed" }).eq("id", user.id);
+      return NextResponse.json({ error: "Identity checks aren't switched on yet. Please try again later." }, { status: 503 });
+    }
     console.warn("[KYC] Prembly credentials not configured — using mock response");
     const parts = full_name.trim().split(/\s+/);
     ninData = {
@@ -167,27 +181,34 @@ export async function POST(req: NextRequest) {
   // Never store raw NIN — always hash with bcrypt
   const ninHash = await bcrypt.hash(nin, 12);
 
-  await supabaseAdmin
+  const { error: saveErr } = await supabaseAdmin
     .from("profiles")
     .update({
       nin_hash:        ninHash,
+      nin_lookup:      lookup,
       verified_name:   premblyFullName,
       verified_dob:    normalizedDob,
       date_of_birth:   normalizedDob,
       kyc_status:      "verified",
       kyc_provider:    appId ? "prembly" : "mock",
-      kyc_reference:   ninData.nin ?? null,
+      kyc_reference:   null, // never keep the NIN itself
       kyc_verified_at: new Date().toISOString(),
       is_verified:     true,
     })
     .eq("id", user.id);
+  if (saveErr) {
+    const dup = /duplicate|unique/i.test(saveErr.message);
+    await supabaseAdmin.from("profiles").update({ kyc_status: "failed" }).eq("id", user.id);
+    return NextResponse.json({ error: dup ? "This NIN is already registered to another account" : "Verification failed. Please try again." },
+      { status: dup ? 409 : 500 });
+  }
 
   await supabaseAdmin.from("notifications").insert({
     user_id:    user.id,
     title:      "Identity verified",
     message:    "Your NIN has been verified. You can now receive birthday payouts.",
-    type:       "success",
-    action_url: "/dashboard/profile",
+    type:       "system",
+    action_url: "/profile",
   });
 
   await awardEngagement(user.id, "kyc_verified").catch(() => {});
