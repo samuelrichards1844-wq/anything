@@ -10,11 +10,12 @@ import RoomTabs from "@/components/community/RoomTabs";
 import RoomChat from "@/components/community/RoomChat";
 import BirthdayContributions from "./BirthdayContributions";
 import SavedBirthdays from "./SavedBirthdays";
+import BirthdayCalendar from "./BirthdayCalendar";
 import { CelebrationTypeView, type CelebrationType } from "@/components/community/CelebrationTypes";
 
 type Member = { id: string; full_name: string | null; username: string | null; avatar_url: string | null; date_of_birth: string };
 
-type View = "upcoming" | "contributions" | "saved" | "chat" | "type";
+type View = "upcoming" | "contributions" | "saved" | "chat" | "type" | "calendar";
 
 /**
  * Birthdays: one screen with Birthdays | Chat tabs, and Upcoming and Birthday
@@ -22,7 +23,7 @@ type View = "upcoming" | "contributions" | "saved" | "chat" | "type";
  */
 export default async function BirthdaysPage({ searchParams }: { searchParams: Promise<{ view?: string; t?: string }> }) {
   const { view: v, t: typeId } = await searchParams;
-  const view: View = v === "contributions" || v === "saved" || v === "chat" || v === "type" ? v : "upcoming";
+  const view: View = v === "contributions" || v === "saved" || v === "chat" || v === "type" || v === "calendar" ? v : "upcoming";
   const { supabase, me, community } = await getMe();
   if (!me) return null;
   if (!community) {
@@ -144,6 +145,10 @@ export default async function BirthdaysPage({ searchParams }: { searchParams: Pr
         </div>
       </section>}
 
+      {view === "calendar" && <BirthdayCalendar people={members.map(m => {
+        const [, mm, dd] = m.date_of_birth.slice(0, 10).split("-").map(Number);
+        return { id: m.id, name: m.full_name || m.username || "Member", handle: handle(m), avatar_url: m.avatar_url, month: mm, day: dd, me: m.id === me.id };
+      })} />}
       {view === "contributions" && <BirthdayContributions supabase={supabase} me={me} community={community} />}
       {view === "saved" && <SavedBirthdays supabase={supabase} meId={me.id} />}
 
@@ -167,7 +172,10 @@ export default async function BirthdaysPage({ searchParams }: { searchParams: Pr
         ))}
       </>}
 
-      <div id="birthdays" className="c-section-label">Upcoming birthdays</div>
+      <div id="birthdays" className="c-section-label c-spread">
+        <span>Upcoming birthdays</span>
+        <Link href="/community/celebrations?view=calendar" replace scroll={false} className="c-green-text" style={{ textTransform: "none", letterSpacing: 0, fontWeight: 600 }}>Calendar view</Link>
+      </div>
       {upcoming.length === 0 ? (
         <Empty icon={<Cake size={20} />} title="No birthdays in the next two months"
           body="When members add their birthdays, they show up here." />
