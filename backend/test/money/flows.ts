@@ -624,5 +624,40 @@ console.log("\nsaved birthdays and reminders (020)");
   void today;
 }
 
+console.log("\nannouncements (021)");
+{
+  ok((await call(U.a, "announcement_post", ["Hi", "x", false, null, false])).success === false, "members can't post announcements");
+  let r = await call(U.mod, "announcement_post", ["End-of-year meeting: Saturday 4pm", "At the community hall.", true, null, true]);
+  ok(r.success, "the admin posts a pinned event");
+  const ev = r.post_id;
+  r = await call(U.mod, "announcement_post", ["Water off Thursday", "Store some water.", false, null, false]);
+  const plain = r.post_id;
+  ok((await sys(`SELECT count(*)::int n FROM notifications WHERE title LIKE 'Allen Avenue: End-of-year%'`))[0].n >= 6, "members are notified");
+  await call(U.a, "announcement_seen", [[ev, plain]]);
+  await call(U.a, "announcement_seen", [[ev]]);
+  await call(U.b, "announcement_seen", [[ev]]);
+  ok((await call(U.a, "announcement_attend", [ev, true])).attending === 1, "a member will attend");
+  ok((await call(U.a, "announcement_attend", [plain, true])).success === false, "only events take attendance");
+  ok((await call(U.b, "announcement_comment", [ev, "Will there be a live link?"])).success, "anyone in the community can comment");
+  ok((await call(U.outsider, "announcement_comment", [ev, "hi"])).success === false, "outsiders can't");
+  const feed = await call(U.a, "announcement_feed", [30]);
+  const top = feed.posts[0];
+  ok(feed.can_post === false && top.id === ev && top.pinned, "the pinned post comes first");
+  ok(Number(top.seen) === 2 && Number(top.attending) === 1 && top.i_attend && Number(top.comment_count) === 1 && top.comments.length === 1,
+     "seen, attending and comments are counted");
+  ok(top.author.staff === "admin", "the author shows as admin");
+  ok((await call(U.mod, "announcement_feed", [30])).can_post, "the admin can post");
+  ok((await call(U.outsider, "announcement_feed", [30])).success === false, "outsiders get no feed");
+  ok((await as(U.a, `SELECT id FROM announcement_posts`)).length === 2, "members can read their community's posts");
+  ok((await as(U.outsider, `SELECT id FROM announcement_posts`)).length === 0, "others can't");
+  let blocked = false; try { await as(U.a, `INSERT INTO announcement_views (post_id, user_id) VALUES ($1, $2)`, [ev, U.b]); } catch { blocked = true; }
+  ok(blocked, "nobody can mark posts seen for someone else");
+  ok((await call(U.a, "announcement_manage", [plain, "pin"])).success === false, "members can't pin");
+  ok((await call(U.mod, "announcement_manage", [plain, "pin"])).success, "the admin pins another post");
+  ok((await sys(`SELECT count(*)::int n FROM announcement_posts WHERE pinned`))[0].n === 1, "one pinned post at a time");
+  await sys(`UPDATE community_members SET is_mod = true WHERE user_id = $1`, [U.d]);
+  ok((await call(U.d, "announcement_post", ["Gate closes at 10pm", "", false, null, false])).success, "a moderator can post too");
+}
+
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");
 process.exit(failures ? 1 : 0);

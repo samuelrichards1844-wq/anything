@@ -25,6 +25,7 @@ export function roomTabsFor(type: string | undefined, channelId: string, collect
   const chat = `/community/room/${channelId}`;
   if (type === "birthday") return [{ label: "Birthdays", href: "/community/celebrations" }, { label: "Chat", href: chat, active: true }];
   if (type === "celebration" && collectionId) return [{ label: "Celebration", href: `/community/celebrations/c/${collectionId}` }, { label: "Chat", href: chat, active: true }];
+  if (type === "announcement") return [{ label: "Posts", href: "/community/announcements" }, { label: "Chat", href: chat, active: true }];
   if (type === "games") return [{ label: "Lobby", href: "/community/games" }, { label: "Chat", href: chat, active: true }];
   return null;
 }
